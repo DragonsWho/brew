@@ -119,10 +119,12 @@ async function closeAll(page) {
 async function exportJson(page) {
   if (!(await page.evaluate(C.clickNth, [tb('mdi-content-save'), 0]))) return { error: 'no save button' };
   await page.waitForTimeout(400);
-  const dl = page.waitForEvent('download', { timeout: 15000 });
-  const ok = await page.getByRole('button', { name: /save to disk/i }).click({ timeout: 5000 }).then(() => true, () => false);
-  if (!ok) return { error: 'no Save to Disk' };
+  // The download wait must never be left unhandled: a rejected dangling promise kills the run.
+  const dl = page.waitForEvent('download', { timeout: 30000 }).catch(() => null);
+  const ok = await page.getByRole('button', { name: /save to disk/i }).click({ timeout: 20000 }).then(() => true, () => false);
+  if (!ok) { await closeAll(page); return { error: 'no Save to Disk' }; }
   const d = await dl;
+  if (!d) { await closeAll(page); return { error: 'no download' }; }
   const txt = fs.readFileSync(await d.path(), 'utf8');
   await closeAll(page);
   return JSON.parse(txt);
@@ -284,6 +286,9 @@ async function cmdRun(o) {
   console.log(`\nsame ${summary.same}, DIFF ${summary.diff}, noload ${summary.noload}, crash ${summary.crash}; ${summary.steps} UI steps compared\nreport: ${path.relative(ROOT, runDir)}/report.json`);
   process.exitCode = summary.diff || summary.crash ? 1 : 0;
 }
+
+// A stray rejection in one game must not kill the whole run: log it, the game still reports.
+process.on('unhandledRejection', (e) => console.error('unhandled rejection:', String(e).slice(0, 200)));
 
 const o = args(process.argv.slice(2));
 const table = { run: cmdRun, probe: cmdProbe };
