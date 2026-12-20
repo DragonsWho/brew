@@ -107,6 +107,11 @@ one game. Plan:
    then how many games made with later versions use it – adoption over time. A field that is
    old and still unused is a removal/hiding candidate; a new one is not judged yet.
 
+Status: step 1 → `docs/feature-usage.md` (459 unique games), field → release → `docs/format-versions.md`
+(plan 4.1), step 2 → `docs/feature-adoption.md`. Headline: after 2.0 upstream added 120 behaviour
+fields and 10 of them reached 10% of eligible games; 149 behaviour fields are used by no game and
+43 by exactly one (sound effects, weighted random, change-templates look made for one game each).
+
 ## Caveats
 - Corpus: 95 unique ICC+ 2.x projects (2.1–2.10, mostly 2.6–2.10) from the cafe pipeline; no 2.11.
   A field added in 2.10/2.11 shows "unused" because it is new (sound effects, some addon options),
