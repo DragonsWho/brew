@@ -115,7 +115,7 @@ def block(text, start_re):
 
 
 def load_defaults(root):
-    st = os.path.join(root, 'ICCPlus/src/lib/store/state')
+    st = os.path.join(root, 'core/store/state')
     sty = parse_literals(open(os.path.join(st, 'styling-defaults.ts'), encoding='utf-8').read())
     app = parse_literals(block(open(os.path.join(st, 'app.svelte.ts'), encoding='utf-8').read(),
                                r'export const defaultApp\b[^=]*=\s*\{'))
