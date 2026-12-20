@@ -43,8 +43,11 @@ Today `ICCPlus_Viewer/src/lib` is a copy of the editor's `lib` minus `creator/` 
 - [ ] 3.3 Viewer app becomes a thin shell. One `package.json` workspace, one lockfile.
 
 ## Phase 4 – the format as a contract
-- [ ] 4.1 `docs/format.md`: the `project.json` format, generated from `format/schema.ts` + `types.ts`,
+- [ ] 4.1 (owner B) `docs/format.md`: the `project.json` format, generated from `format/schema.ts` + `types.ts`,
       with the version each field appeared in (diff upstream release tags).
+- [ ] 4.1b Feature usage study (DW asked, 2026-12-20; owner B): rank every editor option by real use
+      across the catalog, then adoption per version (field → release it appeared in, from 4.1).
+      Old and still unused → hide in simple mode. Plan and results: `docs/map-ui.md`, `docs/map-ui-fields.md`.
 - [ ] 4.2 Version detector: from the json (`version`) and, for catalog games, from the viewer files
       next to it (hash of the viewer bundle → engine version). Feeds the cafe "compatibility mode".
 - [ ] 4.3 Our own fields: small namespace, to agree with wahaha303.
