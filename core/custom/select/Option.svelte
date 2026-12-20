@@ -10,7 +10,7 @@
 >
 
 <script lang="ts">
-  import type { ComponentProps, Snippet } from 'svelte';
+  import type { Snippet } from 'svelte';
   import { onMount, onDestroy, getContext, setContext } from 'svelte';
   import type { Writable } from 'svelte/store';
   import type { ActionArray } from '@smui/common/internal';
@@ -38,7 +38,7 @@
     value = '',
     children,
     ...restProps
-  }: OwnProps & Omit<ComponentProps<typeof Item>, keyof OwnProps> = $props();
+  }: OwnProps & Record<string, any> = $props(); // full Item props union is too complex for TS
 
   let element: Item;
   const selectedText = getContext<Writable<string>>('SMUI:select:selectedText');

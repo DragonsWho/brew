@@ -19,6 +19,6 @@ export const defaultTexts = {
 };
 export const defaultA11yTexts = {
     contrast: 'contrast :',
-    nbGradeSummary: (count) => count ? `⚠️ ${count} contrast grade${count && 's'} fail` : 'Contrast grade information',
+    nbGradeSummary: (/** @type {number} */ count) => count ? `⚠️ ${count} contrast grade${count && 's'} fail` : 'Contrast grade information',
     guidelines: `Learn more at <a href="https://webaim.org/articles/contrast/" target="_blank">WebAIM contrast guide</a>`
 };

@@ -1,8 +1,8 @@
 import { colord } from 'colord';
 /**
  * compute the resulting color of hexA over hexB. If hexB has transparency, computes it over a white background
- * @param hexA
- * @param hexB
+ * @param {string} hexA
+ * @param {string} [hexB]
  * @returns
  */
 export function mix(hexA, hexB = '#FFFFFF') {
@@ -15,11 +15,20 @@ export function mix(hexA, hexB = '#FFFFFF') {
     const b = average(bA, bB, alpha);
     return '#' + r + g + b;
 }
+/**
+ * @param {number} a
+ * @param {number} b
+ * @param {number} alpha
+ */
 function average(a, b, alpha) {
     return Math.round(b + (a - b) * alpha)
         .toString(16)
         .padStart(2, '0');
 }
+/**
+ * @param {any} a11yColor
+ * @param {string | undefined} hex
+ */
 export function getContrast(a11yColor, hex) {
     if (!hex)
         return;

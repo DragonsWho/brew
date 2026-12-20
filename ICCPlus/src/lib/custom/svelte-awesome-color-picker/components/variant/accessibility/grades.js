@@ -8,9 +8,19 @@ export const grades = {
         AAA: 4.5
     }
 };
+/**
+ * @param {number} contrast
+ * @param {string | undefined} size
+ * @param {string} grade
+ * @returns {boolean}
+ */
 export function isGradeAchieved(contrast, size = 'normal', grade) {
-    return contrast >= grades[size][grade];
+    return contrast >= /** @type {any} */ (grades)[size][grade];
 }
+/**
+ * @param {{ contrast?: number, size?: string }} param0
+ * @param {string} [a11yLevel]
+ */
 export function getNumberOfGradeFailed({ contrast, size }, a11yLevel) {
     if (!contrast) {
         return 1;
