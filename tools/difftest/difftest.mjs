@@ -17,7 +17,14 @@ import * as P from './page.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '../..');
-const WORK = path.join(ROOT, '.difftest');
+// .difftest/ is shared by all worktrees: it lives next to the main worktree (git common dir).
+const MAIN_ROOT = (() => {
+  try {
+    const common = execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { cwd: ROOT, encoding: 'utf8' }).trim();
+    return path.dirname(common);
+  } catch { return ROOT; }
+})();
+const WORK = process.env.DIFFTEST_WORK || path.join(MAIN_ROOT, '.difftest');
 const BASE = 'http://icc.test/';
 const CHROME = process.env.DIFFTEST_CHROME || '/data/codex-cache/ms-playwright/chromium-1208/chrome-linux64/chrome';
 
