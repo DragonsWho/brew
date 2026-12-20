@@ -45,4 +45,11 @@ export const NOTES: LabNote[] = [
         what: 'Above every requirement: what it checks, in words, with names instead of ids – "“Elf” is selected", "Points “Gold” ≥ 10", "At least 1 of 3: …". Read from the same fields the engine checks; display only.',
         why: 'A requirement is a stack of selects and ids; to know what it does you have to decode it. Requirements are in 94% of games – the most used advanced feature.',
     },
+    {
+        id: 'saveload-sections',
+        group: 'Menus',
+        title: 'Save/Load: three labelled sections',
+        what: '"Save slots in this browser", "Project file" (save/load .json, save with separate images) and "Publish" (Page settings – the unlabelled cog today – and Export Playable Web Package), each with a one-line hint.',
+        why: 'Browser slots, files and publishing look alike today; the viewer settings hide behind a bare cog although the tab title is set in 37% of games.',
+    },
 ];

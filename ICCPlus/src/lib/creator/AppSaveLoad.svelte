@@ -8,6 +8,9 @@
             Save/Load Project
         </Title>
         <Content class="pt-3">
+            {#if lab('saveload-sections')}
+                <h6 class="lab-sl-title">Save slots in this browser <span class="lab-sl-hint">– quick saves, only on this computer</span></h6>
+            {/if}
             <div class="container-fluid pb-2 mb-2" style="border: 1px solid">
                 {#if autoSaveSlot.stored}
                     <div class="row gx-0" style="border-bottom: 1px solid">
@@ -66,6 +69,33 @@
                     </div>
                 </div>
             </div>
+            {#if lab('saveload-sections')}
+                <h6 class="lab-sl-title">Project file <span class="lab-sl-hint">– keep it, share it, open it again here or in any ICC+</span></h6>
+                <div class="row gy-2 pb-2">
+                    <div class="col-sm-6 col-12">
+                        <Button onclickcapture={saveToDisk} variant="raised"><i class="mdi mdi-download mdc-button__icon"></i><Label>Save to Disk</Label></Button>
+                    </div>
+                    <div class="col-sm-6 col-12">
+                        <input type="file" accept=".json, .zip" bind:this={fileInput} bind:files={valueTypeFiles} onchange={() => loadFromDisk(valueTypeFiles)} style="display: none;">
+                        <Button onclickcapture={() => fileInput.click()} variant="raised"><i class="mdi mdi-upload mdc-button__icon"></i><Label>Load from Disk</Label></Button>
+                    </div>
+                    <div class="col-12">
+                        <Button onclickcapture={exportZip} variant="raised"><i class="mdi mdi-folder-arrow-down mdc-button__icon"></i><Label>Save with separate images (.zip)</Label></Button>
+                        <div class="lab-sl-hint pt-1">project.json + an images folder: a lighter file than images packed inside.</div>
+                    </div>
+                </div>
+                <h6 class="lab-sl-title">Publish <span class="lab-sl-hint">– a ready-to-play page with the viewer</span></h6>
+                <div class="row gy-2 pt-1">
+                    <div class="col-sm-6 col-12">
+                        <Button onclickcapture={() => currentDialog = 'appViewerConfig'} variant="raised"><i class="mdi mdi-cog mdc-button__icon"></i><Label>Page settings</Label></Button>
+                        <div class="lab-sl-hint pt-1">Tab title, icon, loading screen.</div>
+                    </div>
+                    <div class="col-sm-6 col-12">
+                        <Button onclickcapture={exportWithViewer} variant="raised"><i class="mdi mdi-web mdc-button__icon"></i><Label>Export Playable Web Package</Label></Button>
+                        <div class="lab-sl-hint pt-1">A .zip to upload to cyoa.cafe or any static host.</div>
+                    </div>
+                </div>
+            {:else}
             <div class="row gy-2 pb-2">
                 <div class="col-sm-6 col-12">
                     <Button onclickcapture={saveToDisk} variant="raised" >
@@ -103,6 +133,7 @@
                     </Button>
                 </div>
             </div>
+            {/if}
         </Content>
         <Actions>
             <Button action="close">
@@ -123,6 +154,7 @@
 {/if}
 
 <script lang="ts">
+    import { lab } from './lab/flags.svelte';
     import AppProjectStats from './AppProjectStats.svelte';
     import beautify from 'js-beautify';
     import Button, { Label } from '@smui/button';
@@ -765,3 +797,7 @@
     }
 
 </script>
+<style>
+    .lab-sl-title { margin: 14px 0 6px; font-weight: 600; }
+    .lab-sl-hint { font-weight: 400; opacity: .7; font-size: 13px; }
+</style>

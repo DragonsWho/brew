@@ -40,6 +40,7 @@ const openReqPanel = async (page) => {
 };
 const SCENES = {
   'req-sentence': openReqPanel,
+  'saveload-sections': async (page) => { await click(page, tb('mdi-content-save')); },
   'features-grouped': async (page) => { await click(page, tb('mdi-tools')); },
   'design-grouped': async (page) => { await click(page, tb('mdi-pencil')); },
   'row-toolbar-labels': openRowEdit,
