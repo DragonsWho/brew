@@ -11,9 +11,12 @@
   },
   "scripts": {
     "build": "npm run build -w ICCPlus_Viewer && npm run build -w ICCPlus",
+    "test": "vitest run --config tools/unit/vitest.config.mts",
     "postinstall": "patch-package"
   },
   "devDependencies": {
-    "patch-package": "^8.0.1"
+    "happy-dom": "^21.0.4",
+    "patch-package": "^8.0.1",
+    "vitest": "^5.1.2"
   }
 }

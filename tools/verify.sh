@@ -3,7 +3,7 @@
 #
 #   tools/verify.sh [--app both|editor|viewer] [--tier quick|all] [--jobs 4] [--no-build] [--no-difftest] [--no-extras] [--ui]
 #
-# Per app: npm run build -> svelte-check (zero errors outside vendored custom/ in src/lib or core) -> difftest vs
+# Unit tests first (npm test, vitest). Per app: npm run build -> svelte-check (zero errors outside vendored custom/ in src/lib or core) -> difftest vs
 # baseline-2.11.4. Works from any worktree; logs go to the shared .difftest/verify/<time>-<branch>/.
 # --no-build reuses the existing dist/ (only when you know it is fresh).
 # Viewer also runs the extras test (save/load build, build form, backpack image; ~3 min), --no-extras skips it.
@@ -42,6 +42,12 @@ node -e 'process.exit(parseInt(process.versions.node) < 24 ? 1 : 0)' || { echo "
 
 T0=$(date +%s)
 FAIL=() PARTS=()
+
+# Unit tests (vitest, a few seconds): once, before the apps.
+printf '%-8s %-10s ' all unit
+if (cd "$ROOT" && npm test) >"$LOGS/unit.log" 2>&1; then
+  u=$(grep -E '^\s+Tests\s' "$LOGS/unit.log" | tail -1 | sed 's/^ *//'); echo "ok: $u"; PARTS+=("unit ${u#Tests  }")
+else echo "FAIL ($LOGS/unit.log)"; FAIL+=("unit"); fi
 dir_of() { [ "$1" = editor ] && echo "$ROOT/ICCPlus" || echo "$ROOT/ICCPlus_Viewer"; }
 step() { printf '%-8s %-10s ' "$1" "$2"; }
 

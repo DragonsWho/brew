@@ -61,6 +61,10 @@ By hand:
   apps (18 same, 2 noload). Ref vs lane-b candidate: quick 18 same / 2 noload in viewer and editor;
   all 363 in viewer: 351 same, 0 DIFF, 12 noload (9 unparsable JSON, 3 that do not load in the
   reference either).
-- **3e Unit tests (vitest):** pure functions after phase 1; characterisation data recorded from
-  difftest runs (plan 2.1). Owner A writes the hooks, B the harness.
+- [x] **3e Unit tests (vitest)** – harness done: `npm test` at the repo root (`tools/unit/vitest.config.mts`,
+  tests in `tools/unit/*.test.ts`, aliases `$core` / `$lib`, svelte plugin for `.svelte.ts`), first step of
+  `verify.sh`. Pure modules run in node; modules that pull the store need `// @vitest-environment happy-dom`
+  because the store reads `window` at import (plan 2.4 removes that). First tests: layout/width, schema
+  (`removeNulls`, data URLs, unknown fields kept), `migrateReq` characterisation. Plan 2.1 adds the rest
+  (owner A writes hooks/exports, e.g. `compareVersion` is not exported yet).
 - [x] **3f `tools/verify.sh`:** one command for all gates; prints a one-line verdict.
