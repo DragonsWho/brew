@@ -9,7 +9,11 @@
             <div class="spacer"></div>
             {#each rowToolbarButtons as rowButton (rowButton.text)}
                 <Wrapper text={rowButton.text}>
+                    {#if lab('row-toolbar-labels')}
+                        <Button onclickcapture={rowButton.action} oncontextmenu={rowButton.contextAction} class="lab-toolbar-btn"><i class={rowButton.icon}></i><Label>{labRowLabels[rowButton.icon] ?? ''}</Label></Button>
+                    {:else}
                     <IconButton onclickcapture={rowButton.action} oncontextmenu={rowButton.contextAction}><i class={rowButton.icon}></i></IconButton>  
+                    {/if}
                 </Wrapper>
             {/each}
         </div>
@@ -326,6 +330,16 @@
     import { removeAnchor } from '$lib/store/editor/ui-misc';
     import { exportData } from '$lib/store/editor/import-export';
     import type { Row } from '$core/store/types';
+    import { lab } from './lab/flags.svelte';
+
+    // Lab 'row-toolbar-labels': words next to the row toolbar icons (tooltips stay).
+    const labRowLabels: Record<string, string> = {
+        'mdi mdi-file-plus': 'New choice',
+        'mdi mdi-file-multiple': 'Several choices',
+        'mdi mdi-format-list-bulleted': 'Choice list',
+        'mdi mdi-key-plus': 'Requirement',
+        'mdi mdi-cog': 'Row settings',
+    };
     import { tick } from 'svelte';
     import Tiptap from '$lib/store/Tiptap.svelte';
 

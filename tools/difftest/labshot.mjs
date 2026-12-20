@@ -23,7 +23,23 @@ const openRowEdit = async (page) => {
   if (r >= 0) await page.evaluate((i) => document.querySelectorAll('.toolbar--row')[i].querySelector('button.mdi-wrench')?.click(), r);
   await page.waitForTimeout(800);
 };
+const openReqPanel = async (page) => {
+  // open rows in the editor one by one until one has a choice with a Requirements panel
+  const n = await page.evaluate(() => document.querySelectorAll('.toolbar--row').length);
+  for (let i = 0; i < Math.min(n, 40); i++) {
+    await page.evaluate((k) => document.querySelectorAll('.toolbar--row')[k]?.querySelector('button.mdi-wrench, button.mdi-arrow-left')?.click(), i);
+    await page.waitForTimeout(500);
+    if (await page.evaluate(C.clickHeader, ['^Requirements:'])) {
+      await page.waitForTimeout(600);
+      await page.evaluate(() => document.querySelector('[data-uitest-root]')?.scrollIntoView({ block: 'start' }));
+      return;
+    }
+    await page.evaluate((k) => document.querySelectorAll('.toolbar--row')[k]?.querySelector('button.mdi-arrow-left')?.click(), i);
+    await page.waitForTimeout(300);
+  }
+};
 const SCENES = {
+  'req-sentence': openReqPanel,
   'features-grouped': async (page) => { await click(page, tb('mdi-tools')); },
   'design-grouped': async (page) => { await click(page, tb('mdi-pencil')); },
   'row-toolbar-labels': openRowEdit,

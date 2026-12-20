@@ -15,6 +15,9 @@
             <IconButton onclickcapture={moveReqRight} size="mini"><i class="mdi mdi-chevron-right"></i></IconButton>
         </Wrapper>
     </div>
+    {#if lab('req-sentence')}
+        <div class="lab-req-sentence">{reqSentence(required)}</div>
+    {/if}
     <div class="row">
         <div class="col-12">
             {#if !isNotShown}
@@ -79,6 +82,8 @@
 </div>
 
 <script lang="ts">
+    import { lab } from '../lab/flags.svelte';
+    import { reqSentence } from '../lab/req-sentence';
     import Button, { Label } from '@smui/button';
     import Checkbox from '@smui/checkbox';
     import FormField from '@smui/form-field';

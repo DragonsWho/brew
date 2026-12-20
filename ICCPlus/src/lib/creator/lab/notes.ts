@@ -31,4 +31,18 @@ export const NOTES: LabNote[] = [
         what: 'Rows / Choices / Addons × Box / Images as a small table, then "Whole project" (text, backgrounds, selected/locked look, point bar, counters, backpack) with the explanation visible, then import/export at the bottom. Same dialogs open.',
         why: 'Today 12 same-looking buttons, and what they do is only in hover tooltips ("Hover over the buttons to see what they do"). Classic ICC showed a one-line explanation in every design dialog.',
     },
+    {
+        id: 'row-toolbar-labels',
+        group: 'Row editor',
+        title: 'Row toolbar: words next to icons',
+        what: 'The row editor toolbar shows "New choice", "Several choices", "Choice list", "Requirement", "Row settings" next to its icons. Right-click actions and tooltips stay.',
+        why: 'Five unlabelled icons (two of them look alike: one file vs. several files). Classic ICC used words: "Create New Object", "Create Requirement".',
+    },
+    {
+        id: 'req-sentence',
+        group: 'Requirements',
+        title: 'Each requirement in one plain sentence',
+        what: 'Above every requirement: what it checks, in words, with names instead of ids – "“Elf” is selected", "Points “Gold” ≥ 10", "At least 1 of 3: …". Read from the same fields the engine checks; display only.',
+        why: 'A requirement is a stack of selects and ids; to know what it does you have to decode it. Requirements are in 94% of games – the most used advanced feature.',
+    },
 ];

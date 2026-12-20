@@ -5,3 +5,10 @@ body.lab-drawer-labels .mdc-drawer--mini,
 body.lab-drawer-labels .mdc-drawer--mini:hover { width: 230px; }
 body.lab-drawer-labels .mdc-drawer--mini .list-text { text-align: left !important; }
 body.lab-drawer-labels .s-main { margin-left: 230px !important; }
+
+/* Toolbar buttons with a word next to the icon (row-toolbar-labels, later choice toolbar). */
+.lab-toolbar-btn { text-transform: none !important; letter-spacing: normal !important; }
+.lab-toolbar-btn i { font-size: 20px; margin-right: 6px; }
+
+/* req-sentence: the plain sentence over each requirement. */
+.lab-req-sentence { margin: 4px 8px 8px; padding: 6px 8px; border-left: 3px solid #6b2fb3; background: rgba(107, 47, 179, .07); font-size: 13px; line-height: 1.35; }
