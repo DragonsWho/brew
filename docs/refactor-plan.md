@@ -26,7 +26,7 @@ Mark steps `[x]` with commit hash when done. Owners: A = refactor agent, B = tes
 - [ ] 1.6 `types.ts` (1.3k): split by domain (styling / requirements / choice-row / app) if it helps; low priority.
 
 ## Phase 2 – pin and untangle the logic (A, tests by B)
-- [ ] 2.1 Unit tests (vitest) for pure parts: `checkReq`/expressions, discounts, `compareVersion`,
+- [~] 2.1 Unit tests (vitest) for pure parts (done: checkReq, discounts, migrateReq, removeNulls, width, schema; open: compareVersion – not exported, expressions in custom reqs): `checkReq`/expressions, discounts, `compareVersion`,
       `migrateReq`, `removeNulls`, width math. Characterisation: record inputs/outputs from real games.
 - [ ] 2.2 `initializeApp` (~1000 lines): split into "normalise", "migrate from version X", "build maps",
       "load media". Each migration step named by the version it handles. Needs old-format load test (3d).
