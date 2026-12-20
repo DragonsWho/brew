@@ -1,0 +1,58 @@
+# Refactor plan
+
+Principle: **behaviour and UI stay identical** until phase 5. Every step is proven by `docs/testing.md`.
+Order: moves (mechanical, tool-driven) → tests that pin behaviour → rewrites under those tests.
+Mark steps `[x]` with commit hash when done. Owners: A = refactor agent, B = test/infra agent
+(lanes in `.coord/README.md`).
+
+## Phase 0 – ground (done)
+- [x] Repo: `upstream` branch with wahaha303 releases, `main` ours. `7345c23`
+- [x] Clean checkout builds (upstream imported `@material/*` from SMUI 8 that SMUI 9 no longer has;
+      pointed at the vendored `./mdc` copies). `6a57905`, `c0d386b`, tag `baseline-2.11.4`
+- [x] `tools/difftest`: reference vs candidate on 237 real ICC+ 2.x games, viewer and editor's viewer mode.
+
+## Phase 1 – cut the big files (A)
+- [x] 1.1 `store.svelte.ts` (11.6k lines) → 24 modules + barrel, both apps, same map
+      (`tools/refactor/maps/store.json`). 6 shared mutable `let`s lifted into `rt` (`state/runtime.ts`).
+- [ ] 1.2 Importers import from the modules directly instead of the barrel (codemod), then drop the barrel.
+- [ ] 1.3 `editor.svelte.ts` (1.7k) → clipboard / import-export / label caches / autosave.
+- [ ] 1.4 Break the `store ↔ editor.svelte` import cycle: the store calls editor hooks
+      (`autoSave`, `categoryMap`, `textFonts`, …) – replace with a hook registry set by the editor app.
+- [ ] 1.5 Big components into subcomponents, markup moved verbatim: `EditObject` (2.2k),
+      `EditAddon` (1.7k), `InfoMain` (2k), `AppTemplates` (1.7k), `CreatorMain` (1k).
+      **Blocked on** B's editor UI test (testing.md 3b) – without it a UI move is unproven.
+- [ ] 1.6 `types.ts` (1.3k): split by domain (styling / requirements / choice-row / app) if it helps; low priority.
+
+## Phase 2 – pin and untangle the logic (A, tests by B)
+- [ ] 2.1 Unit tests (vitest) for pure parts: `checkReq`/expressions, discounts, `compareVersion`,
+      `migrateReq`, `removeNulls`, width math. Characterisation: record inputs/outputs from real games.
+- [ ] 2.2 `initializeApp` (~1000 lines): split into "normalise", "migrate from version X", "build maps",
+      "load media". Each migration step named by the version it handles. Needs old-format load test (3d).
+- [ ] 2.3 `selectUpdateScore` / `deselectUpdateScore` (~450 each), `checkPoints`, `selectedOneMore/Less`:
+      extract repeated blocks; select/deselect pairs share code where they mirror each other.
+- [ ] 2.4 Replace module-level mutable state (`rt`, maps) with one explicit engine state object –
+      first step towards a testable engine without DOM.
+
+## Phase 3 – one core, two apps (A)
+Today `ICCPlus_Viewer/src/lib` is a copy of the editor's `lib` minus `creator/` with small diffs:
+- store: editor-only reset (save slots, fonts, bgm, categories) in `initializeApp`; viewer-only
+  external-image preload + AVIF detection + `localStorage` settings.
+- `viewer/ViewerMain.svelte`, `viewer/AppGlobalSettings.svelte`, `types.ts`, `utils/canvas-size`.
+- [ ] 3.1 List every diff and decide per item: shared with a flag/hook, or app-only file.
+- [ ] 3.2 Move shared code to one place (`core/` at repo root, alias `$core`), both apps import it.
+- [ ] 3.3 Viewer app becomes a thin shell. One `package.json` workspace, one lockfile.
+
+## Phase 4 – the format as a contract
+- [ ] 4.1 `docs/format.md`: the `project.json` format, generated from `format/schema.ts` + `types.ts`,
+      with the version each field appeared in (diff upstream release tags).
+- [ ] 4.2 Version detector: from the json (`version`) and, for catalog games, from the viewer files
+      next to it (hash of the viewer bundle → engine version). Feeds the cafe "compatibility mode".
+- [ ] 4.3 Our own fields: small namespace, to agree with wahaha303.
+
+## Phase 5 – UI and cafe (author decides; not before phases 1–3)
+Simple mode (hide advanced options), save/load to the cafe hosting, publish button, agent hooks.
+
+## Upstream sync (any time)
+New wahaha303 release → download tarball → commit on `upstream`, tag → `git diff upstream-vA upstream-vB`
+→ classify (format change / logic fix / UI) → port by meaning onto `main` with a test. Never merge
+`upstream` into `main` after phase 1 (the trees no longer match). Write each port in `docs/upstream-sync.md`.

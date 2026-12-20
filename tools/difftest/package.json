@@ -1,0 +1,12 @@
+{
+  "name": "cafeicc-difftest",
+  "private": true,
+  "type": "module",
+  "description": "Differential test: same project.json + same seeded clicks in a reference viewer build and a candidate build, compare state after every step.",
+  "scripts": {
+    "difftest": "node difftest.mjs"
+  },
+  "dependencies": {
+    "playwright-core": "^1.66.1"
+  }
+}

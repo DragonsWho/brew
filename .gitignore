@@ -23,3 +23,9 @@ dist-ssr
 *.sln
 *.sw?
 project.json
+
+# cafeicc: local test data (corpus of third-party games, builds, run reports)
+.difftest/
+
+# live coordination between agents (shared board, not history)
+.coord/
