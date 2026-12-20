@@ -44,7 +44,7 @@ Today `ICCPlus_Viewer/src/lib` is a copy of the editor's `lib` minus `creator/` 
 - [ ] 3.2 Move shared code to one place (`core/` at repo root, alias `$core`), both apps import it.
 - [x] 3.3a One npm workspace, one lockfile, patches at root – done first (the shared `core/` needs one
       `node_modules`). Same resolved versions; viewer build byte-identical, editor identical except one
-      path-derived Svelte CSS class hash. COMMIT
+      path-derived Svelte CSS class hash. `a5536d5`
 - [ ] 3.3b Viewer app becomes a thin shell.
 
 ## Phase 4 – the format as a contract
