@@ -38,7 +38,13 @@ map `tools/refactor/maps/store.json`); importers import from the module directly
 | `search/searchables.svelte.ts`, `util/async.ts` | small helpers |
 
 Other files in `store/`: `types.ts` (TS types of the format, ~1300 lines), `constants.ts`,
-`editor.svelte.ts` (editor only: clipboard, import/export, label caches, project autosave),
+`editor/` (editor only, split from the former `editor.svelte.ts` by `maps/editor.json`):
+`state.svelte.ts` (fonts list, categories, menu state), `id-lists.svelte.ts` (derived id lists for
+pickers), `labels.ts`, `autosave.ts` (project autosave/slots), `import-export.ts` (load from disk,
+export, import rows/choices from other projects), `clipboard.ts` (copy/paste of choices, scores,
+addons, requirements, groups), `ui-misc.ts` (shortcuts, dates, scrolling), `install.ts`
+(`installEditorHooks`, called by `src/main.ts`). `state/app-hooks.ts`: hooks the shared store calls
+(`restartAutoSave`, `shortcut`) so it never imports editor code. Other editor-only files:
 `Tiptap.svelte`, `PictureInput.svelte`, `ImageUpload.svelte`, `SanitizeExtensions.ts` (editor only).
 
 ## `src/lib/shared/` – rendering a game (identical in both apps)

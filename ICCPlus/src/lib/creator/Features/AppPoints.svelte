@@ -217,7 +217,8 @@
     import { app, pointTypeMap } from '$lib/store/state/app.svelte';
     import { generateId, checkDupId } from '$lib/store/text/labels';
     import { dlgVariables } from '$lib/store/state/ui.svelte';
-    import { scrollToLastRow, categoryMap } from '$lib/store/editor.svelte';
+    import { scrollToLastRow } from '$lib/store/editor/ui-misc';
+    import { categoryMap } from '$lib/store/editor/state.svelte';
     import type { Category, PointType } from '$lib/store/types';
     import { onMount } from 'svelte';
     import { createVirtualizer } from '@tanstack/svelte-virtual';

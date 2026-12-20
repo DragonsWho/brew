@@ -129,7 +129,10 @@
     import Textfield from '$lib/custom/textfield/Textfield.svelte';
     import { app, choiceMap, rowDesignMap, rowMap, objectDesignMap, groupMap } from '$lib/store/state/app.svelte';
     import { checkDupId, generateId, getChoiceLabel } from '$lib/store/text/labels';
-    import { getRows, getChoices, getBackpackRows, getBackpackChoices, getGroups, getRowLabel, getGroupLabel, scrollToLastRow, categoryMap } from '$lib/store/editor.svelte';
+    import { getRows, getChoices, getBackpackRows, getBackpackChoices, getGroups } from '$lib/store/editor/id-lists.svelte';
+    import { getRowLabel, getGroupLabel } from '$lib/store/editor/labels';
+    import { scrollToLastRow } from '$lib/store/editor/ui-misc';
+    import { categoryMap } from '$lib/store/editor/state.svelte';
 	import type { RowDesignGroup, ObjectDesignGroup, Category } from '$lib/store/types';
     import { createVirtualizer } from '@tanstack/svelte-virtual';
     import { onMount } from 'svelte';

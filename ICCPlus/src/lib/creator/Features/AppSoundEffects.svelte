@@ -159,7 +159,9 @@
     import { checkDupId, generateId } from '$lib/store/text/labels';
     import { loadSfx, playSfx, audioBuffers } from '$lib/store/media/sfx';
     import { snackbarVariables } from '$lib/store/state/ui.svelte';
-    import { scrollToLastRow, getGroups, getGroupLabel } from '$lib/store/editor.svelte';
+    import { scrollToLastRow } from '$lib/store/editor/ui-misc';
+    import { getGroups } from '$lib/store/editor/id-lists.svelte';
+    import { getGroupLabel } from '$lib/store/editor/labels';
     import type { Requireds, SoundEffect } from '$lib/store/types';
     import { createVirtualizer } from '@tanstack/svelte-virtual';
     import { onMount } from 'svelte';

@@ -67,7 +67,9 @@
     import { initBuildSaves } from '$lib/store/persist/saves.svelte';
     import { snackbarVariables } from '$lib/store/state/ui.svelte';
     import { isMediaSupport } from '$lib/store/export/image';
-    import { initStoreSaves, getDate, setShortcut, useAltMenu } from '$lib/store/editor.svelte';
+    import { initStoreSaves } from '$lib/store/editor/autosave';
+    import { getDate, setShortcut } from '$lib/store/editor/ui-misc';
+    import { useAltMenu } from '$lib/store/editor/state.svelte';
     import { onDestroy, onMount } from 'svelte';
 
     let open = $state(true);

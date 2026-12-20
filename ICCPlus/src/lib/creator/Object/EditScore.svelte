@@ -242,7 +242,7 @@
     import { app, pointTypeMap } from '$lib/store/state/app.svelte';
     import { snackbarVariables, dlgVariables } from '$lib/store/state/ui.svelte';
     import { deleteDiscount } from '$lib/store/engine/discount';
-    import { getPointTypes } from '$lib/store/editor.svelte';
+    import { getPointTypes } from '$lib/store/editor/id-lists.svelte';
     import type { Choice, Score, SelectableAddon } from '$lib/store/types';
 
     let { score, data, num }: { score: Score; data: Choice | SelectableAddon; num: number } = $props();

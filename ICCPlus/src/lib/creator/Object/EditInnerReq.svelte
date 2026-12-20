@@ -187,7 +187,8 @@
     import { Wrapper } from '$lib/custom/tooltip';
     import { groupMap, rowMap } from '$lib/store/state/app.svelte';
     import { dlgVariables } from '$lib/store/state/ui.svelte';
-    import { getGroupLabel, getPointTypeLabel, getRowLabel, getRows, getPointTypes, getGroups, getGlobalRequirement, getWords, getGlobalReqLabel, getWordLabel, getChoicesAndVariables, getChoiceAndVariableLabel } from '$lib/store/editor.svelte';
+    import { getGroupLabel, getPointTypeLabel, getRowLabel, getGlobalReqLabel, getWordLabel, getChoiceAndVariableLabel } from '$lib/store/editor/labels';
+    import { getRows, getPointTypes, getGroups, getGlobalRequirement, getWords, getChoicesAndVariables } from '$lib/store/editor/id-lists.svelte';
     import type { Requireds } from '$lib/store/types';
     import { NUMBER, POINT, CHOICE, ROW, GROUP, WORD, GLOBALREQ } from '$lib/store/constants';
 

@@ -113,7 +113,10 @@
     import CustomChipInput from '$lib/store/CustomChipInput.svelte';
     import { app, choiceMap, groupMap, rowMap } from '$lib/store/state/app.svelte';
     import { checkDupId, generateId, getChoiceLabel } from '$lib/store/text/labels';
-    import { getRows, getSelectables, getRowLabel, scrollToLastRow, categoryMap } from '$lib/store/editor.svelte';
+    import { getRows, getSelectables } from '$lib/store/editor/id-lists.svelte';
+    import { getRowLabel } from '$lib/store/editor/labels';
+    import { scrollToLastRow } from '$lib/store/editor/ui-misc';
+    import { categoryMap } from '$lib/store/editor/state.svelte';
     import type { Category, Group } from '$lib/store/types';
     import { createVirtualizer } from '@tanstack/svelte-virtual';
     import { onMount } from 'svelte';

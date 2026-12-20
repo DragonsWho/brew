@@ -139,7 +139,8 @@
 	import { isDataURL, getDataURL, removeNulls, AppSchema } from '$lib/store/format/schema';
 	import { getTimestamp, getSelectedObjectId } from '$lib/store/text/labels';
 	import { initializeApp } from '$lib/store/format/load';
-    import { autoSaveSlot, loadFromDisk } from '$lib/store/editor.svelte';
+    import { autoSaveSlot } from '$lib/store/editor/state.svelte';
+    import { loadFromDisk } from '$lib/store/editor/import-export';
     import AppViewerConfig from './AppViewerConfig.svelte';
     import JSZip from 'jszip';
     import { onMount } from 'svelte';

@@ -98,7 +98,7 @@
     import Select, { Option } from '$lib/custom/select';
     import { app } from '$lib/store/state/app.svelte';
     import { multiChoiceStyling } from '$lib/store/state/styling-defaults';
-    import { textFonts } from '$lib/store/editor.svelte';
+    import { textFonts } from '$lib/store/editor/state.svelte';
     import type { Choice, Row, Styling, multiChoiceStyling as StyleType, RowDesignGroup, ObjectDesignGroup } from '$lib/store/types';
     import { onMount } from 'svelte';
 

@@ -465,7 +465,9 @@
 	import { app, choiceMap } from '$lib/store/state/app.svelte';
 	import { musicPlayer, bgmVariables } from '$lib/store/media/bgm.svelte';
 	import { snackbarVariables } from '$lib/store/state/ui.svelte';
-    import { textFonts, autoSave, cyoaAbortController, useAltMenu, toggleAltMenu } from '$lib/store/editor.svelte';
+    import { textFonts, useAltMenu } from '$lib/store/editor/state.svelte';
+    import { autoSave, cyoaAbortController } from '$lib/store/editor/autosave';
+    import { toggleAltMenu } from '$lib/store/editor/ui-misc';
 	import { get } from 'svelte/store';
 
     let { open, onclose }: { open: boolean; onclose: () => void; } = $props();

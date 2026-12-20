@@ -1485,7 +1485,9 @@
     import { dlgVariables, snackbarVariables, imgDialog } from '$lib/store/state/ui.svelte';
     import { generateId, getChoiceLabel, checkDupId } from '$lib/store/text/labels';
     import { selectableAddonItems } from '$lib/store/state/styling-defaults';
-    import { getPointTypes, getPointTypeLabel, getRowLabel, getGroups, getGroupLabel, getBackpackRows, getRows, getBackpackChoices, getChoices, getVariables, getWords, getBackpackSelectables, getSelectables, scoreContext, requiredContext, groupContext } from '$lib/store/editor.svelte';
+    import { getPointTypes, getGroups, getBackpackRows, getRows, getBackpackChoices, getChoices, getVariables, getWords, getBackpackSelectables, getSelectables } from '$lib/store/editor/id-lists.svelte';
+    import { getPointTypeLabel, getRowLabel, getGroupLabel } from '$lib/store/editor/labels';
+    import { scoreContext, requiredContext, groupContext } from '$lib/store/editor/clipboard';
     import type { Choice, Row, Addon, SelectableAddon } from '$lib/store/types';
     import Tiptap from '$lib/store/Tiptap.svelte';
     import EditScore from './EditScore.svelte';

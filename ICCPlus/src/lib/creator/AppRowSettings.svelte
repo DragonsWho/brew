@@ -180,7 +180,8 @@
     import { StylingSchema } from '$lib/store/format/schema';
     import { snackbarVariables } from '$lib/store/state/ui.svelte';
     import { deleteDiscount } from '$lib/store/engine/discount';
-    import { getGroups, getRows, getBackpackRows, getRowLabel } from '$lib/store/editor.svelte';
+    import { getGroups, getRows, getBackpackRows } from '$lib/store/editor/id-lists.svelte';
+    import { getRowLabel } from '$lib/store/editor/labels';
     import type { Row, Styling } from '$lib/store/types';
     
     let { open, onclose, row }: { open: boolean; onclose: () => void; row: Row } = $props();

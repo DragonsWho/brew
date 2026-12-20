@@ -150,7 +150,7 @@
     import Select, { Option } from '$lib/custom/select';
     import Switch from '@smui/switch';
     import { app } from '$lib/store/state/app.svelte';
-    import { textFonts } from '$lib/store/editor.svelte';
+    import { textFonts } from '$lib/store/editor/state.svelte';
 
     let { open, onclose }: { open: boolean; onclose: () => void; } = $props();
     const types = [{

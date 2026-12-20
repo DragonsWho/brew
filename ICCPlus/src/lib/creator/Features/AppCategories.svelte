@@ -96,7 +96,7 @@
     import IconButton from '@smui/icon-button';
     import { Wrapper } from '$lib/custom/tooltip';
 	import { app, lastPages } from '$lib/store/state/app.svelte';
-    import { categoryMap } from '$lib/store/editor.svelte';
+    import { categoryMap } from '$lib/store/editor/state.svelte';
     import AppPoints from './AppPoints.svelte';
     import AppVariables from './AppVariables.svelte';
     import AppGroups from './AppGroups.svelte';

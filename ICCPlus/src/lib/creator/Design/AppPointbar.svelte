@@ -126,7 +126,7 @@
     import Select, { Option } from '$lib/custom/select';
     import ImageUpload from '$lib/store/ImageUpload.svelte';
     import { app } from '$lib/store/state/app.svelte';
-    import { textFonts } from '$lib/store/editor.svelte';
+    import { textFonts } from '$lib/store/editor/state.svelte';
     import type { Styling } from '$lib/store/types';
 
     let { open, onclose }: { open: boolean; onclose: () => void; } = $props();

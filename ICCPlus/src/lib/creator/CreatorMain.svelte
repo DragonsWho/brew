@@ -268,7 +268,10 @@
     import { toggleTheme, hexToRgba } from '$lib/store/styling/styling';
     import { checkPointEnable, checkRequirements } from '$lib/store/engine/requirements';
     import { deleteDiscount } from '$lib/store/engine/discount';
-    import { useAltMenu, menuVariables, removeAnchor, clearClipboard, exportData, importData } from '$lib/store/editor.svelte';
+    import { useAltMenu, menuVariables } from '$lib/store/editor/state.svelte';
+    import { removeAnchor } from '$lib/store/editor/ui-misc';
+    import { clearClipboard } from '$lib/store/editor/clipboard';
+    import { exportData, importData } from '$lib/store/editor/import-export';
     import type { Row, Choice, SelectableAddon } from '$lib/store/types';
     import AppBuildForm from '$lib/shared/AppBuildForm.svelte';
     import AppDesign from './AppDesign.svelte';

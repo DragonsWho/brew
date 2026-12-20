@@ -191,7 +191,7 @@
     import { cleanActivated } from '$lib/store/engine/activation';
     import { checkPointEnable } from '$lib/store/engine/requirements';
     import { hexToRgba } from '$lib/store/styling/styling';
-    import { loadFromDisk } from '$lib/store/editor.svelte';
+    import { loadFromDisk } from '$lib/store/editor/import-export';
     import AppBuildForm from '$lib/shared/AppBuildForm.svelte';
     import AppGlobalSettings from './AppGlobalSettings.svelte';
     import AppPointBar from '$lib/shared/AppPointBar.svelte';

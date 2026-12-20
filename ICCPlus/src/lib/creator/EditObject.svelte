@@ -1729,7 +1729,9 @@
 	import { dlgVariables, snackbarVariables, imgDialog } from '$lib/store/state/ui.svelte';
 	import { deleteDiscount } from '$lib/store/engine/discount';
 	import { selectObject, deselectObject, selectedOneMore, selectedOneLess } from '$lib/store/engine/select';
-    import { getRowLabel, getGroupLabel, getPointTypeLabel, getChoices, getGroups, getPointTypes, getRows, getVariables, getWords, getBackpackChoices, getBackpackRows, getSelectables, getBackpackSelectables, getSoundEffects, getSfxLabel, choiceContext, scoreContext, addonContext, requiredContext, groupContext, dGroupContext } from '$lib/store/editor.svelte';
+    import { getRowLabel, getGroupLabel, getPointTypeLabel, getSfxLabel } from '$lib/store/editor/labels';
+    import { getChoices, getGroups, getPointTypes, getRows, getVariables, getWords, getBackpackChoices, getBackpackRows, getSelectables, getBackpackSelectables, getSoundEffects } from '$lib/store/editor/id-lists.svelte';
+    import { choiceContext, scoreContext, addonContext, requiredContext, groupContext, dGroupContext } from '$lib/store/editor/clipboard';
     
     const { row, choice, index, bCreatorMode, isBackpack, mainDiv, isSearch = false }: { row: Row, choice: Choice, index: number, bCreatorMode: boolean, isBackpack?: boolean, mainDiv?: HTMLDivElement, isSearch?: boolean } = $props();
     const choiceToolbarButtons = [{

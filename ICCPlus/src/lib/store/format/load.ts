@@ -1,6 +1,7 @@
 import { type Requireds } from '../types';
 import { POINT, NUMBER } from '../constants';
-import { categoryMap, textFonts, cyoaAbortController, autoSave, setShortcut } from '../editor.svelte';
+import { categoryMap, textFonts } from '../editor/state.svelte';
+import { appHooks } from '../state/app-hooks';
 import { appVersion, defaultApp, activatedMap, pointTypeMap, rowMap, choiceMap, groupMap, globalReqMap, wordMap, variableMap, rowDesignMap, objectDesignMap, mdObjects, scoreSet, sfxMap, app } from '../state/app.svelte';
 import { musicPlayer, bgmVariables, bgmPlayer } from '../media/bgm.svelte';
 import { buildAbortController, buildAutoSave } from '../persist/saves.svelte';
@@ -1040,10 +1041,7 @@ export async function initializeApp(tempApp: any) {
     }
 
     if (app.autoSaveIsOn) {
-        if (cyoaAbortController) {
-            cyoaAbortController.abort();
-        }
-        autoSave();
+        appHooks.restartAutoSave?.();
     }
 
     if (app.buildAutoSaveIsOn) {
@@ -1067,9 +1065,11 @@ export async function initializeApp(tempApp: any) {
         }
     }
 
-    window.removeEventListener('keydown', setShortcut);
-    if (app.enableShortcut) {
-        window.addEventListener('keydown', setShortcut);
+    if (appHooks.shortcut) {
+        window.removeEventListener('keydown', appHooks.shortcut);
+        if (app.enableShortcut) {
+            window.addEventListener('keydown', appHooks.shortcut);
+        }
     }
 
     if (app.activated.length > 0) {

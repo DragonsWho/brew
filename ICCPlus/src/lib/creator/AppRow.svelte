@@ -51,7 +51,7 @@
     import { checkRequirements, checkActivated } from '$lib/store/engine/requirements';
     import { objectWidthToNum, fixedWidth } from '$lib/store/layout/width';
     import { generateId } from '$lib/store/text/labels';
-    import { pasteObject } from '$lib/store/editor.svelte';
+    import { pasteObject } from '$lib/store/editor/clipboard';
     import type { Choice, SelectableAddon, Row } from '$lib/store/types';
 
     const { row, bCreatorMode, windowWidth, preloadImages = false, isBackpack = false, mainDiv }: { row: Row, bCreatorMode: boolean, windowWidth: number, preloadImages?: boolean; isBackpack?: boolean, mainDiv?: HTMLDivElement } = $props();

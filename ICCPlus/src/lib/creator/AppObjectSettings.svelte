@@ -143,7 +143,8 @@
     import { StylingSchema } from '$lib/store/format/schema';
     import { snackbarVariables } from '$lib/store/state/ui.svelte';
     import { deleteDiscount } from '$lib/store/engine/discount';
-    import { getRows, getBackpackRows, getRowLabel } from '$lib/store/editor.svelte';
+    import { getRows, getBackpackRows } from '$lib/store/editor/id-lists.svelte';
+    import { getRowLabel } from '$lib/store/editor/labels';
     import type { Choice, SelectableAddon, Styling } from '$lib/store/types';
     
     let { open, onclose, choice }: { open: boolean; onclose: () => void; choice: Choice } = $props();

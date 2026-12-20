@@ -15,9 +15,11 @@ Mark steps `[x]` with commit hash when done. Owners: A = refactor agent, B = tes
 - [x] 1.1 `store.svelte.ts` (11.6k lines) → 24 modules + barrel, both apps, same map
       (`tools/refactor/maps/store.json`). 6 shared mutable `let`s lifted into `rt` (`state/runtime.ts`). `487bcce`
 - [x] 1.2 Importers import from the modules directly (`tools/refactor/unbarrel.mjs`, 96 import statements), barrel removed. `3b50db0`
-- [ ] 1.3 `editor.svelte.ts` (1.7k) → clipboard / import-export / label caches / autosave.
-- [ ] 1.4 Break the `store ↔ editor.svelte` import cycle: the store calls editor hooks
-      (`autoSave`, `categoryMap`, `textFonts`, …) – replace with a hook registry set by the editor app.
+- [x] 1.3 `editor.svelte.ts` (1.7k) → 7 modules in `store/editor/` (`maps/editor.json`), importers rewritten, barrel removed. COMMIT
+- [x] 1.4 Store no longer imports editor code: `state/app-hooks.ts` (`restartAutoSave`, `shortcut`), installed by
+      `editor/install.ts` from `src/main.ts`. Left: `format/load.ts` reads `categoryMap`/`textFonts` from
+      `editor/state.svelte.ts` (plain data, imports nothing back) – resolve in phase 3. Shortcut on/off checked by
+      hand in a browser ref vs cand (difftest does not see it). COMMIT
 - [ ] 1.5 Big components into subcomponents, markup moved verbatim: `EditObject` (2.2k),
       `EditAddon` (1.7k), `InfoMain` (2k), `AppTemplates` (1.7k), `CreatorMain` (1k).
       **Blocked on** B's editor UI test (testing.md 3b) – without it a UI move is unproven.

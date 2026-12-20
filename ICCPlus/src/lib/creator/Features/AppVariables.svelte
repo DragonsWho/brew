@@ -103,7 +103,8 @@
     import { Wrapper } from '$lib/custom/tooltip';
     import { app, variableMap } from '$lib/store/state/app.svelte';
     import { checkDupId, generateId } from '$lib/store/text/labels';
-    import { scrollToLastRow, categoryMap } from '$lib/store/editor.svelte';
+    import { scrollToLastRow } from '$lib/store/editor/ui-misc';
+    import { categoryMap } from '$lib/store/editor/state.svelte';
     import type { Category, Variable } from '$lib/store/types';
     import { createVirtualizer } from '@tanstack/svelte-virtual';
     import { onMount } from 'svelte';
