@@ -62,11 +62,11 @@
     import Snackbar, {Label as SnackbarLabel } from '@smui/snackbar';
     import ViewerMain from '$lib/viewer/ViewerMain.svelte';
     import InfoMain from '$lib/information/InfoMain.svelte';
-    import { app, currentComponent, currentTheme, appVersion, activatedMap, tmpActivatedMap } from '$lib/store/state/app.svelte';
-    import { bgmPlayer, waitingBgmList, bgmVariables } from '$lib/store/media/bgm.svelte';
-    import { initBuildSaves } from '$lib/store/persist/saves.svelte';
-    import { snackbarVariables } from '$lib/store/state/ui.svelte';
-    import { isMediaSupport } from '$lib/store/export/image';
+    import { app, currentComponent, currentTheme, appVersion, activatedMap, tmpActivatedMap } from '$core/store/state/app.svelte';
+    import { bgmPlayer, waitingBgmList, bgmVariables } from '$core/store/media/bgm.svelte';
+    import { initBuildSaves } from '$core/store/persist/saves.svelte';
+    import { snackbarVariables } from '$core/store/state/ui.svelte';
+    import { isMediaSupport } from '$core/store/export/image';
     import { initStoreSaves } from '$lib/store/editor/autosave';
     import { getDate, setShortcut } from '$lib/store/editor/ui-misc';
     import { useAltMenu } from '$lib/store/editor/state.svelte';

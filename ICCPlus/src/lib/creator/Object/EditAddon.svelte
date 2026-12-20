@@ -1470,7 +1470,7 @@
 
 <script lang="ts">
     import Accordion, { Panel, Header, Content as AcdContent} from '$lib/custom/accordion';
-    import Autocomplete from '$lib/custom/autocomplete/Autocomplete.svelte';
+    import Autocomplete from '$core/custom/autocomplete/Autocomplete.svelte';
     import Button, { Label } from '@smui/button';
     import Checkbox from '@smui/checkbox';
     import ColorPicker, { ChromeVariant } from '$lib/custom/svelte-awesome-color-picker';
@@ -1478,17 +1478,17 @@
     import FormField from '@smui/form-field';
     import IconButton, { Icon } from '@smui/icon-button';
     import EditRequired from './EditRequired.svelte';
-    import Select, { Option } from '$lib/custom/select';
-    import Textfield from '$lib/custom/textfield/Textfield.svelte';
-    import { Wrapper } from '$lib/custom/tooltip';
-    import { app, scoreSet, objectWidths, choiceMap, tmpActivatedMap, groupMap } from '$lib/store/state/app.svelte';
-    import { dlgVariables, snackbarVariables, imgDialog } from '$lib/store/state/ui.svelte';
-    import { generateId, getChoiceLabel, checkDupId } from '$lib/store/text/labels';
-    import { selectableAddonItems } from '$lib/store/state/styling-defaults';
+    import Select, { Option } from '$core/custom/select/index';
+    import Textfield from '$core/custom/textfield/Textfield.svelte';
+    import { Wrapper } from '$core/custom/tooltip/index';
+    import { app, scoreSet, objectWidths, choiceMap, tmpActivatedMap, groupMap } from '$core/store/state/app.svelte';
+    import { dlgVariables, snackbarVariables, imgDialog } from '$core/store/state/ui.svelte';
+    import { generateId, getChoiceLabel, checkDupId } from '$core/store/text/labels';
+    import { selectableAddonItems } from '$core/store/state/styling-defaults';
     import { getPointTypes, getGroups, getBackpackRows, getRows, getBackpackChoices, getChoices, getVariables, getWords, getBackpackSelectables, getSelectables } from '$lib/store/editor/id-lists.svelte';
     import { getPointTypeLabel, getRowLabel, getGroupLabel } from '$lib/store/editor/labels';
     import { scoreContext, requiredContext, groupContext } from '$lib/store/editor/clipboard';
-    import type { Choice, Row, Addon, SelectableAddon } from '$lib/store/types';
+    import type { Choice, Row, Addon, SelectableAddon } from '$core/store/types';
     import Tiptap from '$lib/store/Tiptap.svelte';
     import EditScore from './EditScore.svelte';
     import ObjectGroup from './EditGroup.svelte';

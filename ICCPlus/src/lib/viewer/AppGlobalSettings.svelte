@@ -221,19 +221,19 @@
     import Button, { Label } from '@smui/button';
     import Dialog, { Title, Content, Actions } from '@smui/dialog';
     import FormField from '@smui/form-field';
-    import HelperText from '$lib/custom/textfield/helper-text/HelperText.svelte';
+    import HelperText from '$core/custom/textfield/helper-text/HelperText.svelte';
     import Paper, { Title as PaperTitle, Content as PaperContent } from '@smui/paper';
-    import Select, { Option } from '$lib/custom/select';
+    import Select, { Option } from '$core/custom/select/index';
     import Switch from '@smui/switch';
     import Tab, { Label as TabLabel } from '@smui/tab';
     import TabBar from '@smui/tab-bar';
-    import Textfield from '$lib/custom/textfield';
-	import { app, choiceMap, appVersion } from '$lib/store/state/app.svelte';
-	import { musicPlayer, bgmVariables } from '$lib/store/media/bgm.svelte';
-	import { buildAutoSave, buildAbortController } from '$lib/store/persist/saves.svelte';
-	import { viewerSettings } from '$lib/store/state/ui.svelte';
+    import Textfield from '$core/custom/textfield/index';
+	import { app, choiceMap, appVersion } from '$core/store/state/app.svelte';
+	import { musicPlayer, bgmVariables } from '$core/store/media/bgm.svelte';
+	import { buildAutoSave, buildAbortController } from '$core/store/persist/saves.svelte';
+	import { viewerSettings } from '$core/store/state/ui.svelte';
 	import { get } from 'svelte/store';
-    import { Wrapper } from '$lib/custom/tooltip';
+    import { Wrapper } from '$core/custom/tooltip/index';
 
     let { open, onclose }: { open: boolean; onclose: () => void; } = $props();
     const objectWidths = [{

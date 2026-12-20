@@ -103,11 +103,11 @@
 <script lang="ts">
     import Button, { Label } from '@smui/button';
     import Dialog, { Title, Content, Actions } from '@smui/dialog';
-    import Select, { Option } from '$lib/custom/select';
-    import { app } from '$lib/store/state/app.svelte';
-    import { dlgVariables, snackbarVariables } from '$lib/store/state/ui.svelte';
-	import type { Addon, Choice, Requireds, Row, Score, GlobalRequirement } from '$lib/store/types';
-    import { NUMBER, POINT, CHOICE, ROW, GROUP } from '$lib/store/constants';
+    import Select, { Option } from '$core/custom/select/index';
+    import { app } from '$core/store/state/app.svelte';
+    import { dlgVariables, snackbarVariables } from '$core/store/state/ui.svelte';
+	import type { Addon, Choice, Requireds, Row, Score, GlobalRequirement } from '$core/store/types';
+    import { NUMBER, POINT, CHOICE, ROW, GROUP } from '$core/store/constants';
 
     let { open, onclose, data, orReq = false }: { open: boolean; onclose: () => void; data: Row | Choice | Addon | Score | Requireds | GlobalRequirement; orReq?: boolean } = $props();
     const comparisonOperators = [{

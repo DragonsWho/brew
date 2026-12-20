@@ -84,14 +84,14 @@
     import AppText from './Design/AppText.svelte';
     import Dialog, { Title, Content, Actions } from '@smui/dialog';
     import Button, { Label } from '@smui/button';
-    import { Wrapper } from '$lib/custom/tooltip';
-    import Textfield from '$lib/custom/textfield';
-	import { app, appVersion } from '$lib/store/state/app.svelte';
-	import { getTimestamp } from '$lib/store/text/labels';
-	import { initStyling } from '$lib/store/styling/styling';
-	import { snackbarVariables } from '$lib/store/state/ui.svelte';
-	import { StylingSchema } from '$lib/store/format/schema';
-    import type { Styling } from '$lib/store/types';
+    import { Wrapper } from '$core/custom/tooltip/index';
+    import Textfield from '$core/custom/textfield/index';
+	import { app, appVersion } from '$core/store/state/app.svelte';
+	import { getTimestamp } from '$core/store/text/labels';
+	import { initStyling } from '$core/store/styling/styling';
+	import { snackbarVariables } from '$core/store/state/ui.svelte';
+	import { StylingSchema } from '$core/store/format/schema';
+    import type { Styling } from '$core/store/types';
 
     let { open, onclose }: { open: boolean; onclose: () => void } = $props();
     const designMenuComponent = [{

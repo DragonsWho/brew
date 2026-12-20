@@ -130,15 +130,15 @@
     import DlgCommon from './DlgCommon.svelte';
     import DOMPurify from 'dompurify';
     import IconButton from '@smui/icon-button'
-    import Textfield from '$lib/custom/textfield';
+    import Textfield from '$core/custom/textfield/index';
     import JsZip from 'jszip';
-    import type { App } from '$lib/store/types';
-	import { app, appVersion, lastPages } from '$lib/store/state/app.svelte';
-	import { saveSlots, saveToSlot, deleteSlot, loadFromSlot } from '$lib/store/persist/saves.svelte';
-	import { snackbarVariables } from '$lib/store/state/ui.svelte';
-	import { isDataURL, getDataURL, removeNulls, AppSchema } from '$lib/store/format/schema';
-	import { getTimestamp, getSelectedObjectId } from '$lib/store/text/labels';
-	import { initializeApp } from '$lib/store/format/load';
+    import type { App } from '$core/store/types';
+	import { app, appVersion, lastPages } from '$core/store/state/app.svelte';
+	import { saveSlots, saveToSlot, deleteSlot, loadFromSlot } from '$core/store/persist/saves.svelte';
+	import { snackbarVariables } from '$core/store/state/ui.svelte';
+	import { isDataURL, getDataURL, removeNulls, AppSchema } from '$core/store/format/schema';
+	import { getTimestamp, getSelectedObjectId } from '$core/store/text/labels';
+	import { initializeApp } from '$core/store/format/load';
     import { autoSaveSlot } from '$lib/store/editor/state.svelte';
     import { loadFromDisk } from '$lib/store/editor/import-export';
     import AppViewerConfig from './AppViewerConfig.svelte';

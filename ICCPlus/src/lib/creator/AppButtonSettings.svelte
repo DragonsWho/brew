@@ -159,17 +159,17 @@
     </Actions>
 </Dialog>
 <script lang="ts">
-    import Autocomplete from '$lib/custom/autocomplete';
+    import Autocomplete from '$core/custom/autocomplete/index';
     import Button, { Label } from '@smui/button';
     import Card, { Content as CardContent } from '@smui/card';
     import Dialog, { Title, Content, Actions } from '@smui/dialog';
     import FormField from '@smui/form-field';
     import Radio from '@smui/radio';
     import Switch from '@smui/switch';
-    import Textfield from '$lib/custom/textfield/Textfield.svelte';
+    import Textfield from '$core/custom/textfield/Textfield.svelte';
     import { getPointTypeLabel } from '$lib/store/editor/labels';
     import { getPointTypes, getVariables } from '$lib/store/editor/id-lists.svelte';
-    import type { Row } from '$lib/store/types';
+    import type { Row } from '$core/store/types';
 
     let { open, onclose, row }: { open: boolean; onclose: () => void; row: Row } = $props();
     let options = [{

@@ -19,10 +19,12 @@
     "isolatedModules": true,
     "moduleDetection": "force",
     "paths": {
-      "$lib/*": ["./src/lib/*"]
+      "$lib/*": ["./src/lib/*"],
+      "$core/*": ["../core/*"]
     },
+    "rootDir": "..",
     "outDir": "./dist"
     
   },
-  "include": ["src/**/*.ts", "src/**/*.d.ts", "src/**/*.js", "src/**/*.svelte"]
+  "include": ["src/**/*.ts", "src/**/*.d.ts", "src/**/*.js", "src/**/*.svelte", "../core/**/*.ts", "../core/**/*.d.ts", "../core/**/*.js", "../core/**/*.svelte"]
 }

@@ -1702,7 +1702,7 @@
 
 <script lang="ts">
     import Accordion, { Panel, Header, Content as AcdContent} from '$lib/custom/accordion';
-    import Autocomplete from '$lib/custom/autocomplete/Autocomplete.svelte';
+    import Autocomplete from '$core/custom/autocomplete/Autocomplete.svelte';
     import Button, { Label } from '@smui/button';
     import Card, { Content as CardContent } from '@smui/card';
     import Checkbox from '@smui/checkbox';
@@ -1715,20 +1715,20 @@
     import EditGroup from './Object/EditGroup.svelte';
     import EditRequired from './Object/EditRequired.svelte';
     import EditScore from './Object/EditScore.svelte';
-    import Select, { Option } from '$lib/custom/select';
-    import Textfield from '$lib/custom/textfield';
+    import Select, { Option } from '$core/custom/select/index';
+    import Textfield from '$core/custom/textfield/index';
     import Tiptap from '$lib/store/Tiptap.svelte';
-    import { Wrapper } from '$lib/custom/tooltip';
-	import type { Choice, ChoiceOptions, Row, SelectableAddon } from '$lib/store/types';
-	import { app, choiceMap, groupMap, objectWidths, sanitizeArg, activatedMap, tmpActivatedMap, objectDesignMap, winWidth, scoreSet } from '$lib/store/state/app.svelte';
-	import { checkDupId, getChoiceLabel, generateId } from '$lib/store/text/labels';
-	import { getStyling, hexToRgba } from '$lib/store/styling/styling';
-	import { checkRequirements } from '$lib/store/engine/requirements';
-	import { replaceText } from '$lib/store/text/words';
-	import { objectWidthToNum, fixedWidth } from '$lib/store/layout/width';
-	import { dlgVariables, snackbarVariables, imgDialog } from '$lib/store/state/ui.svelte';
-	import { deleteDiscount } from '$lib/store/engine/discount';
-	import { selectObject, deselectObject, selectedOneMore, selectedOneLess } from '$lib/store/engine/select';
+    import { Wrapper } from '$core/custom/tooltip/index';
+	import type { Choice, ChoiceOptions, Row, SelectableAddon } from '$core/store/types';
+	import { app, choiceMap, groupMap, objectWidths, sanitizeArg, activatedMap, tmpActivatedMap, objectDesignMap, winWidth, scoreSet } from '$core/store/state/app.svelte';
+	import { checkDupId, getChoiceLabel, generateId } from '$core/store/text/labels';
+	import { getStyling, hexToRgba } from '$core/store/styling/styling';
+	import { checkRequirements } from '$core/store/engine/requirements';
+	import { replaceText } from '$core/store/text/words';
+	import { objectWidthToNum, fixedWidth } from '$core/store/layout/width';
+	import { dlgVariables, snackbarVariables, imgDialog } from '$core/store/state/ui.svelte';
+	import { deleteDiscount } from '$core/store/engine/discount';
+	import { selectObject, deselectObject, selectedOneMore, selectedOneLess } from '$core/store/engine/select';
     import { getRowLabel, getGroupLabel, getPointTypeLabel, getSfxLabel } from '$lib/store/editor/labels';
     import { getChoices, getGroups, getPointTypes, getRows, getVariables, getWords, getBackpackChoices, getBackpackRows, getSelectables, getBackpackSelectables, getSoundEffects } from '$lib/store/editor/id-lists.svelte';
     import { choiceContext, scoreContext, addonContext, requiredContext, groupContext, dGroupContext } from '$lib/store/editor/clipboard';

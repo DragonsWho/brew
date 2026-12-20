@@ -48,9 +48,9 @@
 <script lang="ts">
     import Button, { Label } from '@smui/button';
     import Dialog, { Title, Content, Actions } from '@smui/dialog';
-    import { app } from '$lib/store/state/app.svelte';
-    import { isDataURL } from '$lib/store/format/schema';
-	import Textfield from '$lib/custom/textfield/Textfield.svelte';
+    import { app } from '$core/store/state/app.svelte';
+    import { isDataURL } from '$core/store/format/schema';
+	import Textfield from '$core/custom/textfield/Textfield.svelte';
     
     let { open, onclose }: { open: boolean; onclose: () => void } = $props();
     let maxSize = $state(100);

@@ -1,12 +1,12 @@
 import { z } from 'zod';
 import JSZip from 'jszip';
-import { removeNulls, AppSchema, RowSchema, ChoiceSchema, AddonSchema, ScoreSchema, RequiredSchema } from '../format/schema';
-import { appVersion, rowMap, app, choiceMap, scoreSet, groupMap, objectDesignMap, rowDesignMap } from '../state/app.svelte';
-import { getTimestamp, checkDupId, generateId } from '../text/labels';
-import { deleteDiscount } from '../engine/discount';
-import { initializeApp, migrateReq } from '../format/load';
-import { snackbarVariables } from '../state/ui.svelte';
-import { type Row, type Choice, type Addon, type Score, type Requireds, type SelectableAddon } from '../types';
+import { removeNulls, AppSchema, RowSchema, ChoiceSchema, AddonSchema, ScoreSchema, RequiredSchema } from '$core/store/format/schema';
+import { appVersion, rowMap, app, choiceMap, scoreSet, groupMap, objectDesignMap, rowDesignMap } from '$core/store/state/app.svelte';
+import { getTimestamp, checkDupId, generateId } from '$core/store/text/labels';
+import { deleteDiscount } from '$core/store/engine/discount';
+import { initializeApp, migrateReq } from '$core/store/format/load';
+import { snackbarVariables } from '$core/store/state/ui.svelte';
+import { type Row, type Choice, type Addon, type Score, type Requireds, type SelectableAddon } from '$core/store/types';
 import { menuVariables } from './state.svelte';
 
 export async function loadFromDisk(valueTypeFiles: FileList | null) {

@@ -231,19 +231,19 @@
 
 <script lang="ts">
     import Accordion, { Panel, Header, Content as AcdContent} from '$lib/custom/accordion';
-    import Autocomplete from '$lib/custom/autocomplete/Autocomplete.svelte';
+    import Autocomplete from '$core/custom/autocomplete/Autocomplete.svelte';
     import Button, { Label } from '@smui/button';
     import Checkbox from '@smui/checkbox';
     import FormField from '@smui/form-field';
     import IconButton from '@smui/icon-button';
     import EditRequired from './EditRequired.svelte';
-    import Textfield from '$lib/custom/textfield';
-    import { Wrapper } from '$lib/custom/tooltip';
-    import { app, pointTypeMap } from '$lib/store/state/app.svelte';
-    import { snackbarVariables, dlgVariables } from '$lib/store/state/ui.svelte';
-    import { deleteDiscount } from '$lib/store/engine/discount';
+    import Textfield from '$core/custom/textfield/index';
+    import { Wrapper } from '$core/custom/tooltip/index';
+    import { app, pointTypeMap } from '$core/store/state/app.svelte';
+    import { snackbarVariables, dlgVariables } from '$core/store/state/ui.svelte';
+    import { deleteDiscount } from '$core/store/engine/discount';
     import { getPointTypes } from '$lib/store/editor/id-lists.svelte';
-    import type { Choice, Score, SelectableAddon } from '$lib/store/types';
+    import type { Choice, Score, SelectableAddon } from '$core/store/types';
 
     let { score, data, num }: { score: Score; data: Choice | SelectableAddon; num: number } = $props();
     let width = $state(0);

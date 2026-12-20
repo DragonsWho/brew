@@ -94,8 +94,8 @@
     import Dialog, { Title, Content, Actions } from '@smui/dialog';
     import DlgCommon from '$lib/creator/DlgCommon.svelte';
     import IconButton from '@smui/icon-button';
-    import { Wrapper } from '$lib/custom/tooltip';
-	import { app, lastPages } from '$lib/store/state/app.svelte';
+    import { Wrapper } from '$core/custom/tooltip/index';
+	import { app, lastPages } from '$core/store/state/app.svelte';
     import { categoryMap } from '$lib/store/editor/state.svelte';
     import AppPoints from './AppPoints.svelte';
     import AppVariables from './AppVariables.svelte';
@@ -103,7 +103,7 @@
     import AppWords from './AppWords.svelte';
     import AppDesignGroups from './AppDesignGroups.svelte';
     import AppGlobalRequirements from './AppGlobalRequirements.svelte';
-    import type { Category } from '$lib/store/types';
+    import type { Category } from '$core/store/types';
     import { onMount } from 'svelte';
 
     let { open, onclose, type }: { open: boolean; onclose: () => void; type: string } = $props();

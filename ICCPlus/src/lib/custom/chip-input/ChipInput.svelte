@@ -146,7 +146,7 @@
     useActions,
     dispatch,
   } from '@smui/common/internal';
-  import Autocomplete from '$lib/custom/autocomplete';
+  import Autocomplete from '$core/custom/autocomplete/index';
   import Textfield, { Input } from '@smui/textfield';
   import FloatingLabel from '@smui/floating-label';
   import LineRipple from '@smui/line-ripple';

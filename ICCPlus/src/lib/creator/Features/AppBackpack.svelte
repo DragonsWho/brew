@@ -82,12 +82,12 @@
     import Card, { Content as CardContent } from '@smui/card';
     import Dialog, { Content, Actions } from '@smui/dialog';
     import IconButton from '@smui/icon-button';
-    import { Wrapper } from '$lib/custom/tooltip';
-    import { app, rowMap, choiceMap, activatedMap, tmpActivatedMap, scoreSet, groupMap, objectDesignMap, rowDesignMap } from '$lib/store/state/app.svelte';
-    import { generateId } from '$lib/store/text/labels';
-    import { dlgVariables } from '$lib/store/state/ui.svelte';
-    import { deleteDiscount } from '$lib/store/engine/discount';
-    import type { Row, SelectableAddon } from '$lib/store/types';
+    import { Wrapper } from '$core/custom/tooltip/index';
+    import { app, rowMap, choiceMap, activatedMap, tmpActivatedMap, scoreSet, groupMap, objectDesignMap, rowDesignMap } from '$core/store/state/app.svelte';
+    import { generateId } from '$core/store/text/labels';
+    import { dlgVariables } from '$core/store/state/ui.svelte';
+    import { deleteDiscount } from '$core/store/engine/discount';
+    import type { Row, SelectableAddon } from '$core/store/types';
     import AppRow from '../AppRow.svelte';
     
     let { open, onclose }: { open: boolean; onclose: () => void } = $props();

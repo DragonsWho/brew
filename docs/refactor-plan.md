@@ -41,7 +41,9 @@ Today `ICCPlus_Viewer/src/lib` is a copy of the editor's `lib` minus `creator/` 
   external-image preload + AVIF detection + `localStorage` settings.
 - `viewer/ViewerMain.svelte`, `viewer/AppGlobalSettings.svelte`, `types.ts`, `utils/canvas-size`.
 - [x] 3.1 Every diff listed with a proposal per item: `docs/app-diffs.md`.
-- [ ] 3.2 Move shared code to one place (`core/` at repo root, alias `$core`), both apps import it.
+- [x] 3.2 Shared code in one place: `core/` (alias `$core`), 123 files, both apps import it. Before the move the
+      differing files were made identical (`state/app`, `types`, `saves`, `schema`, `format/load.ts` with
+      `appHooks.profile` + hooks, `canvas-size` newline). Tool: `tools/refactor/to-core.mjs`. COMMIT
 - [x] 3.3a One npm workspace, one lockfile, patches at root – done first (the shared `core/` needs one
       `node_modules`). Same resolved versions; viewer build byte-identical, editor identical except one
       path-derived Svelte CSS class hash. `a5536d5`

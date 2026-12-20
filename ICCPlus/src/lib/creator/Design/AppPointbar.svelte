@@ -122,12 +122,12 @@
     import ColorPicker, { ChromeVariant } from '$lib/custom/svelte-awesome-color-picker';
     import Dialog, { Title, Content, Actions } from '@smui/dialog';
     import FormField from '@smui/form-field';
-    import Textfield from '$lib/custom/textfield/Textfield.svelte';
-    import Select, { Option } from '$lib/custom/select';
-    import ImageUpload from '$lib/store/ImageUpload.svelte';
-    import { app } from '$lib/store/state/app.svelte';
+    import Textfield from '$core/custom/textfield/Textfield.svelte';
+    import Select, { Option } from '$core/custom/select/index';
+    import ImageUpload from '$core/store/ImageUpload.svelte';
+    import { app } from '$core/store/state/app.svelte';
     import { textFonts } from '$lib/store/editor/state.svelte';
-    import type { Styling } from '$lib/store/types';
+    import type { Styling } from '$core/store/types';
 
     let { open, onclose }: { open: boolean; onclose: () => void; } = $props();
 

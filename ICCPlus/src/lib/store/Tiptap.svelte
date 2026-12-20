@@ -138,13 +138,13 @@
     import List, { Item, Text } from '@smui/list';
     import StarterKit from '@tiptap/starter-kit';
     import TextAlign from '@tiptap/extension-text-align'
-    import Textfield from '$lib/custom/textfield/Textfield.svelte';
-    import { tooltip } from '$lib/custom/tooltip/store.svelte';
+    import Textfield from '$core/custom/textfield/Textfield.svelte';
+    import { tooltip } from '$core/custom/tooltip/store.svelte';
 	import { onMount } from 'svelte';
 	import { Editor } from '@tiptap/core';
     import { TableKit } from '@tiptap/extension-table'
     import { BackgroundColor, Color, FontSize, LineHeight } from '@tiptap/extension-text-style';
-    import type { Addon, Choice, Row } from './types';
+    import type { Addon, Choice, Row } from '$core/store/types';
     import { SanitizeExtensions, CustomParagraph, CustomImage, CustomHeading, CustomTextStyle, CustomBulletList, CustomOrderList, CustomListItem, CustomStrong, CustomItalic, CustomStrike, CustomUnderline, CustomCode, CustomDiv } from './SanitizeExtensions';
     import { rgbToHex } from './editor/ui-misc';
 

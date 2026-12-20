@@ -81,15 +81,15 @@
     import AppText from '../Design/AppText.svelte';
     import Button, { Label } from '@smui/button';
     import Dialog, { Title, Content, Actions } from '@smui/dialog';
-    import Textfield from '$lib/custom/textfield';
-    import { Wrapper } from '$lib/custom/tooltip';
-    import { appVersion } from '$lib/store/state/app.svelte';
-    import { backpackStyling, pointBarStyling, rowImageStyling, rowStyling, filterStyling, textStyling, objectImageStyling, addonImageStyling, backgroundStyling, objectStyling, addonStyling, multiChoiceStyling } from '$lib/store/state/styling-defaults';
-    import { getTimestamp } from '$lib/store/text/labels';
-    import { initStyling } from '$lib/store/styling/styling';
-    import { snackbarVariables } from '$lib/store/state/ui.svelte';
-    import { StylingSchema } from '$lib/store/format/schema';
-    import type { RowDesignGroup, ObjectDesignGroup, Styling } from '$lib/store/types';
+    import Textfield from '$core/custom/textfield/index';
+    import { Wrapper } from '$core/custom/tooltip/index';
+    import { appVersion } from '$core/store/state/app.svelte';
+    import { backpackStyling, pointBarStyling, rowImageStyling, rowStyling, filterStyling, textStyling, objectImageStyling, addonImageStyling, backgroundStyling, objectStyling, addonStyling, multiChoiceStyling } from '$core/store/state/styling-defaults';
+    import { getTimestamp } from '$core/store/text/labels';
+    import { initStyling } from '$core/store/styling/styling';
+    import { snackbarVariables } from '$core/store/state/ui.svelte';
+    import { StylingSchema } from '$core/store/format/schema';
+    import type { RowDesignGroup, ObjectDesignGroup, Styling } from '$core/store/types';
     
     let { open, onclose, data, isRow }: { open: boolean; onclose: () => void; data: RowDesignGroup | ObjectDesignGroup; isRow: boolean } = $props();
     const designMenuComponent = [{

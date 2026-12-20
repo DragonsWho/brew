@@ -11,7 +11,7 @@
     onfocuslost={setValue}
 />
 <script lang="ts">
-    import Autocomplete from '$lib/custom/autocomplete/Autocomplete.svelte';
+    import Autocomplete from '$core/custom/autocomplete/Autocomplete.svelte';
 
     type OwnProps = {
         options: any[],

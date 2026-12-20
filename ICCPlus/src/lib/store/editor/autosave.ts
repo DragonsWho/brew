@@ -1,9 +1,9 @@
-import { app } from '../state/app.svelte';
-import { getSelectedObjectId } from '../text/labels';
-import { delay } from '../util/async';
-import { getDB, saveSlots } from '../persist/saves.svelte';
-import { snackbarVariables } from '../state/ui.svelte';
-import { type SaveSlot } from '../types';
+import { app } from '$core/store/state/app.svelte';
+import { getSelectedObjectId } from '$core/store/text/labels';
+import { delay } from '$core/store/util/async';
+import { getDB, saveSlots } from '$core/store/persist/saves.svelte';
+import { snackbarVariables } from '$core/store/state/ui.svelte';
+import { type SaveSlot } from '$core/store/types';
 import { autoSaveSlot } from './state.svelte';
 
 export let cyoaAbortController: AbortController | null = null;

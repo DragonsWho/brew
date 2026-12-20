@@ -1,5 +1,5 @@
 import { SvelteMap } from 'svelte/reactivity';
-import { type Category, type MenuVariables, type SaveSlot } from '../types';
+import { type Category, type MenuVariables, type SaveSlot } from '$core/store/types';
 
 export const textFonts = $state(['Times New Roman', 'Arial', 'Roboto', 'Courier New', 'Courier', 'Verdana', 'Georgia', 'Comic Sans MS', 'Candara', 'Arial Black', 'Impact', 'Helvetica', 'Calibri', 'Cambria', 'Trebuchet MS', 'Tahoma']);
 export const categoryMap = new SvelteMap<string, Category>();

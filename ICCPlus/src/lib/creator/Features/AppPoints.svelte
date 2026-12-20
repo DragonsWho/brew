@@ -210,16 +210,16 @@
     import Dialog, { Title, Content, Actions } from '@smui/dialog';
     import FormField from '@smui/form-field';
     import IconButton from '@smui/icon-button';
-    import Select, { Option } from '$lib/custom/select';
+    import Select, { Option } from '$core/custom/select/index';
     import Switch from '@smui/switch';
-    import Textfield from '$lib/custom/textfield';
-    import { Wrapper } from '$lib/custom/tooltip';
-    import { app, pointTypeMap } from '$lib/store/state/app.svelte';
-    import { generateId, checkDupId } from '$lib/store/text/labels';
-    import { dlgVariables } from '$lib/store/state/ui.svelte';
+    import Textfield from '$core/custom/textfield/index';
+    import { Wrapper } from '$core/custom/tooltip/index';
+    import { app, pointTypeMap } from '$core/store/state/app.svelte';
+    import { generateId, checkDupId } from '$core/store/text/labels';
+    import { dlgVariables } from '$core/store/state/ui.svelte';
     import { scrollToLastRow } from '$lib/store/editor/ui-misc';
     import { categoryMap } from '$lib/store/editor/state.svelte';
-    import type { Category, PointType } from '$lib/store/types';
+    import type { Category, PointType } from '$core/store/types';
     import { onMount } from 'svelte';
     import { createVirtualizer } from '@tanstack/svelte-virtual';
     

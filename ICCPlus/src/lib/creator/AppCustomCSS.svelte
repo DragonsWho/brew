@@ -40,10 +40,10 @@
     import Checkbox from '@smui/checkbox';
     import Dialog, { Title, Content, Actions, InitialFocus } from '@smui/dialog';
     import FormField from '@smui/form-field';
-    import Textfield from '$lib/custom/textfield';
+    import Textfield from '$core/custom/textfield/index';
     import { onMount } from 'svelte';
-    import { app } from '$lib/store/state/app.svelte';
-    import { applyCustomCSS } from '$lib/store/styling/styling';
+    import { app } from '$core/store/state/app.svelte';
+    import { applyCustomCSS } from '$core/store/styling/styling';
 
     let { open, onclose }: { open: boolean; onclose: () => void; } = $props();
     let text = $state('');

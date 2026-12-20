@@ -1,7 +1,7 @@
-import { appHooks } from '../state/app-hooks';
-import { app, rowMap } from '../state/app.svelte';
+import { appHooks } from '$core/store/state/app-hooks';
+import { app, rowMap } from '$core/store/state/app.svelte';
 import { categoryMap, textFonts } from './state.svelte';
-import type { Category } from '../types';
+import type { Category } from '$core/store/types';
 import { cyoaAbortController, autoSave } from './autosave';
 import { setShortcut } from './ui-misc';
 

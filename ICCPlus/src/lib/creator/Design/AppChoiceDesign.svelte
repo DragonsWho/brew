@@ -267,13 +267,13 @@
     import ColorPicker, { ChromeVariant } from '$lib/custom/svelte-awesome-color-picker';
     import Dialog, { Title, Content, Actions } from '@smui/dialog';
     import FormField from '@smui/form-field';
-    import ImageUpload from '$lib/store/ImageUpload.svelte';
-    import Textfield from '$lib/custom/textfield/Textfield.svelte';
-    import Select, { Option } from '$lib/custom/select';
+    import ImageUpload from '$core/store/ImageUpload.svelte';
+    import Textfield from '$core/custom/textfield/Textfield.svelte';
+    import Select, { Option } from '$core/custom/select/index';
     import Switch from '@smui/switch';
-    import { app } from '$lib/store/state/app.svelte';
-    import { objectStyling } from '$lib/store/state/styling-defaults';
-    import type { Choice, Row, Styling, objectStyling as StyleType, RowDesignGroup, ObjectDesignGroup } from '$lib/store/types';
+    import { app } from '$core/store/state/app.svelte';
+    import { objectStyling } from '$core/store/state/styling-defaults';
+    import type { Choice, Row, Styling, objectStyling as StyleType, RowDesignGroup, ObjectDesignGroup } from '$core/store/types';
     import { onMount } from 'svelte';
 
     let { open, onclose, data }: { open: boolean; onclose: () => void; data?: Row | Choice | RowDesignGroup | ObjectDesignGroup } = $props();

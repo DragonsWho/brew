@@ -221,10 +221,10 @@
     import FormField from '@smui/form-field';
     import IconButton, { Icon } from '@smui/icon-button';
     import Switch from '@smui/switch';
-    import Textfield from '$lib/custom/textfield/Textfield.svelte';
-    import Select, { Option } from '$lib/custom/select';
-	import { app, rowMap, choiceMap, objectWidths } from '$lib/store/state/app.svelte';
-	import { checkDupId } from '$lib/store/text/labels';
+    import Textfield from '$core/custom/textfield/Textfield.svelte';
+    import Select, { Option } from '$core/custom/select/index';
+	import { app, rowMap, choiceMap, objectWidths } from '$core/store/state/app.svelte';
+	import { checkDupId } from '$core/store/text/labels';
     
     let { open, onclose }: { open: boolean; onclose: () => void } = $props();
     let panel01 = $state(false);

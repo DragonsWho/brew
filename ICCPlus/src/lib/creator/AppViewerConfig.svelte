@@ -145,11 +145,11 @@
     import Dialog, { Title, Content, Actions } from '@smui/dialog';
     import FormField from '@smui/form-field';
     import IconButton, { Icon } from '@smui/icon-button';
-    import ImageUpload from '$lib/store/ImageUpload.svelte';
-    import Textfield from '$lib/custom/textfield/Textfield.svelte';
-    import Select, { Option } from '$lib/custom/select';
+    import ImageUpload from '$core/store/ImageUpload.svelte';
+    import Textfield from '$core/custom/textfield/Textfield.svelte';
+    import Select, { Option } from '$core/custom/select/index';
     import Switch from '@smui/switch';
-    import { app } from '$lib/store/state/app.svelte';
+    import { app } from '$core/store/state/app.svelte';
     import { textFonts } from '$lib/store/editor/state.svelte';
 
     let { open, onclose }: { open: boolean; onclose: () => void; } = $props();

@@ -182,29 +182,29 @@
     import IconButton from '@smui/icon-button';
     import List, { Item, Text, Graphic, Separator } from '@smui/list';
     import Slider from '@smui/slider';
-    import Tooltip from '$lib/custom/tooltip';
+    import Tooltip from '$core/custom/tooltip/index';
     import TopAppBar, { Row as AppBarRow, Section as AppBarSection } from '@smui/top-app-bar';
-    import { app, currentComponent, currentTheme, winWidth } from '$lib/store/state/app.svelte';
-    import { dlgVariables, wordDialog, imgDialog } from '$lib/store/state/ui.svelte';
-    import { bgmVariables, musicPlayer } from '$lib/store/media/bgm.svelte';
-    import { downloadAsImage } from '$lib/store/export/image';
-    import { cleanActivated } from '$lib/store/engine/activation';
-    import { checkPointEnable } from '$lib/store/engine/requirements';
-    import { hexToRgba } from '$lib/store/styling/styling';
+    import { app, currentComponent, currentTheme, winWidth } from '$core/store/state/app.svelte';
+    import { dlgVariables, wordDialog, imgDialog } from '$core/store/state/ui.svelte';
+    import { bgmVariables, musicPlayer } from '$core/store/media/bgm.svelte';
+    import { downloadAsImage } from '$core/store/export/image';
+    import { cleanActivated } from '$core/store/engine/activation';
+    import { checkPointEnable } from '$core/store/engine/requirements';
+    import { hexToRgba } from '$core/store/styling/styling';
     import { loadFromDisk } from '$lib/store/editor/import-export';
-    import AppBuildForm from '$lib/shared/AppBuildForm.svelte';
+    import AppBuildForm from '$core/shared/AppBuildForm.svelte';
     import AppGlobalSettings from './AppGlobalSettings.svelte';
-    import AppPointBar from '$lib/shared/AppPointBar.svelte';
-    import AppSaveLoad from './AppSaveLoad.svelte';
-    import AppSearchForm from './AppSearchForm.svelte';
-	import AppRow from './AppRow.svelte';
-    import DlgBackpack from './DlgBackpack.svelte';
-	import ImageUpload from '$lib/store/ImageUpload.svelte';
-    import DlgCommon from './DlgCommon.svelte';
-    import ViewSelectDialog from '$lib/shared/ViewSelectDialog.svelte';
-    import { Wrapper } from '$lib/custom/tooltip';
+    import AppPointBar from '$core/shared/AppPointBar.svelte';
+    import AppSaveLoad from '$core/viewer/AppSaveLoad.svelte';
+    import AppSearchForm from '$core/viewer/AppSearchForm.svelte';
+	import AppRow from '$core/viewer/AppRow.svelte';
+    import DlgBackpack from '$core/viewer/DlgBackpack.svelte';
+	import ImageUpload from '$core/store/ImageUpload.svelte';
+    import DlgCommon from '$core/viewer/DlgCommon.svelte';
+    import ViewSelectDialog from '$core/shared/ViewSelectDialog.svelte';
+    import { Wrapper } from '$core/custom/tooltip/index';
 	import { get } from 'svelte/store';
-    import type { Row } from '$lib/store/types';
+    import type { Row } from '$core/store/types';
 
     const confirmDialog = {
         action: () => {},

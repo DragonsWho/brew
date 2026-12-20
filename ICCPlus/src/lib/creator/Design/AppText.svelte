@@ -256,12 +256,12 @@
     import ColorPicker, { ChromeVariant } from '$lib/custom/svelte-awesome-color-picker';
     import Dialog, { Title, Content, Actions } from '@smui/dialog';
     import FormField from '@smui/form-field';
-    import Textfield from '$lib/custom/textfield/Textfield.svelte';
-    import Select, { Option } from '$lib/custom/select';
-    import { app } from '$lib/store/state/app.svelte';
-    import { textStyling } from '$lib/store/state/styling-defaults';
+    import Textfield from '$core/custom/textfield/Textfield.svelte';
+    import Select, { Option } from '$core/custom/select/index';
+    import { app } from '$core/store/state/app.svelte';
+    import { textStyling } from '$core/store/state/styling-defaults';
     import { textFonts } from '$lib/store/editor/state.svelte';
-    import type { Choice, Row, Styling, textStyling as StyleType, RowDesignGroup, ObjectDesignGroup } from '$lib/store/types';
+    import type { Choice, Row, Styling, textStyling as StyleType, RowDesignGroup, ObjectDesignGroup } from '$core/store/types';
     import { onMount } from 'svelte';
 
     let { open, onclose, data }: { open: boolean; onclose: () => void; data?: Row | Choice | RowDesignGroup | ObjectDesignGroup } = $props();

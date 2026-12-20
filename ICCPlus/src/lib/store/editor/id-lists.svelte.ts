@@ -1,4 +1,4 @@
-import { app } from '../state/app.svelte';
+import { app } from '$core/store/state/app.svelte';
 
 let optimizedRows = $derived(app.rows.map(({id}) => id));
 let optimizedChoices = $derived(app.rows.flatMap(row => row.objects).map(({ id }) => id));

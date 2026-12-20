@@ -25,7 +25,9 @@ export default defineConfig({
   ],
   resolve: {
     alias: {
-      $lib: fileURLToPath(new URL('./src/lib', import.meta.url))
+      $lib: fileURLToPath(new URL('./src/lib', import.meta.url)),
+      // shared by both apps (game engine, rendering); see docs/map.md
+      $core: fileURLToPath(new URL('../core', import.meta.url))
     }
   },
   base: './',

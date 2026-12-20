@@ -44,15 +44,15 @@
     import AppObject from './AppObject.svelte';
     import EditRow from './EditRow.svelte';
 	import IconButton from '@smui/icon-button';
-    import ViewRow from '$lib/shared/ViewRow.svelte';
-    import { Wrapper } from '$lib/custom/tooltip';
-    import { app, groupMap, rowDesignMap, globalReqMap, choiceMap, activatedMap, winWidth } from '$lib/store/state/app.svelte';
-    import { getStyling, hexToRgba } from '$lib/store/styling/styling';
-    import { checkRequirements, checkActivated } from '$lib/store/engine/requirements';
-    import { objectWidthToNum, fixedWidth } from '$lib/store/layout/width';
-    import { generateId } from '$lib/store/text/labels';
+    import ViewRow from '$core/shared/ViewRow.svelte';
+    import { Wrapper } from '$core/custom/tooltip/index';
+    import { app, groupMap, rowDesignMap, globalReqMap, choiceMap, activatedMap, winWidth } from '$core/store/state/app.svelte';
+    import { getStyling, hexToRgba } from '$core/store/styling/styling';
+    import { checkRequirements, checkActivated } from '$core/store/engine/requirements';
+    import { objectWidthToNum, fixedWidth } from '$core/store/layout/width';
+    import { generateId } from '$core/store/text/labels';
     import { pasteObject } from '$lib/store/editor/clipboard';
-    import type { Choice, SelectableAddon, Row } from '$lib/store/types';
+    import type { Choice, SelectableAddon, Row } from '$core/store/types';
 
     const { row, bCreatorMode, windowWidth, preloadImages = false, isBackpack = false, mainDiv }: { row: Row, bCreatorMode: boolean, windowWidth: number, preloadImages?: boolean; isBackpack?: boolean, mainDiv?: HTMLDivElement } = $props();
     

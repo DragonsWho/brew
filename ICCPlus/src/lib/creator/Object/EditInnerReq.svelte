@@ -177,20 +177,20 @@
 {/if}
 
 <script lang="ts">
-    import Autocomplete from '$lib/custom/autocomplete/Autocomplete.svelte';
+    import Autocomplete from '$core/custom/autocomplete/Autocomplete.svelte';
     import Button, { Label } from '@smui/button';
     import CustomChipInput from '$lib/store/CustomChipInput.svelte';
     import IconButton from '@smui/icon-button';
     import EditInnerReq from './EditInnerReq.svelte';
-    import Select, { Option } from '$lib/custom/select';
-    import Textfield from '$lib/custom/textfield/Textfield.svelte';
-    import { Wrapper } from '$lib/custom/tooltip';
-    import { groupMap, rowMap } from '$lib/store/state/app.svelte';
-    import { dlgVariables } from '$lib/store/state/ui.svelte';
+    import Select, { Option } from '$core/custom/select/index';
+    import Textfield from '$core/custom/textfield/Textfield.svelte';
+    import { Wrapper } from '$core/custom/tooltip/index';
+    import { groupMap, rowMap } from '$core/store/state/app.svelte';
+    import { dlgVariables } from '$core/store/state/ui.svelte';
     import { getGroupLabel, getPointTypeLabel, getRowLabel, getGlobalReqLabel, getWordLabel, getChoiceAndVariableLabel } from '$lib/store/editor/labels';
     import { getRows, getPointTypes, getGroups, getGlobalRequirement, getWords, getChoicesAndVariables } from '$lib/store/editor/id-lists.svelte';
-    import type { Requireds } from '$lib/store/types';
-    import { NUMBER, POINT, CHOICE, ROW, GROUP, WORD, GLOBALREQ } from '$lib/store/constants';
+    import type { Requireds } from '$core/store/types';
+    import { NUMBER, POINT, CHOICE, ROW, GROUP, WORD, GLOBALREQ } from '$core/store/constants';
 
     const { required }: { required: Requireds; } = $props();
     const pointReqOperators = [{

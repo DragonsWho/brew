@@ -15,12 +15,12 @@
 
 <script lang="ts">
     import IconButton from '@smui/icon-button';
-	import type { Choice, Row } from '$lib/store/types';
-	import { app, winWidth } from '$lib/store/state/app.svelte';
-	import { objectWidthToNum, fixedWidth } from '$lib/store/layout/width';
-	import { getStyling } from '$lib/store/styling/styling';
-	import { checkRequirements } from '$lib/store/engine/requirements';
-    import ViewObject from '$lib/shared/ViewObject.svelte';
+	import type { Choice, Row } from '$core/store/types';
+	import { app, winWidth } from '$core/store/state/app.svelte';
+	import { objectWidthToNum, fixedWidth } from '$core/store/layout/width';
+	import { getStyling } from '$core/store/styling/styling';
+	import { checkRequirements } from '$core/store/engine/requirements';
+    import ViewObject from '$core/shared/ViewObject.svelte';
     import EditObject from './EditObject.svelte';
     
     const { row, choice, index, windowWidth, bCreatorMode, preloadImages = false, isBackpack, mainDiv, isSearch = false }: { row: Row, choice: Choice, index: number, windowWidth: number, bCreatorMode: boolean, preloadImages?: boolean; isBackpack?: boolean, mainDiv?: HTMLDivElement, isSearch?: boolean } = $props();

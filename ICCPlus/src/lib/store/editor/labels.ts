@@ -1,4 +1,4 @@
-import { pointTypeMap, groupMap, rowMap, globalReqMap, objectDesignMap, sfxMap, wordMap, choiceMap, variableMap } from '../state/app.svelte';
+import { pointTypeMap, groupMap, rowMap, globalReqMap, objectDesignMap, sfxMap, wordMap, choiceMap, variableMap } from '$core/store/state/app.svelte';
 
 export function getPointTypeLabel(str: string) {
     const pointType = pointTypeMap.get(str);

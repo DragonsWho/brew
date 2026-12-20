@@ -220,10 +220,10 @@
     import ColorPicker, { ChromeVariant } from '$lib/custom/svelte-awesome-color-picker';
     import Dialog, { Title, Content, Actions } from '@smui/dialog';
     import FormField from '@smui/form-field';
-    import ImageUpload from '$lib/store/ImageUpload.svelte';
-    import { app } from '$lib/store/state/app.svelte';
-    import { backgroundStyling } from '$lib/store/state/styling-defaults';
-    import type { Choice, Row, Styling, backgroundStyling as StyleType, RowDesignGroup, ObjectDesignGroup } from '$lib/store/types';
+    import ImageUpload from '$core/store/ImageUpload.svelte';
+    import { app } from '$core/store/state/app.svelte';
+    import { backgroundStyling } from '$core/store/state/styling-defaults';
+    import type { Choice, Row, Styling, backgroundStyling as StyleType, RowDesignGroup, ObjectDesignGroup } from '$core/store/types';
     import { onMount } from 'svelte';
 
     let { open, onclose, data, isChoice = false }: { open: boolean; onclose: () => void; data?: Row | Choice | RowDesignGroup | ObjectDesignGroup, isChoice?: boolean } = $props();

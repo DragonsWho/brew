@@ -99,14 +99,14 @@
     import CustomAutocomplete from '$lib/store/CustomAutocomplete.svelte';
     import Dialog, { Title, Content, Actions } from '@smui/dialog';
     import IconButton from '@smui/icon-button'; 
-    import Select, { Option } from '$lib/custom/select';
-    import Textfield from '$lib/custom/textfield/Textfield.svelte';
-    import { Wrapper } from '$lib/custom/tooltip';
-    import { app, wordMap } from '$lib/store/state/app.svelte';
-    import { checkDupId, generateId } from '$lib/store/text/labels';
+    import Select, { Option } from '$core/custom/select/index';
+    import Textfield from '$core/custom/textfield/Textfield.svelte';
+    import { Wrapper } from '$core/custom/tooltip/index';
+    import { app, wordMap } from '$core/store/state/app.svelte';
+    import { checkDupId, generateId } from '$core/store/text/labels';
     import { scrollToLastRow } from '$lib/store/editor/ui-misc';
     import { categoryMap } from '$lib/store/editor/state.svelte';
-    import type { Category, Word } from '$lib/store/types';
+    import type { Category, Word } from '$core/store/types';
     import { createVirtualizer } from '@tanstack/svelte-virtual';
     import { onMount } from 'svelte';
     

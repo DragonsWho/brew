@@ -306,26 +306,26 @@
 </Card>
 
 <script lang="ts">
-    import Autocomplete from '$lib/custom/autocomplete';
+    import Autocomplete from '$core/custom/autocomplete/index';
     import Button, { Label } from '@smui/button';
     import Card, { Content as CardContent } from '@smui/card';
     import FormField from '@smui/form-field';
     import EditRequired from './Object/EditRequired.svelte';
-    import Select, { Option } from '$lib/custom/select';
+    import Select, { Option } from '$core/custom/select/index';
     import Switch from '@smui/switch';
 	import IconButton from '@smui/icon-button';
-    import Textfield from '$lib/custom/textfield';
-    import { Wrapper } from '$lib/custom/tooltip';
-    import { app, groupMap, objectWidths, rowMap, rowDesignMap, choiceMap } from '$lib/store/state/app.svelte';
-    import { checkDupId, generateId } from '$lib/store/text/labels';
-    import { dlgVariables, snackbarVariables, imgDialog } from '$lib/store/state/ui.svelte';
+    import Textfield from '$core/custom/textfield/index';
+    import { Wrapper } from '$core/custom/tooltip/index';
+    import { app, groupMap, objectWidths, rowMap, rowDesignMap, choiceMap } from '$core/store/state/app.svelte';
+    import { checkDupId, generateId } from '$core/store/text/labels';
+    import { dlgVariables, snackbarVariables, imgDialog } from '$core/store/state/ui.svelte';
     import { getGroups } from '$lib/store/editor/id-lists.svelte';
     import { getGroupLabel } from '$lib/store/editor/labels';
     import { pasteObject, clearClipboard } from '$lib/store/editor/clipboard';
     import { menuVariables } from '$lib/store/editor/state.svelte';
     import { removeAnchor } from '$lib/store/editor/ui-misc';
     import { exportData } from '$lib/store/editor/import-export';
-    import type { Row } from '$lib/store/types';
+    import type { Row } from '$core/store/types';
     import { tick } from 'svelte';
     import Tiptap from '$lib/store/Tiptap.svelte';
 

@@ -1,9 +1,9 @@
 import { tick } from 'svelte';
-import { app, scoreSet, choiceMap, groupMap, objectDesignMap } from '../state/app.svelte';
-import { generateId } from '../text/labels';
-import { deleteDiscount } from '../engine/discount';
-import { snackbarVariables } from '../state/ui.svelte';
-import { type Row, type Choice, type SelectableAddon, type Addon } from '../types';
+import { app, scoreSet, choiceMap, groupMap, objectDesignMap } from '$core/store/state/app.svelte';
+import { generateId } from '$core/store/text/labels';
+import { deleteDiscount } from '$core/store/engine/discount';
+import { snackbarVariables } from '$core/store/state/ui.svelte';
+import { type Row, type Choice, type SelectableAddon, type Addon } from '$core/store/types';
 import { menuVariables } from './state.svelte';
 import { exportData } from './import-export';
 import { removeAnchor } from './ui-misc';

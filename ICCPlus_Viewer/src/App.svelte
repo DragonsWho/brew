@@ -7,13 +7,13 @@
 <script lang="ts">
     import Snackbar, {Label as SnackbarLabel } from '@smui/snackbar';
     import ViewerMain from '$lib/viewer/ViewerMain.svelte';
-    import { app, currentTheme, externalImages, hasAvif } from '$lib/store/state/app.svelte';
-    import { AppSchema, removeNulls } from '$lib/store/format/schema';
-    import { bgmPlayer } from '$lib/store/media/bgm.svelte';
-    import { initBuildSaves } from '$lib/store/persist/saves.svelte';
-    import { initializeApp } from '$lib/store/format/load';
-    import { snackbarVariables } from '$lib/store/state/ui.svelte';
-    import { isMediaSupport } from '$lib/store/export/image';
+    import { app, currentTheme, externalImages, hasAvif } from '$core/store/state/app.svelte';
+    import { AppSchema, removeNulls } from '$core/store/format/schema';
+    import { bgmPlayer } from '$core/store/media/bgm.svelte';
+    import { initBuildSaves } from '$core/store/persist/saves.svelte';
+    import { initializeApp } from '$core/store/format/load';
+    import { snackbarVariables } from '$core/store/state/ui.svelte';
+    import { isMediaSupport } from '$core/store/export/image';
     import { onDestroy, onMount } from 'svelte';
 
     let boxEl: HTMLElement | null;

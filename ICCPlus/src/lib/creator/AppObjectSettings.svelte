@@ -129,23 +129,23 @@
     import AppFilter from './Design/AppFilter.svelte';
     import AppMultiChoice from './Design/AppMultiChoice.svelte';
     import AppText from './Design/AppText.svelte';
-    import Autocomplete from '$lib/custom/autocomplete';
+    import Autocomplete from '$core/custom/autocomplete/index';
     import Button, { Label } from '@smui/button';
     import Dialog, { Title, Content, Actions } from '@smui/dialog';
     import FormField from '@smui/form-field';
     import Switch from '@smui/switch';
-    import Textfield from '$lib/custom/textfield';
-    import { Wrapper } from '$lib/custom/tooltip';
-    import { app, choiceMap, appVersion, rowMap, scoreSet, objectDesignMap, groupMap } from '$lib/store/state/app.svelte';
-    import { initStyling } from '$lib/store/styling/styling';
-    import { getTimestamp, generateId } from '$lib/store/text/labels';
-    import { filterStyling, textStyling, objectImageStyling, addonImageStyling, objectStyling, addonStyling, backgroundStyling, multiChoiceStyling, rowStyling, rowImageStyling, backpackStyling, pointBarStyling } from '$lib/store/state/styling-defaults';
-    import { StylingSchema } from '$lib/store/format/schema';
-    import { snackbarVariables } from '$lib/store/state/ui.svelte';
-    import { deleteDiscount } from '$lib/store/engine/discount';
+    import Textfield from '$core/custom/textfield/index';
+    import { Wrapper } from '$core/custom/tooltip/index';
+    import { app, choiceMap, appVersion, rowMap, scoreSet, objectDesignMap, groupMap } from '$core/store/state/app.svelte';
+    import { initStyling } from '$core/store/styling/styling';
+    import { getTimestamp, generateId } from '$core/store/text/labels';
+    import { filterStyling, textStyling, objectImageStyling, addonImageStyling, objectStyling, addonStyling, backgroundStyling, multiChoiceStyling, rowStyling, rowImageStyling, backpackStyling, pointBarStyling } from '$core/store/state/styling-defaults';
+    import { StylingSchema } from '$core/store/format/schema';
+    import { snackbarVariables } from '$core/store/state/ui.svelte';
+    import { deleteDiscount } from '$core/store/engine/discount';
     import { getRows, getBackpackRows } from '$lib/store/editor/id-lists.svelte';
     import { getRowLabel } from '$lib/store/editor/labels';
-    import type { Choice, SelectableAddon, Styling } from '$lib/store/types';
+    import type { Choice, SelectableAddon, Styling } from '$core/store/types';
     
     let { open, onclose, choice }: { open: boolean; onclose: () => void; choice: Choice } = $props();
     const designMenuComponent = [{

@@ -49,8 +49,8 @@
     import Dialog, { Title, Content, Actions } from '@smui/dialog';
     import DOMPurify from 'dompurify';
     import { dndzone } from 'svelte-dnd-action';
-	import { choiceMap, sanitizeArg } from '$lib/store/state/app.svelte';
-	import type { Choice, Row } from '$lib/store/types';
+	import { choiceMap, sanitizeArg } from '$core/store/state/app.svelte';
+	import type { Choice, Row } from '$core/store/types';
 	import IconButton, { Icon } from '@smui/icon-button';
 
     type DndItem = { id: string, debugTitle: string, title: string, num: number, addons: { title: string, num: number }[] };

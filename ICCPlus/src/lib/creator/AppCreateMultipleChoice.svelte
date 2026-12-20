@@ -32,7 +32,7 @@
 <script lang="ts">
     import Button, { Label } from '@smui/button';
     import Dialog, { Title, Content, Actions } from '@smui/dialog';
-    import Textfield from '$lib/custom/textfield';
+    import Textfield from '$core/custom/textfield/index';
 
     const { open, onclose, submit }: { open: boolean; onclose: () => void; submit: (e: number) => void } = $props();
     let num = $state(1);

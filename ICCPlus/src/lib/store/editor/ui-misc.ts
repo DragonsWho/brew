@@ -1,5 +1,5 @@
 import { type SvelteVirtualizer } from '@tanstack/svelte-virtual';
-import { currentComponent } from '../state/app.svelte';
+import { currentComponent } from '$core/store/state/app.svelte';
 import { useAltMenu, menuVariables } from './state.svelte';
 
 export function setShortcut(e: KeyboardEvent) {

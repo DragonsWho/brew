@@ -84,11 +84,11 @@
     import ColorPicker, { ChromeVariant } from '$lib/custom/svelte-awesome-color-picker';
     import Dialog, { Title, Content, Actions } from '@smui/dialog';
     import FormField from '@smui/form-field';
-    import ImageUpload from '$lib/store/ImageUpload.svelte';
+    import ImageUpload from '$core/store/ImageUpload.svelte';
     import Switch from '@smui/switch';
-    import Textfield from '$lib/custom/textfield/Textfield.svelte';
-    import { app } from '$lib/store/state/app.svelte';
-    import type { Styling } from '$lib/store/types';
+    import Textfield from '$core/custom/textfield/Textfield.svelte';
+    import { app } from '$core/store/state/app.svelte';
+    import type { Styling } from '$core/store/types';
 
     let { open, onclose }: { open: boolean; onclose: () => void; } = $props();
     let currentDialog = $state<'none' | 'appImageUpload'>('none');

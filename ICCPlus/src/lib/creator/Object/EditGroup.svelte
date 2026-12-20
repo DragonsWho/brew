@@ -12,10 +12,10 @@
 />
 
 <script lang="ts">
-    import Autocomplete from '$lib/custom/autocomplete/Autocomplete.svelte';
-    import { groupMap } from '$lib/store/state/app.svelte';
+    import Autocomplete from '$core/custom/autocomplete/Autocomplete.svelte';
+    import { groupMap } from '$core/store/state/app.svelte';
     import { getGroups } from '$lib/store/editor/id-lists.svelte';
-    import type { Choice, SelectableAddon } from '$lib/store/types';
+    import type { Choice, SelectableAddon } from '$core/store/types';
 
     let { choice, index }: { choice: Choice | SelectableAddon; index: number; } = $props();
 

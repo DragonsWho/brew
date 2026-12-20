@@ -84,11 +84,11 @@
     import FormField from '@smui/form-field';
     import IconButton from '@smui/icon-button';
     import EditInnerReq from './EditInnerReq.svelte';
-    import Textfield from '$lib/custom/textfield/Textfield.svelte';
-    import { Wrapper } from '$lib/custom/tooltip';
-    import type { Row, Choice, Addon, Requireds, Score } from '$lib/store/types';
-    import { app } from '$lib/store/state/app.svelte';
-    import { snackbarVariables, dlgVariables } from '$lib/store/state/ui.svelte';
+    import Textfield from '$core/custom/textfield/Textfield.svelte';
+    import { Wrapper } from '$core/custom/tooltip/index';
+    import type { Row, Choice, Addon, Requireds, Score } from '$core/store/types';
+    import { app } from '$core/store/state/app.svelte';
+    import { snackbarVariables, dlgVariables } from '$core/store/state/ui.svelte';
     
     let { required, data, index, isNotShown = false }: { required: Requireds; data?: Row | Choice | Score | Addon; index?: number; isNotShown?: boolean } = $props();
 

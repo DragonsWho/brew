@@ -3,7 +3,7 @@
 #
 #   tools/verify.sh [--app both|editor|viewer] [--tier quick|all] [--jobs 4] [--no-build] [--no-difftest]
 #
-# Per app: npm run build -> svelte-check (zero errors outside src/lib/custom/) -> difftest vs
+# Per app: npm run build -> svelte-check (zero errors outside vendored custom/ in src/lib or core) -> difftest vs
 # baseline-2.11.4. Works from any worktree; logs go to the shared .difftest/verify/<time>-<branch>/.
 # --no-build reuses the existing dist/ (only when you know it is fresh).
 set -uo pipefail
@@ -51,12 +51,12 @@ for app in $APPS; do
 
   step "$app" types
   (cd "$d" && npx svelte-check --tsconfig ./tsconfig.app.json --output machine) >"$LOGS/$app-types.log" 2>&1
-  own=$(grep -E '^[0-9]+ ERROR ' "$LOGS/$app-types.log" | grep -vc '"src/lib/custom/')
-  vendored=$(grep -E '^[0-9]+ ERROR ' "$LOGS/$app-types.log" | grep -c '"src/lib/custom/')
+  own=$(grep -E '^[0-9]+ ERROR ' "$LOGS/$app-types.log" | grep -vEc '"(src/lib|../core)/custom/')
+  vendored=$(grep -E '^[0-9]+ ERROR ' "$LOGS/$app-types.log" | grep -Ec '"(src/lib|../core)/custom/')
   if ! grep -q ' COMPLETED ' "$LOGS/$app-types.log"; then echo "FAIL: svelte-check did not finish"; FAIL+=("$app types")
   elif [ "$own" -gt 0 ]; then
-    echo "FAIL: $own errors outside src/lib/custom/"
-    grep -E '^[0-9]+ ERROR ' "$LOGS/$app-types.log" | grep -v '"src/lib/custom/' | head -5 | cut -d' ' -f3-4 | sed 's/^/           /'
+    echo "FAIL: $own errors outside vendored custom/"
+    grep -E '^[0-9]+ ERROR ' "$LOGS/$app-types.log" | grep -vE '"(src/lib|../core)/custom/' | head -5 | cut -d' ' -f3-4 | sed 's/^/           /'
     FAIL+=("$app types $own")
   else echo "ok (vendored: $vendored)"; PARTS+=("$app types 0"); fi
 

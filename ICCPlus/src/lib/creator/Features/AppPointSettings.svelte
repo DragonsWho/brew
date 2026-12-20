@@ -246,9 +246,9 @@
     import FormField from '@smui/form-field';
     import Switch from '@smui/switch';
     import Dialog, { Title, Content, Actions } from '@smui/dialog';
-    import Textfield from '$lib/custom/textfield';
-    import ImageUpload from '$lib/store/ImageUpload.svelte';
-    import type { PointType } from '$lib/store/types';
+    import Textfield from '$core/custom/textfield/index';
+    import ImageUpload from '$core/store/ImageUpload.svelte';
+    import type { PointType } from '$core/store/types';
 
     let { open, onclose, currentPoint }: { open: boolean; onclose: () => void; currentPoint: PointType } = $props();
 
