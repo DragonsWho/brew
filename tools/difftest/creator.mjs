@@ -1,0 +1,294 @@
+#!/usr/bin/env node
+// Creator UI test (docs/testing.md 3b): the same walk through the editor UI in a reference and a
+// candidate build, compared step by step. See README.md in this folder.
+//
+//   node creator.mjs run --ref <build> --cand <build|dir> [--tier quick|all] [--only <substr>] [--jobs 2] [--shots]
+//   node creator.mjs probe --build <build|dir> --only <substr> [--verbose]    one build, prints the walk
+//
+// Each step opens one UI part (toolbar dialog, Features/Design sub-dialog, row editor, choice editor
+// panel, row/choice settings) and records its title, every visible control (label, kind, state) and
+// its text. Then the project is exported ("Save to Disk") right after load and after a short edit
+// script, and the JSON of both builds is compared. --shots also saves a screenshot per step (report
+// only: pixels are not part of the verdict).
+import fs from 'node:fs';
+import path from 'node:path';
+import { chromium } from 'playwright-core';
+import * as P from './page.mjs';
+import * as C from './creator-page.mjs';
+import { ROOT, WORK, BASE, CHROME, CHROME_ARGS, args, resolveBuild, loadCorpus, openPage, settle, firstValueDiff } from './lib.mjs';
+
+const TOOLBAR = '.mdc-drawer, .mdc-top-app-bar';
+// Toolbar entry by its icon: a list item in the side drawer (default) or a button in the top bar.
+const tb = (icon) => `.mdc-drawer .mdc-deprecated-list-item:has(.${icon}), .mdc-top-app-bar button:has(.${icon})`;
+
+// The walk. Each entry: [step name, async (page, ctl) => snapshot root or undefined to skip].
+// ctl gives click helpers bound to the page. A step that cannot find its button records 'absent'.
+function walk() {
+  const steps = [];
+  const add = (name, fn) => steps.push([name, fn]);
+  const open = (icon) => async (c) => (await c.click(tb(icon), 0)) && null;
+  // Opens a toolbar dialog, then its n-th content button (text filter optional).
+  const sub = (icon, i, text, btn = '.mdc-dialog__content button') => async (c) => {
+    if (!(await c.click(tb(icon), 0))) return undefined;
+    await c.settled();
+    return (await c.click(btn, i, 'dialog', text)) ? null : undefined;
+  };
+  add('Row List', open('mdi-format-list-bulleted'));
+  add('Features', open('mdi-tools'));
+  for (let i = 0; i < 12; i++) add(`Features > #${i}`, sub('mdi-tools', i));
+  add('Design', open('mdi-pencil'));
+  for (let i = 0; i < 12; i++) add(`Design > #${i}`, sub('mdi-pencil', i, '^manage'));
+  add('Save/Load', open('mdi-content-save'));
+  add('Save/Load > Project Stats', sub('mdi-content-save', 0, '^project stats'));
+  add('Save/Load > Viewer config', sub('mdi-content-save', 0, null, '.mdc-dialog__content button:has(.mdi-cog)'));
+  add('Search Choice', open('mdi-magnify'));
+  for (const tab of ['General', 'Advanced', 'Display', 'Fonts']) add(`Global Settings > ${tab}`, sub('mdi-cog', 0, `^${tab}$`, 'button'));
+  add('Global Settings > Custom CSS', async (c) => {
+    if (!(await c.click(tb('mdi-cog'), 0))) return undefined;
+    for (const tab of ['General', 'Advanced', 'Display', 'Fonts']) {
+      await c.click('button', 0, 'dialog', `^${tab}$`); await c.settled();
+      if (await c.click('button', 0, 'dialog', 'custom css')) return null;
+    }
+    return undefined;
+  });
+  add('ID/Title List', open('mdi-clipboard-list'));
+  // Row editor of the first row with choices (row toolbar wrench): EditRow + EditObject of its choices.
+  const R = '.toolbar:not(.toolbar--row)';
+  add('Row edit', async (c) => {
+    const r = richestRow(c.project);
+    if (r < 0) return undefined;
+    return (await c.page.evaluate(C.clickRowWrench, r)) ? '#app' : undefined;
+  });
+  for (const [name, icon] of [['List of Choices', 'mdi-format-list-bulleted'], ['Row Requirement', 'mdi-key-plus'], ['Row Settings', 'mdi-cog'], ['Create Multiple Choices', 'mdi-file-multiple']]) {
+    add(`Row edit > ${name}`, async (c) => (await c.click(`${R} button:has(.${icon})`, 0, '#app')) ? null : undefined);
+  }
+  add('Row edit > Button Settings', async (c) => (await c.click('#app button', 0, null, '^button settings$')) ? null : undefined);
+  // Choice / addon cards: each accordion panel is its own step (they open one at a time).
+  // The header is found again after the previous step (nested Functions sub-panels need Functions open).
+  const panel = (re, ensure) => async (c) => {
+    const ok = await c.page.evaluate(C.clickHeader, [re, ensure]);
+    if (!ok) return undefined;
+    await c.settled();
+    return '[data-uitest-root]';
+  };
+  for (const name of ['Scores', 'Addons', 'Requirements', 'Groups', 'Design Groups', 'Functions']) add(`Choice > ${name}`, panel(`^${name}:`));
+  for (const name of ['This Choice', 'Other Choices', 'Effects', 'Miscellaneous']) add(`Choice > Functions > ${name}`, panel(`^-? ?${name}`, '^Functions:'));
+  // An addon card inside the Addons panel has the same Functions block ("This Addon").
+  // Addon card inside the Addons panel: its own Functions block, "This Addon" sub-panel.
+  add('Addon > Functions > This Addon', async (c) => {
+    // Functions exist only on selectable addons: try the Addons panel of each choice card in turn.
+    const n = await c.count('#app .smui-accordion__header');
+    for (let k = 0; k < Math.min(n, 30); k++) {
+      if (!(await c.click('#app .smui-accordion__header', k, null, '^Addons:'))) return undefined;
+      await c.settled();
+      if ((await c.page.evaluate(C.openAddonFunctions, k)) === 'functions') {
+        await c.settled();
+        return (await c.page.evaluate(C.openThisAddon, k)) ? '[data-uitest-root]' : undefined;
+      }
+    }
+    return undefined;
+  });
+  add('Choice > Settings', async (c) => (await c.click(`${R} button:has(.mdi-cog)`, 1, '#app')) ? null : undefined);
+  add('Choice > Requirement', async (c) => (await c.click(`${R} button:has(.mdi-key-plus)`, 1, '#app')) ? null : undefined);
+  return steps;
+}
+
+// Row to open in the editor: the one whose choices show the most kinds of panels.
+function richestRow(project) {
+  const rows = project?.rows || [];
+  let best = -1, bestScore = -1;
+  rows.forEach((r, i) => {
+    const objs = r.objects || [];
+    if (!objs.length) return;
+    const has = (k) => objs.some((o) => Array.isArray(o[k]) && o[k].length);
+    const selAddon = objs.some((o) => (o.addons || []).some((a) => a.isSelectable)) ? 1 : 0;
+    const score = ['scores', 'addons', 'requireds', 'groups', 'objectDesignGroups'].filter(has).length + selAddon;
+    if (score > bestScore) { best = i; bestScore = score; }
+  });
+  return best;
+}
+
+async function closeAll(page) {
+  for (let i = 0; i < 6 && (await page.evaluate(C.openDialogs)); i++) {
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(250);
+    if (await page.evaluate(C.openDialogs)) { await page.evaluate(C.closeTopDialog); await page.waitForTimeout(250); }
+  }
+}
+
+async function exportJson(page) {
+  if (!(await page.evaluate(C.clickNth, [tb('mdi-content-save'), 0]))) return { error: 'no save button' };
+  await page.waitForTimeout(400);
+  const dl = page.waitForEvent('download', { timeout: 15000 });
+  const ok = await page.getByRole('button', { name: /save to disk/i }).click({ timeout: 5000 }).then(() => true, () => false);
+  if (!ok) return { error: 'no Save to Disk' };
+  const d = await dl;
+  const txt = fs.readFileSync(await d.path(), 'utf8');
+  await closeAll(page);
+  return JSON.parse(txt);
+}
+
+// Short edit script through the UI: new row at the top, new choice in it, title typed, export.
+async function editScript(page) {
+  const log = [];
+  const ok = (name, v) => { log.push(`${name}:${v ? 'ok' : 'absent'}`); return v; };
+  if (!ok('new row', await page.evaluate(C.clickNth, [tb('mdi-folder-plus'), 0]))) return { log };
+  await page.waitForTimeout(500);
+  ok('row edit', await page.evaluate(C.clickNth, ['.toolbar--row button.mdi-wrench', 0]));
+  await page.waitForTimeout(500);
+  ok('new choice', await page.evaluate(C.clickNth, ['.toolbar:not(.toolbar--row) button:has(.mdi-file-plus)', 0, '#app']));
+  await page.waitForTimeout(500);
+  const title = page.locator('#app .mdc-text-field:has(.mdc-floating-label:text-is("Row Title")) input').first();
+  if (ok('row title', await title.count())) await title.fill('Test row title');
+  const ctitle = page.locator('#app .mdc-text-field:has(.mdc-floating-label:text-is("Choice Title")) input').first();
+  if (ok('choice title', await ctitle.count())) await ctitle.fill('Test choice title');
+  await page.waitForTimeout(300);
+  return { log, json: await exportJson(page) };
+}
+
+// One build, one game: the whole walk. Returns the trace.
+async function walkGame(browser, buildDir, game, o) {
+  const projectBytes = fs.readFileSync(game.path);
+  const { ctx, page, errors } = await openPage(browser, buildDir, projectBytes, o.seed, P.seedRandom);
+  const trace = { steps: [], errors, status: 'ok', shots: [] };
+  const c = {
+    click: (sel, n, scope, text) => page.evaluate(C.clickNth, [sel, n, scope, text]),
+    count: (sel, scope) => page.evaluate(C.countVisible, [sel, scope]),
+    settled: () => page.waitForTimeout(400),
+    page,
+    project: null,
+  };
+  try {
+    await page.goto(BASE + 'index.html', { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await page.getByRole('button', { name: /open cyoa creator/i }).click({ timeout: 30000 });
+    await page.waitForSelector(TOOLBAR, { timeout: 15000 });
+    if (!(await c.click(tb('mdi-content-save'), 0))) throw new Error('no save/load');
+    await page.locator('.mdc-dialog--open input[type=file][accept*=".json"]').first().setInputFiles({ name: 'project.json', mimeType: 'application/json', buffer: projectBytes });
+    await page.waitForFunction(() => document.querySelectorAll('.toolbar--row').length > 0, null, { timeout: o.loadTimeout, polling: 200 });
+    await closeAll(page);
+  } catch (e) {
+    trace.status = 'noload';
+    trace.error = String(e).slice(0, 200);
+    await ctx.close();
+    return trace;
+  }
+  trace.steps.push({ step: 'load', snap: await settle(page, C.uiSnap, '#app') });
+  trace.exportAfterLoad = await exportJson(page).catch((e) => ({ error: String(e).slice(0, 200) }));
+  c.project = trace.exportAfterLoad;
+  for (const [name, fn] of walk()) {
+    const nErr = errors.length;
+    let root;
+    try { root = await fn(c); } catch (e) { root = undefined; }
+    const snap = root === undefined ? 'absent' : await settle(page, C.uiSnap, root);
+    if (o.shots && snap !== 'absent') {
+      const f = path.join(o.shotDir, `${game.id}.${o.side}.${trace.steps.length}.png`);
+      await page.screenshot({ path: f }).catch(() => {});
+      trace.shots.push(f);
+    }
+    trace.steps.push({ step: name, snap, errors: errors.slice(nErr) });
+    await closeAll(page);
+  }
+  const ed = await editScript(page).catch((e) => ({ error: String(e).slice(0, 200) }));
+  trace.editLog = ed.log;
+  trace.exportAfterEdit = ed.json || ed;
+  await ctx.close();
+  return trace;
+}
+
+// Save timestamps / volatile fields that differ run to run even within one build.
+function normExport(j) {
+  if (!j || typeof j !== 'object') return j;
+  const x = JSON.parse(JSON.stringify(j));
+  return x;
+}
+
+function compare(a, b) {
+  if (a.status !== b.status) return { step: 'load', what: `status ${a.status} vs ${b.status}` };
+  if (a.status !== 'ok') return null;
+  for (let i = 0; i < Math.max(a.steps.length, b.steps.length); i++) {
+    const x = a.steps[i], y = b.steps[i];
+    if (!x || !y) return { step: i, what: 'walk length differs' };
+    const d = firstValueDiff(x.snap, y.snap);
+    if (d) return { step: x.step, what: `ui ${d.path}`, detail: d };
+    const e = firstValueDiff(x.errors, y.errors);
+    if (e) return { step: x.step, what: 'page errors differ', detail: e };
+  }
+  const d1 = firstValueDiff(normExport(a.exportAfterLoad), normExport(b.exportAfterLoad));
+  if (d1) return { step: 'export after load', what: `json ${d1.path}`, detail: d1 };
+  const d2 = firstValueDiff(a.editLog, b.editLog) || firstValueDiff(normExport(a.exportAfterEdit), normExport(b.exportAfterEdit));
+  if (d2) return { step: 'export after edit', what: `json ${d2.path}`, detail: d2 };
+  return null;
+}
+
+function summarize(t) {
+  const lines = [`status ${t.status}${t.error ? ' ' + t.error : ''}; errors ${t.errors.length}`];
+  for (const s of t.steps || []) {
+    const snap = s.snap;
+    lines.push(snap === 'absent' ? `  ${s.step}: absent` : `  ${s.step}: "${snap.title}" dialogs ${snap.dialogs}, controls ${snap.controls?.length}, text ${snap.text?.length}${s.errors?.length ? ', ERR ' + s.errors[0] : ''}`);
+  }
+  const ex = (j) => (j && j.rows ? `rows ${j.rows.length}` : JSON.stringify(j)?.slice(0, 120));
+  lines.push(`  export after load: ${ex(t.exportAfterLoad)}`);
+  lines.push(`  edit: ${(t.editLog || []).join(' ')}; export ${ex(t.exportAfterEdit)}`);
+  return lines.join('\n');
+}
+
+async function cmdProbe(o) {
+  const buildDir = resolveBuild(o.build, 'editor');
+  const { games } = loadCorpus({ ...o, tier: o.tier || 'all' });
+  if (!games.length) throw new Error('probe: no game matches --only');
+  const browser = await chromium.launch({ executablePath: CHROME, args: CHROME_ARGS });
+  const t = await walkGame(browser, buildDir, games[0], { seed: 1, loadTimeout: 45000 });
+  await browser.close();
+  console.log(games[0].id);
+  console.log(summarize(t));
+  if (o.verbose) fs.writeFileSync(path.join(WORK, 'creator-probe.json'), JSON.stringify(t, null, 1));
+}
+
+async function cmdRun(o) {
+  const ref = resolveBuild(o.ref, 'editor');
+  const cand = resolveBuild(o.cand, 'editor');
+  const { games, tier } = loadCorpus(o);
+  const jobs = Number(o.jobs || 2);
+  const runDir = path.join(WORK, 'runs', 'creator-' + new Date().toISOString().replace(/[:.]/g, '-'));
+  fs.mkdirSync(runDir, { recursive: true });
+  const opt = { seed: Number(o.seed || 1), loadTimeout: Number(o['load-timeout'] || 45000), shots: !!o.shots, shotDir: runDir };
+  console.log(`creator [${tier}]: ${games.length} games, ${jobs} jobs\n  ref  ${ref}\n  cand ${cand}`);
+  const browser = await chromium.launch({ executablePath: CHROME, args: CHROME_ARGS });
+  const results = [];
+  let next = 0, done = 0;
+  async function worker() {
+    while (next < games.length) {
+      const g = games[next++];
+      const t0 = Date.now();
+      let res;
+      try {
+        const [a, b] = await Promise.all([walkGame(browser, ref, g, { ...opt, side: 'ref' }), walkGame(browser, cand, g, { ...opt, side: 'cand' })]);
+        const d = compare(a, b);
+        const steps = a.steps.filter((s) => s.snap !== 'absent').length;
+        res = { id: g.id, version: g.version, status: d ? 'DIFF' : a.status === 'noload' ? 'noload' : 'same', steps, errors: a.errors.length, diff: d, ms: Date.now() - t0 };
+        if (d || o.keep) fs.writeFileSync(path.join(runDir, `${g.id}.json`), JSON.stringify({ game: g, diff: d, ref: a, cand: b }));
+      } catch (e) {
+        res = { id: g.id, version: g.version, status: 'crash', error: String(e).slice(0, 300), ms: Date.now() - t0 };
+      }
+      results.push(res);
+      done++;
+      const mark = { same: '.', DIFF: 'X', noload: 'n', crash: '!' }[res.status];
+      process.stdout.write(`[${done}/${games.length}] ${mark} ${g.id} (${g.version}) ${res.status}${res.diff ? ` – ${res.diff.step}: ${res.diff.what}` : ''} ${Math.round(res.ms / 1000)}s\n`);
+    }
+  }
+  await Promise.all(Array.from({ length: jobs }, worker));
+  await browser.close();
+  const count = (s) => results.filter((r) => r.status === s).length;
+  const summary = { ref, cand, tier, total: results.length, same: count('same'), diff: count('DIFF'), noload: count('noload'), crash: count('crash'), steps: results.reduce((s, r) => s + (r.steps || 0), 0), results };
+  fs.writeFileSync(path.join(runDir, 'report.json'), JSON.stringify(summary, null, 1));
+  console.log(`\nsame ${summary.same}, DIFF ${summary.diff}, noload ${summary.noload}, crash ${summary.crash}; ${summary.steps} UI steps compared\nreport: ${path.relative(ROOT, runDir)}/report.json`);
+  process.exitCode = summary.diff || summary.crash ? 1 : 0;
+}
+
+const o = args(process.argv.slice(2));
+const table = { run: cmdRun, probe: cmdProbe };
+if (!table[o._[0]]) {
+  console.log(fs.readFileSync(new URL(import.meta.url), 'utf8').split('\n').slice(1, 6).join('\n'));
+  process.exit(2);
+}
+await table[o._[0]](o);

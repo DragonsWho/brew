@@ -14,35 +14,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import * as P from './page.mjs';
-
-const HERE = path.dirname(fileURLToPath(import.meta.url));
-const ROOT = path.resolve(HERE, '../..');
-// .difftest/ is shared by all worktrees: it lives next to the main worktree (git common dir).
-const MAIN_ROOT = (() => {
-  try {
-    const common = execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { cwd: ROOT, encoding: 'utf8' }).trim();
-    return path.dirname(common);
-  } catch { return ROOT; }
-})();
-const WORK = process.env.DIFFTEST_WORK || path.join(MAIN_ROOT, '.difftest');
-const BASE = 'http://icc.test/';
-const CHROME = process.env.DIFFTEST_CHROME || '/data/codex-cache/ms-playwright/chromium-1208/chrome-linux64/chrome';
-
-const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon' };
-
-function args(argv) {
-  const out = { _: [] };
-  for (let i = 0; i < argv.length; i++) {
-    const a = argv[i];
-    if (a.startsWith('--')) {
-      const k = a.slice(2);
-      const v = argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[++i] : true;
-      if (k in out) out[k] = [].concat(out[k], v);
-      else out[k] = v;
-    } else out._.push(a);
-  }
-  return out;
-}
+import { ROOT, WORK, BASE, CHROME, CHROME_ARGS, args, resolveBuild, loadCorpus, openPage, settle as settleFn, prng, hashStr } from './lib.mjs';
 
 // ---------- corpus ----------
 
@@ -120,63 +92,14 @@ function cmdBuild(o) {
   }
 }
 
-function resolveBuild(b, app) {
-  if (!b) throw new Error('run: --ref and --cand required');
-  const named = path.join(WORK, 'builds', b, app);
-  if (fs.existsSync(path.join(named, 'index.html'))) return named;
-  const p = path.resolve(b);
-  if (fs.existsSync(path.join(p, 'index.html'))) return p;
-  throw new Error(`no viewer build at ${b}`);
-}
-
 // ---------- run ----------
 
-function prng(seed) {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-function hashStr(s) {
-  let h = 2166136261;
-  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
-  return h >>> 0;
-}
-
-async function settle(page, maxMs = 6000) {
-  let last = '';
-  let same = 0;
-  const t0 = Date.now();
-  while (Date.now() - t0 < maxMs) {
-    const s = JSON.stringify(await page.evaluate(P.snapshot));
-    if (s === last) { if (++same >= 3) return JSON.parse(s); } else { same = 0; last = s; }
-    await page.waitForTimeout(150);
-  }
-  return JSON.parse(last);
-}
-
 // Plays one game in one build. Returns the trace: one snapshot per step.
+const settle = (page) => settleFn(page, P.snapshot);
+
 async function play(browser, buildDir, game, o) {
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' });
-  const errors = [];
   const projectBytes = fs.readFileSync(game.path);
-  await ctx.route('**/*', async (route) => {
-    const url = route.request().url();
-    if (!url.startsWith(BASE)) return route.abort();
-    const rel = decodeURIComponent(new URL(url).pathname.slice(1)) || 'index.html';
-    if (rel === 'project.json') return route.fulfill({ status: 200, contentType: 'application/json', body: projectBytes });
-    const file = path.join(buildDir, rel);
-    if (!file.startsWith(buildDir) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) return route.fulfill({ status: 404, body: '' });
-    return route.fulfill({ status: 200, contentType: MIME[path.extname(file)] || 'application/octet-stream', body: fs.readFileSync(file) });
-  });
-  const page = await ctx.newPage();
-  page.on('pageerror', (e) => errors.push(String(e.message).slice(0, 200)));
-  await page.addInitScript(P.seedRandom, o.seed);
+  const { ctx, page, errors } = await openPage(browser, buildDir, projectBytes, o.seed, P.seedRandom);
   const trace = { steps: [], errors, status: 'ok' };
   try {
     await page.goto(BASE + 'index.html', { waitUntil: 'domcontentloaded', timeout: 30000 });
@@ -243,18 +166,13 @@ async function cmdRun(o) {
   if (!['viewer', 'editor'].includes(app)) throw new Error('--app viewer|editor');
   const ref = resolveBuild(o.ref, app);
   const cand = resolveBuild(o.cand, app);
-  const corpusFile = path.join(WORK, 'corpus.json');
-  if (!fs.existsSync(corpusFile)) throw new Error('no corpus: run `corpus --from <dir>` first');
-  let games = JSON.parse(fs.readFileSync(corpusFile, 'utf8'));
-  const tier = o.tier || 'quick';
-  if (tier === 'quick') games = games.filter((g) => g.quick);
-  if (o.only) games = games.filter((g) => g.id.includes(o.only));
+  const { games, tier } = loadCorpus(o);
   const opt = { app, steps: Number(o.steps || 25), seed: Number(o.seed || 1), loadTimeout: Number(o['load-timeout'] || 45000) };
   const jobs = Number(o.jobs || 4);
   const runDir = path.join(WORK, 'runs', new Date().toISOString().replace(/[:.]/g, '-'));
   fs.mkdirSync(runDir, { recursive: true });
   console.log(`run [${app}]: ${games.length} games, ${opt.steps} steps, seed ${opt.seed}, ${jobs} jobs\n  ref  ${ref}\n  cand ${cand}`);
-  const browser = await chromium.launch({ executablePath: CHROME, args: ['--no-sandbox', '--disable-gpu', '--mute-audio', '--autoplay-policy=user-gesture-required'] });
+  const browser = await chromium.launch({ executablePath: CHROME, args: CHROME_ARGS });
   const results = [];
   let next = 0, done = 0;
   async function worker() {
