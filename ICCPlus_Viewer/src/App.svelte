@@ -6,7 +6,7 @@
 
 <script lang="ts">
     import Snackbar, {Label as SnackbarLabel } from '@smui/snackbar';
-    import ViewerMain from '$lib/viewer/ViewerMain.svelte';
+    import ViewerMain from '$core/viewer/ViewerMain.svelte';
     import { app, currentTheme, externalImages, hasAvif } from '$core/store/state/app.svelte';
     import { AppSchema, removeNulls } from '$core/store/format/schema';
     import { bgmPlayer } from '$core/store/media/bgm.svelte';

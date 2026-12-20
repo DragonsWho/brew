@@ -1,5 +1,6 @@
-<div bind:clientWidth={width} class="ab-0{app.styling.isBackgroundOverlay ? ' bg-overlay' : ''}" style={background}>
+<div bind:clientWidth={width} bind:this={thisDiv} class="ab-0{app.styling.isBackgroundOverlay ? ' bg-overlay' : ''}" style={background}>
     <div class="fadeOverlay" style={fadeStyle}></div>
+    {@render menuBar?.(thisDiv, topPointBar)}
     <Drawer bind:open={menuOpen} style="top: 0;" variant="modal">
         <Content class="navigation-drawer">
             <List>
@@ -153,6 +154,7 @@
 <Tooltip />
 
 <script lang="ts">
+    import type { Snippet } from 'svelte';
     import Drawer, { Content, Scrim } from '@smui/drawer';
     import IconButton from '@smui/icon-button';
     import List, { Item, Text, Graphic, Separator } from '@smui/list';
@@ -185,12 +187,16 @@
         context: ''
     };
     
+    // Editor fills this with its top bar (back / download image / load project); the viewer has none.
+    let { menuBar }: { menuBar?: Snippet<[HTMLDivElement | undefined, boolean]> } = $props();
+
     let menuOpen = $state(false);
     let topPointBar = $state(false);
     let currentDialog = $state<'none' | 'appSaveLoad' | 'dlgBackpack' | 'appGlobalSettings' | 'appBuildForm' | 'appSearchForm' | 'dlgCommon'>('none');
     let pointBarPosition = $derived(topPointBar ? app.showMusicPlayer ? 'top: 32px;' : 'top: 0;' : 'bottom: 0;');
     let fadeStyle = $derived(`opacity: ${app.fadeTransitionIsOn ? 1 : 0}; transition: opacity ${app.fadeTransitionTime}s ease-out; background-color: ${hexToRgba(app.fadeTransitionColor)}; pointer-events: ${app.fadeTransitionIsOn ? 'auto' : 'none'}; cursor: ${app.fadeTransitionIsOn ? 'none' : 'auto'};`);
     let width = $state(0);
+    let thisDiv = $state<HTMLDivElement>();
     let mainDiv = $state<HTMLDivElement>();
 
     let pointBarIsOn = $derived(app.pointTypes.length > 0 || app.backpack.length > 0 || app.importedChoicesIsOpen);

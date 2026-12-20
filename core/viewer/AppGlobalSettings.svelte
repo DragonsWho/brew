@@ -1,7 +1,7 @@
 <Dialog
     bind:open
     surface$style="width: 600px; max-width: calc(100vw - 32px);"
-    onSMUIDialogClosed={onclose}
+    onSMUIDialogClosed={appHooks.profile === 'viewer' ? beforeClose : onclose}
 >
     <Title class="text-left dialog-title" tabindex={0} autofocus>
         Settings
@@ -49,7 +49,7 @@
                                 <FormField>
                                     <Switch bind:checked={() => app.enableHalfRow ?? false, (e) => app.enableHalfRow = e} color="secondary" class="switch-scale" />
                                     {#snippet label()}
-                                        Enable Half Row on Small Screens.
+                                        Enable Half Row on Small Screens{appHooks.profile === 'editor' ? '.' : ''}
                                     {/snippet}
                                 </FormField>
                             </div>
@@ -218,6 +218,7 @@
     </Actions>
 </Dialog>
 <script lang="ts">
+    import { appHooks } from '$core/store/state/app-hooks';
     import Button, { Label } from '@smui/button';
     import Dialog, { Title, Content, Actions } from '@smui/dialog';
     import FormField from '@smui/form-field';
@@ -295,5 +296,26 @@
                 row.isInfoRow = !check;
             }
         }
+    }
+
+    // Viewer only: the reader's settings survive reloads (restored in initializeApp).
+    function beforeClose() {
+        const settings = {
+            objectsPerRow: app.objectsPerRow,
+            smallerScreenPx: app.smallerScreenPx,
+            minimizeTemplate: app.minimizeTemplate,
+            enableHalfRow: app.enableHalfRow,
+            buildAutoSaveIsOn: app.buildAutoSaveIsOn,
+            buildAutoSaveInterval: app.buildAutoSaveInterval,
+            preloadImages: app.preloadImages,
+            allowDeselect: app.allowDeselect,
+            isSingleFile: app.isSingleFile,
+            showMusicPlayer: app.showMusicPlayer,
+            cropperPosition: app.cropperPosition,
+            backPackWidth: app.backPackWidth
+        };
+
+        localStorage.setItem('settings', JSON.stringify(settings));
+        onclose();
     }
 </script>
