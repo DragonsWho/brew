@@ -18,3 +18,27 @@ plus one `<game>.json` per DIFF with both traces.
 - Chromium: `DIFFTEST_CHROME` env or the Playwright Chromium at `/data/codex-cache/ms-playwright/chromium-1208`.
 - All network outside the build is blocked; `project.json` is served from the corpus file.
 - Statuses: `same`, `DIFF`, `noload` (both builds failed to show the game), `crash` (harness error).
+
+## Creator UI test (`creator.mjs`, testing.md 3b)
+```
+node creator.mjs run --ref baseline-2.11.4 --cand ../../ICCPlus/dist --tier quick --jobs 3   # ~14 min
+node creator.mjs probe --build baseline-2.11.4 --only <id> [--verbose]   # one build, prints the walk
+```
+Per game, in both builds: open the creator, load the project (Save/Load → file input), export it
+("Save to Disk", download caught), then walk the UI. Each step opens one part and snapshots it:
+title, every visible control as `kind|label|state` (checkbox on/off, field value, select text,
+button text or icon), and its text. Steps: toolbar dialogs (Row List, Features + its 12 entries,
+Design + 12, Save/Load + Project Stats + Viewer config, Search, Global Settings × 4 tabs + Custom CSS,
+ID list); the row editor of the "richest" row (most kinds of choice panels, from the exported JSON)
+with its toolbar dialogs; each accordion panel of the choice cards (Scores, Addons, Requirements,
+Groups, Design Groups, Functions and its 4 sub-panels); a selectable addon's Functions / This Addon;
+Choice Settings and Requirement. Last: an edit script (new row, row editor, new choice, type row and
+choice titles) and a second export. Diff = first differing step / exported JSON path.
+- `absent` = the step found nothing to open in this game (no addons, no button row…): same in both builds.
+- Tooltips and snackbars are dropped from text (timer / mouse noise).
+- `--shots` saves a PNG per step into the run folder for eyeballing; pixels are not compared.
+- Proven: self-check 27/28 on the quick tier before the tooltip filter (the one diff was a tooltip);
+  see testing.md for the mutation check.
+- Blind spots: dialogs below the first level of Features (point settings per point type, design
+  group private styling), right-click context menus, drag & drop, image upload/cropper, typing
+  into most fields (only titles are typed), every choice beyond the walked row.

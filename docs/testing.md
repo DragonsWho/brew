@@ -38,11 +38,16 @@ By hand:
 ## Planned suites (owner B unless noted)
 - **3a Format round-trip:** load each corpus project into the creator, export/save, compare the
   JSON of ref vs cand (normalised key order). Pins serialisation and `initializeApp` side effects.
-- **3b Creator UI test:** with a project loaded, open every toolbar dialog (Features/*, Design/*,
-  global settings, save/load) and `EditObject`/`EditAddon`/`EditRow` on the first items. Per dialog:
-  list of control labels + states (checked, values) + screenshot; ref vs cand; no `pageerror`.
-  This is what unblocks moving big components (plan 1.5). Also a short edit script: add row,
-  add choice, set title, add requirement → export → compare JSON.
+- [x] **3b Creator UI test** (`tools/difftest/creator.mjs`, details in its README): load each quick-tier
+  project into the creator, export it, walk ~45 UI steps (toolbar dialogs, Features/Design entries,
+  Global Settings tabs, row editor + its dialogs, every accordion panel of the choice cards incl.
+  the four Functions sub-panels, a selectable addon's Functions, choice settings), then a short edit
+  script (new row, new choice, titles typed) and a second export. Per step: control list
+  `kind|label|state` + text; ref vs cand; exported JSON compared. Gate for any change in
+  `src/lib/creator/` (plan 1.5): `tools/verify.sh --app editor --ui` (~20 min).
+  Proven: self-check 27/28 before the tooltip filter (the one diff was a hover tooltip, now dropped);
+  a removed checkbox ("Cannot Be Reset Manually" in EditObject) gave DIFF 28/28, each at the step
+  "Choice > Functions > This Choice" and nowhere earlier.
 - **3c Viewer extras:** build save → reload → load build; backpack dialog content; "download as
   image" does not throw.
 - **3d Old formats:** projects without version / ICC+ 1.x / original ICC (about 600 in the pipeline):
