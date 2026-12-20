@@ -97,6 +97,16 @@ non-default value. "≥10" = set in at least 10 of the 95 games.
 - **Design dialogs are used a lot** (styles are copied from templates and tweaked) – keep them,
   but they are many near-identical dialogs (row / choice / addon variants) – a merge candidate later.
 
+## Next: feature usage study (DW, 2026-12-20)
+Upstream adds features faster than it polishes the UI; some options look made for one author's
+one game. Plan:
+1. Rank all editor functions by real use across the whole catalog (not only the 95-game difftest
+   corpus: all ICC+ project.json in the cafe pipeline, deduplicated), counted per game and per
+   instance. Output: a sorted list, the input for the simple mode and for UI cuts.
+2. Per version: for each field, the release it appeared in (plan 4.1, diff of upstream tags),
+   then how many games made with later versions use it – adoption over time. A field that is
+   old and still unused is a removal/hiding candidate; a new one is not judged yet.
+
 ## Caveats
 - Corpus: 95 unique ICC+ 2.x projects (2.1–2.10, mostly 2.6–2.10) from the cafe pipeline; no 2.11.
   A field added in 2.10/2.11 shows "unused" because it is new (sound effects, some addon options),
