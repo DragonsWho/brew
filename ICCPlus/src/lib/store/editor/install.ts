@@ -1,5 +1,7 @@
 import { appHooks } from '../state/app-hooks';
 import { app, rowMap } from '../state/app.svelte';
+import { categoryMap, textFonts } from './state.svelte';
+import type { Category } from '../types';
 import { cyoaAbortController, autoSave } from './autosave';
 import { setShortcut } from './ui-misc';
 
@@ -7,6 +9,23 @@ import { setShortcut } from './ui-misc';
 export function installEditorHooks() {
     // The backpack row is registered at startup, before any project loads (editor only).
     rowMap.set(app.backpack[0].id, app.backpack[0]);
+    appHooks.profile = 'editor';
+    appHooks.onProjectReset = () => {
+        categoryMap.clear();
+    };
+    appHooks.onFontsReset = () => {
+        textFonts.splice(0, textFonts.length, 'Times New Roman', 'Arial', 'Roboto', 'Courier New', 'Courier', 'Verdana', 'Georgia', 'Comic Sans MS', 'Candara', 'Arial Black', 'Impact', 'Helvetica', 'Calibri', 'Cambria', 'Trebuchet MS', 'Tahoma');
+    };
+    appHooks.onGoogleFont = (name: string) => {
+        if (textFonts.indexOf(name) === -1) textFonts.push(name);
+    };
+    appHooks.onCategories = (categories: Category[]) => {
+        for (let i = 0; i < categories.length; i++) {
+            const cat = categories[i];
+
+            categoryMap.set(`${cat.type}_${cat.idx}`, cat);
+        }
+    };
     appHooks.restartAutoSave = () => {
         if (cyoaAbortController) {
             cyoaAbortController.abort();

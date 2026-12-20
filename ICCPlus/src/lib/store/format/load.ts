@@ -1,8 +1,7 @@
 import { type Requireds } from '../types';
 import { POINT, NUMBER } from '../constants';
-import { categoryMap, textFonts } from '../editor/state.svelte';
 import { appHooks } from '../state/app-hooks';
-import { appVersion, defaultApp, activatedMap, pointTypeMap, rowMap, choiceMap, groupMap, globalReqMap, wordMap, variableMap, rowDesignMap, objectDesignMap, mdObjects, scoreSet, sfxMap, app } from '../state/app.svelte';
+import { appVersion, externalImages, hasAvif, defaultApp, activatedMap, pointTypeMap, rowMap, choiceMap, groupMap, globalReqMap, wordMap, variableMap, rowDesignMap, objectDesignMap, mdObjects, scoreSet, sfxMap, app } from '../state/app.svelte';
 import { musicPlayer, bgmVariables, bgmPlayer } from '../media/bgm.svelte';
 import { buildAbortController, buildAutoSave } from '../persist/saves.svelte';
 import { rt } from '../state/runtime';
@@ -11,7 +10,7 @@ import { initPrivateStyling, initStyling, initFilterStyling, applyCustomCSS } fr
 import { audioBuffers, loadSfx } from '../media/sfx';
 import { cleanActivated } from '../engine/activation';
 import { loadActivated } from '../engine/select';
-import { keysToRemove } from './schema';
+import { keysToRemove, isDataURL, isAvif } from './schema';
 
 function compareVersion(oldVersion: string | null = '1.18.9', currentVersion: string = appVersion) {
     const oldVer = oldVersion || '1.18.9';
@@ -99,12 +98,15 @@ export function migrateReq(req: Requireds, oldVersion: string | null = '1.18.9')
     }
 }
 export async function initializeApp(tempApp: any) {
-    musicPlayer.set(null);
-    audioBuffers.clear();
-    rt.audioContext = null;
-    rt.initPromise = null;
-    await cleanActivated(false);
-    if (typeof tempApp.useTextEditor === 'undefined') tempApp.useTextEditor = false;
+    // Editor: several projects per session, so drop the previous one's media and selections first.
+    if (appHooks.profile === 'editor') {
+        musicPlayer.set(null);
+        audioBuffers.clear();
+        rt.audioContext = null;
+        rt.initPromise = null;
+        await cleanActivated(false);
+        if (typeof tempApp.useTextEditor === 'undefined') tempApp.useTextEditor = false;
+    }
     const keys = Object.keys(tempApp);
 
     for (let i = 0; i < keys.length; i++) {
@@ -138,6 +140,14 @@ export async function initializeApp(tempApp: any) {
 
                     if (typeof kRow.defaultWidth === 'boolean') {
                         delete kRow.defaultWidth;
+                    }
+
+                    if (typeof kRow.image) {
+                        if (!isDataURL(kRow.image)) {
+                            externalImages.add(kRow.image);
+                        } else if (!hasAvif.value) {
+                            hasAvif.value = isAvif(kRow.image);
+                        }
                     }
 
                     if (typeof kRow.requireds !== 'undefined') {
@@ -276,6 +286,14 @@ export async function initializeApp(tempApp: any) {
 
                             if (!kObj.addonJustify) {
                                 kObj.addonJustify = typeof tempApp.defaultAddonJustify !== 'undefined' ? tempApp.defaultAddonJustify : defaultApp.defaultAddonJustify;
+                            }
+
+                            if (typeof kObj.image) {
+                                if (!isDataURL(kObj.image)) {
+                                    externalImages.add(kObj.image);
+                                } else if (!hasAvif.value) {
+                                    hasAvif.value = isAvif(kObj.image);
+                                }
                             }
 
                             if (typeof kObj.scores !== 'undefined') {
@@ -428,6 +446,14 @@ export async function initializeApp(tempApp: any) {
                                     if (kAddon.sfxOnSelect && typeof kAddon.sfxIdOnSelect === 'undefined') kAddon.sfxIdOnSelect = kAddon.sfxId;
                                     if (kAddon.sfxOnDeselect && typeof kAddon.sfxIdOnDeselect === 'undefined') kAddon.sfxIdOnDeselect = kAddon.sfxId;
                                     delete kAddon.sfxId;
+                                }
+
+                                if (typeof kAddon.image) {
+                                    if (!isDataURL(kAddon.image)) {
+                                        externalImages.add(kAddon.image);
+                                    } else if (!hasAvif.value) {
+                                        hasAvif.value = isAvif(kAddon.image);
+                                    }
                                 }
 
                                 if (typeof kAddon.requireds !== 'undefined') {
@@ -653,59 +679,62 @@ export async function initializeApp(tempApp: any) {
     objectDesignMap.clear();
     mdObjects.splice(0);
     scoreSet.clear();
-    categoryMap.clear();
-    sfxMap.clear();
+    // Editor: clear the previous project's sfx, music state and font links.
+    if (appHooks.profile === 'editor') {
+        appHooks.onProjectReset?.();
+        sfxMap.clear();
 
-    if (bgmVariables.bgmTitleInterval !== 0) {
-        window.clearInterval(bgmVariables.bgmTitleInterval);
-        bgmVariables.bgmTitleInterval = 0;
-    }
-    if (bgmVariables.bgmPlayInterval !== 0) {
-        window.clearInterval(bgmVariables.bgmPlayInterval);
-        bgmVariables.bgmPlayInterval = 0;
-    }
-    if (bgmVariables.bgmFadeInterval !== 0) {
-        window.clearInterval(bgmVariables.bgmFadeInterval);
-        bgmVariables.bgmFadeInterval = 0;
-    }
-    if (bgmVariables.bgmFadeTimer !== 0) {
-        window.clearTimeout(bgmVariables.bgmFadeTimer);
-        bgmVariables.bgmFadeTimer = 0;
-    }
+        if (bgmVariables.bgmTitleInterval !== 0) {
+            window.clearInterval(bgmVariables.bgmTitleInterval);
+            bgmVariables.bgmTitleInterval = 0;
+        }
+        if (bgmVariables.bgmPlayInterval !== 0) {
+            window.clearInterval(bgmVariables.bgmPlayInterval);
+            bgmVariables.bgmPlayInterval = 0;
+        }
+        if (bgmVariables.bgmFadeInterval !== 0) {
+            window.clearInterval(bgmVariables.bgmFadeInterval);
+            bgmVariables.bgmFadeInterval = 0;
+        }
+        if (bgmVariables.bgmFadeTimer !== 0) {
+            window.clearTimeout(bgmVariables.bgmFadeTimer);
+            bgmVariables.bgmFadeTimer = 0;
+        }
 
-    bgmVariables.isBgmInit = 0;
-    bgmVariables.bgmIsPlaying = false;
-    bgmVariables.bgmTitle = 'No Audio Title';
-    bgmVariables.curBgmTime = 0;
-    bgmVariables.curBgmLength = 0;
-    bgmVariables.isSeeking = false;
-    bgmVariables.lastFadeTime = 0;
-    bgmVariables.isFadingOut = false;
-    bgmVariables.bgmObjectId = '';
+        bgmVariables.isBgmInit = 0;
+        bgmVariables.bgmIsPlaying = false;
+        bgmVariables.bgmTitle = 'No Audio Title';
+        bgmVariables.curBgmTime = 0;
+        bgmVariables.curBgmLength = 0;
+        bgmVariables.isSeeking = false;
+        bgmVariables.lastFadeTime = 0;
+        bgmVariables.isFadingOut = false;
+        bgmVariables.bgmObjectId = '';
 
-    bgmPlayer.update(p => {
-        p?.destroy();
-        return null;
-    });
+        bgmPlayer.update(p => {
+            p?.destroy();
+            return null;
+        });
 
-    if (typeof app.googleFonts !== 'undefined') {
-        for (let i = 0; i < app.googleFonts.length; i++) {
-            const fontId = app.googleFonts[i].replace(/ /g, '+');
-            const link = document.getElementById(fontId);
+        if (typeof app.googleFonts !== 'undefined') {
+            for (let i = 0; i < app.googleFonts.length; i++) {
+                const fontId = app.googleFonts[i].replace(/ /g, '+');
+                const link = document.getElementById(fontId);
         
-            if (link) {
-                link.remove();
+                if (link) {
+                    link.remove();
+                }
             }
         }
-    }
 
-    if (typeof app.customFonts !== 'undefined') {
-        for (let i = 0; i < app.customFonts.length; i++) {
-            const url = app.customFonts[i];
-            const link = document.getElementById(url);
+        if (typeof app.customFonts !== 'undefined') {
+            for (let i = 0; i < app.customFonts.length; i++) {
+                const url = app.customFonts[i];
+                const link = document.getElementById(url);
 
-            if (link) {
-                link.remove();
+                if (link) {
+                    link.remove();
+                }
             }
         }
     }
@@ -728,7 +757,34 @@ export async function initializeApp(tempApp: any) {
         app[key] = tempApp[key];
     }
 
-    textFonts.splice(0, textFonts.length, 'Times New Roman', 'Arial', 'Roboto', 'Courier New', 'Courier', 'Verdana', 'Georgia', 'Comic Sans MS', 'Candara', 'Arial Black', 'Impact', 'Helvetica', 'Calibri', 'Cambria', 'Trebuchet MS', 'Tahoma');
+    appHooks.onFontsReset?.();
+
+    // Viewer: the reader's own settings (localStorage) override the project's.
+    if (appHooks.profile === 'viewer') {
+        const s = localStorage.getItem('settings');
+        if (s) {
+            const settings: {
+                objectsPerRow: string,
+                smallerScreenPx: number,
+                minimizeTemplate: boolean,
+                enableHalfRow: boolean,
+                buildAutoSaveIsOn: boolean,
+                buildAutoSaveInterval: boolean,
+                preloadImages: boolean,
+                allowDeselect: boolean,
+                isSingleFile: boolean,
+                showMusicPlayer: boolean,
+                cropperPosition: boolean,
+                backPackWidth: number
+            } = JSON.parse(s);
+
+            for (const [key, val] of Object.entries(settings)) {
+                if (key in app) {
+                    app[key] = val;
+                }
+            }
+        }
+    }
 
     for (let i = 0; i < app.googleFonts.length; i++) {
         const fontId = app.googleFonts[i].replace(/ /g, '+');
@@ -744,7 +800,7 @@ export async function initializeApp(tempApp: any) {
             document.head.appendChild(link);
         }
 
-        if (textFonts.indexOf(app.googleFonts[i]) === -1) textFonts.push(app.googleFonts[i]);
+        appHooks.onGoogleFont?.(app.googleFonts[i]);
     }
 
     for (let i = 0; i < app.customFonts.length; i++) {
@@ -1029,11 +1085,7 @@ export async function initializeApp(tempApp: any) {
     }
 
     if (typeof app.categories !== 'undefined') {
-        for (let i = 0; i < app.categories.length; i++) {
-            const cat = app.categories[i];
-
-            categoryMap.set(`${cat.type}_${cat.idx}`, cat);
-        }
+        appHooks.onCategories?.(app.categories);
     }
 
     if (typeof app.customCSS !== 'undefined') {
