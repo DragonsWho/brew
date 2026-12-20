@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
 # All gates of docs/testing.md in one command; last line is the verdict, exit 0 = PASS.
 #
-#   tools/verify.sh [--app both|editor|viewer] [--tier quick|all] [--jobs 4] [--no-build] [--no-difftest] [--ui]
+#   tools/verify.sh [--app both|editor|viewer] [--tier quick|all] [--jobs 4] [--no-build] [--no-difftest] [--no-extras] [--ui]
 #
 # Per app: npm run build -> svelte-check (zero errors outside vendored custom/ in src/lib or core) -> difftest vs
 # baseline-2.11.4. Works from any worktree; logs go to the shared .difftest/verify/<time>-<branch>/.
 # --no-build reuses the existing dist/ (only when you know it is fresh).
+# Viewer also runs the extras test (save/load build, build form, backpack image; ~3 min), --no-extras skips it.
 # --ui adds the creator UI test (editor only, ~14 min on quick): required for changes in src/lib/creator/.
 set -uo pipefail
 
-APP=both TIER=quick JOBS=4 BUILD=1 DIFFTEST=1 UI=0 REF=baseline-2.11.4
+APP=both TIER=quick JOBS=4 BUILD=1 DIFFTEST=1 EXTRAS=1 UI=0 REF=baseline-2.11.4
 while [ $# -gt 0 ]; do
   case "$1" in
     --app) APP=$2; shift ;;
@@ -19,7 +20,8 @@ while [ $# -gt 0 ]; do
     --no-build) BUILD=0 ;;
     --no-difftest) DIFFTEST=0 ;;
     --ui) UI=1 ;;
-    -h|--help) sed -n '2,9p' "$0"; exit 0 ;;
+    --no-extras) EXTRAS=0 ;;
+    -h|--help) sed -n '2,10p' "$0"; exit 0 ;;
     *) echo "unknown option: $1" >&2; exit 2 ;;
   esac
   shift
@@ -77,6 +79,20 @@ for app in $APPS; do
       echo "           report: $rep"
       FAIL+=("$app difftest: ${sum%%;*}")
     else echo "ok: ${sum%%;*}"; PARTS+=("$app $TIER ${sum%%;*}"); fi
+  fi
+
+  if [ $EXTRAS = 1 ] && [ "$app" = viewer ]; then
+    step "$app" extras
+    node "$ROOT/tools/difftest/extras.mjs" run --ref "$REF" --cand "$d/dist" --tier "$TIER" \
+      --jobs "$(( JOBS < 3 ? JOBS : 3 ))" >"$LOGS/$app-extras.log" 2>&1
+    rc=$?
+    sum=$(grep -E '^same [0-9]+, DIFF' "$LOGS/$app-extras.log" | tail -1)
+    if [ -z "$sum" ]; then echo "FAIL: extras did not finish ($LOGS/$app-extras.log)"; FAIL+=("$app extras")
+    elif [ $rc -ne 0 ]; then
+      echo "FAIL: $sum"
+      grep -E '^\[[0-9]+/[0-9]+\] [X!] ' "$LOGS/$app-extras.log" | head -5 | sed 's/^/           /'
+      FAIL+=("$app extras: ${sum%%;*}")
+    else echo "ok: ${sum%%;*}"; PARTS+=("$app extras ${sum%%;*}"); fi
   fi
 
   if [ $UI = 1 ] && [ "$app" = editor ]; then

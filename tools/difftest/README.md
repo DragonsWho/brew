@@ -56,3 +56,13 @@ choice titles) and a second export. Diff = first differing step / exported JSON 
 - Blind spots: dialogs below the first level of Features (point settings per point type, design
   group private styling), right-click context menus, drag & drop, image upload/cropper, typing
   into most fields (only titles are typed), every choice beyond the walked row.
+
+## Viewer extras (`extras.mjs`, testing.md 3c)
+```
+node extras.mjs run --ref baseline-2.11.4 --cand ../../ICCPlus_Viewer/dist --tier quick --jobs 3   # ~3 min
+node extras.mjs probe --build baseline-2.11.4 --only <id>
+```
+Standalone viewer: 8 seeded clicks → snapshot → side menu › Save/Load › save slot 1 → Build Form →
+backpack dialog → "Download Image" (download caught) → reload → load slot 1 → snapshot. Save times
+are masked. Reported: first differing step between builds, and `roundtrip` (state after load vs
+before save) per game. `absent` = the game has no point bar / backpack, same in both builds.

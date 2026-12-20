@@ -48,8 +48,11 @@ By hand:
   Proven: self-check 27/28 before the tooltip filter (the one diff was a hover tooltip, now dropped);
   a removed checkbox ("Cannot Be Reset Manually" in EditObject) gave DIFF 28/28, each at the step
   "Choice > Functions > This Choice" and nowhere earlier.
-- **3c Viewer extras:** build save → reload → load build; backpack dialog content; "download as
-  image" does not throw.
+- [x] **3c Viewer extras** (`tools/difftest/extras.mjs`, part of `verify.sh` for the viewer, ~3 min):
+  8 seeded clicks, save to slot 1 via the side menu, build form, backpack + "Download Image" (download
+  caught), reload, load slot 1; ref vs cand per step, and per build "roundtrip" = state after load equals
+  state before save. Proven: self-check 28/28 same, roundtrip same in all 28; a viewer that drops the first
+  choice when loading a slot → DIFF 24/28 at "Load slot 1" (the other 4 had nothing selected).
 - [x] **3d Old formats** (`difftest.mjs corpus-old` + `run --corpus old`, details in its README):
   projects without version / ICC+ 1.x / original ICC; load snapshot + page errors + noload, plus
   3 seeded clicks. Pins the migration paths of `initializeApp` (plan 2.2).
