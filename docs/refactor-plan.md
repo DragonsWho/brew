@@ -40,7 +40,7 @@ Today `ICCPlus_Viewer/src/lib` is a copy of the editor's `lib` minus `creator/` 
 - store: editor-only reset (save slots, fonts, bgm, categories) in `initializeApp`; viewer-only
   external-image preload + AVIF detection + `localStorage` settings.
 - `viewer/ViewerMain.svelte`, `viewer/AppGlobalSettings.svelte`, `types.ts`, `utils/canvas-size`.
-- [ ] 3.1 List every diff and decide per item: shared with a flag/hook, or app-only file.
+- [x] 3.1 Every diff listed with a proposal per item: `docs/app-diffs.md`.
 - [ ] 3.2 Move shared code to one place (`core/` at repo root, alias `$core`), both apps import it.
 - [ ] 3.3 Viewer app becomes a thin shell. One `package.json` workspace, one lockfile.
 
