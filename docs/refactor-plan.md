@@ -47,7 +47,8 @@ Today `ICCPlus_Viewer/src/lib` is a copy of the editor's `lib` minus `creator/` 
 - [x] 3.3a One npm workspace, one lockfile, patches at root – done first (the shared `core/` needs one
       `node_modules`). Same resolved versions; viewer build byte-identical, editor identical except one
       path-derived Svelte CSS class hash. `a5536d5`
-- [ ] 3.3b Viewer app becomes a thin shell.
+- [x] 3.3b Viewer app becomes a thin shell: ViewerMain and AppGlobalSettings shared in `core/viewer`. `c345eef`
+      Editor's viewer archives built from our viewer (known-issues #4). `6cc264d`
 
 ## Phase 4 – the format as a contract
 - [ ] 4.1 (owner B) `docs/format.md`: the `project.json` format, generated from `format/schema.ts` + `types.ts`,
