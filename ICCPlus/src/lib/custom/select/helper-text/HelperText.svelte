@@ -29,7 +29,7 @@
   import type { ActionArray } from '@smui/common/internal';
   import { classMap, useActions } from '@smui/common/internal';
 
-  import { MDCSelectHelperTextFoundation } from '@material/select';
+  import { MDCSelectHelperTextFoundation } from './mdc';
 
   type OwnProps = {
     /**

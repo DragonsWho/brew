@@ -250,7 +250,7 @@
     SmuiAttrs,
     SmuiElementPropMap,
   } from '@smui/common';
-  import { events } from '@material/dom';
+  import { events } from '@smui/common/dom';
   import type { ActionArray } from '@smui/common/internal';
   import {
     classMap,
@@ -270,8 +270,8 @@
     MDCTextFieldIconFoundation,
     MDCTextFieldHelperTextFoundation,
     MDCTextFieldCharacterCounterFoundation,
-  } from '@material/textfield';
-  import { MDCTextFieldFoundation } from '@material/textfield';
+  } from './mdc';
+  import { MDCTextFieldFoundation } from './mdc';
   import HelperLine from './HelperLine.svelte';
   import Prefix from './Prefix.svelte';
   import Suffix from './Suffix.svelte';

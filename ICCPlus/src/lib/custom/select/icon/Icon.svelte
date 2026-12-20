@@ -27,7 +27,7 @@
     SvelteEventManager,
   } from '@smui/common/internal';
 
-  import { MDCSelectIconFoundation } from '@material/select';
+  import { MDCSelectIconFoundation } from './mdc';
 
   type OwnProps = {
     /**
