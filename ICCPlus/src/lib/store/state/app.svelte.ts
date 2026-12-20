@@ -392,3 +392,5 @@ export const lastPages = $state<LastPages>({
     pSave: 1,
     vSave: 1
 });
+// The backpack row is registered at startup, before any project loads.
+rowMap.set(app.backpack[0].id, app.backpack[0]);

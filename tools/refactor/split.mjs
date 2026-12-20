@@ -101,6 +101,7 @@ for (const st of sf.getStatements()) {
     const prev = units[units.length - 1];
     if (!prev) { errors.push(`line ${st.getStartLineNumber()}: statement before any declaration`); continue; }
     units.push({ st, names: [], module: prev.module, exported: false, attached: true });
+    console.warn(`warning: line ${st.getStartLineNumber()} declares nothing (${st.getText().slice(0, 60)}…); attached to ${prev.module} – move it by hand if it belongs elsewhere`);
     continue;
   }
   const mods = new Set(names.map((n) => nameToModule.get(n)));
