@@ -8,6 +8,9 @@ export function isDataURL(str: string) {
     const regex = /^data:.+;base64,/;
     return regex.test(str);
 }
+export function isAvif(str: string) {
+    return /^data:image\/avif(?:;[^,]*)*;base64,/i.test(str);
+}
 const filterStylingSchema = z.looseObject({
     selFilterBlur: z.coerce.number().optional(),
     selFilterBright: z.coerce.number().optional(),

@@ -364,6 +364,7 @@ export const objectDesignMap = new SvelteMap<string, ObjectDesignGroup>();
 export const sfxMap = new SvelteMap<string, SoundEffect>();
 export const scoreSet = new SvelteSet<string>();
 export const mdObjects =  $state<MDObject[]>([]);
+// Initial screen: each app sets it in main.ts before mount (editor: 'appMain', viewer: 'appCyoaViewer').
 export const currentComponent = $state({ value: 'appMain'});
 export const currentTheme = $state({ value: 'light' });
 export const sanitizeArg = {
@@ -375,6 +376,8 @@ export const defaultVariables = $state({
     backgroundImage: '',
     barBgColor: ''
 });
+export const externalImages = new Set<string>();
+export const hasAvif = { value: false };
 export const winWidth = readable(window.innerWidth, (set) => {
     const update = () => set(window.innerWidth);
     window.addEventListener('resize', update);
@@ -392,5 +395,3 @@ export const lastPages = $state<LastPages>({
     pSave: 1,
     vSave: 1
 });
-// The backpack row is registered at startup, before any project loads.
-rowMap.set(app.backpack[0].id, app.backpack[0]);

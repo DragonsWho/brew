@@ -342,7 +342,11 @@ export type pointBarStyling = {
     barPointPos?: string,
     barPointNeg?: string,
     barIconColor?: string,
-    barBackgroundColor?: string
+    barBackgroundColor?: string,
+    barBackgroundImage?: string,
+    isBarBgRepeat?: boolean,
+    isBarBgFitIn?: boolean,
+    isBarBgOverlay?: boolean,
 };
 export type backpackStyling = {
     useBackpackDesign?: boolean,
@@ -687,6 +691,7 @@ export type Choice = {
     text: string,
     debugTitle: string,
     image: string,
+    imageSourceTooltip?: string,
     template: number,
     objectWidth: string,
     isActive: boolean,
@@ -773,6 +778,8 @@ export type Row = {
     addonTitleRemoved?: boolean,
     addonImageRemoved?: boolean,
     addonTextRemoved?: boolean,
+    unselAddonRemoved?: boolean,
+    unmetAddonRemoved?: boolean,
     buttonTypeRadio?: string,
     btnPointAddon?: boolean,
     pointTypeRandom?: string,
@@ -1142,6 +1149,17 @@ export type ViewerSetting = {
     allowDeselect: boolean,
     isSingleFile: boolean
 };
+export type MenuVariables = {
+    anchor: HTMLElement | null,
+    isOpen: boolean,
+    importType: string,
+    importNum: number,
+    parent: Row | Choice | Addon | null,
+    copy: () => void,
+    paste: () => void,
+    clear: () => void,
+    export: () => void
+};
 export type ExprNode = {
     left: number | ExprNode,
     operator: string,
@@ -1240,6 +1258,16 @@ export type BgStyles = {
     cursor?: string,
 };
 export type LastPages = {
+    [key: string]: any,
+    point: number,
+    variable: number,
+    group: number,
+    word: number,
+    rDesign: number,
+    cDesign: number,
+    isRow: boolean,
+    globalReq: number,
+    pSave: number,
     vSave: number
 }
 export type PendingForcedSelection  = {

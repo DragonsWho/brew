@@ -22,6 +22,12 @@ export const oldSaveSlots = $state<SaveSlot[]>(Array.from({ length: 99 }, (_, i)
     time: '',
     app: ''
 })));
+export const saveSlots = $state<SaveSlot[]>(Array.from({ length: 99 }, (_, i) => ({
+    stored: false,
+    name: `Slot ${i + 1}`,
+    time: '',
+    app: ''
+})));
 let dbInstance: IDBDatabase | null = null;
 let dbInstanceOld: IDBDatabase | null = null;
 function createCyoaPlusDB(): Promise<IDBDatabase> {
@@ -363,6 +369,10 @@ export async function saveToSlot(slotData: SaveSlot, key: string, index: number,
             buildSaveSlots[index].stored = true;
             buildSaveSlots[index].time = slotData.time;
             buildSaveSlots[index].name = slotData.name;
+        } else {
+            saveSlots[index].stored = true;
+            saveSlots[index].time = slotData.time;
+            saveSlots[index].name = slotData.name;
         }
     } catch (error) {
         console.error(error);
@@ -382,6 +392,10 @@ export async function deleteSlot(key: string, index: number, storeKey: string, i
             buildSaveSlots[index].stored = false;
             buildSaveSlots[index].name = `Slot ${index + 1}`;
             buildSaveSlots[index].time = '';
+        } else {
+            saveSlots[index].stored = false;
+            saveSlots[index].name = `Slot ${index + 1}`;
+            saveSlots[index].time = '';
         }
     } catch (error) {
         console.error(error);

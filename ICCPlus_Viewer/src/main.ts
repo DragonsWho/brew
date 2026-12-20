@@ -4,6 +4,9 @@ import './app.css'
 import App from './App.svelte'
 import 'core-js/features/string/replace-all'
 import ResizeObserver from 'resize-observer-polyfill';
+import { currentComponent } from '$lib/store/state/app.svelte';
+
+currentComponent.value = 'appCyoaViewer';
 
 if (typeof window.ResizeObserver === 'undefined') {
   window.ResizeObserver = ResizeObserver;

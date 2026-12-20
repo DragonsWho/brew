@@ -364,7 +364,8 @@ export const objectDesignMap = new SvelteMap<string, ObjectDesignGroup>();
 export const sfxMap = new SvelteMap<string, SoundEffect>();
 export const scoreSet = new SvelteSet<string>();
 export const mdObjects =  $state<MDObject[]>([]);
-export const currentComponent = $state({ value: 'appCyoaViewer'});
+// Initial screen: each app sets it in main.ts before mount (editor: 'appMain', viewer: 'appCyoaViewer').
+export const currentComponent = $state({ value: 'appMain'});
 export const currentTheme = $state({ value: 'light' });
 export const sanitizeArg = {
     ALLOWED_TAGS: ['address', 'article', 'aside', 'footer', 'header', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'hgroup', 'nav', 'section', 'blockquote', 'dd', 'div', 'dl', 'dt', 'figcaption', 'figure', 'hr', 'li', 'main', 'ol', 'p', 'pre', 'ul', 'a', 'abbr', 'b', 'bdi', 'bdo', 'br', 'cite', 'code', 'data', 'dfn', 'em', 'i', 'kbd', 'mark', 'q', 'rb', 'rp', 'rt', 'rtc', 'ruby', 's', 'samp', 'small', 'span', 'strong', 'sub', 'sup', 'time', 'u', 'var', 'wbr', 'caption', 'col', 'colgroup', 'table', 'tbody', 'td', 'tfoot', 'th', 'thead', 'tr', 'font', 'iframe', 'img'],
@@ -383,5 +384,14 @@ export const winWidth = readable(window.innerWidth, (set) => {
     return () => window.removeEventListener('resize', update);
 });
 export const lastPages = $state<LastPages>({
+    point: 1,
+    variable: 1,
+    group: 1,
+    word: 1,
+    rDesign: 1,
+    cDesign: 1,
+    isRow: true,
+    globalReq: 1,
+    pSave: 1,
     vSave: 1
 });
