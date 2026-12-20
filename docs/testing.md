@@ -5,6 +5,14 @@ reference build (`baseline-2.11.4`). We compare observable behaviour, never inte
 tests survive any refactor.
 
 ## Gates (before every commit touching `src/`)
+One command for all of them (any worktree, Node 24 picked up by itself; last line is the verdict,
+exit 0 = pass, logs in the shared `.difftest/verify/`):
+```
+tools/verify.sh                    # both apps: build, svelte-check, difftest quick (~6 min)
+tools/verify.sh --tier all --jobs 4
+tools/verify.sh --app viewer --no-build
+```
+By hand:
 1. Build both apps (`npm run build` in `ICCPlus/`, `ICCPlus_Viewer/`).
 2. `npx svelte-check --tsconfig ./tsconfig.app.json` in both: zero errors outside `src/lib/custom/`.
 3. Difftest quick, both apps (~1.5 min each):
@@ -41,4 +49,4 @@ tests survive any refactor.
   load only, compare first snapshot. Pins the migration paths of `initializeApp` (plan 2.2).
 - **3e Unit tests (vitest):** pure functions after phase 1; characterisation data recorded from
   difftest runs (plan 2.1). Owner A writes the hooks, B the harness.
-- **3f `tools/verify.sh`:** one command for all gates; prints a one-line verdict.
+- [x] **3f `tools/verify.sh`:** one command for all gates; prints a one-line verdict.
