@@ -31,7 +31,7 @@ Manage Points / Variables / Groups / Words / Design Groups / Global Requirements
 `Features/AppCategories` (category list + item list) into `AppPoints` (→ `AppPointSettings` per point),
 `AppVariables`, `AppGroups`, `AppWords`, `AppDesignGroups` (→ `AppPrivateDesign`), `AppGlobalRequirements`.
 Direct: Manage Backpack and Choice Import (`Features/AppBackpack`), Manage Defaults (`AppDefaults`),
-Style Template (`AppTemplates`: 12 premade styles, buttons only, 1650 lines of style data),
+Style Template (`AppTemplates`: 8 premade styles, buttons only, 1650 lines of style data),
 Symbols and Image Compression (`AppSymbols`), ID / Name List (`AppIdSearch`),
 Manage Sound Effects (`AppSoundEffects`).
 
