@@ -28,6 +28,8 @@ play differently, or that changes what the user sees, is a bug in this phase.
 
 ## Toolchain
 - Node 24: `source ~/.nvm/nvm.sh && nvm use 24` (the machine default is 20).
+- npm workspaces: run `npm install` at the repo ROOT (one `node_modules/`, one `package-lock.json`,
+  `patches/` applied by the root `postinstall`). Never install inside an app folder.
 - Build: `npm run build` in `ICCPlus/` (~1.5 min) or `ICCPlus_Viewer/` (~25 s). Output `dist/`.
 - Types: `npx svelte-check --tsconfig ./tsconfig.app.json`. Known errors live only in vendored
   `src/lib/custom/` (third-party code copied in); app code must stay at zero.
