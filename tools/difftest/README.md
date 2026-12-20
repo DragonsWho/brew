@@ -47,7 +47,9 @@ ID list); the row editor of the "richest" row (most kinds of choice panels, from
 with its toolbar dialogs; each accordion panel of the choice cards (Scores, Addons, Requirements,
 Groups, Design Groups, Functions and its 4 sub-panels); a selectable addon's Functions / This Addon;
 Choice Settings and Requirement. Last: an edit script (new row, row editor, new choice, type row and
-choice titles) and a second export. Diff = first differing step / exported JSON path.
+choice titles) and a second export. Right after load it also runs "Export Playable Web Package": the zip's
+file list (hashed names masked), its project.json, and whether the unpacked package loads as a game.
+Diff = first differing step / exported JSON path.
 - `absent` = the step found nothing to open in this game (no addons, no button row…): same in both builds.
 - Tooltips and snackbars are dropped from text (timer / mouse noise).
 - `--shots` saves a PNG per step into the run folder for eyeballing; pixels are not compared.

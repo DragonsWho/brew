@@ -11,7 +11,9 @@
 // script, and the JSON of both builds is compared. --shots also saves a screenshot per step (report
 // only: pixels are not part of the verdict).
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
+import { createRequire } from 'node:module';
 import { chromium } from 'playwright-core';
 import * as P from './page.mjs';
 import * as C from './creator-page.mjs';
@@ -108,6 +110,50 @@ function richestRow(project) {
   return best;
 }
 
+// "Export Playable Web Package": the editor zips its bundled viewer (public/web_viewer.zip) with the
+// project. Recorded: entry list (hashed asset names masked), the packaged project.json, and whether
+// the unpacked package loads as a game in a fresh page.
+const JSZip = (() => { try { return createRequire(path.join(ROOT, 'ICCPlus/package.json'))('jszip'); } catch { return null; } })();
+async function exportWebPackage(page, browser, o) {
+  if (!JSZip) return { error: 'jszip not installed' };
+  if (!(await page.evaluate(C.clickNth, [tb('mdi-content-save'), 0]))) return { error: 'no save button' };
+  await page.waitForTimeout(400);
+  const dl = page.waitForEvent('download', { timeout: 60000 }).catch(() => null);
+  const ok = await page.getByRole('button', { name: /export playable web package/i }).click({ timeout: 20000 }).then(() => true, () => false);
+  if (!ok) { await closeAll(page); return { error: 'no export button' }; }
+  const d = await dl;
+  await closeAll(page);
+  if (!d) return { error: 'no download' };
+  const zip = await JSZip.loadAsync(fs.readFileSync(await d.path()));
+  const names = Object.keys(zip.files).filter((n) => !zip.files[n].dir).sort();
+  const entries = names.map((n) => n.replace(/[.-][A-Za-z0-9_-]{8}\.(js|css)$/, '.#.$1'));
+  const pj = zip.file('project.json');
+  const project = pj ? JSON.parse(await pj.async('string')) : null;
+  // Unpack and play the package like a published game.
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'webpkg-'));
+  try {
+    for (const n of names) {
+      const f = path.join(dir, n);
+      fs.mkdirSync(path.dirname(f), { recursive: true });
+      fs.writeFileSync(f, await zip.file(n).async('nodebuffer'));
+    }
+    let loads = false, choices = 0;
+    if (pj) {
+      const v = await openPage(browser, dir, fs.readFileSync(path.join(dir, 'project.json')), o.seed, P.seedRandom);
+      try {
+        await v.page.goto(BASE + 'index.html', { waitUntil: 'domcontentloaded', timeout: 30000 });
+        await v.page.waitForFunction(P.loaded, null, { timeout: o.loadTimeout, polling: 200 });
+        loads = true;
+        choices = (await settle(v.page, P.snapshot)).choices.length;
+      } catch { /* loads stays false */ }
+      await v.ctx.close();
+    }
+    return { entries, project, loads, choices };
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
 async function closeAll(page) {
   for (let i = 0; i < 6 && (await page.evaluate(C.openDialogs)); i++) {
     await page.keyboard.press('Escape');
@@ -177,6 +223,7 @@ async function walkGame(browser, buildDir, game, o) {
   trace.steps.push({ step: 'load', snap: await settle(page, C.uiSnap, '#app') });
   trace.exportAfterLoad = await exportJson(page).catch((e) => ({ error: String(e).slice(0, 200) }));
   c.project = trace.exportAfterLoad;
+  trace.webPackage = await exportWebPackage(page, browser, o).catch((e) => ({ error: String(e).slice(0, 200) }));
   for (const [name, fn] of walk()) {
     const nErr = errors.length;
     let root;
@@ -215,6 +262,8 @@ function compare(a, b) {
     const e = firstValueDiff(x.errors, y.errors);
     if (e) return { step: x.step, what: 'page errors differ', detail: e };
   }
+  const dw = firstValueDiff(a.webPackage, b.webPackage);
+  if (dw) return { step: 'export web package', what: `package ${dw.path}`, detail: dw };
   const d1 = firstValueDiff(normExport(a.exportAfterLoad), normExport(b.exportAfterLoad));
   if (d1) return { step: 'export after load', what: `json ${d1.path}`, detail: d1 };
   const d2 = firstValueDiff(a.editLog, b.editLog) || firstValueDiff(normExport(a.exportAfterEdit), normExport(b.exportAfterEdit));
@@ -230,6 +279,8 @@ function summarize(t) {
   }
   const ex = (j) => (j && j.rows ? `rows ${j.rows.length}` : JSON.stringify(j)?.slice(0, 120));
   lines.push(`  export after load: ${ex(t.exportAfterLoad)}`);
+  const w = t.webPackage || {};
+  lines.push(`  web package: ${w.error || `${w.entries.length} files, project ${w.project ? 'yes' : 'no'}, loads ${w.loads}, choices ${w.choices}`}`);
   lines.push(`  edit: ${(t.editLog || []).join(' ')}; export ${ex(t.exportAfterEdit)}`);
   return lines.join('\n');
 }
