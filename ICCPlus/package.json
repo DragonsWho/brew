@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "prebuild": "node ../tools/build/viewer-zips.mjs --check",
     "build": "vite build && vite build --config vite.config.desktop.ts",
     "preview": "vite build && vite preview",
     "prepare": "npm run smui-theme-light && npm run smui-theme-dark",

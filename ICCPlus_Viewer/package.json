@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build && vite build --config vite.config.local.ts && node build-core.js && node build-index.js && node add-comment.js && node build-local-index.js",
+    "build": "vite build && vite build --config vite.config.local.ts && node build-core.js && node build-index.js && node add-comment.js && node build-local-index.js && node ../tools/build/viewer-zips.mjs",
     "preview": "vite build && node build-core.js && node build-index.js && node add-comment.js && vite preview",
     "prepare": "npm run smui-theme-light && npm run smui-theme-dark",
     "smui-theme-light": "smui-theme compile public/css/smui.css -i src/theme",

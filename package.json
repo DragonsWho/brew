@@ -10,6 +10,7 @@
     "node": ">=24"
   },
   "scripts": {
+    "build": "npm run build -w ICCPlus_Viewer && npm run build -w ICCPlus",
     "postinstall": "patch-package"
   },
   "devDependencies": {

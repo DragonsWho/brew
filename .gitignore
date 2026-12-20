@@ -29,3 +29,7 @@ project.json
 
 # live coordination between agents (shared board, not history)
 .coord/
+
+# built from our viewer by tools/build/viewer-zips.mjs (viewer build), not committed
+ICCPlus/public/web_viewer.zip
+ICCPlus/public/local_viewer.zip
