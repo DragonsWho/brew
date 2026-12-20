@@ -40,13 +40,13 @@ Status: ✅ in the lab · 🔜 next · ⏸ waits for plan 1.5 (A is splitting th
   tools), ordered by use, one-line hints.
 - ✅ `design-grouped` – Design: Rows/Choices/Addons × Box/Images table + "Whole project" with
   visible hints + import/export at the bottom.
-- 🔜 `settings-split` – Global Settings: "This project" vs "My editor preferences" (shortcut keys,
+- 🔜 `settings-split` (after 1.5: needs the settings markup split into blocks first, else ~300 lines duplicated) – Global Settings: "This project" vs "My editor preferences" (shortcut keys,
   text editor, edit buttons, cropper position are editor habits stored in the project today).
 - 🔜 `publish-section` – Save/Load: a "Publish" block (viewer config with the tab title, export
   web package) apart from save/load files.
 
 ### Row editor
-- 🔜 `row-toolbar-labels` – the row toolbar gets words next to icons ("New choice", "Several
+- ✅ `row-toolbar-labels` – the row toolbar gets words next to icons ("New choice", "Several
   choices", "Choice list", "Requirement", "Row settings").
 
 ### Choice card (⏸ after 1.5 lands in EditObject)
@@ -55,14 +55,14 @@ Status: ✅ in the lab · 🔜 next · ⏸ waits for plan 1.5 (A is splitting th
   under "More options (N)". Lists come from `feature-usage.md` (generated, not hand-picked).
 - ⏸ `functions-filter` – a filter box over Functions: type "deselect" to find the 6 options with
   that word among ~130.
-- 🔜 `functions-columns` – CSS only: the long checkbox list in two columns on wide screens.
+- ✗ `functions-columns` – dropped: choice cards are narrow (often 2–4 per row), two columns of checkboxes would squeeze them; the filter and common-first ideas cover the need.
 
 ### Addon card (⏸ after 1.5 lands in EditAddon)
 - ⏸ `addon-simple` – title, text, image, width and "Selectable" first; Functions only for
   selectable addons and behind "More" (classic addons had no functions at all).
 
 ### Requirements
-- 🔜 `req-sentence` – under each requirement a plain sentence of what it checks ("Needs choice
+- ✅ `req-sentence` – under each requirement a plain sentence of what it checks ("Needs choice
   'Elf' selected", "Points 'Gold' ≥ 10"), built from the same data the engine reads.
 
 ### Newcomers
