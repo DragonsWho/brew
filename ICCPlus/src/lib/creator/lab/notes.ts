@@ -1,0 +1,34 @@
+// Texts of the UI lab: one entry per flag. what = the change, why = the reason (data behind it).
+// Group = where in the editor. startOff = not included by the "All new" preset (disputed ideas).
+export type LabNote = {
+    id: string;
+    group: string;
+    title: string;
+    what: string;
+    why: string;
+    startOff?: boolean;
+};
+
+export const NOTES: LabNote[] = [
+    {
+        id: 'drawer-labels',
+        group: 'Menus',
+        title: 'Side menu with labels (classic ICC)',
+        what: 'The left menu is always 230 px wide and shows its labels ("Create New Row", "Open Features", …) instead of icons that only explain themselves on hover.',
+        why: 'Classic ICC had a labelled menu; 2.11 hides the labels until the mouse is over the bar, so a newcomer sees ten unexplained icons. The labels already exist in the markup.',
+    },
+    {
+        id: 'features-grouped',
+        group: 'Menus',
+        title: 'Features menu: grouped, short labels',
+        what: 'The 12 Features buttons are grouped (Points and logic / Look / For the player / Project tools), ordered by use, with a one-line hint next to each instead of a paragraph above it. Same dialogs open.',
+        why: 'Today it is a wall of 12 equal buttons with long texts. Usage in 95 real 2.x games: points 93%, groups 63%, words 24%, variables 10%, design groups 7%, shared requirements 4% – the common ones should come first.',
+    },
+    {
+        id: 'design-grouped',
+        group: 'Menus',
+        title: 'Design menu: table instead of 12 buttons',
+        what: 'Rows / Choices / Addons × Box / Images as a small table, then "Whole project" (text, backgrounds, selected/locked look, point bar, counters, backpack) with the explanation visible, then import/export at the bottom. Same dialogs open.',
+        why: 'Today 12 same-looking buttons, and what they do is only in hover tooltips ("Hover over the buttons to see what they do"). Classic ICC showed a one-line explanation in every design dialog.',
+    },
+];

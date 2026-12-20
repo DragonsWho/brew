@@ -1,0 +1,77 @@
+<!-- Floating, collapsible panel of UI lab flags (only mounted when labEnabled). Plain HTML: it must not
+     depend on the SMUI components it is used to evaluate. -->
+{#if labEnabled}
+    <div class="lab-panel" class:lab-panel--open={open}>
+        <button type="button" class="lab-panel__toggle" onclick={() => (open = !open)} title="UI lab">
+            {open ? '×' : `Lab ${onCount}/${NOTES.length}`}
+        </button>
+        {#if open}
+            <div class="lab-panel__body">
+                <div class="lab-panel__presets">
+                    <button type="button" onclick={() => setAll(false)}>As now</button>
+                    <button type="button" onclick={() => setAll(true)}>All new</button>
+                </div>
+                {#if NOTES.length === 0}
+                    <p class="lab-panel__empty">No lab changes yet.</p>
+                {/if}
+                {#each groups as g (g)}
+                    <div class="lab-panel__group">
+                        <label class="lab-panel__group-title">
+                            <input type="checkbox" checked={groupState(g) === 'all'} indeterminate={groupState(g) === 'some'}
+                                onchange={(e) => { for (const n of NOTES.filter((x) => x.group === g)) setFlag(n.id, (e.currentTarget as HTMLInputElement).checked); }} />
+                            {g}
+                        </label>
+                        {#each NOTES.filter((n) => n.group === g) as n (n.id)}
+                            <div class="lab-panel__item">
+                                <label>
+                                    <input type="checkbox" checked={!!labFlags[n.id]} onchange={(e) => setFlag(n.id, (e.currentTarget as HTMLInputElement).checked)} />
+                                    {n.title}
+                                </label>
+                                <button type="button" class="lab-panel__more" onclick={() => (expanded[n.id] = !expanded[n.id])}>{expanded[n.id] ? '−' : '?'}</button>
+                                {#if expanded[n.id]}
+                                    <div class="lab-panel__note"><b>What:</b> {n.what}<br /><b>Why:</b> {n.why}</div>
+                                {/if}
+                            </div>
+                        {/each}
+                    </div>
+                {/each}
+            </div>
+        {/if}
+    </div>
+{/if}
+
+<script lang="ts">
+    import { NOTES } from './notes';
+    import { labEnabled, labFlags, setFlag, setAll } from './flags.svelte';
+    import './lab.css';
+
+    // Each flag that is on puts body.lab-<id>: CSS-only proposals in lab.css hang on it.
+    $effect(() => {
+        for (const n of NOTES) document.body.classList.toggle(`lab-${n.id}`, labEnabled && !!labFlags[n.id]);
+    });
+
+    let open = $state(false);
+    let expanded = $state<Record<string, boolean>>({});
+    const groups = [...new Set(NOTES.map((n) => n.group))];
+    let onCount = $derived(NOTES.filter((n) => labFlags[n.id]).length);
+
+    function groupState(g: string): 'all' | 'some' | 'none' {
+        const items = NOTES.filter((n) => n.group === g);
+        const on = items.filter((n) => labFlags[n.id]).length;
+        return on === 0 ? 'none' : on === items.length ? 'all' : 'some';
+    }
+</script>
+
+<style>
+    .lab-panel { position: fixed; right: 12px; bottom: 72px; z-index: 100000; font: 13px/1.35 system-ui, sans-serif; color: #222; }
+    .lab-panel__toggle { background: #6b2fb3; color: #fff; border: 0; border-radius: 16px; padding: 6px 12px; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,.3); float: right; }
+    .lab-panel__body { clear: both; margin-top: 6px; width: 360px; max-height: 70vh; overflow: auto; background: #fff; border: 1px solid #ccc; border-radius: 8px; padding: 8px; box-shadow: 0 4px 16px rgba(0,0,0,.25); }
+    .lab-panel__presets { display: flex; gap: 6px; margin-bottom: 8px; }
+    .lab-panel__presets button { flex: 1; padding: 4px; cursor: pointer; }
+    .lab-panel__group { border-top: 1px solid #eee; padding-top: 6px; margin-top: 6px; }
+    .lab-panel__group-title { font-weight: 600; display: block; }
+    .lab-panel__item { margin: 4px 0 4px 18px; }
+    .lab-panel__more { border: 0; background: #eee; border-radius: 50%; width: 18px; height: 18px; font-size: 11px; cursor: pointer; margin-left: 4px; }
+    .lab-panel__note { background: #f6f2fb; border-radius: 6px; padding: 6px; margin-top: 4px; }
+    .lab-panel__empty { color: #888; margin: 4px 0; }
+</style>

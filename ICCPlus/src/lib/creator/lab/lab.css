@@ -1,0 +1,7 @@
+/* UI lab: CSS-only proposals. Each rule is scoped by body.lab-<flag id>, set by LabPanel when the flag is on. */
+
+/* drawer-labels: the side menu shows its labels all the time, like classic ICC (2.11: icons, labels on hover). */
+body.lab-drawer-labels .mdc-drawer--mini,
+body.lab-drawer-labels .mdc-drawer--mini:hover { width: 230px; }
+body.lab-drawer-labels .mdc-drawer--mini .list-text { text-align: left !important; }
+body.lab-drawer-labels .s-main { margin-left: 230px !important; }

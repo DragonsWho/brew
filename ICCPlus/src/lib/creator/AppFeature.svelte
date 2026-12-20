@@ -8,6 +8,24 @@
         Features
     </Title>
     <Content>
+        {#if lab('features-grouped')}
+            {#each featureGroups as g (g.title)}
+                <h6 class="lab-feature-group">{g.title}</h6>
+                <div class="row p-2 pt-0">
+                    {#each g.items as it (it.name)}
+                        {@const f = featureMenuComponent.find((x) => x.name === it.name)}
+                        {#if f}
+                            <div class="col-sm-6 col-12 d-flex align-items-center gap-3 py-1">
+                                <Button onclickcapture={f.action} variant="raised" style="min-width: 200px">
+                                    <Label>{it.label}</Label>
+                                </Button>
+                                <span class="lab-feature-hint">{it.hint}</span>
+                            </div>
+                        {/if}
+                    {/each}
+                </div>
+            {/each}
+        {:else}
         <div class="row p-2">
             {#each featureMenuComponent as _undefined, i}
                 <div class="col-sm-6 col-12 d-column justify-space-between py-2">
@@ -18,6 +36,7 @@
                 </div>
             {/each}
         </div>
+        {/if}
     </Content>
     <Actions>
         <Button action="close">
@@ -61,6 +80,32 @@
     import AppIdSearch from './Features/AppIdSearch.svelte';
     import Dialog, { Title, Content, Actions } from '@smui/dialog';
     import Button, { Label } from '@smui/button';
+    import { lab } from './lab/flags.svelte';
+
+    // Lab 'features-grouped': same entries, grouped by purpose and ordered by how many games use them
+    // (2.x corpus: points 93%, groups 63%, words 24%, variables 10%, design groups 7%, global reqs 4%).
+    const featureGroups = [
+        { title: 'Points and logic', items: [
+            { name: 'Manage Points', label: 'Points', hint: 'Currencies the player spends or earns (most CYOAs have one).' },
+            { name: 'Manage Groups', label: 'Groups', hint: 'Named sets of choices/rows, used by requirements and result rows.' },
+            { name: 'Words', label: 'Words', hint: 'Text that changes with choices or player input.' },
+            { name: 'Manage Variables', label: 'Variables', hint: 'On/off switches set by button rows, usable in requirements.' },
+            { name: 'Manage Global Requirements', label: 'Shared requirements', hint: 'One requirement reused by many choices.' },
+        ] },
+        { title: 'Look', items: [
+            { name: 'Style Template', label: 'Style templates', hint: 'Start from a ready-made look.' },
+            { name: 'Manage Design Groups', label: 'Design groups', hint: 'Give a set of rows/choices their own look.' },
+        ] },
+        { title: 'For the player', items: [
+            { name: 'Manage Backpack and Choice Import', label: 'Backpack and import', hint: 'Summary of picked choices; import a build code.' },
+            { name: 'Manage Sound Effects', label: 'Sound effects', hint: 'Short sounds on select/deselect (keep files under 100 KB).' },
+        ] },
+        { title: 'Project tools', items: [
+            { name: 'Manage Defaults', label: 'Defaults for new items', hint: 'Text and layout new rows/choices start with.' },
+            { name: 'ID / Name List', label: 'ID list', hint: 'All choice ids with their titles.' },
+            { name: 'Symbols and Image Compression', label: 'Symbols, image compression', hint: 'Special characters; shrink all images.' },
+        ] },
+    ];
 
     let { open, onclose }: { open: boolean; onclose: () => void } = $props();
     const featureMenuComponent = [{
@@ -115,3 +160,7 @@
     let currentDialog = $state<'none' | 'appPoints' | 'appVariables' | 'appGroups' | 'appBackpack' | 'appTemplates' | 'appDefaults' | 'appSymbols' | 'appWords' | 'appIdSearch' | 'appDesignGroups' | 'appGlobalRequirements' | 'appSoundEffects'>('none');
 
 </script>
+<style>
+    .lab-feature-group { margin: 12px 8px 4px; font-weight: 600; opacity: .8; }
+    .lab-feature-hint { opacity: .75; font-size: 14px; }
+</style>
