@@ -19,6 +19,20 @@ plus one `<game>.json` per DIFF with both traces.
 - All network outside the build is blocked; `project.json` is served from the corpus file.
 - Statuses: `same`, `DIFF`, `noload` (both builds failed to show the game), `crash` (harness error).
 
+## Old formats (`--corpus old`, testing.md 3d)
+```
+node difftest.mjs corpus-old --from "/data/uploader3/CYOA Harvester/games"   # once: .difftest/corpus-old.json
+node difftest.mjs run --corpus old --app viewer --ref baseline-2.11.4 --cand ../../ICCPlus_Viewer/dist --steps 3 --jobs 3
+node difftest.mjs run --corpus old --app editor --ref baseline-2.11.4 --cand ../../ICCPlus/dist --steps 3 --jobs 3
+```
+Corpus: every `project.json` whose version is missing or not 2.x (version also searched at the file
+end); `optimized/` copies skipped when the original exists, identical files deduped by hash, > 15 MB
+skipped. `family`: `none` (no version, original ICC keys), `1.x` (no version but ICC+ 1.x keys:
+`bgm*`, `comp*`, `checkDelete*`, `autoSave*`), `other` (a non-2.x version), `badjson` (does not parse).
+Quick tier: 20 games spread over families and sizes. Same run as above (load snapshot, errors,
+noload, optional seeded clicks – use `--steps 3` or `--steps 0` for load only). Without `--corpus`
+everything uses `corpus.json` as before.
+
 ## Creator UI test (`creator.mjs`, testing.md 3b)
 ```
 node creator.mjs run --ref baseline-2.11.4 --cand ../../ICCPlus/dist --tier quick --jobs 3   # ~14 min

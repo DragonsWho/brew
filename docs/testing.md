@@ -50,8 +50,14 @@ By hand:
   "Choice > Functions > This Choice" and nowhere earlier.
 - **3c Viewer extras:** build save → reload → load build; backpack dialog content; "download as
   image" does not throw.
-- **3d Old formats:** projects without version / ICC+ 1.x / original ICC (about 600 in the pipeline):
-  load only, compare first snapshot. Pins the migration paths of `initializeApp` (plan 2.2).
+- [x] **3d Old formats** (`difftest.mjs corpus-old` + `run --corpus old`, details in its README):
+  projects without version / ICC+ 1.x / original ICC; load snapshot + page errors + noload, plus
+  3 seeded clicks. Pins the migration paths of `initializeApp` (plan 2.2).
+  Corpus: 363 games after dedupe (original ICC 256, ICC+ 1.x by keys 98, unparsable JSON 9; no
+  file carries a non-2.x version). Proven: self-check on the quick tier (20) stable twice in both
+  apps (18 same, 2 noload). Ref vs lane-b candidate: quick 18 same / 2 noload in viewer and editor;
+  all 363 in viewer: 351 same, 0 DIFF, 12 noload (9 unparsable JSON, 3 that do not load in the
+  reference either).
 - **3e Unit tests (vitest):** pure functions after phase 1; characterisation data recorded from
   difftest runs (plan 2.1). Owner A writes the hooks, B the harness.
 - [x] **3f `tools/verify.sh`:** one command for all gates; prints a one-line verdict.

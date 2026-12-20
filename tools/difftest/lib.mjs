@@ -46,8 +46,10 @@ export function resolveBuild(b, app) {
 
 // Corpus games of a tier, optionally filtered by id substring.
 export function loadCorpus(o) {
-  const corpusFile = path.join(WORK, 'corpus.json');
-  if (!fs.existsSync(corpusFile)) throw new Error('no corpus: run `difftest.mjs corpus --from <dir>` first');
+  const old = o.corpus === 'old';
+  if (o.corpus && !old) throw new Error('--corpus old (or none for the 2.x corpus)');
+  const corpusFile = path.join(WORK, old ? 'corpus-old.json' : 'corpus.json');
+  if (!fs.existsSync(corpusFile)) throw new Error(`no corpus: run \`difftest.mjs ${old ? 'corpus-old' : 'corpus'} --from <dir>\` first`);
   let games = JSON.parse(fs.readFileSync(corpusFile, 'utf8'));
   const tier = o.tier || 'quick';
   if (tier === 'quick') games = games.filter((g) => g.quick);
