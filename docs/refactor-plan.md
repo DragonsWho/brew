@@ -14,7 +14,7 @@ Mark steps `[x]` with commit hash when done. Owners: A = refactor agent, B = tes
 ## Phase 1 – cut the big files (A)
 - [x] 1.1 `store.svelte.ts` (11.6k lines) → 24 modules + barrel, both apps, same map
       (`tools/refactor/maps/store.json`). 6 shared mutable `let`s lifted into `rt` (`state/runtime.ts`). `487bcce`
-- [x] 1.2 Importers import from the modules directly (`tools/refactor/unbarrel.mjs`, 96 import statements), barrel removed. COMMIT
+- [x] 1.2 Importers import from the modules directly (`tools/refactor/unbarrel.mjs`, 96 import statements), barrel removed. `3b50db0`
 - [ ] 1.3 `editor.svelte.ts` (1.7k) → clipboard / import-export / label caches / autosave.
 - [ ] 1.4 Break the `store ↔ editor.svelte` import cycle: the store calls editor hooks
       (`autoSave`, `categoryMap`, `textFonts`, …) – replace with a hook registry set by the editor app.
