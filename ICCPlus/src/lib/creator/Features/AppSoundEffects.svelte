@@ -155,7 +155,10 @@
     import Switch from '@smui/switch';
     import Textfield from '$lib/custom/textfield/Textfield.svelte';
     import { Wrapper } from '$lib/custom/tooltip';
-    import { app, checkDupId, sfxMap, generateId, loadSfx, playSfx, audioBuffers, snackbarVariables } from '$lib/store/store.svelte';
+    import { app, sfxMap } from '$lib/store/state/app.svelte';
+    import { checkDupId, generateId } from '$lib/store/text/labels';
+    import { loadSfx, playSfx, audioBuffers } from '$lib/store/media/sfx';
+    import { snackbarVariables } from '$lib/store/state/ui.svelte';
     import { scrollToLastRow, getGroups, getGroupLabel } from '$lib/store/editor.svelte';
     import type { Requireds, SoundEffect } from '$lib/store/types';
     import { createVirtualizer } from '@tanstack/svelte-virtual';

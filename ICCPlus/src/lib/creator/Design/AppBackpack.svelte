@@ -87,7 +87,7 @@
     import ImageUpload from '$lib/store/ImageUpload.svelte';
     import Switch from '@smui/switch';
     import Textfield from '$lib/custom/textfield/Textfield.svelte';
-    import { app } from '$lib/store/store.svelte';
+    import { app } from '$lib/store/state/app.svelte';
     import type { Styling } from '$lib/store/types';
 
     let { open, onclose }: { open: boolean; onclose: () => void; } = $props();

@@ -462,7 +462,9 @@
     import TabBar from '@smui/tab-bar';
     import Textfield from '$lib/custom/textfield';
     import AppCustomCSS from './AppCustomCSS.svelte';
-	import { app, musicPlayer, bgmVariables, choiceMap, snackbarVariables } from '$lib/store/store.svelte';
+	import { app, choiceMap } from '$lib/store/state/app.svelte';
+	import { musicPlayer, bgmVariables } from '$lib/store/media/bgm.svelte';
+	import { snackbarVariables } from '$lib/store/state/ui.svelte';
     import { textFonts, autoSave, cyoaAbortController, useAltMenu, toggleAltMenu } from '$lib/store/editor.svelte';
 	import { get } from 'svelte/store';
 

@@ -9,8 +9,9 @@ Paths are relative to an app folder (`ICCPlus/` or `ICCPlus_Viewer/`). Line coun
 | `ICCPlus_Viewer/` | `src/main.ts` → `src/App.svelte` | Fetches `project.json` next to `index.html`, validates with `AppSchema`, `initializeApp`, renders `ViewerMain`. Build post-steps: `build-core.js`, `build-index.js`, `add-comment.js`, `build-local-index.js` (a local single-folder variant in `dist/local/`). |
 
 ## `src/lib/store/` – state and game logic (shared by both apps, duplicated today)
-`store.svelte.ts` is a **barrel**: it re-exports everything; importers still import from it.
-The code lives in modules (split mechanically by `tools/refactor/split.mjs`, map `tools/refactor/maps/store.json`):
+Modules split mechanically from the former 11.6k-line `store.svelte.ts` (`tools/refactor/split.mjs`,
+map `tools/refactor/maps/store.json`); importers import from the module directly, e.g.
+`import { selectObject } from '$lib/store/engine/select'`. `.svelte.ts` = module uses runes (`$state`).
 
 | Module | What |
 |---|---|

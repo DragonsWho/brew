@@ -260,7 +260,14 @@
     import Slider from '@smui/slider';
     import Tooltip, { Wrapper } from '$lib/custom/tooltip';
     import TopAppBar, { Row as AppBarRow, Section as AppBarSection } from '@smui/top-app-bar';
-    import { app, currentComponent, rowMap, choiceMap, activatedMap, cleanActivated, generateId, dlgVariables, tmpActivatedMap, bgmVariables, toggleTheme, scoreSet, checkPointEnable, groupMap, objectDesignMap, rowDesignMap, hexToRgba, snackbarVariables, deleteDiscount, musicPlayer, wordDialog, imgDialog, winWidth, checkRequirements } from '$lib/store/store.svelte';
+    import { app, currentComponent, rowMap, choiceMap, activatedMap, tmpActivatedMap, scoreSet, groupMap, objectDesignMap, rowDesignMap, winWidth } from '$lib/store/state/app.svelte';
+    import { cleanActivated } from '$lib/store/engine/activation';
+    import { generateId } from '$lib/store/text/labels';
+    import { dlgVariables, snackbarVariables, wordDialog, imgDialog } from '$lib/store/state/ui.svelte';
+    import { bgmVariables, musicPlayer } from '$lib/store/media/bgm.svelte';
+    import { toggleTheme, hexToRgba } from '$lib/store/styling/styling';
+    import { checkPointEnable, checkRequirements } from '$lib/store/engine/requirements';
+    import { deleteDiscount } from '$lib/store/engine/discount';
     import { useAltMenu, menuVariables, removeAnchor, clearClipboard, exportData, importData } from '$lib/store/editor.svelte';
     import type { Row, Choice, SelectableAddon } from '$lib/store/types';
     import AppBuildForm from '$lib/shared/AppBuildForm.svelte';

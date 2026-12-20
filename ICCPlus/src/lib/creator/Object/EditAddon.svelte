@@ -1481,7 +1481,10 @@
     import Select, { Option } from '$lib/custom/select';
     import Textfield from '$lib/custom/textfield/Textfield.svelte';
     import { Wrapper } from '$lib/custom/tooltip';
-    import { app, dlgVariables, snackbarVariables, imgDialog, generateId, scoreSet, getChoiceLabel, objectWidths, selectableAddonItems, choiceMap, checkDupId, tmpActivatedMap, groupMap } from '$lib/store/store.svelte';
+    import { app, scoreSet, objectWidths, choiceMap, tmpActivatedMap, groupMap } from '$lib/store/state/app.svelte';
+    import { dlgVariables, snackbarVariables, imgDialog } from '$lib/store/state/ui.svelte';
+    import { generateId, getChoiceLabel, checkDupId } from '$lib/store/text/labels';
+    import { selectableAddonItems } from '$lib/store/state/styling-defaults';
     import { getPointTypes, getPointTypeLabel, getRowLabel, getGroups, getGroupLabel, getBackpackRows, getRows, getBackpackChoices, getChoices, getVariables, getWords, getBackpackSelectables, getSelectables, scoreContext, requiredContext, groupContext } from '$lib/store/editor.svelte';
     import type { Choice, Row, Addon, SelectableAddon } from '$lib/store/types';
     import Tiptap from '$lib/store/Tiptap.svelte';

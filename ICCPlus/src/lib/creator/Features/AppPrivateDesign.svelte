@@ -83,7 +83,12 @@
     import Dialog, { Title, Content, Actions } from '@smui/dialog';
     import Textfield from '$lib/custom/textfield';
     import { Wrapper } from '$lib/custom/tooltip';
-    import { appVersion, backpackStyling, getTimestamp, initStyling, pointBarStyling, rowImageStyling, rowStyling, filterStyling, textStyling, objectImageStyling, addonImageStyling, backgroundStyling, objectStyling, addonStyling, multiChoiceStyling, snackbarVariables, StylingSchema } from '$lib/store/store.svelte';
+    import { appVersion } from '$lib/store/state/app.svelte';
+    import { backpackStyling, pointBarStyling, rowImageStyling, rowStyling, filterStyling, textStyling, objectImageStyling, addonImageStyling, backgroundStyling, objectStyling, addonStyling, multiChoiceStyling } from '$lib/store/state/styling-defaults';
+    import { getTimestamp } from '$lib/store/text/labels';
+    import { initStyling } from '$lib/store/styling/styling';
+    import { snackbarVariables } from '$lib/store/state/ui.svelte';
+    import { StylingSchema } from '$lib/store/format/schema';
     import type { RowDesignGroup, ObjectDesignGroup, Styling } from '$lib/store/types';
     
     let { open, onclose, data, isRow }: { open: boolean; onclose: () => void; data: RowDesignGroup | ObjectDesignGroup; isRow: boolean } = $props();

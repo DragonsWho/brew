@@ -21,7 +21,10 @@
 <script lang="ts">
     import DOMPurify from 'dompurify';
     import type { Requireds } from '$lib/store/types';
-    import { app, globalReqMap, replaceText, sanitizeArg, getChoiceTitle, checkRequirements, checkReq } from '$lib/store/store.svelte';
+    import { app, globalReqMap, sanitizeArg } from '$lib/store/state/app.svelte';
+    import { replaceText } from '$lib/store/text/words';
+    import { getChoiceTitle } from '$lib/store/text/labels';
+    import { checkRequirements, checkReq } from '$lib/store/engine/requirements';
     
     let { required, scoreText }: { required: Requireds; scoreText?: string; } = $props();
 

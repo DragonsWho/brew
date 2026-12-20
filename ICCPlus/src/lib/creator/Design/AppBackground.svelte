@@ -221,7 +221,8 @@
     import Dialog, { Title, Content, Actions } from '@smui/dialog';
     import FormField from '@smui/form-field';
     import ImageUpload from '$lib/store/ImageUpload.svelte';
-    import { app, backgroundStyling } from '$lib/store/store.svelte';
+    import { app } from '$lib/store/state/app.svelte';
+    import { backgroundStyling } from '$lib/store/state/styling-defaults';
     import type { Choice, Row, Styling, backgroundStyling as StyleType, RowDesignGroup, ObjectDesignGroup } from '$lib/store/types';
     import { onMount } from 'svelte';
 

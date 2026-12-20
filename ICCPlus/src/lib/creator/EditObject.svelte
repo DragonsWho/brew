@@ -1720,7 +1720,15 @@
     import Tiptap from '$lib/store/Tiptap.svelte';
     import { Wrapper } from '$lib/custom/tooltip';
 	import type { Choice, ChoiceOptions, Row, SelectableAddon } from '$lib/store/types';
-	import { app, checkDupId, choiceMap, groupMap, getChoiceLabel, getStyling, objectWidths, checkRequirements, sanitizeArg, replaceText, activatedMap, tmpActivatedMap, objectWidthToNum, generateId, dlgVariables, snackbarVariables, objectDesignMap, winWidth, scoreSet, hexToRgba, deleteDiscount, selectObject, deselectObject, selectedOneMore, selectedOneLess, imgDialog, fixedWidth } from '$lib/store/store.svelte';
+	import { app, choiceMap, groupMap, objectWidths, sanitizeArg, activatedMap, tmpActivatedMap, objectDesignMap, winWidth, scoreSet } from '$lib/store/state/app.svelte';
+	import { checkDupId, getChoiceLabel, generateId } from '$lib/store/text/labels';
+	import { getStyling, hexToRgba } from '$lib/store/styling/styling';
+	import { checkRequirements } from '$lib/store/engine/requirements';
+	import { replaceText } from '$lib/store/text/words';
+	import { objectWidthToNum, fixedWidth } from '$lib/store/layout/width';
+	import { dlgVariables, snackbarVariables, imgDialog } from '$lib/store/state/ui.svelte';
+	import { deleteDiscount } from '$lib/store/engine/discount';
+	import { selectObject, deselectObject, selectedOneMore, selectedOneLess } from '$lib/store/engine/select';
     import { getRowLabel, getGroupLabel, getPointTypeLabel, getChoices, getGroups, getPointTypes, getRows, getVariables, getWords, getBackpackChoices, getBackpackRows, getSelectables, getBackpackSelectables, getSoundEffects, getSfxLabel, choiceContext, scoreContext, addonContext, requiredContext, groupContext, dGroupContext } from '$lib/store/editor.svelte';
     
     const { row, choice, index, bCreatorMode, isBackpack, mainDiv, isSearch = false }: { row: Row, choice: Choice, index: number, bCreatorMode: boolean, isBackpack?: boolean, mainDiv?: HTMLDivElement, isSearch?: boolean } = $props();

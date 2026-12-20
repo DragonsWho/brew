@@ -52,7 +52,8 @@
 
 <script lang="ts">
     import DOMPurify from 'dompurify';
-    import { app, hexToRgba, sanitizeArg } from "$lib/store/store.svelte";
+    import { app, sanitizeArg } from "$lib/store/state/app.svelte";
+    import { hexToRgba } from "$lib/store/styling/styling";
     import type { PointType } from "$lib/store/types";
 
     let { point }: { point: PointType } = $props();

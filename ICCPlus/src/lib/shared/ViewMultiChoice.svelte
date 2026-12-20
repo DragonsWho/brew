@@ -24,7 +24,9 @@
 <script lang="ts">
     import IconButton from '@smui/icon-button';
     import type { Row, Choice, SelectableAddon } from '$lib/store/types';
-    import { pointTypeMap, dlgVariables, getStyling, hexToRgba } from '$lib/store/store.svelte';
+    import { pointTypeMap } from '$lib/store/state/app.svelte';
+    import { dlgVariables } from '$lib/store/state/ui.svelte';
+    import { getStyling, hexToRgba } from '$lib/store/styling/styling';
     import Slider from '@smui/slider';
 
     const { isEnabled, row, choice, addon, selectedOneMore, selectedOneLess }: { isEnabled: boolean, row: Row, choice: Choice, addon?: SelectableAddon, selectedOneMore: () => Promise<void>, selectedOneLess: () => Promise<void> } = $props();

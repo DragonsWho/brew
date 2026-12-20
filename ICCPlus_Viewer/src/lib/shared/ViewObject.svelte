@@ -293,7 +293,13 @@
     import ViewRequired from './ViewRequired.svelte';
     import ViewScore from './ViewScore.svelte';
 	import type { BgStyles, Choice, ChoiceOptions, Filters, Row, SelectableAddon } from '$lib/store/types';
-	import { app, choiceMap, getStyling, checkRequirements, sanitizeArg, replaceText, objectWidthToNum, snackbarVariables, winWidth, hexToRgba, selectObject, deselectObject, selectedOneMore, selectedOneLess, closestByClassPrefix, fixedWidth } from '$lib/store/store.svelte';
+	import { app, choiceMap, sanitizeArg, winWidth } from '$lib/store/state/app.svelte';
+	import { getStyling, hexToRgba, closestByClassPrefix } from '$lib/store/styling/styling';
+	import { checkRequirements } from '$lib/store/engine/requirements';
+	import { replaceText } from '$lib/store/text/words';
+	import { objectWidthToNum, fixedWidth } from '$lib/store/layout/width';
+	import { snackbarVariables } from '$lib/store/state/ui.svelte';
+	import { selectObject, deselectObject, selectedOneMore, selectedOneLess } from '$lib/store/engine/select';
     import { tooltip } from '$lib/custom/tooltip/store.svelte';
     
     const { row, choice,  windowWidth, bCreatorMode, preloadImages = false, isBackpack, mainDiv, isSearch = false }: { row: Row, choice: Choice, windowWidth: number, bCreatorMode?: boolean, preloadImages?: boolean; isBackpack?: boolean, mainDiv?: HTMLDivElement, isSearch?: boolean } = $props();

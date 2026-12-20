@@ -36,9 +36,11 @@
     import Autocomplete from '$lib/custom/autocomplete/Autocomplete.svelte';
     import Button, { Label } from '@smui/button';
     import Dialog, { Title, Content, Actions } from '@smui/dialog';
-	import { choiceMap, getSearchables, hexToRgba } from '$lib/store/store.svelte';
+	import { choiceMap } from '$lib/store/state/app.svelte';
+	import { getSearchables } from '$lib/store/search/searchables.svelte';
+	import { hexToRgba } from '$lib/store/styling/styling';
     import AppObject from './AppObject.svelte';
-    import { app } from '$lib/store/store.svelte';
+    import { app } from '$lib/store/state/app.svelte';
     import type { Choice } from '$lib/store/types';
 
     let { open, onclose }: { open: boolean; onclose: () => void } = $props();

@@ -16,7 +16,10 @@
 <script lang="ts">
     import IconButton from '@smui/icon-button';
 	import type { Choice, Row } from '$lib/store/types';
-	import { app, objectWidthToNum, winWidth, fixedWidth, getStyling, checkRequirements } from '$lib/store/store.svelte';
+	import { app, winWidth } from '$lib/store/state/app.svelte';
+	import { objectWidthToNum, fixedWidth } from '$lib/store/layout/width';
+	import { getStyling } from '$lib/store/styling/styling';
+	import { checkRequirements } from '$lib/store/engine/requirements';
     import ViewObject from '$lib/shared/ViewObject.svelte';
     import EditObject from './EditObject.svelte';
     

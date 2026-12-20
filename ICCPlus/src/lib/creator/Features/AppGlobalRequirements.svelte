@@ -140,7 +140,8 @@
     import Select, { Option } from '$lib/custom/select';
     import Textfield from '$lib/custom/textfield';
     import { Wrapper } from '$lib/custom/tooltip';
-    import { app, checkDupId, globalReqMap, generateId } from '$lib/store/store.svelte';
+    import { app, globalReqMap } from '$lib/store/state/app.svelte';
+    import { checkDupId, generateId } from '$lib/store/text/labels';
     import { categoryMap, scrollToLastRow } from '$lib/store/editor.svelte';
 	import type { Category, GlobalRequirement, Requireds } from '$lib/store/types';
     import { createVirtualizer } from '@tanstack/svelte-virtual';

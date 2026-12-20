@@ -1,5 +1,5 @@
 import { Node, Mark, Extension, type CommandProps } from '@tiptap/core'
-import { sanitizeArg } from './store.svelte'
+import { sanitizeArg } from './state/app.svelte'
 import { TextStyle } from '@tiptap/extension-text-style'
 import { BulletList, ListItem, OrderedList } from '@tiptap/extension-list'
 import Heading from '@tiptap/extension-heading'

@@ -173,7 +173,13 @@
     import Switch from '@smui/switch';
     import Textfield from '$lib/custom/textfield';
     import { Wrapper } from '$lib/custom/tooltip';
-    import { app, appVersion, backpackStyling, choiceMap, generateId, getTimestamp, initStyling, objectWidths, pointBarStyling, rowMap, scoreSet, StylingSchema, snackbarVariables, groupMap, objectDesignMap, filterStyling, textStyling, objectImageStyling, rowImageStyling, addonImageStyling, backgroundStyling, objectStyling, rowStyling, addonStyling, multiChoiceStyling, deleteDiscount } from '$lib/store/store.svelte';
+    import { app, appVersion, choiceMap, objectWidths, rowMap, scoreSet, groupMap, objectDesignMap } from '$lib/store/state/app.svelte';
+    import { backpackStyling, pointBarStyling, filterStyling, textStyling, objectImageStyling, rowImageStyling, addonImageStyling, backgroundStyling, objectStyling, rowStyling, addonStyling, multiChoiceStyling } from '$lib/store/state/styling-defaults';
+    import { generateId, getTimestamp } from '$lib/store/text/labels';
+    import { initStyling } from '$lib/store/styling/styling';
+    import { StylingSchema } from '$lib/store/format/schema';
+    import { snackbarVariables } from '$lib/store/state/ui.svelte';
+    import { deleteDiscount } from '$lib/store/engine/discount';
     import { getGroups, getRows, getBackpackRows, getRowLabel } from '$lib/store/editor.svelte';
     import type { Row, Styling } from '$lib/store/types';
     

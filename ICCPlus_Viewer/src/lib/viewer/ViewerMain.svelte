@@ -159,7 +159,12 @@
     import Slider from '@smui/slider';
     import Tooltip from '$lib/custom/tooltip';
     import TopAppBar, { Row as AppBarRow, Section as AppBarSection } from '@smui/top-app-bar';
-    import { app, currentTheme, dlgVariables, bgmVariables, cleanActivated, checkPointEnable, hexToRgba, musicPlayer, wordDialog, imgDialog, winWidth } from '$lib/store/store.svelte';
+    import { app, currentTheme, winWidth } from '$lib/store/state/app.svelte';
+    import { dlgVariables, wordDialog, imgDialog } from '$lib/store/state/ui.svelte';
+    import { bgmVariables, musicPlayer } from '$lib/store/media/bgm.svelte';
+    import { cleanActivated } from '$lib/store/engine/activation';
+    import { checkPointEnable } from '$lib/store/engine/requirements';
+    import { hexToRgba } from '$lib/store/styling/styling';
     import AppBuildForm from '$lib/shared/AppBuildForm.svelte';
     import AppGlobalSettings from './AppGlobalSettings.svelte';
     import AppPointBar from '$lib/shared/AppPointBar.svelte';

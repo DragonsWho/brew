@@ -136,7 +136,13 @@
     import Switch from '@smui/switch';
     import Textfield from '$lib/custom/textfield';
     import { Wrapper } from '$lib/custom/tooltip';
-    import { app, choiceMap, initStyling, appVersion, getTimestamp, filterStyling, textStyling, objectImageStyling, addonImageStyling, objectStyling, addonStyling, backgroundStyling, multiChoiceStyling,rowStyling, rowImageStyling, backpackStyling, pointBarStyling, rowMap, generateId, scoreSet, StylingSchema, snackbarVariables, objectDesignMap, groupMap, deleteDiscount } from '$lib/store/store.svelte';
+    import { app, choiceMap, appVersion, rowMap, scoreSet, objectDesignMap, groupMap } from '$lib/store/state/app.svelte';
+    import { initStyling } from '$lib/store/styling/styling';
+    import { getTimestamp, generateId } from '$lib/store/text/labels';
+    import { filterStyling, textStyling, objectImageStyling, addonImageStyling, objectStyling, addonStyling, backgroundStyling, multiChoiceStyling, rowStyling, rowImageStyling, backpackStyling, pointBarStyling } from '$lib/store/state/styling-defaults';
+    import { StylingSchema } from '$lib/store/format/schema';
+    import { snackbarVariables } from '$lib/store/state/ui.svelte';
+    import { deleteDiscount } from '$lib/store/engine/discount';
     import { getRows, getBackpackRows, getRowLabel } from '$lib/store/editor.svelte';
     import type { Choice, SelectableAddon, Styling } from '$lib/store/types';
     

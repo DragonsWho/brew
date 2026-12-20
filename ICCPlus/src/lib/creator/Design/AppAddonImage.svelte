@@ -153,7 +153,8 @@
     import Textfield from '$lib/custom/textfield/Textfield.svelte';
     import Select, { Option } from '$lib/custom/select';
     import Switch from '@smui/switch';
-    import { app, addonImageStyling } from '$lib/store/store.svelte';
+    import { app } from '$lib/store/state/app.svelte';
+    import { addonImageStyling } from '$lib/store/state/styling-defaults';
     import type { Choice, Row, Styling, addonImageStyling as StyleType, RowDesignGroup, ObjectDesignGroup } from '$lib/store/types';
     import { onMount } from 'svelte';
 

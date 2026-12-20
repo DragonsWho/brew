@@ -61,7 +61,7 @@
 </Card>
 
 <script lang="ts">
-    import { currentComponent } from '$lib/store/store.svelte';
+    import { currentComponent } from '$lib/store/state/app.svelte';
     import { getDate } from '$lib/store/editor.svelte';
     import Accordion from '$lib/custom/accordion';
     import Card, { Content as CardContent } from '@smui/card';

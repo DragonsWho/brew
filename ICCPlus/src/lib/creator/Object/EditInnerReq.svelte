@@ -185,7 +185,8 @@
     import Select, { Option } from '$lib/custom/select';
     import Textfield from '$lib/custom/textfield/Textfield.svelte';
     import { Wrapper } from '$lib/custom/tooltip';
-    import { groupMap, rowMap, dlgVariables } from '$lib/store/store.svelte';
+    import { groupMap, rowMap } from '$lib/store/state/app.svelte';
+    import { dlgVariables } from '$lib/store/state/ui.svelte';
     import { getGroupLabel, getPointTypeLabel, getRowLabel, getRows, getPointTypes, getGroups, getGlobalRequirement, getWords, getGlobalReqLabel, getWordLabel, getChoicesAndVariables, getChoiceAndVariableLabel } from '$lib/store/editor.svelte';
     import type { Requireds } from '$lib/store/types';
     import { NUMBER, POINT, CHOICE, ROW, GROUP, WORD, GLOBALREQ } from '$lib/store/constants';

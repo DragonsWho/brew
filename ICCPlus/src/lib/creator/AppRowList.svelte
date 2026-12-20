@@ -54,7 +54,7 @@
     import Dialog, { Title, Content, Actions } from '@smui/dialog';
     import DOMPurify from 'dompurify';
     import { dndzone } from 'svelte-dnd-action';
-	import { app, choiceMap, rowMap, sanitizeArg } from '$lib/store/store.svelte';
+	import { app, choiceMap, rowMap, sanitizeArg } from '$lib/store/state/app.svelte';
 	import type { Row } from '$lib/store/types';
 	import IconButton, { Icon } from '@smui/icon-button';
 

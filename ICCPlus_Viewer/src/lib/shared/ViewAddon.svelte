@@ -265,7 +265,13 @@
     import ViewMultiChoice from '$lib/shared/ViewMultiChoice.svelte';
     import ViewRequired from '$lib/shared/ViewRequired.svelte';
     import ViewScore from './ViewScore.svelte';
-    import { app, checkRequirements, getStyling, replaceText, sanitizeArg, snackbarVariables, hexToRgba, winWidth, objectWidthToNum, choiceMap, selectedOneMore, deselectObject, selectObject, closestByClassPrefix, selectedOneLess, widthToNum, fixedWidth } from '$lib/store/store.svelte';
+    import { app, sanitizeArg, winWidth, choiceMap } from '$lib/store/state/app.svelte';
+    import { checkRequirements } from '$lib/store/engine/requirements';
+    import { getStyling, hexToRgba, closestByClassPrefix } from '$lib/store/styling/styling';
+    import { replaceText } from '$lib/store/text/words';
+    import { snackbarVariables } from '$lib/store/state/ui.svelte';
+    import { objectWidthToNum, widthToNum, fixedWidth } from '$lib/store/layout/width';
+    import { selectedOneMore, deselectObject, selectObject, selectedOneLess } from '$lib/store/engine/select';
     import type { Choice, Row, Addon, SelectableAddon, ChoiceOptions, BgStyles, Filters } from '$lib/store/types';
     import { tooltip } from '$lib/custom/tooltip/store.svelte';
 

@@ -127,7 +127,8 @@
     import AppPrivateDesign from './AppPrivateDesign.svelte';
     import { Wrapper } from '$lib/custom/tooltip';
     import Textfield from '$lib/custom/textfield/Textfield.svelte';
-    import { app, checkDupId, choiceMap, rowDesignMap, rowMap, objectDesignMap, generateId, getChoiceLabel, groupMap } from '$lib/store/store.svelte';
+    import { app, choiceMap, rowDesignMap, rowMap, objectDesignMap, groupMap } from '$lib/store/state/app.svelte';
+    import { checkDupId, generateId, getChoiceLabel } from '$lib/store/text/labels';
     import { getRows, getChoices, getBackpackRows, getBackpackChoices, getGroups, getRowLabel, getGroupLabel, scrollToLastRow, categoryMap } from '$lib/store/editor.svelte';
 	import type { RowDesignGroup, ObjectDesignGroup, Category } from '$lib/store/types';
     import { createVirtualizer } from '@tanstack/svelte-virtual';

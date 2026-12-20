@@ -86,7 +86,11 @@
     import Button, { Label } from '@smui/button';
     import { Wrapper } from '$lib/custom/tooltip';
     import Textfield from '$lib/custom/textfield';
-	import { app, appVersion, getTimestamp, initStyling, snackbarVariables, StylingSchema } from '$lib/store/store.svelte';
+	import { app, appVersion } from '$lib/store/state/app.svelte';
+	import { getTimestamp } from '$lib/store/text/labels';
+	import { initStyling } from '$lib/store/styling/styling';
+	import { snackbarVariables } from '$lib/store/state/ui.svelte';
+	import { StylingSchema } from '$lib/store/format/schema';
     import type { Styling } from '$lib/store/types';
 
     let { open, onclose }: { open: boolean; onclose: () => void } = $props();

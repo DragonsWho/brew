@@ -316,7 +316,9 @@
 	import IconButton from '@smui/icon-button';
     import Textfield from '$lib/custom/textfield';
     import { Wrapper } from '$lib/custom/tooltip';
-    import { app, checkDupId, groupMap, objectWidths, rowMap, rowDesignMap, choiceMap, generateId, dlgVariables, snackbarVariables, imgDialog } from '$lib/store/store.svelte';
+    import { app, groupMap, objectWidths, rowMap, rowDesignMap, choiceMap } from '$lib/store/state/app.svelte';
+    import { checkDupId, generateId } from '$lib/store/text/labels';
+    import { dlgVariables, snackbarVariables, imgDialog } from '$lib/store/state/ui.svelte';
     import { getGroups, getGroupLabel, pasteObject, menuVariables, clearClipboard, removeAnchor, exportData } from '$lib/store/editor.svelte';
     import type { Row } from '$lib/store/types';
     import { tick } from 'svelte';

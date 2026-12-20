@@ -33,7 +33,10 @@
 <script lang="ts">
     import Button, { Label, Icon as BtnIcon } from '@smui/button';
     import Dialog, { Title, Content, Actions } from '@smui/dialog';
-    import { app, dlgVariables, downloadAsImage, hexToRgba } from '$lib/store/store.svelte';
+    import { app } from '$lib/store/state/app.svelte';
+    import { dlgVariables } from '$lib/store/state/ui.svelte';
+    import { downloadAsImage } from '$lib/store/export/image';
+    import { hexToRgba } from '$lib/store/styling/styling';
     import AppRow from './AppRow.svelte';
     
     let { open, onclose }: { open: boolean; onclose: () => void } = $props();

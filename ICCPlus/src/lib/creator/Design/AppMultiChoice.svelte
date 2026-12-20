@@ -96,7 +96,8 @@
     import FormField from '@smui/form-field';
     import Textfield from '$lib/custom/textfield/Textfield.svelte';
     import Select, { Option } from '$lib/custom/select';
-    import { app, multiChoiceStyling } from '$lib/store/store.svelte';
+    import { app } from '$lib/store/state/app.svelte';
+    import { multiChoiceStyling } from '$lib/store/state/styling-defaults';
     import { textFonts } from '$lib/store/editor.svelte';
     import type { Choice, Row, Styling, multiChoiceStyling as StyleType, RowDesignGroup, ObjectDesignGroup } from '$lib/store/types';
     import { onMount } from 'svelte';

@@ -1,4 +1,4 @@
-import { app } from "$lib/store/store.svelte";
+import { app } from "$lib/store/state/app.svelte";
 
 export type TooltipVariables = {
     anchor: HTMLElement | null,

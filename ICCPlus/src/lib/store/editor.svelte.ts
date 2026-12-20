@@ -3,7 +3,14 @@ import JSZip from 'jszip';
 import type { SvelteVirtualizer } from '@tanstack/svelte-virtual';
 import { tick } from 'svelte';
 import { SvelteMap } from 'svelte/reactivity';
-import { AddonSchema, app, AppSchema, appVersion, checkDupId, choiceMap, ChoiceSchema, currentComponent, delay, deleteDiscount, generateId, getDB, getSelectedObjectId, getTimestamp, globalReqMap, groupMap, initializeApp, migrateReq, objectDesignMap, pointTypeMap, removeNulls, RequiredSchema, rowDesignMap, rowMap, RowSchema, saveSlots, ScoreSchema, scoreSet, sfxMap, snackbarVariables, variableMap, wordMap } from './store.svelte';
+import { AddonSchema, AppSchema, ChoiceSchema, removeNulls, RequiredSchema, RowSchema, ScoreSchema } from './format/schema';
+import { app, appVersion, choiceMap, currentComponent, globalReqMap, groupMap, objectDesignMap, pointTypeMap, rowDesignMap, rowMap, scoreSet, sfxMap, variableMap, wordMap } from './state/app.svelte';
+import { checkDupId, generateId, getSelectedObjectId, getTimestamp } from './text/labels';
+import { delay } from './util/async';
+import { deleteDiscount } from './engine/discount';
+import { getDB, saveSlots } from './persist/saves.svelte';
+import { initializeApp, migrateReq } from './format/load';
+import { snackbarVariables } from './state/ui.svelte';
 import type { Addon, Category, Choice, LastPages, MenuVariables, Requireds, Row, SaveSlot, Score, SelectableAddon } from './types';
 
 export const textFonts = $state(['Times New Roman', 'Arial', 'Roboto', 'Courier New', 'Courier', 'Verdana', 'Georgia', 'Comic Sans MS', 'Candara', 'Arial Black', 'Impact', 'Helvetica', 'Calibri', 'Cambria', 'Trebuchet MS', 'Tahoma']);

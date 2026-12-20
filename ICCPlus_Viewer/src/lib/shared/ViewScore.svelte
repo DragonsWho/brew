@@ -19,7 +19,9 @@
 
 <script lang="ts">
     import DOMPurify from 'dompurify';
-    import { checkRequirements, getStyling, pointTypeMap, sanitizeArg, hexToRgba, globalReqMap, variableMap, checkActivated } from '$lib/store/store.svelte';
+    import { checkRequirements, checkActivated } from '$lib/store/engine/requirements';
+    import { getStyling, hexToRgba } from '$lib/store/styling/styling';
+    import { pointTypeMap, sanitizeArg, globalReqMap, variableMap } from '$lib/store/state/app.svelte';
     import type { Choice, Row, Score, SelectableAddon } from '$lib/store/types';
     import { evaluate } from '@antv/expr';
     import { DISABLED, ACTIVE } from '$lib/store/constants';

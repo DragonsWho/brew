@@ -104,7 +104,8 @@
     import Button, { Label } from '@smui/button';
     import Dialog, { Title, Content, Actions } from '@smui/dialog';
     import Select, { Option } from '$lib/custom/select';
-    import { app, dlgVariables, snackbarVariables } from '$lib/store/store.svelte';
+    import { app } from '$lib/store/state/app.svelte';
+    import { dlgVariables, snackbarVariables } from '$lib/store/state/ui.svelte';
 	import type { Addon, Choice, Requireds, Row, Score, GlobalRequirement } from '$lib/store/types';
     import { NUMBER, POINT, CHOICE, ROW, GROUP } from '$lib/store/constants';
 

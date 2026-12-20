@@ -46,7 +46,11 @@
 	import IconButton from '@smui/icon-button';
     import ViewRow from '$lib/shared/ViewRow.svelte';
     import { Wrapper } from '$lib/custom/tooltip';
-    import { app, groupMap, getStyling, checkRequirements, rowDesignMap, checkActivated, globalReqMap, choiceMap, objectWidthToNum, activatedMap, winWidth, hexToRgba, fixedWidth, generateId } from '$lib/store/store.svelte';
+    import { app, groupMap, rowDesignMap, globalReqMap, choiceMap, activatedMap, winWidth } from '$lib/store/state/app.svelte';
+    import { getStyling, hexToRgba } from '$lib/store/styling/styling';
+    import { checkRequirements, checkActivated } from '$lib/store/engine/requirements';
+    import { objectWidthToNum, fixedWidth } from '$lib/store/layout/width';
+    import { generateId } from '$lib/store/text/labels';
     import { pasteObject } from '$lib/store/editor.svelte';
     import type { Choice, SelectableAddon, Row } from '$lib/store/types';
 

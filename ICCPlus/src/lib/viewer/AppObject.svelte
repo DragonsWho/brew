@@ -8,7 +8,10 @@
 
 <script lang="ts">
 	import type { Choice, Row } from '$lib/store/types';
-	import { app, getStyling, checkRequirements, objectWidthToNum, winWidth, fixedWidth } from '$lib/store/store.svelte';
+	import { app, winWidth } from '$lib/store/state/app.svelte';
+	import { getStyling } from '$lib/store/styling/styling';
+	import { checkRequirements } from '$lib/store/engine/requirements';
+	import { objectWidthToNum, fixedWidth } from '$lib/store/layout/width';
     import ViewObject from '$lib/shared/ViewObject.svelte';
     
     const { row, choice, windowWidth, preloadImages = false, isBackpack, mainDiv, isSearch = false }: { row: Row, choice: Choice, index: number, windowWidth: number, preloadImages?: boolean, isBackpack?: boolean, mainDiv?: HTMLDivElement, isSearch?: boolean } = $props();

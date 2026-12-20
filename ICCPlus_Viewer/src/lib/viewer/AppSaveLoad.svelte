@@ -129,7 +129,11 @@
     import Switch from '@smui/switch';
     import Textfield from '$lib/custom/textfield';
     import AppBuildForm from '$lib/shared/AppBuildForm.svelte';
-	import { buildAutoSaveSlot, buildSaveSlots, saveToSlot, deleteSlot, getSelectedObjectId, loadActivated, oldSaveSlots, snackbarVariables, loadFromSlot, lastPages } from '$lib/store/store.svelte';
+	import { buildAutoSaveSlot, buildSaveSlots, saveToSlot, deleteSlot, oldSaveSlots, loadFromSlot } from '$lib/store/persist/saves.svelte';
+	import { getSelectedObjectId } from '$lib/store/text/labels';
+	import { loadActivated } from '$lib/store/engine/select';
+	import { snackbarVariables } from '$lib/store/state/ui.svelte';
+	import { lastPages } from '$lib/store/state/app.svelte';
     import { onMount } from 'svelte';
 
     let { open, onclose }: { open: boolean; onclose: () => void } = $props();

@@ -64,7 +64,7 @@
     import Card, { Content as CardContent } from '@smui/card';
     import Dialog, { Title, Content, Actions } from '@smui/dialog';
     import DOMPurify from 'dompurify';
-    import { app, sanitizeArg } from '$lib/store/store.svelte';
+    import { app, sanitizeArg } from '$lib/store/state/app.svelte';
     
     let { open, onclose }: { open: boolean; onclose: () => void } = $props();
 

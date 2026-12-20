@@ -21,7 +21,10 @@
 <script lang="ts">
     import AppObject from './AppObject.svelte';
     import ViewRow from '$lib/shared/ViewRow.svelte';
-    import { app, groupMap, getStyling, checkRequirements, rowDesignMap, checkActivated, globalReqMap, choiceMap, activatedMap, hexToRgba, generateId } from '$lib/store/store.svelte';
+    import { app, groupMap, rowDesignMap, globalReqMap, choiceMap, activatedMap } from '$lib/store/state/app.svelte';
+    import { getStyling, hexToRgba } from '$lib/store/styling/styling';
+    import { checkRequirements, checkActivated } from '$lib/store/engine/requirements';
+    import { generateId } from '$lib/store/text/labels';
     import type { Choice, SelectableAddon, Row } from '$lib/store/types';
 
     const { row, windowWidth, preloadImages = false, isBackpack = false, mainDiv }: { row: Row, windowWidth: number, preloadImages?: boolean, isBackpack?: boolean, mainDiv?: HTMLDivElement } = $props();

@@ -239,7 +239,9 @@
     import EditRequired from './EditRequired.svelte';
     import Textfield from '$lib/custom/textfield';
     import { Wrapper } from '$lib/custom/tooltip';
-    import { app, pointTypeMap, snackbarVariables, dlgVariables, deleteDiscount } from '$lib/store/store.svelte';
+    import { app, pointTypeMap } from '$lib/store/state/app.svelte';
+    import { snackbarVariables, dlgVariables } from '$lib/store/state/ui.svelte';
+    import { deleteDiscount } from '$lib/store/engine/discount';
     import { getPointTypes } from '$lib/store/editor.svelte';
     import type { Choice, Score, SelectableAddon } from '$lib/store/types';
 

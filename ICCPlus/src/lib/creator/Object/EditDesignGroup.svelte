@@ -13,7 +13,7 @@
 
 <script lang="ts">
     import Autocomplete from '$lib/custom/autocomplete/Autocomplete.svelte';
-    import { objectDesignMap } from '$lib/store/store.svelte';
+    import { objectDesignMap } from '$lib/store/state/app.svelte';
     import { getDesignGroups } from '$lib/store/editor.svelte';
     import type { Choice } from '$lib/store/types';
 

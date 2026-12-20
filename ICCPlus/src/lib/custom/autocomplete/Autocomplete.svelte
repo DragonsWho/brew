@@ -181,7 +181,8 @@
   import type { SMUIListAccessor, SMUIListItemAccessor } from '@smui/list';
   import List, { Item, Text } from '@smui/list';
   import { Anchor } from '@smui/menu-surface';
-  import { app, dlgVariables } from '$lib/store/store.svelte';
+  import { app } from '$lib/store/state/app.svelte';
+  import { dlgVariables } from '$lib/store/state/ui.svelte';
 
   type OwnProps = {
     /**

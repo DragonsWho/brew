@@ -16,7 +16,7 @@
   import { onDestroy } from 'svelte';
   import { createPopper, type Instance } from '@popperjs/core';
   import { tooltipVariables } from './store.svelte';
-  import { sanitizeArg } from '$lib/store/store.svelte';
+  import { sanitizeArg } from '$lib/store/state/app.svelte';
 
   let el = $state<HTMLElement>();
   let popper: Instance | null = null;

@@ -66,7 +66,7 @@
     import Button, { Label } from '@smui/button';
     import Card, { Content as CardContent } from '@smui/card';
     import Dialog, { Title, Content, Actions } from '@smui/dialog';
-    import { app } from '$lib/store/store.svelte';
+    import { app } from '$lib/store/state/app.svelte';
     
     let { open, onclose }: { open: boolean; onclose: () => void } = $props();
     const styleTemplates = [{

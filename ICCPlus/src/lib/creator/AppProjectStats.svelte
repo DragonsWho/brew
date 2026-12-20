@@ -65,7 +65,7 @@
 <script lang="ts">
     import Button, { Label } from '@smui/button';
     import Dialog, { Title, Content, Actions } from '@smui/dialog';
-    import { app } from '$lib/store/store.svelte';
+    import { app } from '$lib/store/state/app.svelte';
     import { onMount } from 'svelte';
 
     let { open, onclose }: { open: boolean; onclose: () => void } = $props();

@@ -113,7 +113,14 @@
 <script lang="ts">
     import Button, { Label } from '@smui/button';
     import DOMPurify from 'dompurify';
-    import { app, getStyling, checkRequirements, pointTypeMap, sanitizeArg, replaceText, choiceMap, activatedMap, variableMap, hexToRgba, snackbarVariables, selectUpdateScore, selectedOneMore, selectedOneLess, tmpActivatedMap, deselectObject, activateTempChoices, selectObject } from '$lib/store/store.svelte';
+    import { app, pointTypeMap, sanitizeArg, choiceMap, activatedMap, variableMap, tmpActivatedMap } from '$lib/store/state/app.svelte';
+    import { getStyling, hexToRgba } from '$lib/store/styling/styling';
+    import { checkRequirements } from '$lib/store/engine/requirements';
+    import { replaceText } from '$lib/store/text/words';
+    import { snackbarVariables } from '$lib/store/state/ui.svelte';
+    import { selectUpdateScore } from '$lib/store/engine/activation';
+    import { selectedOneMore, selectedOneLess, deselectObject, selectObject } from '$lib/store/engine/select';
+    import { activateTempChoices } from '$lib/store/engine/selection-queue';
     import { tooltip } from '$lib/custom/tooltip/store.svelte';
     import { SvelteMap } from 'svelte/reactivity';
     import type { Row, ChoiceOptions } from '$lib/store/types';

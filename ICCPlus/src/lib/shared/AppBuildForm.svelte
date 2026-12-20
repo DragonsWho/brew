@@ -56,7 +56,10 @@
     import FormField from '@smui/form-field';
     import Switch from '@smui/switch';
     import Textfield from '$lib/custom/textfield';
-	import { activatedMap, choiceMap, getSelectedObjectId, loadActivated, replaceText } from '$lib/store/store.svelte';
+	import { activatedMap, choiceMap } from '$lib/store/state/app.svelte';
+	import { getSelectedObjectId } from '$lib/store/text/labels';
+	import { loadActivated } from '$lib/store/engine/select';
+	import { replaceText } from '$lib/store/text/words';
 
     let { open, onclose }: { open: boolean; onclose: () => void } = $props();
     let idList = $state('');

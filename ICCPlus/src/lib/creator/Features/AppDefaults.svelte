@@ -223,7 +223,8 @@
     import Switch from '@smui/switch';
     import Textfield from '$lib/custom/textfield/Textfield.svelte';
     import Select, { Option } from '$lib/custom/select';
-	import { app, checkDupId, rowMap, choiceMap, objectWidths } from '$lib/store/store.svelte';
+	import { app, rowMap, choiceMap, objectWidths } from '$lib/store/state/app.svelte';
+	import { checkDupId } from '$lib/store/text/labels';
     
     let { open, onclose }: { open: boolean; onclose: () => void } = $props();
     let panel01 = $state(false);

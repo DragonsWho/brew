@@ -87,7 +87,8 @@
     import Textfield from '$lib/custom/textfield/Textfield.svelte';
     import { Wrapper } from '$lib/custom/tooltip';
     import type { Row, Choice, Addon, Requireds, Score } from '$lib/store/types';
-    import { app, snackbarVariables, dlgVariables } from '$lib/store/store.svelte';
+    import { app } from '$lib/store/state/app.svelte';
+    import { snackbarVariables, dlgVariables } from '$lib/store/state/ui.svelte';
     
     let { required, data, index, isNotShown = false }: { required: Requireds; data?: Row | Choice | Score | Addon; index?: number; isNotShown?: boolean } = $props();
 

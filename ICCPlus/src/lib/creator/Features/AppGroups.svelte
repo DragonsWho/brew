@@ -111,7 +111,8 @@
     import Textfield from '$lib/custom/textfield';
     import { Wrapper } from '$lib/custom/tooltip';
     import CustomChipInput from '$lib/store/CustomChipInput.svelte';
-    import { app, checkDupId, choiceMap, groupMap, rowMap, generateId, getChoiceLabel } from '$lib/store/store.svelte';
+    import { app, choiceMap, groupMap, rowMap } from '$lib/store/state/app.svelte';
+    import { checkDupId, generateId, getChoiceLabel } from '$lib/store/text/labels';
     import { getRows, getSelectables, getRowLabel, scrollToLastRow, categoryMap } from '$lib/store/editor.svelte';
     import type { Category, Group } from '$lib/store/types';
     import { createVirtualizer } from '@tanstack/svelte-virtual';

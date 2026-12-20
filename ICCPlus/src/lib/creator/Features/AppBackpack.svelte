@@ -83,7 +83,10 @@
     import Dialog, { Content, Actions } from '@smui/dialog';
     import IconButton from '@smui/icon-button';
     import { Wrapper } from '$lib/custom/tooltip';
-    import { app, generateId, rowMap, choiceMap, dlgVariables, activatedMap, tmpActivatedMap, scoreSet, groupMap, objectDesignMap, rowDesignMap, deleteDiscount } from '$lib/store/store.svelte';
+    import { app, rowMap, choiceMap, activatedMap, tmpActivatedMap, scoreSet, groupMap, objectDesignMap, rowDesignMap } from '$lib/store/state/app.svelte';
+    import { generateId } from '$lib/store/text/labels';
+    import { dlgVariables } from '$lib/store/state/ui.svelte';
+    import { deleteDiscount } from '$lib/store/engine/discount';
     import type { Row, SelectableAddon } from '$lib/store/types';
     import AppRow from '../AppRow.svelte';
     

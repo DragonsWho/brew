@@ -150,7 +150,8 @@
     import Textfield from '$lib/custom/textfield';
     import type { CommonImage } from '$lib/store/types';
     import 'cropperjs/dist/cropper.min.css';
-	import { app, choiceMap, getDataURL, isDataURL, rowMap } from './store.svelte';
+	import { app, choiceMap, rowMap } from './state/app.svelte';
+	import { getDataURL, isDataURL } from './format/schema';
     import { onMount } from 'svelte';
     
     let { open, onclose, imgObject, imgProp, canHaveURL = true, isDeselect = false, closeHandler = (e: CustomEvent<{ action: string }>) => {} }: { open: boolean; onclose: () => void; imgObject: CommonImage; imgProp: string; canHaveURL?: boolean; isDeselect?: boolean; closeHandler?: (e: CustomEvent<{ action: string }>) => void } = $props();

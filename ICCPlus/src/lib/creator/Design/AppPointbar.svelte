@@ -125,7 +125,7 @@
     import Textfield from '$lib/custom/textfield/Textfield.svelte';
     import Select, { Option } from '$lib/custom/select';
     import ImageUpload from '$lib/store/ImageUpload.svelte';
-    import { app } from '$lib/store/store.svelte';
+    import { app } from '$lib/store/state/app.svelte';
     import { textFonts } from '$lib/store/editor.svelte';
     import type { Styling } from '$lib/store/types';
 

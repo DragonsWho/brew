@@ -42,7 +42,8 @@
     import FormField from '@smui/form-field';
     import Textfield from '$lib/custom/textfield';
     import { onMount } from 'svelte';
-    import { app, applyCustomCSS } from '$lib/store/store.svelte';
+    import { app } from '$lib/store/state/app.svelte';
+    import { applyCustomCSS } from '$lib/store/styling/styling';
 
     let { open, onclose }: { open: boolean; onclose: () => void; } = $props();
     let text = $state('');

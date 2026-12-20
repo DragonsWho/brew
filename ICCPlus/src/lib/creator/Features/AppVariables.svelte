@@ -101,7 +101,8 @@
     import Select, { Option } from '$lib/custom/select';
     import Textfield from '$lib/custom/textfield/Textfield.svelte';
     import { Wrapper } from '$lib/custom/tooltip';
-    import { app, checkDupId, variableMap, generateId } from '$lib/store/store.svelte';
+    import { app, variableMap } from '$lib/store/state/app.svelte';
+    import { checkDupId, generateId } from '$lib/store/text/labels';
     import { scrollToLastRow, categoryMap } from '$lib/store/editor.svelte';
     import type { Category, Variable } from '$lib/store/types';
     import { createVirtualizer } from '@tanstack/svelte-virtual';

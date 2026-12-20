@@ -214,7 +214,9 @@
     import Switch from '@smui/switch';
     import Textfield from '$lib/custom/textfield';
     import { Wrapper } from '$lib/custom/tooltip';
-    import { app, pointTypeMap, generateId, dlgVariables, checkDupId } from '$lib/store/store.svelte';
+    import { app, pointTypeMap } from '$lib/store/state/app.svelte';
+    import { generateId, checkDupId } from '$lib/store/text/labels';
+    import { dlgVariables } from '$lib/store/state/ui.svelte';
     import { scrollToLastRow, categoryMap } from '$lib/store/editor.svelte';
     import type { Category, PointType } from '$lib/store/types';
     import { onMount } from 'svelte';
