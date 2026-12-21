@@ -15,6 +15,9 @@ function inside(ref: string, from: string, base: string): string | null {
     } catch { return null; }
 }
 
+/** The page without what Cloudflare adds on the way (a script under cdn-cgi/ that only works on its host). */
+export const withoutHostScripts = (html: string) => html.replace(/<script\b[^>]*>(?:(?!<\/script>)[\s\S])*cdn-cgi\/(?:(?!<\/script>)[\s\S])*<\/script>|<script\b[^>]*cdn-cgi\/[^>]*><\/script>/gi, '');
+
 /** Relative files a viewer file refers to. Scripts name theirs relative to the page, not to themselves. */
 export function references(path: string, text: string, base: string): string[] {
     const out = new Set<string>();
@@ -38,9 +41,11 @@ export async function viewerFiles(base: string, get: Get): Promise<Map<string, B
                 if (must) throw new Error(`Could not fetch ${path} of this game's viewer.`);
                 return;
             }
-            files.set(path, blob);
-            if (!TEXT.test(path)) return;
-            for (const ref of references(path, await blob.text(), base)) {
+            if (!TEXT.test(path)) { files.set(path, blob); return; }
+            let text = await blob.text();
+            if (path === 'index.html') text = withoutHostScripts(text);
+            files.set(path, new Blob([text], { type: blob.type }));
+            for (const ref of references(path, text, base)) {
                 if (seen.has(ref)) continue;
                 seen.add(ref);
                 next.push({ path: ref, must: path === 'index.html' && /\.(js|css)$/i.test(ref) });

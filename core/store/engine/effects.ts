@@ -25,16 +25,16 @@ const STYLE: Record<'bgImage' | 'bgColor' | 'barBg' | 'barIcon' | 'barText', Sty
     barText: { field: 'barTextColor', stack: 'barTextColorStack', own: 'defaultBarTextColor', fallback: '#000000' }
 };
 
-function styleEffects(c: Choice | SelectableAddon): [StyleEffect, string | undefined][] {
+function styleEffects(localChoice: Choice | SelectableAddon): [StyleEffect, string | undefined][] {
     const out: [StyleEffect, string | undefined][] = [];
-    if (c.changeBackground) {
-        if (c.changeBgImage) out.push([STYLE.bgImage, c.bgImage]);
-        else out.push([STYLE.bgColor, c.changedBgColorCode]);
+    if (localChoice.changeBackground) {
+        if (localChoice.changeBgImage) out.push([STYLE.bgImage, localChoice.bgImage]);
+        else out.push([STYLE.bgColor, localChoice.changedBgColorCode]);
     }
-    if (c.changePointBar) {
-        if (c.changeBarBgColorIsOn) out.push([STYLE.barBg, c.changedBarBgColor]);
-        if (c.changeBarIconColorIsOn) out.push([STYLE.barIcon, c.changedBarIconColor]);
-        if (c.changeBarTextColorIsOn) out.push([STYLE.barText, c.changedBarTextColor]);
+    if (localChoice.changePointBar) {
+        if (localChoice.changeBarBgColorIsOn) out.push([STYLE.barBg, localChoice.changedBarBgColor]);
+        if (localChoice.changeBarIconColorIsOn) out.push([STYLE.barIcon, localChoice.changedBarIconColor]);
+        if (localChoice.changeBarTextColorIsOn) out.push([STYLE.barText, localChoice.changedBarTextColor]);
     }
     return out;
 }

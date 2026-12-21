@@ -257,15 +257,13 @@ try {
     await menu.hover();
     await click('Add row');
     await page.locator('#studio-row-2').waitFor();
-    // The page is still gliding to the new row: scrolling elsewhere before it stops would be undone.
-    await page.evaluate(async () => {
-        for (let last = NaN, same = 0; same < 10; await new Promise(requestAnimationFrame)) {
-            same = scrollY === last ? same + 1 : 0;
-            last = scrollY;
-        }
-    });
+    // The page may still be gliding to the new row, which would undo this scroll: repeat until it holds.
     const secondHeader = original.locator('.studio-row-head');
-    await secondHeader.evaluate(el => el.scrollIntoView({ block: 'center' }));
+    for (let held = 0; held < 3;) {
+        await secondHeader.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+        await page.waitForTimeout(150);
+        held = await secondHeader.evaluate(el => { const r = el.getBoundingClientRect(); return Math.abs((r.top + r.bottom - innerHeight) / 2) < 4; }) ? held + 1 : 0;
+    }
     await tool('Insert row').dragTo(secondHeader);
     await page.locator('#studio-row-3').waitFor();
     const withMiddle = await saveRows();

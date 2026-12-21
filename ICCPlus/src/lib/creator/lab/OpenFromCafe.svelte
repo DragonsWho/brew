@@ -4,7 +4,6 @@
     import { untrack } from 'svelte';
     import { openFromLink, playOnOwnEngine } from '$lib/compat/open-link';
     import { compatSource, engineName } from '$lib/compat/session.svelte';
-    import { playSupported } from '$lib/compat/play';
     import { exportCopy } from '$lib/compat/paths';
     import { authorNewerFields } from '$lib/compat/newer-fields';
     import fieldVersions from '$lib/compat/field-versions.json';
@@ -23,6 +22,11 @@
         const v = s.engine.version, base = s.newerBase;
         return untrack(() => authorNewerFields(exportCopy(app), base, v, fieldVersions));
     });
+
+    function play(source: NonNullable<typeof src>) {
+        error = '';
+        try { playOnOwnEngine(source); } catch (e) { error = (e as Error).message; }
+    }
 
     async function open() {
         busy = true; error = '';
@@ -45,9 +49,9 @@
         <div class="lab-ofc-info" role="status">
             <b>{src.title || src.base}</b> was made for <b>{engineName(src)}</b> and keeps it. Edit as usual:
             saving changes only what you edited, so the game still plays as it did.
-            {#if src.engine && playSupported()}
-                <button onclick={() => playOnOwnEngine(src)}>Play on its own engine</button>
-            {:else if !src.engine}
+            {#if src.engine}
+                <button onclick={() => play(src)}>Play on its own engine</button>
+            {:else}
                 Its viewer was not found next to the game, so it cannot be played from here.
             {/if}
         </div>

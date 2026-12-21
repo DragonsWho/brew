@@ -129,7 +129,7 @@ const JSZip = (() => { try { return createRequire(path.join(ROOT, 'ICCPlus/packa
 async function exportWebPackage(page, browser, o) {
   if (!JSZip) return { error: 'jszip not installed' };
   if (!(await page.evaluate(C.clickNth, [tb('mdi-content-save'), 0]))) return { error: 'no save button' };
-  await page.waitForTimeout(400);
+  await page.evaluate(C.quiet);
   const dl = page.waitForEvent('download', { timeout: 60000 }).catch(() => null);
   const ok = await page.getByRole('button', { name: /export playable web package/i }).click({ timeout: 20000 }).then(() => true, () => false);
   if (!ok) { await closeAll(page); return { error: 'no export button' }; }
@@ -171,8 +171,8 @@ async function exportWebPackage(page, browser, o) {
 async function closeAll(page) {
   for (let i = 0; i < 6 && (await page.evaluate(C.openDialogs)); i++) {
     await page.keyboard.press('Escape');
-    await page.waitForTimeout(250);
-    if (await page.evaluate(C.openDialogs)) { await page.evaluate(C.closeTopDialog); await page.waitForTimeout(250); }
+    await page.evaluate(C.quiet);
+    if (await page.evaluate(C.openDialogs)) { await page.evaluate(C.closeTopDialog); await page.evaluate(C.quiet); }
   }
 }
 
@@ -181,7 +181,7 @@ async function closeAll(page) {
 async function exportSeparateImages(page) {
   if (!JSZip) return { error: 'jszip not installed' };
   if (!(await page.evaluate(C.clickNth, [tb('mdi-content-save'), 0]))) return { error: 'no save button' };
-  await page.waitForTimeout(400);
+  await page.evaluate(C.quiet);
   const dl = page.waitForEvent('download', { timeout: 60000 }).catch(() => null);
   const ok = await page.getByRole('button', { name: /export project with separate images/i }).click({ timeout: 20000 }).then(() => true, () => false);
   if (!ok) { await closeAll(page); return { error: 'no export button' }; }
@@ -198,7 +198,7 @@ async function exportSeparateImages(page) {
 
 async function exportJson(page) {
   if (!(await page.evaluate(C.clickNth, [tb('mdi-content-save'), 0]))) return { error: 'no save button' };
-  await page.waitForTimeout(400);
+  await page.evaluate(C.quiet);
   // The download wait must never be left unhandled: a rejected dangling promise kills the run.
   const dl = page.waitForEvent('download', { timeout: 30000 }).catch(() => null);
   const ok = await page.getByRole('button', { name: /save to disk/i }).click({ timeout: 20000 }).then(() => true, () => false);
@@ -215,16 +215,16 @@ async function editScript(page) {
   const log = [];
   const ok = (name, v) => { log.push(`${name}:${v ? 'ok' : 'absent'}`); return v; };
   if (!ok('new row', await page.evaluate(C.clickNth, [tb('mdi-folder-plus'), 0]))) return { log };
-  await page.waitForTimeout(500);
+  await page.evaluate(C.quiet);
   ok('row edit', await page.evaluate(C.clickNth, ['.toolbar--row button.mdi-wrench', 0]));
-  await page.waitForTimeout(500);
+  await page.evaluate(C.quiet);
   ok('new choice', await page.evaluate(C.clickNth, ['.toolbar:not(.toolbar--row) button:has(.mdi-file-plus)', 0, '#app']));
-  await page.waitForTimeout(500);
+  await page.evaluate(C.quiet);
   const title = page.locator('#app .mdc-text-field:has(.mdc-floating-label:text-is("Row Title")) input').first();
   if (ok('row title', await title.count())) await title.fill('Test row title');
   const ctitle = page.locator('#app .mdc-text-field:has(.mdc-floating-label:text-is("Choice Title")) input').first();
   if (ok('choice title', await ctitle.count())) await ctitle.fill('Test choice title');
-  await page.waitForTimeout(300);
+  await page.evaluate(C.quiet);
   return { log, json: await exportJson(page) };
 }
 
@@ -234,7 +234,7 @@ async function rowScript(page) {
   const log = [];
   const ok = (name, v) => { log.push(`${name}:${v ? 'ok' : 'absent'}`); return v; };
   const rowBtn = (icon, k) => page.evaluate(C.clickNth, [`.toolbar--row button.${icon}`, k]);
-  const wait = (ms = 400) => page.waitForTimeout(ms);
+  const wait = () => page.evaluate(C.quiet);
   ok('clone row 0', await rowBtn('mdi-content-copy', 0)); await wait();
   ok('move row 1 down', await rowBtn('mdi-chevron-down', 1)); await wait();
   ok('move row 2 up', await rowBtn('mdi-chevron-up', 2)); await wait();
@@ -266,7 +266,7 @@ async function walkGame(browser, buildDir, game, o) {
   const c = {
     click: (sel, n, scope, text) => page.evaluate(C.clickNth, [sel, n, scope, text]),
     count: (sel, scope) => page.evaluate(C.countVisible, [sel, scope]),
-    settled: () => page.waitForTimeout(400),
+    settled: () => page.evaluate(C.quiet),
     page,
     project: null,
   };

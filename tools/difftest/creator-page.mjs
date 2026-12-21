@@ -37,7 +37,7 @@ export function uiSnap(root) {
     else if (c.getAttribute('role') === 'switch') { kind = 'switch'; state = c.getAttribute('aria-checked'); }
     else if (c.getAttribute('role') === 'slider') { kind = 'slider'; state = c.getAttribute('aria-valuenow'); }
     else if (kind === 'button') { state = norm(c.innerText).slice(0, 80) || iconOf(c); }
-    const label = kind === 'button' ? '' : labelOf(c);
+    const label = kind === 'button' || kind === 'rich' ? '' : labelOf(c); // the baseline has no names on text editors
     controls.push(`${kind}|${label}|${state}${c.disabled ? '|disabled' : ''}`);
   }
   const title = norm(el.querySelector('.mdc-dialog__title')?.innerText);
@@ -47,6 +47,25 @@ export function uiSnap(root) {
   const text = el.innerText.replace(/[ \t]+/g, ' ').split('\n').map((s) => s.trim()).filter((s) => s && !toast.has(s)).slice(0, 600);
   const dialogs = document.querySelectorAll('.mdc-dialog--open').length;
   return { title, dialogs, controls, text };
+}
+
+// Resolves when the page has come to rest after an action: no dialog opening or closing and no change of the page for
+// 100 ms. Replaces fixed pauses, which were too long on a quiet machine and too short on a busy one.
+export function quiet() {
+  return new Promise((resolve) => {
+    const end = performance.now() + 8000;
+    let last = performance.now();
+    const seen = new MutationObserver(() => { last = performance.now(); });
+    seen.observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true });
+    const look = () => {
+      const now = performance.now();
+      const moving = document.querySelector('.mdc-dialog--opening, .mdc-dialog--closing, .mdc-menu-surface--animating-open, .mdc-menu-surface--animating-closed');
+      if (now < end && (moving || now - last < 100)) return setTimeout(() => requestAnimationFrame(look), 20);
+      seen.disconnect();
+      resolve();
+    };
+    requestAnimationFrame(() => requestAnimationFrame(look));
+  });
 }
 
 export function openDialogs() {

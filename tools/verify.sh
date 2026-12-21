@@ -3,14 +3,14 @@
 #
 #   tools/verify.sh [--app both|editor|viewer] [--tier quick|all] [--jobs 4] [--no-build] [--no-difftest] [--no-extras] [--ui]
 #
-# Unit tests, then builds + svelte-check (zero errors outside vendored custom/), then all browser suites in parallel:
+# Unit tests, then builds + svelte-check (zero errors outside vendored custom/), then the browser suites in parallel:
 # difftest with random and with guided clicks (docs/testing.md) vs the reference build. --jobs = games at once per suite
-# (each opens two pages; the UI suite gets twice as many). Works from any worktree; logs go to the shared
+# (each opens two pages). Works from any worktree; logs go to the shared
 # .difftest/verify/<time>-<branch>/.
 # --no-build reuses the existing dist/ (only when you know it is fresh).
 # Viewer also runs the extras test (save/load build, build form, backpack image), --no-extras skips it.
-# --ui adds the editor's own tests: the creator UI against the baseline, compatibility saves (compat-save.mjs) and
-# the Studio walk-through. Required for changes in src/lib/creator/ and src/lib/compat/.
+# --ui adds the editor's own tests: the creator UI against the baseline, compatibility saves (compat-save.mjs), own-engine preview
+# (compat-play.mjs) and the Studio walk-through. Required for changes in src/lib/creator/ and src/lib/compat/.
 set -uo pipefail
 
 APP=both TIER=quick JOBS=4 BUILD=1 DIFFTEST=1 EXTRAS=1 UI=0 REF=baseline-2.11.4
@@ -77,7 +77,7 @@ for app in $APPS; do
   else echo "ok (vendored: $vendored)"; PARTS+=("$app types 0"); fi
 done
 
-# ---- stage 2: every browser suite at once, verdicts in a fixed order ----
+# ---- stage 2: browser suites, verdicts in a fixed order ----
 SUITES=()
 suite() { # <app> <name> <command...>: runs in the background, log $LOGS/<app>-<name>.log, exit code .rc
   local app=$1 name=$2; shift 2
@@ -93,13 +93,17 @@ if [ ${#FAIL[@]} -eq 0 ]; then
       [ "$app" = viewer ] && suite "$app" guided node "$ROOT/tools/difftest/difftest.mjs" run --app "$app" --ref "$REF" --cand "$cand" --tier "$TIER" --guided --steps 30 --jobs "$JOBS"
     fi
     [ $EXTRAS = 1 ] && [ "$app" = viewer ] && suite "$app" extras node "$ROOT/tools/difftest/extras.mjs" run --ref "$REF" --cand "$cand" --tier "$TIER" --jobs "$JOBS"
-    [ $UI = 1 ] && [ "$app" = editor ] && suite "$app" ui node "$ROOT/tools/difftest/creator.mjs" run --ref "$REF" --cand "$cand" --tier "$TIER" --jobs "$(( JOBS * 2 ))"
-    if [ $UI = 1 ] && [ "$app" = editor ]; then
-      suite "$app" compat node "$ROOT/tools/difftest/compat-save.mjs" --editor "$cand" --tier "$TIER" --jobs "$JOBS"
-      suite "$app" studio node "$ROOT/tools/difftest/studio.mjs" "$cand"
-    fi
   done
   wait
+  # The editor's own suites watch dialogs and animations: they get the machine to themselves.
+  if [ $UI = 1 ] && [[ $APPS = *editor* ]]; then
+    cand="$ROOT/ICCPlus/dist"
+    suite editor ui node "$ROOT/tools/difftest/creator.mjs" run --ref "$REF" --cand "$cand" --tier "$TIER" --jobs "$JOBS"
+    suite editor compat node "$ROOT/tools/difftest/compat-save.mjs" --editor "$cand" --tier "$TIER" --jobs 2
+    suite editor own-play node "$ROOT/tools/difftest/compat-play.mjs" --editor "$cand" --jobs 2
+    suite editor studio node "$ROOT/tools/difftest/studio.mjs" "$cand"
+    wait
+  fi
 fi
 for s in "${SUITES[@]}"; do
   app=${s% *} name=${s#* } log="$LOGS/$app-$name.log"

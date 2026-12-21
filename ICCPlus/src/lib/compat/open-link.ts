@@ -1,10 +1,10 @@
 // Open a published game by link (cyoa.cafe card or the game's address) and remember which engine it
 // ships with, so it can be played on that engine (docs/compat.md, plan 4.4c).
 import { parseLink, cardQuery, detect } from './detect';
-import { preparePlay } from './play';
+import { openPlay, playPage } from './play';
 import { mediaPaths } from './paths';
 import { each, viewerFiles } from './viewer-files';
-import { openCompat, projectToSave, type CompatSource } from './session.svelte';
+import { engineName, openCompat, projectToSave, type CompatSource } from './session.svelte';
 
 export async function openFromLink(link: string): Promise<CompatSource> {
     const parsed = parseLink(link);
@@ -49,10 +49,10 @@ export async function ownViewerPackage(src: CompatSource, project: any): Promise
 }
 
 /** Plays the project as it is now in the editor on the game's own viewer, in a new tab. */
-export async function playOnOwnEngine(src: CompatSource): Promise<void> {
-    const tab = window.open('about:blank', '_blank'); // open now: popup blockers allow only direct clicks
-    const data = projectToSave();
-    const id = Math.abs([...src.base].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7)).toString(36);
-    const url = await preparePlay(id, src.base, JSON.stringify(data));
-    if (tab) tab.location.href = url; else window.open(url, '_blank');
+export function playOnOwnEngine(src: CompatSource) {
+    openPlay(async () => {
+        const page = await get(src.base);
+        const html = page ? playPage(await page.text(), src.base, projectToSave()) : 'The game could not be reached.';
+        return { html, title: `${src.title || 'Game'} – ${engineName(src)}` };
+    });
 }

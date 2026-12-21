@@ -180,10 +180,11 @@ export function loadFlagCounts() {
 
 export async function play(browser, buildDir, game, o) {
   const projectBytes = game.bytes || fs.readFileSync(game.path);
-  const { ctx, page, errors } = await openPage(browser, buildDir, projectBytes, o.seed, P.seedRandom, { anyProjectPath: o.anyProjectPath });
+  let { ctx, page, errors } = await openPage(browser, buildDir, projectBytes, o.seed, P.seedRandom, { anyProjectPath: o.anyProjectPath });
   const trace = { steps: [], errors, status: 'ok' };
   try {
-    await page.goto(BASE + 'index.html', { waitUntil: 'domcontentloaded', timeout: 30000 });
+    if (o.enter) page = await o.enter(page, game); // another way in; returns the page or frame that shows the game
+    else await page.goto(BASE + 'index.html', { waitUntil: 'domcontentloaded', timeout: 30000 });
     if (o.app === 'editor') {
       await page.getByRole('button', { name: /open cyoa viewer/i }).click({ timeout: 30000 });
       await page.locator('input[type=file][accept*=".json"]').first().setInputFiles({ name: 'project.json', mimeType: 'application/json', buffer: projectBytes });
@@ -191,8 +192,9 @@ export async function play(browser, buildDir, game, o) {
     } else {
       await page.waitForFunction(o.ready || P.loaded, null, { timeout: o.loadTimeout, polling: 200 });
     }
-  } catch {
+  } catch (e) {
     trace.status = 'noload';
+    trace.why = String(e).slice(0, 300);
     await ctx.close();
     return trace;
   }

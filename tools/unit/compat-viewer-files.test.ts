@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { references, viewerFiles } from '$lib/compat/viewer-files';
+import { references, viewerFiles, withoutHostScripts } from '$lib/compat/viewer-files';
 
 const BASE = 'https://g.test/a/game/';
 const site: Record<string, string> = {
@@ -17,6 +17,10 @@ describe('files of a game\'s own viewer', () => {
   });
   it('a missing script of the page is an error', async () => {
     await expect(viewerFiles(BASE, async (u) => (u.endsWith('core.js') ? null : get(u)))).rejects.toThrow('js/core.js');
+  });
+  it('drops scripts the host injects, keeps the others', () => {
+    const own = '<script src="js/a.js"></script><script>go()</script>';
+    expect(withoutHostScripts(`${own}<script>(function(){a.src='/cdn-cgi/challenge-platform/x.js'})()</script><script src="/cdn-cgi/b.js"></script>`)).toBe(own);
   });
   it('leaves project.json and other sites out', () => {
     expect(references('index.html', '<script src="//cdn.test/a.js"></script><link href="project.json">', BASE)).toEqual([]);

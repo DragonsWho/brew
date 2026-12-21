@@ -1,0 +1,32 @@
+<!doctype html>
+<!-- Plays an edited game on its own engine (docs/compat.md). The game's code is not ours, so it runs in a sandbox
+     without access to this site: the author's projects live in this origin's storage. The editor that opened this
+     tab sends the page to show, again after every reload, so a reload shows the latest edits. -->
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Preview</title>
+<style>
+    html, body { height: 100%; margin: 0; background: #17171c; color: #ddd; font: 16px/1.5 system-ui; }
+    iframe { display: block; width: 100%; height: 100%; border: 0; }
+    p { margin: 0; padding: 20vh 24px; text-align: center; }
+</style>
+<body>
+<p id="note" hidden>The editor is not open any more. Press Play there again.</p>
+<script>
+    const note = document.getElementById('note');
+    const late = setTimeout(() => { note.hidden = false; }, 5000);
+    addEventListener('message', (e) => {
+        if (e.origin !== location.origin || e.source !== window.opener || e.data?.type !== 'cafeicc-play') return;
+        clearTimeout(late);
+        document.title = e.data.title;
+        const frame = document.createElement('iframe');
+        frame.setAttribute('sandbox', 'allow-scripts allow-modals allow-popups allow-popups-to-escape-sandbox allow-downloads allow-pointer-lock');
+        frame.allow = 'autoplay; fullscreen; clipboard-write';
+        frame.srcdoc = e.data.html;
+        document.body.replaceChildren(frame);
+    });
+    window.opener?.postMessage('cafeicc-play-ready', location.origin);
+</script>
+</body>
+</html>

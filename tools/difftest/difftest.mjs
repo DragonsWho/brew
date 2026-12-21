@@ -40,6 +40,7 @@ function walk(dir, depth, out) {
   }
 }
 
+const TINY_SOUND = 'data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA==';
 const TINY_IMAGE = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 
 function cmdCorpus(o) {
@@ -59,7 +60,7 @@ function cmdCorpus(o) {
       // Big projects are big because of embedded images, which the tests never compare: keep a copy without them.
       if (size > 200e6) continue;
       let text;
-      try { text = JSON.stringify(JSON.parse(fs.readFileSync(f, 'utf8'), (k, x) => (typeof x === 'string' && x.length > 2000 && x.startsWith('data:') ? TINY_IMAGE : x))); } catch { continue; }
+      try { text = JSON.stringify(JSON.parse(fs.readFileSync(f, 'utf8'), (k, x) => (typeof x === 'string' && x.length > 2000 && x.startsWith('data:') ? (/^data:(audio|video)/.test(x) || k === 'audio' ? TINY_SOUND : TINY_IMAGE) : x))); } catch { continue; }
       size = Buffer.byteLength(text);
       if (size > maxBytes) continue;
       file = path.join(WORK, 'stripped', id, 'project.json');
