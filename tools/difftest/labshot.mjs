@@ -47,13 +47,17 @@ const SCENES = {
   'features-grouped': async (page) => { await click(page, tb('mdi-tools')); },
   'design-grouped': async (page) => { await click(page, tb('mdi-pencil')); },
   'row-toolbar-labels': openRowEdit,
-  'functions-columns': async (page) => {
+  'choice-toolbar-labels': async (page) => {
+    await openRowEdit(page);
+    await page.evaluate(() => { const e = document.querySelector('.lab-icon-cap'); e?.scrollIntoView({ block: 'center' }); });
+  },
+  'functions-filter': async (page) => {
     await openRowEdit(page);
     await page.evaluate(C.clickHeader, ['^Functions:']);
     await page.waitForTimeout(400);
-    await page.evaluate(C.clickHeader, ['^-? ?This Choice']);
-    await page.waitForTimeout(400);
-    await page.evaluate(() => document.querySelector('[data-uitest-root]')?.scrollIntoView({ block: 'start' }));
+    const f = page.locator('.lab-fn-filter').first();
+    if (await f.count()) { await f.fill('deselect'); await page.waitForTimeout(800); }
+    await page.evaluate(() => document.querySelector('.lab-fn-filter')?.scrollIntoView({ block: 'start' }));
   },
 };
 

@@ -66,4 +66,18 @@ export const NOTES: LabNote[] = [
         what: 'Each of the 12 design dialogs starts with one plain line ("Choice cards: spacing, borders, rounded corners, shadow"). When opened for one row/choice/design group, it also says what the title checkbox does (own look vs project-wide).',
         why: 'Classic ICC opened every design dialog with such a line. In 2.x the title checkbox for private styling is labelled only with the dialog name; private styling is used in 62% of games.',
     },
+    {
+        id: 'choice-toolbar-labels',
+        group: 'Choice card',
+        title: 'Choice toolbar: a word under each icon',
+        what: '"Points", "Addon", "Requirement", "Group" under the four icons of a choice in edit mode. Right-click menus and tooltips stay.',
+        why: 'The "9+" icon for scores (points a choice costs or gives) is not guessable; scores are in 93% of games and requirements in 94%. Classic ICC used labelled buttons.',
+    },
+    {
+        id: 'functions-filter',
+        group: 'Choice card',
+        title: 'Functions: a find box',
+        what: 'A text box on top of a choice\'s Functions. Typing opens the four sub-panels and hides every option whose text does not contain the words ("deselect", "hide", "random"). Display only; nothing is changed.',
+        why: 'Functions are ~130 options in four collapsed panels; 103 of them are used by almost nobody, so finding the one you need means opening and scanning all four.',
+    },
 ];

@@ -83,9 +83,18 @@
                 </div>
                 <div class="toolbar justify-space-around">
                     {#each choiceBottomToolbarButtons as choiceButton}
+                        {#if lab('choice-toolbar-labels')}
+                            <div class="lab-icon-cap">
+                                <Wrapper text={choiceButton.text}>
+                                    <IconButton disabled={choice.isActive && choiceButton.icon !== 'mdi mdi-comment-plus'} onclickcapture={choiceButton.action} oncontextmenu={choiceButton.contextAction}><i class={choiceButton.icon}></i></IconButton>
+                                </Wrapper>
+                                <span>{labChoiceLabels[choiceButton.icon]}</span>
+                            </div>
+                        {:else}
                         <Wrapper text={choiceButton.text}>
                             <IconButton disabled={choice.isActive && choiceButton.icon !== 'mdi mdi-comment-plus'} onclickcapture={choiceButton.action} oncontextmenu={choiceButton.contextAction}><i class={choiceButton.icon}></i></IconButton>
                         </Wrapper>
+                        {/if}
                     {/each}
                     {#if app.useDesignGroupBtn}
                         <Wrapper text="L: Add to Design Group<br>R: Context Menu">
@@ -226,6 +235,9 @@
                         Functions:
                     </Header>
                     <AcdContent class="p-0">
+                        {#if lab('functions-filter')}
+                            <input class="lab-fn-filter" placeholder="Find an option (e.g. deselect, hide, random)" bind:this={labFnInput} bind:value={labFnQuery} oninput={() => { if (labFnQuery) { panel01 = true; panel02 = true; panel03 = true; panel04 = true; } }} />
+                        {/if}
                         <Accordion class="p-0">
                             <Panel class="bordered-panel" bind:open={panel01} variant="unelevated" conditionalRender={true}>
                                 <Header class="p-0">
@@ -301,6 +313,7 @@
 </div>
 
 <script lang="ts">
+    import { lab } from './lab/flags.svelte';
     import ChoiceFnThis from './Object/ChoiceFnThis.svelte';
     import ChoiceFnOther from './Object/ChoiceFnOther.svelte';
     import ChoiceFnEffects from './Object/ChoiceFnEffects.svelte';
@@ -353,6 +366,13 @@
         text: 'Move Right',
         icon: 'mdi mdi-chevron-right'
     }];
+    // Lab 'choice-toolbar-labels': a word under each icon of the choice toolbar.
+    const labChoiceLabels: Record<string, string> = {
+        'mdi mdi-numeric-9-plus-box': 'Points',
+        'mdi mdi-comment-plus': 'Addon',
+        'mdi mdi-key-plus': 'Requirement',
+        'mdi mdi-group': 'Group',
+    };
     const choiceBottomToolbarButtons = [{
         action: () => { createNewScore() },
         contextAction: (e: MouseEvent) => { scoreContext(e, choice) },
@@ -411,6 +431,21 @@
     let panelAddon = $state(false);
     let panelGroup = $state(false);
     let panelDGroup = $state(false);
+    // Lab 'functions-filter': hide Functions controls whose text does not contain the query (display only).
+    let labFnQuery = $state('');
+    let labFnInput: HTMLInputElement | undefined = $state();
+    $effect(() => {
+        const q = labFnQuery.trim().toLowerCase();
+        const root = labFnInput?.parentElement;
+        if (!root) return;
+        const t = setTimeout(() => {
+            root.querySelectorAll('.mdc-form-field, .mdc-text-field, .mdc-select').forEach((el) => {
+                const col = el.parentElement?.className.includes('col') && el.parentElement.querySelectorAll('.mdc-form-field, .mdc-text-field, .mdc-select').length === 1 ? el.parentElement : el;
+                (col as HTMLElement).style.display = !q || (el.textContent ?? '').toLowerCase().includes(q) ? '' : 'none';
+            });
+        }, 120);
+        return () => clearTimeout(t);
+    });
     let panel01 = $state(false);
     let panel02 = $state(false);
     let panel03 = $state(false);
