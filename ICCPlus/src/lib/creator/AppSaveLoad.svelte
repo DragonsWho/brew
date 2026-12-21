@@ -166,7 +166,7 @@
     import IconButton from '@smui/icon-button'
     import Textfield from '$core/custom/textfield/index';
     import JsZip from 'jszip';
-    import type { App } from '$core/store/types';
+    import type { App, Row } from '$core/store/types';
 	import { app, appVersion, lastPages } from '$core/store/state/app.svelte';
 	import { saveSlots, saveToSlot, deleteSlot, loadFromSlot } from '$core/store/persist/saves.svelte';
 	import { snackbarVariables } from '$core/store/state/ui.svelte';
@@ -250,284 +250,67 @@
             ['objectBorderImage', 'OB'],
             ['addonBorderImage', 'AB']
         ];
+        const rowKeys = (p: string) => [
+            ['rowBackgroundImage', `${p}_RBg`],
+            ['objectBackgroundImage', `${p}_OBg`],
+            ['addonBackgroundImage', `${p}_ABg`],
+            ['rowBorderImage', `${p}_RB`],
+            ['objectBorderImage', `${p}_OB`],
+            ['addonBorderImage', `${p}_AB`]
+        ];
+        const choiceKeys = (p: string) => [
+            ['objectBackgroundImage', `${p}_OBg`],
+            ['objectBorderImage', `${p}_OB`],
+            ['addonBackgroundImage', `${p}_ABg`],
+            ['addonBorderImage', `${p}_AB`]
+        ];
+        // Stores a data URL as images/<name>.<ext> in the zip and returns its path.
+        const toZip = (dataURL: string, name: string) => addImage(`images/${name}.${getExt(getMime(dataURL))}`, dataURL, imgMap, zip);
+        const separateStyling = (styling: any, keys: string[][]) => {
+            for (let j = 0; j < keys.length; j++) {
+                const key = keys[j][0];
+                const dataURL = styling[key];
+                if (dataURL && isDataURL(dataURL)) styling[key] = toZip(dataURL, keys[j][1]);
+            }
+        };
+        // p = name prefix of rows ('R' or 'BR'); _Change images always use 'R' (original behaviour).
+        const separateRows = (rows: Row[], p: string) => {
+            for (let i = 0; i < rows.length; i++) {
+                const row = rows[i];
+                if (typeof row.styling !== 'undefined') separateStyling(row.styling, rowKeys(`${p}${i + 1}`));
+                if (row.image && isDataURL(row.image)) row.image = toZip(row.image, `${p}${i + 1}`);
+                if (typeof row.objects === 'undefined') continue;
+                for (let j = 0; j < row.objects.length; j++) {
+                    const choice = row.objects[j];
+                    const c = `${p}${i + 1}C${j + 1}`;
+                    if (typeof choice.styling !== 'undefined') separateStyling(choice.styling, choiceKeys(c));
+                    if (choice.image && isDataURL(choice.image)) choice.image = toZip(choice.image, c);
+                    if (choice.changeBgImage && choice.bgImage && isDataURL(choice.bgImage)) choice.bgImage = toZip(choice.bgImage, `R${i + 1}C${j + 1}_Change`);
+                    if (typeof choice.addons === 'undefined') continue;
+                    for (let k = 0; k < choice.addons.length; k++) {
+                        const addon = choice.addons[k];
+                        if (addon.image && isDataURL(addon.image)) addon.image = toZip(addon.image, `${c}A${k + 1}`);
+                        if (addon.changeBgImage && addon.bgImage && isDataURL(addon.bgImage)) addon.bgImage = toZip(addon.bgImage, `R${i + 1}C${j + 1}A${k + 1}_Change`);
+                    }
+                }
+            }
+        };
 
         tempApp.version = appVersion;
 
-        for (let i = 0; i < stylingKeys.length; i++) {
-            const key = stylingKeys[i][0];
-            const val = stylingKeys[i][1];
-            const dataURL = tempApp.styling[key];
-
-            if (dataURL && isDataURL(dataURL)) {
-                const mime = getMime(dataURL);
-                const ext = getExt(mime);
-                const path = `images/${val}.${ext}`;
-
-                tempApp.styling[key] = addImage(path, dataURL, imgMap, zip);
-            }
-        }
-
-        for (let i = 0; i < tempApp.rows.length; i++) {
-            const row = tempApp.rows[i];
-            const rowStylingKeys = [
-                ['rowBackgroundImage', `R${i + 1}_RBg`],
-                ['objectBackgroundImage', `R${i + 1}_OBg`],
-                ['addonBackgroundImage', `R${i + 1}_ABg`],
-                ['rowBorderImage', `R${i + 1}_RB`],
-                ['objectBorderImage', `R${i + 1}_OB`],
-                ['addonBorderImage', `R${i + 1}_AB`]
-            ];
-
-            if (typeof row.styling !== 'undefined') {
-                for (let j = 0; j < rowStylingKeys.length; j++) {
-                    const key = rowStylingKeys[j][0];
-                    const val = rowStylingKeys[j][1];
-                    const dataURL = row.styling[key];
-
-                    if (dataURL && isDataURL(dataURL)) {
-                        const mime = getMime(dataURL);
-                        const ext = getExt(mime);
-                        const path = `images/${val}.${ext}`;
-
-                        row.styling[key] = addImage(path, dataURL, imgMap, zip);
-                    }
-                }
-            }
-
-            if (row.image && isDataURL(row.image)) {
-                const mime = getMime(row.image);
-                const ext = getExt(mime);
-                const path = `images/R${i + 1}.${ext}`;
-
-                row.image = addImage(path, row.image, imgMap, zip);
-            }
-
-            if (typeof row.objects !== 'undefined') {
-                for (let j = 0; j < row.objects.length; j++) {
-                    const choice = row.objects[j];
-                    const choiceStylingKeys = [
-                        ['objectBackgroundImage', `R${i + 1}C${j + 1}_OBg`],
-                        ['objectBorderImage', `R${i + 1}C${j + 1}_OB`],
-                        ['addonBackgroundImage', `R${i + 1}C${j + 1}_ABg`],
-                        ['addonBorderImage', `R${i + 1}C${j + 1}_AB`]
-                    ];
-
-                    if (typeof choice.styling !== 'undefined') {
-                        for (let k = 0; k < choiceStylingKeys.length; k++) {
-                            const key = choiceStylingKeys[k][0];
-                            const val = choiceStylingKeys[k][1];
-                            const dataURL = choice.styling[key];
-
-                            if (dataURL && isDataURL(dataURL)) {
-                                const mime = getMime(dataURL);
-                                const ext = getExt(mime);
-                                const path = `images/${val}.${ext}`;
-
-                                choice.styling[key] = addImage(path, dataURL, imgMap, zip);
-                            }
-                        }
-                    }
-
-                    if (choice.image && isDataURL(choice.image)) {
-                        const mime = getMime(choice.image);
-                        const ext = getExt(mime);
-                        const path = `images/R${i + 1}C${j + 1}.${ext}`;
-
-                        choice.image = addImage(path, choice.image, imgMap, zip);
-                    }
-
-                    if (choice.changeBgImage && choice.bgImage && isDataURL(choice.bgImage)) {
-                        const mime = getMime(choice.bgImage);
-                        const ext = getExt(mime);
-                        const path = `images/R${i + 1}C${j + 1}_Change.${ext}`;
-
-                        choice.bgImage = addImage(path, choice.bgImage, imgMap, zip);
-                    }
-
-                    if (typeof choice.addons !== 'undefined') {
-                        for (let k = 0; k < choice.addons.length; k++) {
-                            const addon = choice.addons[k];
-
-                            if (addon.image && isDataURL(addon.image)) {
-                                const mime = getMime(addon.image);
-                                const ext = getExt(mime);
-                                const path = `images/R${i + 1}C${j + 1}A${k + 1}.${ext}`;
-
-                                addon.image = addImage(path, addon.image, imgMap, zip);
-                            }
-
-                            if (addon.changeBgImage && addon.bgImage && isDataURL(addon.bgImage)) {
-                                const mime = getMime(addon.bgImage);
-                                const ext = getExt(mime);
-                                const path = `images/R${i + 1}C${j + 1}A${k + 1}_Change.${ext}`;
-
-                                addon.bgImage = addImage(path, addon.bgImage, imgMap, zip);
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        if (typeof tempApp.backpack !== 'undefined') {
-            for (let i = 0; i < tempApp.backpack.length; i++) {
-                const row = tempApp.backpack[i];
-                const rowStylingKeys = [
-                    ['rowBackgroundImage', `BR${i + 1}_RBg`],
-                    ['objectBackgroundImage', `BR${i + 1}_OBg`],
-                    ['addonBackgroundImage', `BR${i + 1}_ABg`],
-                    ['rowBorderImage', `BR${i + 1}_RB`],
-                    ['objectBorderImage', `BR${i + 1}_OB`],
-                    ['addonBorderImage', `BR${i + 1}_AB`]
-                ];
-
-                if (typeof row.styling !== 'undefined') {
-                    for (let j = 0; j < rowStylingKeys.length; j++) {
-                        const key = rowStylingKeys[j][0];
-                        const val = rowStylingKeys[j][1];
-                        const dataURL = row.styling[key];
-
-                        if (dataURL && isDataURL(dataURL)) {
-                            const mime = getMime(dataURL);
-                            const ext = getExt(mime);
-                            const path = `images/${val}.${ext}`;
-
-                            row.styling[key] = addImage(path, dataURL, imgMap, zip);
-                        }
-                    }
-                }
-
-                if (row.image && isDataURL(row.image)) {
-                    const mime = getMime(row.image);
-                    const ext = getExt(mime);
-                    const path = `images/BR${i + 1}.${ext}`;
-
-                    row.image = addImage(path, row.image, imgMap, zip);
-                }
-
-                if (typeof row.objects !== 'undefined') {
-                    for (let j = 0; j < row.objects.length; j++) {
-                        const choice = row.objects[j];
-                        const choiceStylingKeys = [
-                            ['objectBackgroundImage', `BR${i + 1}C${j + 1}_OBg`],
-                            ['objectBorderImage', `BR${i + 1}C${j + 1}_OB`],
-                            ['addonBackgroundImage', `BR${i + 1}C${j + 1}_ABg`],
-                            ['addonBorderImage', `BR${i + 1}C${j + 1}_AB`]
-                        ];
-
-                        if (typeof choice.styling !== 'undefined') {
-                            for (let k = 0; k < choiceStylingKeys.length; k++) {
-                                const key = choiceStylingKeys[k][0];
-                                const val = choiceStylingKeys[k][1];
-                                const dataURL = choice.styling[key];
-
-                                if (dataURL && isDataURL(dataURL)) {
-                                    const mime = getMime(dataURL);
-                                    const ext = getExt(mime);
-                                    const path = `images/${val}.${ext}`;
-
-                                    choice.styling[key] = addImage(path, dataURL, imgMap, zip);
-                                }
-                            }
-                        }
-
-                        if (choice.image && isDataURL(choice.image)) {
-                            const mime = getMime(choice.image);
-                            const ext = getExt(mime);
-                            const path = `images/BR${i + 1}C${j + 1}.${ext}`;
-
-                            choice.image = addImage(path, choice.image, imgMap, zip);
-                        }
-
-                        if (choice.changeBgImage && choice.bgImage && isDataURL(choice.bgImage)) {
-                            const mime = getMime(choice.bgImage);
-                            const ext = getExt(mime);
-                            const path = `images/R${i + 1}C${j + 1}_Change.${ext}`;
-
-                            choice.bgImage = addImage(path, choice.bgImage, imgMap, zip);
-                        }
-
-                        if (typeof choice.addons !== 'undefined') {
-                            for (let k = 0; k < choice.addons.length; k++) {
-                                const addon = choice.addons[k];
-
-                                if (addon.image && isDataURL(addon.image)) {
-                                    const mime = getMime(addon.image);
-                                    const ext = getExt(mime);
-                                    const path = `images/BR${i + 1}C${j + 1}A${k + 1}.${ext}`;
-
-                                    addon.image = addImage(path, addon.image, imgMap, zip);
-                                }
-
-                                if (addon.changeBgImage && addon.bgImage && isDataURL(addon.bgImage)) {
-                                    const mime = getMime(addon.bgImage);
-                                    const ext = getExt(mime);
-                                    const path = `images/R${i + 1}C${j + 1}A${k + 1}_Change.${ext}`;
-
-                                    addon.bgImage = addImage(path, addon.bgImage, imgMap, zip);
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
+        separateStyling(tempApp.styling, stylingKeys);
+        separateRows(tempApp.rows, 'R');
+        if (typeof tempApp.backpack !== 'undefined') separateRows(tempApp.backpack, 'BR');
         if (typeof tempApp.rowDesignGroups !== 'undefined') {
             for (let i = 0; i < tempApp.rowDesignGroups.length; i++) {
                 const dGroup = tempApp.rowDesignGroups[i];
-                const rowStylingKeys = [
-                    ['rowBackgroundImage', `RD${i + 1}_RBg`],
-                    ['objectBackgroundImage', `RD${i + 1}_OBg`],
-                    ['addonBackgroundImage', `RD${i + 1}_ABg`],
-                    ['rowBorderImage', `RD${i + 1}_RB`],
-                    ['objectBorderImage', `RD${i + 1}_OB`],
-                    ['addonBorderImage', `RD${i + 1}_AB`]
-                ];
-
-                if (typeof dGroup.styling !== 'undefined') {
-                    for (let j = 0; j < rowStylingKeys.length; j++) {
-                        const key = rowStylingKeys[j][0];
-                        const val = rowStylingKeys[j][1];
-                        const dataURL = dGroup.styling[key];
-
-                        if (dataURL && isDataURL(dataURL)) {
-                            const mime = getMime(dataURL);
-                            const ext = getExt(mime);
-                            const path = `images/${val}.${ext}`;
-
-                            dGroup.styling[key] = addImage(path, dataURL, imgMap, zip);
-                        }
-                    }
-                }
+                if (typeof dGroup.styling !== 'undefined') separateStyling(dGroup.styling, rowKeys(`RD${i + 1}`));
             }
         }
-
         if (typeof tempApp.objectDesignGroups !== 'undefined') {
             for (let i = 0; i < tempApp.objectDesignGroups.length; i++) {
                 const dGroup = tempApp.objectDesignGroups[i];
-                const choiceStylingKeys = [
-                    ['objectBackgroundImage', `OD${i + 1}_OBg`],
-                    ['addonBackgroundImage', `OD${i + 1}_ABg`],
-                    ['objectBorderImage', `OD${i + 1}_OB`],
-                    ['addonBorderImage', `OD${i + 1}_AB`]
-                ];
-
-                if (typeof dGroup.styling !== 'undefined') {
-                    for (let j = 0; j < choiceStylingKeys.length; j++) {
-                        const key = choiceStylingKeys[j][0];
-                        const val = choiceStylingKeys[j][1];
-                        const dataURL = dGroup.styling[key];
-
-                        if (dataURL && isDataURL(dataURL)) {
-                            const mime = getMime(dataURL);
-                            const ext = getExt(mime);
-                            const path = `images/${val}.${ext}`;
-
-                            dGroup.styling[key] = addImage(path, dataURL, imgMap, zip);
-                        }
-                    }
-                }
+                if (typeof dGroup.styling !== 'undefined') separateStyling(dGroup.styling, choiceKeys(`OD${i + 1}`));
             }
         }
 
@@ -707,28 +490,18 @@
     }
 
     async function loadApp(index: number) {
-        const key = `${location.pathname.replace(/\/index\.html$/, '/')}slot-${index}`;
-        const data = await loadFromSlot(key, 'cyoaStore');
-        const cleanedData = removeNulls(data.app);
-        const parsed = AppSchema.safeParse(cleanedData);
-
-        if (parsed.success) {
-            initializeApp(parsed.data);
-            snackbarVariables.labelText = 'Data loaded successfully.';
-            snackbarVariables.isOpen = true;
-        } else {
-            snackbarVariables.labelText = 'Failed to load data.';
-            snackbarVariables.isOpen = true;
-            console.error(parsed.error);
-        }
+        await loadFromKey(`${location.pathname.replace(/\/index\.html$/, '/')}slot-${index}`);
     }
 
     async function loadAutoSave() {
-        const key = `${location.pathname.replace(/\/index\.html$/, '/')}autoSave`;
+        await loadFromKey(`${location.pathname.replace(/\/index\.html$/, '/')}autoSave`);
+    }
+
+    async function loadFromKey(key: string) {
         const data = await loadFromSlot(key, 'cyoaStore');
         const cleanedData = removeNulls(data.app);
         const parsed = AppSchema.safeParse(cleanedData);
-        
+
         if (parsed.success) {
             initializeApp(parsed.data);
             snackbarVariables.labelText = 'Data loaded successfully.';
