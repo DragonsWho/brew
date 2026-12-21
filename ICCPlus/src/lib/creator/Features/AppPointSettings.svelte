@@ -10,33 +10,13 @@
     <Content class="pb-0">
         <div class="row gx-0 p-4">
             <div class="col-12">
-                <FormField>
-                    <Switch bind:checked={() => currentPoint.treatZeroAsNegative ?? false, (e) => currentPoint.treatZeroAsNegative = e} onSMUISwitchChange={() => {
-                        if (!currentPoint.treatZeroAsNegative) {
-                            delete currentPoint.treatZeroAsNegative;
-                        }
-                    }} color="secondary" class="switch-scale" />
-                    {#snippet label()}
-                        Treat zero as negative for colors and icons.
-                    {/snippet}
-                </FormField>
+                <Toggle of={currentPoint} key="treatZeroAsNegative" switch clear>Treat zero as negative for colors and icons.</Toggle>
             </div>
             <div class="col-12">
-                <FormField>
-                    <Switch bind:checked={() => currentPoint.pointColorsIsOn ?? false, (e) => currentPoint.pointColorsIsOn = e} onSMUISwitchChange={() => {
-                        if (currentPoint.pointColorsIsOn) {
-                            currentPoint.positiveColor = hex;
-                            currentPoint.negativeColor = hex;
-                        } else {
-                            delete currentPoint.pointColorsIsOn;
-                            delete currentPoint.positiveColor;
-                            delete currentPoint.negativeColor;
-                        }
-                    }} color="secondary" class="switch-scale" />
-                    {#snippet label()}
-                        Set colors for positive or negative in the choice.
-                    {/snippet}
-                </FormField>
+                <Toggle of={currentPoint} key="pointColorsIsOn" switch
+                    on={() => ({ positiveColor: hex, negativeColor: hex })}
+                    clear={['positiveColor', 'negativeColor']}
+                >Set colors for positive or negative in the choice.</Toggle>
             </div>
             {#if currentPoint.pointColorsIsOn}
                 <div class="col-md-6 col-12 text-center">
@@ -53,21 +33,10 @@
                 </div>
             {/if}
             <div class="col-12">
-                <FormField>
-                    <Switch bind:checked={() => currentPoint.pointPrivateColorIsOn ?? false, (e) => currentPoint.pointPrivateColorIsOn = e} onSMUISwitchChange={() => {
-                        if (currentPoint.pointPrivateColorIsOn) {
-                            currentPoint.privateColor = hex;
-                            currentPoint.privateNegativeColor = hex;
-                        } else {
-                            delete currentPoint.pointPrivateColorIsOn;
-                            delete currentPoint.privateColor;
-                            delete currentPoint.privateNegativeColor;
-                        }
-                    }} color="secondary" class="switch-scale" />
-                    {#snippet label()}
-                        Set colors for positive or negative in the point bar.
-                    {/snippet}
-                </FormField>
+                <Toggle of={currentPoint} key="pointPrivateColorIsOn" switch
+                    on={() => ({ privateColor: hex, privateNegativeColor: hex })}
+                    clear={['privateColor', 'privateNegativeColor']}
+                >Set colors for positive or negative in the point bar.</Toggle>
             </div>
             {#if currentPoint.pointPrivateColorIsOn}
                 <div class="col-md-6 col-12 text-center">
@@ -84,55 +53,23 @@
                 </div>
             {/if}
             <div class="col-12">
-                <FormField>
-                    <Switch bind:checked={() => currentPoint.iconIsOn ?? false, (e) => currentPoint.iconIsOn = e} onSMUISwitchChange={() => {
-                        if (!currentPoint.iconIsOn) {
-                            delete currentPoint.iconIsOn;
-                            delete currentPoint.image;
-                            delete currentPoint.iconWidth;
-                            delete currentPoint.iconHeight;
-                            delete currentPoint.imageOnSide;
-                            delete currentPoint.imageSidePlacement;
-                        }
-                    }} color="secondary" class="switch-scale" />
-                    {#snippet label()}
-                        Set icon for positive or negative.
-                    {/snippet}
-                </FormField>
+                <Toggle of={currentPoint} key="iconIsOn" switch
+                    clear={['image', 'iconWidth', 'iconHeight', 'imageOnSide', 'imageSidePlacement']}
+                >Set icon for positive or negative.</Toggle>
             </div>
             {#if currentPoint.iconIsOn}
                 <div class="col-12 ps-3">
-                    <FormField>
-                        <Switch bind:checked={() => currentPoint.negativeIconIsOn ?? false, (e) => currentPoint.negativeIconIsOn = e} onSMUISwitchChange={() => {
-                            if (!currentPoint.negativeIconIsOn) {
-                                delete currentPoint.negativeIconIsOn;
-                                delete currentPoint.negativeImage;
-                                delete currentPoint.negativeIconWidth;
-                                delete currentPoint.negativeIconHeight;
-                                delete currentPoint.negativeImageOnSide;
-                                delete currentPoint.negativeImageSidePlacement;
-                            }
-                        }} color="secondary" class="switch-scale" />
-                        {#snippet label()}
-                            Use seperate icon for negative.
-                        {/snippet}
-                    </FormField>
+                    <Toggle of={currentPoint} key="negativeIconIsOn" switch
+                        clear={['negativeImage', 'negativeIconWidth', 'negativeIconHeight', 'negativeImageOnSide', 'negativeImageSidePlacement']}
+                    >Use seperate icon for negative.</Toggle>
                 </div>
                 <div class="col-12 ps-3">
-                    <FormField>
-                        <Switch bind:checked={() => currentPoint.useSeperatePosition ?? false, (e) => currentPoint.useSeperatePosition = e} onSMUISwitchChange={() => {
-                            if (!currentPoint.useSeperatePosition) {
-                                delete currentPoint.useSeperatePosition;
-                                delete currentPoint.imageOnSideInChoice;
-                                delete currentPoint.imageSidePlacementInChoice;
-                                delete currentPoint.negativeImageOnSideInChoice;
-                                delete currentPoint.negativeImageSidePlacementInChoice;
-                            }
-                        }} color="secondary" class="switch-scale" />
-                        {#snippet label()}
-                            Use seperate icon position for choice.
-                        {/snippet}
-                    </FormField>
+                    <Toggle of={currentPoint} key="useSeperatePosition" switch
+                        clear={[
+                            'imageOnSideInChoice', 'imageSidePlacementInChoice', 'negativeImageOnSideInChoice',
+                            'negativeImageSidePlacementInChoice',
+                        ]}
+                    >Use seperate icon position for choice.</Toggle>
                 </div>
                 {#if currentPoint.negativeIconIsOn}
                     <div class="col-12 text-center">Icon for positive</div>
@@ -151,31 +88,11 @@
                 </div>
                 <div class="col-md-6 col-12">
                     <div class="d-column p-3">
-                        <FormField>
-                            <Switch bind:checked={() => currentPoint.imageOnSide ?? false, (e) => currentPoint.imageOnSide = e} color="secondary" class="switch-scale" />
-                            {#snippet label()}
-                                Image is on Left/Right side.
-                            {/snippet}
-                        </FormField>
-                        <FormField>
-                            <Switch bind:checked={() => currentPoint.imageSidePlacement ?? false, (e) => currentPoint.imageSidePlacement = e} color="secondary" class="switch-scale" />
-                            {#snippet label()}
-                                Image is on Before/After text.
-                            {/snippet}
-                        </FormField>
+                        <Toggle of={currentPoint} key="imageOnSide" switch>Image is on Left/Right side.</Toggle>
+                        <Toggle of={currentPoint} key="imageSidePlacement" switch>Image is on Before/After text.</Toggle>
                         {#if currentPoint.useSeperatePosition}
-                            <FormField>
-                                <Switch bind:checked={() => currentPoint.imageOnSideInChoice ?? false, (e) => currentPoint.imageOnSideInChoice = e} color="secondary" class="switch-scale" />
-                                {#snippet label()}
-                                    Image is on Left/Right side. (C)
-                                {/snippet}
-                            </FormField>
-                            <FormField>
-                                <Switch bind:checked={() => currentPoint.imageSidePlacementInChoice ?? false, (e) => currentPoint.imageSidePlacementInChoice = e} color="secondary" class="switch-scale" />
-                                {#snippet label()}
-                                    Image is on Before/After text. (C)
-                                {/snippet}
-                            </FormField>
+                            <Toggle of={currentPoint} key="imageOnSideInChoice" switch>Image is on Left/Right side. (C)</Toggle>
+                            <Toggle of={currentPoint} key="imageSidePlacementInChoice" switch>Image is on Before/After text. (C)</Toggle>
                         {/if}
                         <Textfield bind:value={() => currentPoint.iconWidth ?? 0, (e) => currentPoint.iconWidth = e} onchange={() => currentPoint.iconWidth = Math.max(currentPoint.iconWidth || 0, 0)} input$min={0} label="Image Width" type="number" variant="filled" suffix="px" />
                         <Textfield bind:value={() => currentPoint.iconHeight ?? 0, (e) => currentPoint.iconHeight = e} onchange={() => currentPoint.iconHeight = Math.max(currentPoint.iconHeight || 0, 0)} input$min={0} label="Image Height" type="number" variant="filled" suffix="px" />
@@ -197,31 +114,11 @@
                     </div>
                     <div class="col-md-6 col-12">
                         <div class="d-column p-3">
-                            <FormField>
-                                <Switch bind:checked={() => currentPoint.negativeImageOnSide ?? false, (e) => currentPoint.negativeImageOnSide = e} color="secondary" class="switch-scale" />
-                                {#snippet label()}
-                                    Image is on Left/Right side.
-                                {/snippet}
-                            </FormField>
-                            <FormField>
-                                <Switch bind:checked={() => currentPoint.negativeImageSidePlacement ?? false, (e) => currentPoint.negativeImageSidePlacement = e} color="secondary" class="switch-scale" />
-                                {#snippet label()}
-                                    Image is on Before/After text.
-                                {/snippet}
-                            </FormField>
+                            <Toggle of={currentPoint} key="negativeImageOnSide" switch>Image is on Left/Right side.</Toggle>
+                            <Toggle of={currentPoint} key="negativeImageSidePlacement" switch>Image is on Before/After text.</Toggle>
                             {#if currentPoint.useSeperatePosition}
-                                <FormField>
-                                    <Switch bind:checked={() => currentPoint.negativeImageOnSideInChoice ?? false, (e) => currentPoint.negativeImageOnSideInChoice = e} color="secondary" class="switch-scale" />
-                                    {#snippet label()}
-                                        Image is on Left/Right side. (C)
-                                    {/snippet}
-                                </FormField>
-                                <FormField>
-                                    <Switch bind:checked={() => currentPoint.negativeImageSidePlacementInChoice ?? false, (e) => currentPoint.negativeImageSidePlacementInChoice = e} color="secondary" class="switch-scale" />
-                                    {#snippet label()}
-                                        Image is on Before/After text. (C)
-                                    {/snippet}
-                                </FormField>
+                                <Toggle of={currentPoint} key="negativeImageOnSideInChoice" switch>Image is on Left/Right side. (C)</Toggle>
+                                <Toggle of={currentPoint} key="negativeImageSidePlacementInChoice" switch>Image is on Before/After text. (C)</Toggle>
                             {/if}
                             <Textfield bind:value={() => currentPoint.negativeIconWidth ?? 0, (e) => currentPoint.negativeIconWidth = e} onchange={() => currentPoint.negativeIconWidth = Math.max(currentPoint.negativeIconWidth || 0, 0)} input$min={0} label="Image Width" type="number" variant="filled" suffix="px" />
                             <Textfield bind:value={() => currentPoint.negativeIconHeight ?? 0, (e) => currentPoint.negativeIconHeight = e} onchange={() => currentPoint.negativeIconHeight = Math.max(currentPoint.negativeIconHeight || 0, 0)} input$min={0} label="Image Height" type="number" variant="filled" suffix="px" />
@@ -241,10 +138,9 @@
     <ImageUpload open={currentDialog === 'appImageUpload'} onclose={() => (currentDialog = 'none')} imgObject={currentPoint} imgProp={imgProp} />
 {/if}
 <script lang="ts">
+    import Toggle from '../Toggle.svelte';
     import Button, { Label } from '@smui/button';
     import ColorPicker, { ChromeVariant } from '$lib/custom/svelte-awesome-color-picker';
-    import FormField from '@smui/form-field';
-    import Switch from '@smui/switch';
     import Dialog, { Title, Content, Actions } from '@smui/dialog';
     import Textfield from '$core/custom/textfield/index';
     import ImageUpload from '$core/store/ImageUpload.svelte';

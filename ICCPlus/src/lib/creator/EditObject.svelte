@@ -158,16 +158,7 @@
                             {#if panelAddon}
                             <div class="row gy-4">
                                 <Wrapper text="Applies only when the choice image template is left or right." innerClass="mt-3 p-0">
-                                    <FormField class="col-12 p-0">
-                                        <Checkbox bind:checked={() => choice.useSeperateAddon ?? false, (e) => choice.useSeperateAddon = e} onchange={() => {
-                                            if (!choice.useSeperateAddon) {
-                                                delete choice.useSeperateAddon;
-                                            }
-                                        }} />
-                                        {#snippet label()}
-                                            Use Seperate Layout
-                                        {/snippet}
-                                    </FormField>
+                                    <Toggle of={choice} key="useSeperateAddon" class="col-12 p-0" clear>Use Seperate Layout</Toggle>
                                 </Wrapper>
                                 <div class="col-12 p-0 mt-0">
                                     <Select bind:value={choice.addonJustify} label="Addon Justify" variant="filled">
@@ -257,84 +248,7 @@
                         Functions:
                     </Header>
                     <AcdContent class="p-0">
-                        {#if lab('functions-filter') || lab('functions-common-first')}
-                            <div class="lab-fn-bar" bind:this={labFnBar}>
-                                {#if lab('functions-filter')}
-                                    <input class="lab-fn-filter" placeholder="Find an option (e.g. deselect, hide, random)" bind:value={labFnQuery} oninput={(event) => { if (event.currentTarget.value) { panel01 = true; panel02 = true; panel03 = true; panel04 = true; } }} />
-                                {/if}
-                                {#if lab('functions-common-first')}
-                                    <button type="button" class="lab-fn-more" onclick={() => (labFnShowAll = !labFnShowAll)}>
-                                        {labFnShowAll ? 'Show common options only' : `Showing common options – show all${labFnHidden ? ` (${labFnHidden} more)` : ''}`}
-                                    </button>
-                                {/if}
-                            </div>
-                        {/if}
-                        <Accordion class="p-0">
-                            <Panel class="bordered-panel" bind:open={panel01} variant="unelevated" conditionalRender={true}>
-                                <Header class="p-0">
-                                    - This Choice
-                                    {#snippet icon()}
-                                        <IconButton toggle pressed={panel01} size="mini">
-                                            <Icon class="mdi mdi-chevron-up" on></Icon>
-                                            <Icon class="mdi mdi-chevron-down"></Icon>
-                                        </IconButton>
-                                    {/snippet}
-                                </Header>
-                                <AcdContent style="overflow:visible">
-                                    {#if panel01}
-                                    <ChoiceFnThis {choice} {toggleAutoActive} {sAddons} />
-                                    {/if}
-                                </AcdContent>
-                            </Panel>
-                            <Panel class="bordered-panel{panel02 ? ' on-top' : ''}" bind:open={panel02} variant="unelevated" conditionalRender={true}>
-                                <Header class="p-0">
-                                    - Other Choices
-                                    {#snippet icon()}
-                                        <IconButton toggle pressed={panel02} size="mini">
-                                            <Icon class="mdi mdi-chevron-up" on></Icon>
-                                            <Icon class="mdi mdi-chevron-down"></Icon>
-                                        </IconButton>
-                                    {/snippet}
-                                </Header>
-                                <AcdContent style="overflow:visible">
-                                    {#if panel02}
-                                    <ChoiceFnOther {choice} {col6} {isBackpack} {templates} />
-                                    {/if}
-                                </AcdContent>
-                            </Panel>
-                            <Panel class="bordered-panel{panel03 ? ' on-top' : ''}" bind:open={panel03} variant="unelevated" conditionalRender={true}>
-                                <Header class="p-0">
-                                    - Effects
-                                    {#snippet icon()}
-                                        <IconButton toggle pressed={panel03} size="mini">
-                                            <Icon class="mdi mdi-chevron-up" on></Icon>
-                                            <Icon class="mdi mdi-chevron-down"></Icon>
-                                        </IconButton>
-                                    {/snippet}
-                                </Header>
-                                <AcdContent style="overflow:visible">
-                                    {#if panel03}
-                                    <ChoiceFnEffects {choice} {isBackpack} />
-                                    {/if}
-                                </AcdContent>
-                            </Panel>
-                            <Panel class="bordered-panel{panel04 ? ' on-top' : ''}" bind:open={panel04} variant="unelevated" conditionalRender={true}>
-                                <Header class="p-0">
-                                    - Miscellaneous
-                                    {#snippet icon()}
-                                        <IconButton toggle pressed={panel04} size="mini">
-                                            <Icon class="mdi mdi-chevron-up" on></Icon>
-                                            <Icon class="mdi mdi-chevron-down"></Icon>
-                                        </IconButton>
-                                    {/snippet}
-                                </Header>
-                                <AcdContent style="overflow:visible">
-                                    {#if panel04}
-                                    <ChoiceFnMisc {choice} />
-                                    {/if}
-                                </AcdContent>
-                            </Panel>
-                        </Accordion>
+                        <Functions {choice} {col6} {isBackpack} {templates} {toggleAutoActive} hasAddons={!!sAddons} />
                     </AcdContent>
                 </Panel>
                 </Accordion>
@@ -344,21 +258,15 @@
 </div>
 
 <script lang="ts">
+    import Toggle from './Toggle.svelte';
     import { showPlacement } from './lab/placement-motion';
     let advanced = $state(false);
     const simple = $derived(lab('simple-fields') && !advanced);
     import { lab } from './lab/flags.svelte';
-    import { COMMON_CHOICE_OPTIONS } from './lab/common-options';
-    import { watchFnVisibility } from './lab/fn-visibility';
-    import ChoiceFnThis from './Object/ChoiceFnThis.svelte';
-    import ChoiceFnOther from './Object/ChoiceFnOther.svelte';
-    import ChoiceFnEffects from './Object/ChoiceFnEffects.svelte';
-    import ChoiceFnMisc from './Object/ChoiceFnMisc.svelte';
+    import Functions from './Object/Functions.svelte';
     import Accordion, { Panel, Header, Content as AcdContent} from '$lib/custom/accordion';
     import Button, { Label } from '@smui/button';
     import Card, { Content as CardContent } from '@smui/card';
-    import Checkbox from '@smui/checkbox';
-    import FormField from '@smui/form-field';
     import IconButton, { Icon } from '@smui/icon-button';
     import EditAddon from './Object/EditAddon.svelte';
     import ObjectDesignGroup from './Object/EditDesignGroup.svelte';
@@ -457,21 +365,6 @@
     let panelAddon = $state(false);
     let panelGroup = $state(false);
     let panelDGroup = $state(false);
-    // Lab 'functions-filter' / 'functions-common-first': show or hide Functions controls (display only).
-    // Common-first hides checkbox options used by < 10% of corpus games unless they are ticked here.
-    let labFnQuery = $state('');
-    let labFnShowAll = $state(false);
-    let labFnHidden = $state(0);
-    let labFnBar: HTMLDivElement | undefined = $state();
-    $effect(() => {
-        const root = labFnBar?.parentElement;
-        if (!root) return;
-        return watchFnVisibility(root, { query: labFnQuery, commonOnly: lab('functions-common-first') && !labFnShowAll, common: COMMON_CHOICE_OPTIONS, onHidden: (n) => (labFnHidden = n) });
-    });
-    let panel01 = $state(false);
-    let panel02 = $state(false);
-    let panel03 = $state(false);
-    let panel04 = $state(false);
 
     let width = $state(0);
     let choiceId = '';

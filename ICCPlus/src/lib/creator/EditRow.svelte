@@ -76,22 +76,16 @@
             {#if !simple}
             <div class={col2}>
                 <div class="d-column">
-                    <FormField class="ml-4 mb-3">
-                        <Switch bind:checked={() => row.isButtonRow ?? false, (e) => row.isButtonRow = e} onSMUISwitchChange={() => {
-                            if (row.isButtonRow) {
-                                row.image = '';
-                                row.buttonType = true;
-                                row.buttonId = '';
-                                row.buttonText = 'Click';
-                                row.buttonRandom = false;
-                                row.buttonRandomNumber = 1;
-                            } else {
+                    <Toggle of={row} key="isButtonRow" switch class="ml-4 mb-3"
+                        on={() => ({ image: '', buttonType: true, buttonId: '', buttonText: 'Click', buttonRandom: false, buttonRandomNumber: 1 })}
+                        onchange={(on) => {
+                            if (!on) {
                                 delete row.buttonType;
                                 delete row.buttonId;
                                 delete row.buttonText;
                                 delete row.buttonTypeRadio;
-                                delete row.pointTypeRandom
-                                delete row.btnPointAddon
+                                delete row.pointTypeRandom;
+                                delete row.btnPointAddon;
                                 delete row.randomMin;
                                 delete row.randomMax;
                                 delete row.buttonRandom;
@@ -100,35 +94,12 @@
                                 delete row.onlyUnselectedChoices;
                                 delete row.onlyIfNoChoices;
                             }
-                        }} color="secondary" class="switch-scale" />
-                        {#snippet label()}
-                            Button?
-                        {/snippet}
-                    </FormField>
-                    <FormField class="ml-4 mb-3">
-                        <Switch bind:checked={() => row.isInfoRow ?? false, (e) => row.isInfoRow = e} color="secondary" class="switch-scale" />
-                        {#snippet label()}
-                            Non-activatable?
-                        {/snippet}
-                    </FormField>
-                    <FormField class="ml-4 mb-3">
-                        <Switch bind:checked={() => row.isResultRow ?? false, (e) => row.isResultRow = e} onSMUISwitchChange={() => {if (row.isResultRow) row.isGroupRow = false}} color="secondary" class="switch-scale" />
-                        {#snippet label()}
-                            Selected Choices?
-                        {/snippet}
-                    </FormField>
-                    <FormField class="ml-4 mb-3">
-                        <Switch bind:checked={() => row.isGroupRow ?? false, (e) => row.isGroupRow = e} onSMUISwitchChange={() => {if (row.isGroupRow) row.isResultRow = false}} color="secondary" class="switch-scale" />
-                        {#snippet label()}
-                            Group Choices?
-                        {/snippet}
-                    </FormField>
-                    <FormField class="ml-4 mb-2">
-                        <Switch bind:checked={() => row.width ?? false, (e) => {row.width = e}} color="secondary" class="switch-scale" />
-                        {#snippet label()}
-                            Half of the screen?
-                        {/snippet}
-                    </FormField>
+                        }}
+                    >Button?</Toggle>
+                    <Toggle of={row} key="isInfoRow" switch class="ml-4 mb-3">Non-activatable?</Toggle>
+                    <Toggle of={row} key="isResultRow" switch class="ml-4 mb-3" on={() => ({ isGroupRow: false })}>Selected Choices?</Toggle>
+                    <Toggle of={row} key="isGroupRow" switch class="ml-4 mb-3" on={() => ({ isResultRow: false })}>Group Choices?</Toggle>
+                    <Toggle of={row} key="width" switch class="ml-4 mb-2">Half of the screen?</Toggle>
                 </div>
             </div>
             <div class={col2}>
@@ -182,61 +153,19 @@
             {#if !simple}
             <div class={col4}>
                 <div class="d-column">
-                    <FormField class="ml-4 mb-3">
-                        <Switch bind:checked={() => row.deselectChoices ?? false, (e) => {row.deselectChoices = e}} color="secondary" class="switch-scale" />
-                        {#snippet label()}
-                            Deselect choices if row doesn't meet requirements
-                        {/snippet}
-                    </FormField>
-                    <FormField class="ml-4 mb-3">
-                        <Switch bind:checked={() => row.overrideWidth ?? false, (e) => {row.overrideWidth = e}} onSMUISwitchChange={() => {
-                            if (!row.overrideWidth) delete row.overrideWidth;
-                        }} color="secondary" class="switch-scale" />
-                        {#snippet label()}
-                            Always use row's choices per row
-                        {/snippet}
-                    </FormField>
-                    <FormField class="ml-4 mb-3">
-                        <Switch bind:checked={() => row.preserveWidth ?? false, (e) => {row.preserveWidth = e}} onSMUISwitchChange={() => {
-                            if (!row.preserveWidth) delete row.preserveWidth;
-                        }} color="secondary" class="switch-scale" />
-                        {#snippet label()}
-                            Keep choices per row on small screens
-                        {/snippet}
-                    </FormField>
+                    <Toggle of={row} key="deselectChoices" switch class="ml-4 mb-3">Deselect choices if row doesn't meet requirements</Toggle>
+                    <Toggle of={row} key="overrideWidth" switch class="ml-4 mb-3" clear>Always use row's choices per row</Toggle>
+                    <Toggle of={row} key="preserveWidth" switch class="ml-4 mb-3" clear>Keep choices per row on small screens</Toggle>
                     {#if row.isResultRow || row.isGroupRow}
-                        <FormField class="ml-4 mb-3">
-                            <Switch bind:checked={() => row.choicesShareTemplate ?? false, (e) => {row.choicesShareTemplate = e}} color="secondary" class="switch-scale" />
-                            {#snippet label()}
-                                Use 'Image Top' template for all choices
-                            {/snippet}
-                        </FormField>
-                        <FormField class="ml-4 mb-3">
-                            <Switch bind:checked={() => row.textIsRemoved ?? false, (e) => row.textIsRemoved = e} onSMUISwitchChange={() => {
-                                if (!row.textIsRemoved) {
-                                    delete row.objectTitleRemoved;
-                                    delete row.objectImageRemoved;
-                                    delete row.objectTextRemoved;
-                                    delete row.objectScoreRemoved;
-                                    delete row.objectRequirementRemoved;
-                                    delete row.addonTitleRemoved;
-                                    delete row.addonImageRemoved;
-                                    delete row.addonTextRemoved;
-                                    delete row.textIsRemoved;
-                                    delete row.unselAddonRemoved;
-                                    delete row.unmetAddonRemoved;
-                                }
-                            }} color="secondary" class="switch-scale" />
-                            {#snippet label()}
-                                Hide the contents of choices
-                            {/snippet}
-                        </FormField>
-                        <FormField class="ml-4 mb-2">
-                            <Switch bind:checked={() => row.resultShowRowTitle ?? false, (e) => {row.resultShowRowTitle = e}} color="secondary" class="switch-scale" />
-                            {#snippet label()}
-                                Show the title of the row in the choice
-                            {/snippet}
-                        </FormField>
+                        <Toggle of={row} key="choicesShareTemplate" switch class="ml-4 mb-3">Use 'Image Top' template for all choices</Toggle>
+                        <Toggle of={row} key="textIsRemoved" switch class="ml-4 mb-3"
+                            clear={[
+                                'objectTitleRemoved', 'objectImageRemoved', 'objectTextRemoved', 'objectScoreRemoved',
+                                'objectRequirementRemoved', 'addonTitleRemoved', 'addonImageRemoved', 'addonTextRemoved', 'unselAddonRemoved',
+                                'unmetAddonRemoved',
+                            ]}
+                        >Hide the contents of choices</Toggle>
+                        <Toggle of={row} key="resultShowRowTitle" switch class="ml-4 mb-2">Show the title of the row in the choice</Toggle>
                     {/if}
                 </div>
             </div>
@@ -246,84 +175,34 @@
         {#if (row.isResultRow || row.isGroupRow) && row.textIsRemoved}
             <div class="row px-4">
                 <div class={col3}>
-                    <FormField class="ml-4 mb-2">
-                        <Switch bind:checked={() => row.objectTitleRemoved ?? false, (e) => {row.objectTitleRemoved = e}} color="secondary" class="switch-scale" />
-                        {#snippet label()}
-                            Hide the title of choices
-                        {/snippet}
-                    </FormField>
+                    <Toggle of={row} key="objectTitleRemoved" switch class="ml-4 mb-2">Hide the title of choices</Toggle>
                 </div>
                 <div class={col3}>
-                    <FormField class="ml-4 mb-2">
-                        <Switch bind:checked={() => row.objectImageRemoved ?? false, (e) => {row.objectImageRemoved = e}} color="secondary" class="switch-scale" />
-                        {#snippet label()}
-                            Hide the image of choices
-                        {/snippet}
-                    </FormField>
+                    <Toggle of={row} key="objectImageRemoved" switch class="ml-4 mb-2">Hide the image of choices</Toggle>
                 </div>
                 <div class={col3}>
-                    <FormField class="ml-4 mb-2">
-                        <Switch bind:checked={() => row.objectTextRemoved ?? false, (e) => {row.objectTextRemoved = e}} color="secondary" class="switch-scale" />
-                        {#snippet label()}
-                            Hide the text of choices
-                        {/snippet}
-                    </FormField>
+                    <Toggle of={row} key="objectTextRemoved" switch class="ml-4 mb-2">Hide the text of choices</Toggle>
                 </div>
                 <div class={col3}>
-                    <FormField class="ml-4 mb-2">
-                        <Switch bind:checked={() => row.objectScoreRemoved ?? false, (e) => {row.objectScoreRemoved = e}} color="secondary" class="switch-scale" />
-                        {#snippet label()}
-                            Hide the scores of choices
-                        {/snippet}
-                    </FormField>
+                    <Toggle of={row} key="objectScoreRemoved" switch class="ml-4 mb-2">Hide the scores of choices</Toggle>
                 </div>
                 <div class={col3}>
-                    <FormField class="ml-4 mb-2">
-                        <Switch bind:checked={() => row.objectRequirementRemoved ?? false, (e) => {row.objectRequirementRemoved = e}} color="secondary" class="switch-scale" />
-                        {#snippet label()}
-                            Hide the requirements of choices
-                        {/snippet}
-                    </FormField>
+                    <Toggle of={row} key="objectRequirementRemoved" switch class="ml-4 mb-2">Hide the requirements of choices</Toggle>
                 </div>
                 <div class={col3}>
-                    <FormField class="ml-4 mb-2">
-                        <Switch bind:checked={() => row.addonTitleRemoved ?? false, (e) => {row.addonTitleRemoved = e}} color="secondary" class="switch-scale" />
-                        {#snippet label()}
-                            Hide the title of addons
-                        {/snippet}
-                    </FormField>
+                    <Toggle of={row} key="addonTitleRemoved" switch class="ml-4 mb-2">Hide the title of addons</Toggle>
                 </div>
                 <div class={col3}>
-                    <FormField class="ml-4 mb-2">
-                        <Switch bind:checked={() => row.addonImageRemoved ?? false, (e) => {row.addonImageRemoved = e}} color="secondary" class="switch-scale" />
-                        {#snippet label()}
-                            Hide the image of addons
-                        {/snippet}
-                    </FormField>
+                    <Toggle of={row} key="addonImageRemoved" switch class="ml-4 mb-2">Hide the image of addons</Toggle>
                 </div>
                 <div class={col3}>
-                    <FormField class="ml-4 mb-2">
-                        <Switch bind:checked={() => row.addonTextRemoved ?? false, (e) => {row.addonTextRemoved = e}} color="secondary" class="switch-scale" />
-                        {#snippet label()}
-                            Hide the text of addons
-                        {/snippet}
-                    </FormField>
+                    <Toggle of={row} key="addonTextRemoved" switch class="ml-4 mb-2">Hide the text of addons</Toggle>
                 </div>
                 <div class={col3}>
-                    <FormField class="ml-4 mb-2">
-                        <Switch bind:checked={() => row.unselAddonRemoved ?? false, (e) => {row.unselAddonRemoved = e}} color="secondary" class="switch-scale" />
-                        {#snippet label()}
-                            Hide the unselected addons
-                        {/snippet}
-                    </FormField>
+                    <Toggle of={row} key="unselAddonRemoved" switch class="ml-4 mb-2">Hide the unselected addons</Toggle>
                 </div>
                 <div class={col3}>
-                    <FormField class="ml-4 mb-2">
-                        <Switch bind:checked={() => row.unmetAddonRemoved ?? false, (e) => {row.unmetAddonRemoved = e}} color="secondary" class="switch-scale" />
-                        {#snippet label()}
-                            Hide the unmet addons
-                        {/snippet}
-                    </FormField>
+                    <Toggle of={row} key="unmetAddonRemoved" switch class="ml-4 mb-2">Hide the unmet addons</Toggle>
                 </div>
             </div>
         {/if}
@@ -433,16 +312,15 @@
 {/snippet}
 
 <script lang="ts">
+    import Toggle from './Toggle.svelte';
     import { showPlacement } from './lab/placement-motion';
     import AppRowSettings from './AppRowSettings.svelte';
     import RowLayout from './lab/RowLayout.svelte';
     import Autocomplete from '$core/custom/autocomplete/index';
     import Button, { Label } from '@smui/button';
     import Card, { Content as CardContent } from '@smui/card';
-    import FormField from '@smui/form-field';
     import EditRequired from './Object/EditRequired.svelte';
     import Select, { Option } from '$core/custom/select/index';
-    import Switch from '@smui/switch';
 	import IconButton from '@smui/icon-button';
     import Textfield from '$core/custom/textfield/index';
     import { Wrapper } from '$core/custom/tooltip/index';

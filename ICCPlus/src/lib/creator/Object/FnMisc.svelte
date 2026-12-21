@@ -1,34 +1,18 @@
 <div class:disabled={choice.isActive} class="row gy-3">
-    <FormField class="col-12 m-1 p-0">
-        <Checkbox bind:checked={() => choice.multiplyPointtypeIsOn ?? false, (e) => choice.multiplyPointtypeIsOn = e} onchange={() => {
-            if (choice.multiplyPointtypeIsOn) {
-                choice.pointTypeToMultiply = [];
-                choice.multiplyWithThis = 0;
-            } else {
-                delete choice.multiplyPointtypeIsOn;
-                delete choice.multiplyPointtypeIsId;
-                delete choice.pointTypeToMultiply;
-                delete choice.multiplyWithThis;
-            }
-        }} />
-        {#snippet label()}
-            Multiply into Point Types
-        {/snippet}
-    </FormField>
+    <Toggle of={choice} key="multiplyPointtypeIsOn" class="col-12 m-1 p-0"
+        on={() => ({ pointTypeToMultiply: [], multiplyWithThis: 0 })}
+        clear={['multiplyPointtypeIsId', 'pointTypeToMultiply', 'multiplyWithThis']}
+    >Multiply into Point Types</Toggle>
     {#if choice.multiplyPointtypeIsOn}
-        <FormField class="col-12 m-1 p-0">
-            <Checkbox bind:checked={() => choice.multiplyPointtypeIsId ?? false, (e) => choice.multiplyPointtypeIsId = e} onchange={() => {
-                if (choice.multiplyPointtypeIsId) {
+        <Toggle of={choice} key="multiplyPointtypeIsId" class="col-12 m-1 p-0" clear
+            onchange={(on) => {
+                if (on) {
                     delete choice.multiplyWithThis;
                 } else {
-                    delete choice.multiplyPointtypeIsId;
                     choice.multiplyWithThis = 0;
                 }
-            }} />
-            {#snippet label()}
-                Use a Point Type as multiplier
-            {/snippet}
-        </FormField>
+            }}
+        >Use a Point Type as multiplier</Toggle>
         <div class="col-12 m-1 px-2">
             <CustomChipInput acValue={choice.pointTypeToMultiply} acOptions={getPointTypes()} inputLabel="Target Point Type" getLabel={getPointTypeLabel} selectProp={choice} />
                 {#if choice.multiplyPointtypeIsId}
@@ -48,21 +32,10 @@
         </div>
         <div class="b-line"></div>
     {/if}
-    <FormField class="col-12 m-1 p-0">
-        <Checkbox bind:checked={() => choice.dividePointtypeIsOn ?? false, (e) => choice.dividePointtypeIsOn = e} onchange={() => {
-            if (choice.dividePointtypeIsOn) {
-                choice.pointTypeToDivide = [];
-                choice.divideWithThis = 0;
-            } else {
-                delete choice.dividePointtypeIsOn;
-                delete choice.pointTypeToDivide;
-                delete choice.divideWithThis;
-            }
-        }} />
-        {#snippet label()}
-            Divide into Point Types
-        {/snippet}
-    </FormField>
+    <Toggle of={choice} key="dividePointtypeIsOn" class="col-12 m-1 p-0"
+        on={() => ({ pointTypeToDivide: [], divideWithThis: 0 })}
+        clear={['pointTypeToDivide', 'divideWithThis']}
+    >Divide into Point Types</Toggle>
     {#if choice.dividePointtypeIsOn}
         <div class="col-12 m-1 px-2">
             <CustomChipInput acValue={choice.pointTypeToDivide} acOptions={getPointTypes()} inputLabel="Target Point Type" getLabel={getPointTypeLabel} selectProp={choice} />
@@ -70,21 +43,10 @@
         </div>
         <div class="b-line"></div>
     {/if}
-    <FormField class="col-12 m-1 p-0">
-        <Checkbox bind:checked={() => choice.setPointtypeIsOn ?? false, (e) => choice.setPointtypeIsOn = e} onchange={() => {
-            if (choice.setPointtypeIsOn) {
-                choice.pointTypeToSet = [];
-                choice.setWithThis = '';
-            } else {
-                delete choice.setPointtypeIsOn;
-                delete choice.pointTypeToSet;
-                delete choice.setWithThis;
-            }
-        }} />
-        {#snippet label()}
-            Set Point Types Value
-        {/snippet}
-    </FormField>
+    <Toggle of={choice} key="setPointtypeIsOn" class="col-12 m-1 p-0"
+        on={() => ({ pointTypeToSet: [], setWithThis: '' })}
+        clear={['pointTypeToSet', 'setWithThis']}
+    >Set Point Types Value</Toggle>
     {#if choice.setPointtypeIsOn}
         <div class="col-12 m-1 px-2">
             <CustomChipInput acValue={choice.pointTypeToSet} acOptions={getPointTypes()} inputLabel="Target Point Type" getLabel={getPointTypeLabel} selectProp={choice} />
@@ -92,21 +54,10 @@
         </div>
         <div class="b-line"></div>
     {/if}
-    <FormField class="col-12 m-1 p-0">
-        <Checkbox bind:checked={() => choice.isChangeVariables ?? false, (e) => choice.isChangeVariables = e} onchange={() => {
-            if (choice.isChangeVariables) {
-                choice.changedVariables = [];
-                choice.changeType = '1';
-            } else {
-                delete choice.isChangeVariables;
-                delete choice.changedVariables;
-                delete choice.changeType;
-            }
-        }} />
-        {#snippet label()}
-            Set Variable Status
-        {/snippet}
-    </FormField>
+    <Toggle of={choice} key="isChangeVariables" class="col-12 m-1 p-0"
+        on={() => ({ changedVariables: [], changeType: '1' })}
+        clear={['changedVariables', 'changeType']}
+    >Set Variable Status</Toggle>
     {#if choice.isChangeVariables}
         <div class="col-12 m-1 px-2">
             <CustomChipInput acValue={choice.changedVariables} acOptions={getVariables()} inputLabel="Target Variable" selectProp={choice} />
@@ -118,39 +69,18 @@
         </div>
         <div class="b-line"></div>
     {/if}
-    <FormField class="col-12 m-1 p-0">
-        <Checkbox bind:checked={() => choice.textfieldIsOn ?? false, (e) => choice.textfieldIsOn = e} onchange={() => {
-            if (choice.textfieldIsOn) {
-                choice.wordChangeSelect = '';
-                choice.wordChangeDeselect = '';
-                delete choice.confirmIsOn;
-            } else {
-                delete choice.textfieldIsOn;
-                delete choice.customTextfieldIsOn;
-                delete choice.idOfTheTextfieldWord;
-                delete choice.wordPromptText;
-                delete choice.wordChangeSelect;
-                delete choice.wordChangeDeselect;
-            }
-        }} />
-        {#snippet label()}
-            Change Word
-        {/snippet}
-    </FormField>
+    <Toggle of={choice} key="textfieldIsOn" class="col-12 m-1 p-0"
+        on={() => ({ wordChangeSelect: '', wordChangeDeselect: '' })}
+        clear={['customTextfieldIsOn', 'idOfTheTextfieldWord', 'wordPromptText', 'wordChangeSelect', 'wordChangeDeselect']}
+        onchange={(on) => {
+            if (on) delete choice.confirmIsOn;
+        }}
+    >Change Word</Toggle>
     {#if choice.textfieldIsOn}
-        <FormField class="col-12 m-1 p-0">
-            <Checkbox bind:checked={() => choice.customTextfieldIsOn ?? false, (e) => choice.customTextfieldIsOn = e} onchange={() => {
-                if (choice.customTextfieldIsOn) {
-                    choice.wordPromptText = '';
-                } else {
-                    delete choice.customTextfieldIsOn;
-                    delete choice.wordPromptText;
-                }
-            }} />
-            {#snippet label()}
-                Allows the Player to Set Word
-            {/snippet}
-        </FormField>
+        <Toggle of={choice} key="customTextfieldIsOn" class="col-12 m-1 p-0"
+            on={() => ({ wordPromptText: '' })}
+            clear={['wordPromptText']}
+        >Allows the Player to Set Word</Toggle>
         <div class="col-12 m-1 px-2">
             <Autocomplete
                 options={getWords()}
@@ -170,51 +100,41 @@
         </div>
         <div class="b-line"></div>
     {/if}
-    <FormField class="col-12 m-1 p-0">
-        <Checkbox bind:checked={() => choice.confirmIsOn ?? false, (e) => choice.confirmIsOn = e} onchange={() => {
-            if (choice.confirmIsOn) {
-                choice.wordPromptText = '';
+    <Toggle of={choice} key="confirmIsOn" class="col-12 m-1 p-0"
+        on={() => ({ wordPromptText: '' })}
+        clear={['wordPromptText']}
+        onchange={(on) => {
+            if (on) {
                 delete choice.textfieldIsOn;
                 delete choice.customTextfieldIsOn;
                 delete choice.idOfTheTextfieldWord;
                 delete choice.wordPromptText;
                 delete choice.wordChangeSelect;
                 delete choice.wordChangeDeselect;
-            } else {
-                delete choice.confirmIsOn;
-                delete choice.wordPromptText;
             }
-        }} />
-        {#snippet label()}
-            Show Confirm Dialog
-        {/snippet}
-    </FormField>
+        }}
+    >Show Confirm Dialog</Toggle>
     {#if choice.confirmIsOn}
         <div class="col-12 m-1 px-2">
             <Textfield bind:value={() => choice.wordPromptText ?? '', (e) => choice.wordPromptText = e} label="Dialog Text" variant="filled" />
         </div>
         <div class="b-line"></div>
     {/if}
-    <FormField class="col-12 m-1 p-0">
-        <Checkbox bind:checked={() => choice.backpackBtnRequirement ?? false, (e) => choice.backpackBtnRequirement = e} onchange={() => {
-            if (choice.backpackBtnRequirement) {
+    <Toggle of={choice} key="backpackBtnRequirement" class="col-12 m-1 p-0" clear
+        onchange={(on) => {
+            if (on) {
                 app.hideBackpackBtn += 1;
             } else {
-                delete choice.backpackBtnRequirement;
                 app.hideBackpackBtn -= 1;
             }
-        }} />
-        {#snippet label()}
-            Must Be Selected to Show Backpack Button
-        {/snippet}
-    </FormField>
+        }}
+    >Must Be Selected to Show Backpack Button</Toggle>
 </div>
 
 <script lang="ts">
+    import Toggle from '../Toggle.svelte';
     import Autocomplete from '$core/custom/autocomplete/Autocomplete.svelte';
-    import Checkbox from '@smui/checkbox';
     import CustomChipInput from '$lib/store/CustomChipInput.svelte';
-    import FormField from '@smui/form-field';
     import Select, { Option } from '$core/custom/select/index';
     import Textfield from '$core/custom/textfield/index';
     import type { Choice } from '$core/store/types';
@@ -222,7 +142,6 @@
     import { getPointTypeLabel } from '$lib/store/editor/labels';
     import { getPointTypes, getVariables, getWords } from '$lib/store/editor/id-lists.svelte';
 
-    // Extracted verbatim from EditObject.svelte by tools/refactor/extract-component.mjs.
     let { choice }: { choice: Choice } = $props();
 
     const variableTypes = [{

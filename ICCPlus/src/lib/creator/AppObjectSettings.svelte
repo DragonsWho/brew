@@ -46,27 +46,13 @@
                     </div>
                 {/if}
                 <div class="col-12 gy-2">
-                    <FormField class="ml-4 mb-2">
-                        <Switch bind:checked={() => curChoice.isPrivateStyling ?? false, (e) => curChoice.isPrivateStyling = e} onSMUISwitchChange={() => {
-                            if (curChoice.isPrivateStyling) {
-                                curChoice.styling = {};
-                            } else {
-                                delete curChoice.isPrivateStyling;
-                                delete curChoice.privateFilterIsOn;
-                                delete curChoice.privateTextIsOn;
-                                delete curChoice.privateObjectImageIsOn;
-                                delete curChoice.privateObjectIsOn;
-                                delete curChoice.privateAddonImageIsOn;
-                                delete curChoice.privateAddonIsOn;
-                                delete curChoice.privateBackgroundIsOn;
-                                delete curChoice.privateMultiChoiceIsOn;
-                                delete curChoice.styling;
-                            }
-                        }} color="secondary" class="switch-scale" />
-                        {#snippet label()}
-                            Use private styling?
-                        {/snippet}
-                    </FormField>
+                    <Toggle of={curChoice} key="isPrivateStyling" switch class="ml-4 mb-2"
+                        on={() => ({ styling: {} })}
+                        clear={[
+                            'privateFilterIsOn', 'privateTextIsOn', 'privateObjectImageIsOn', 'privateObjectIsOn', 'privateAddonImageIsOn',
+                            'privateAddonIsOn', 'privateBackgroundIsOn', 'privateMultiChoiceIsOn', 'styling',
+                        ]}
+                    >Use private styling?</Toggle>
                     {#if curChoice.isPrivateStyling}
                         <PrivateDesignMenu bind:files={valueTypeFiles} onexport={exportDesign} menu={designMenuComponent} />
                     {/if}
@@ -99,6 +85,7 @@
 {/if}
 
 <script lang="ts">
+    import Toggle from './Toggle.svelte';
     import AppAddonDesign from './Design/AppAddonDesign.svelte';
     import AppAddonImage from './Design/AppAddonImage.svelte';
     import AppBackground from './Design/AppBackground.svelte';
@@ -110,8 +97,6 @@
     import Autocomplete from '$core/custom/autocomplete/index';
     import Button, { Label } from '@smui/button';
     import Dialog, { Title, Content, Actions } from '@smui/dialog';
-    import FormField from '@smui/form-field';
-    import Switch from '@smui/switch';
     import Textfield from '$core/custom/textfield/index';
     import { app, choiceMap, rowMap } from '$core/store/state/app.svelte';
     import { filterStyling, textStyling, objectImageStyling, addonImageStyling, objectStyling, addonStyling, backgroundStyling, multiChoiceStyling, rowStyling, rowImageStyling, backpackStyling, pointBarStyling } from '$core/store/state/styling-defaults';

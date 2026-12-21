@@ -24,22 +24,10 @@
                         </div>
                         <div class="col-12">
                             {#if row.buttonTypeRadio === 'sumaddon'}
-                                <FormField class="w-100 pb-3">
-                                    <Switch bind:checked={() => row.btnPointAddon ?? false, (e) => row.btnPointAddon = e} onSMUISwitchChange={() => {
-                                        if (row.btnPointAddon) {
-                                            row.randomMin = 0;
-                                            row.randomMax = 0;
-                                        } else {
-                                            delete row.btnPointAddon;
-                                            delete row.pointTypeRandom;
-                                            delete row.randomMin;
-                                            delete row.randomMax;
-                                        }
-                                    }} color="secondary" class="switch-scale" />
-                                    {#snippet label()}
-                                        Button will add a sum to a Point-type
-                                    {/snippet}
-                                </FormField>
+                                <Toggle of={row} key="btnPointAddon" switch class="w-100 pb-3"
+                                    on={() => ({ randomMin: 0, randomMax: 0 })}
+                                    clear={['pointTypeRandom', 'randomMin', 'randomMax']}
+                                >Button will add a sum to a Point-type</Toggle>
                                 {#if row.btnPointAddon}
                                     <Autocomplete
                                         options={getPointTypes()}
@@ -70,80 +58,28 @@
                                         <Textfield bind:value={row.buttonRandomNumber} label="Number of random choices that will be selected" type="number" variant="filled" />
                                     {/if}
                                 </div>
-                                <FormField class="w-100 pb-3">
-                                    <Switch bind:checked={() => row.buttonRandom ?? false, (e) => row.buttonRandom = e} onSMUISwitchChange={() => {
-                                        if (row.buttonRandom) {
-                                            row.buttonRandomNumber = 1;
-                                            row.isWeightedRandom = false;
-                                            delete row.buttonId;
-                                        } else {
-                                            delete row.buttonRandom;
-                                            delete row.buttonRandomNumber;
-                                            delete row.isWeightedRandom
-                                            delete row.onlyUnselectedChoices;
-                                            delete row.onlyIfNoChoices;
-                                            delete row.allowActivateUnselectable;
-                                        }
-                                    }} color="secondary" class="switch-scale" />
-                                    {#snippet label()}
-                                        Variable or Random?
-                                    {/snippet}
-                                </FormField>
+                                <Toggle of={row} key="buttonRandom" switch class="w-100 pb-3"
+                                    on={() => ({ buttonRandomNumber: 1, isWeightedRandom: false })}
+                                    clear={['buttonRandomNumber', 'isWeightedRandom', 'onlyUnselectedChoices', 'onlyIfNoChoices', 'allowActivateUnselectable']}
+                                    onchange={(on) => {
+                                        if (on) delete row.buttonId;
+                                    }}
+                                >Variable or Random?</Toggle>
                                 {#if row.buttonRandom}
-                                    <FormField class="w-100 pb-3">
-                                        <Switch bind:checked={() => row.isWeightedRandom ?? false, (e) => row.isWeightedRandom = e} onSMUISwitchChange={() => {
-                                            if (row.isWeightedRandom) {
+                                    <Toggle of={row} key="isWeightedRandom" switch class="w-100 pb-3" clear
+                                        onchange={(on) => {
+                                            if (on) {
                                                 delete row.buttonRandomNumber;
                                             } else {
                                                 row.buttonRandomNumber = 1;
-                                                delete row.isWeightedRandom;
                                             }
-                                        }} color="secondary" class="switch-scale" />
-                                        {#snippet label()}
-                                            Uniform or Weighted?
-                                        {/snippet}
-                                    </FormField>
-                                    <FormField class="w-100 pb-3">
-                                        <Switch bind:checked={() => row.onlyUnselectedChoices ?? false, (e) => row.onlyUnselectedChoices = e} onSMUISwitchChange={() => {
-                                            if (!row.onlyUnselectedChoices) {
-                                                delete row.onlyUnselectedChoices;
-                                            }
-                                        }} color="secondary" class="switch-scale" />
-                                        {#snippet label()}
-                                            Only Unselected Choices?
-                                        {/snippet}
-                                    </FormField>
-                                    <FormField class="w-100 pb-3">
-                                        <Switch bind:checked={() => row.allowActivateUnselectable ?? false, (e) => row.allowActivateUnselectable = e} onSMUISwitchChange={() => {
-                                            if (!row.allowActivateUnselectable) {
-                                                delete row.allowActivateUnselectable;
-                                            }
-                                        }} color="secondary" class="switch-scale" />
-                                        {#snippet label()}
-                                            Can Activate Unselectable Choices?
-                                        {/snippet}
-                                    </FormField>
-                                    <FormField class="w-100 pb-3">
-                                        <Switch bind:checked={() => row.onlyIfNoChoices ?? false, (e) => row.onlyIfNoChoices = e} onSMUISwitchChange={() => {
-                                            if (!row.onlyIfNoChoices) {
-                                                delete row.onlyIfNoChoices;
-                                            }
-                                        }} color="secondary" class="switch-scale" />
-                                        {#snippet label()}
-                                            Button can only be pressed if no choices is selected?
-                                        {/snippet}
-                                    </FormField>
+                                        }}
+                                    >Uniform or Weighted?</Toggle>
+                                    <Toggle of={row} key="onlyUnselectedChoices" switch class="w-100 pb-3" clear>Only Unselected Choices?</Toggle>
+                                    <Toggle of={row} key="allowActivateUnselectable" switch class="w-100 pb-3" clear>Can Activate Unselectable Choices?</Toggle>
+                                    <Toggle of={row} key="onlyIfNoChoices" switch class="w-100 pb-3" clear>Button can only be pressed if no choices is selected?</Toggle>
                                 {:else}
-                                    <FormField class="w-100 pb-3">
-                                        <Switch bind:checked={() => row.buttonType ?? false, (e) => row.buttonType = e} onSMUISwitchChange={() => {
-                                            if (!row.buttonType) {
-                                                delete row.buttonType;
-                                            }
-                                        }} color="secondary" class="switch-scale" />
-                                        {#snippet label()}
-                                            Toggleable?
-                                        {/snippet}
-                                    </FormField>
+                                    <Toggle of={row} key="buttonType" switch class="w-100 pb-3" clear>Toggleable?</Toggle>
                                 {/if}
                             {/if}
                         </div>
@@ -159,13 +95,13 @@
     </Actions>
 </Dialog>
 <script lang="ts">
+    import Toggle from './Toggle.svelte';
     import Autocomplete from '$core/custom/autocomplete/index';
     import Button, { Label } from '@smui/button';
     import Card, { Content as CardContent } from '@smui/card';
     import Dialog, { Title, Content, Actions } from '@smui/dialog';
     import FormField from '@smui/form-field';
     import Radio from '@smui/radio';
-    import Switch from '@smui/switch';
     import Textfield from '$core/custom/textfield/Textfield.svelte';
     import { getPointTypeLabel } from '$lib/store/editor/labels';
     import { getPointTypes, getVariables } from '$lib/store/editor/id-lists.svelte';

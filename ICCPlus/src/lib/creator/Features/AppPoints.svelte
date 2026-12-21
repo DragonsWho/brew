@@ -13,71 +13,26 @@
         <div class="row p-3">
             <div class="col-12 mb-2">
                 <div class="d-column">
-                    <FormField>
-                        <Switch bind:checked={() => point.belowZeroNotAllowed ?? false, (e) => point.belowZeroNotAllowed = e} color="secondary" class="switch-scale" />
-                        {#snippet label()}
-                            This score is not allowed to go under 0.
-                        {/snippet}
-                    </FormField>
-                    <FormField>
-                        <Switch bind:checked={() => point.isNotShownPointBar ?? false, (e) => point.isNotShownPointBar = e} color="secondary" class="switch-scale" />
-                        {#snippet label()}
-                            This score is not shown in the Point-Bar.
-                        {/snippet}
-                    </FormField>
-                    <FormField>
-                        <Switch bind:checked={() => point.isNotShownObjects ?? false, (e) => point.isNotShownObjects = e} color="secondary" class="switch-scale" />
-                        {#snippet label()}
-                            This score is not shown in the Choices.
-                        {/snippet}
-                    </FormField>
-                    <FormField>
-                        <Switch bind:checked={() => point.allowFloat ?? false, (e) => point.allowFloat = e} onSMUISwitchChange={() => {
-                            if (point.allowFloat) {
-                                point.decimalPlaces = 2;
-                            } else {
-                                delete point.decimalPlaces;
-                                delete point.allowFloat;
-                            }
-                        }} color="secondary" class="switch-scale" />
-                        {#snippet label()}
-                            This score can include decimal values.
-                        {/snippet}
-                    </FormField>
+                    <Toggle of={point} key="belowZeroNotAllowed" switch>This score is not allowed to go under 0.</Toggle>
+                    <Toggle of={point} key="isNotShownPointBar" switch>This score is not shown in the Point-Bar.</Toggle>
+                    <Toggle of={point} key="isNotShownObjects" switch>This score is not shown in the Choices.</Toggle>
+                    <Toggle of={point} key="allowFloat" switch
+                        on={() => ({ decimalPlaces: 2 })}
+                        clear={['decimalPlaces']}
+                    >This score can include decimal values.</Toggle>
                     {#if point.allowFloat}
                         <Wrapper text={'Digits beyond this value will not be displayed.'}>
                             <Textfield bind:value={point.decimalPlaces} label="Decimal Places" type="number" input$min={0} input$step="1" variant="filled" />
                         </Wrapper>
                     {/if}
-                    <FormField>
-                        <Switch bind:checked={() => point.plussOrMinusAdded ?? false, (e) => point.plussOrMinusAdded = e} color="secondary" class="switch-scale" />
-                        {#snippet label()}
-                            Add a + or - in front of the scores.
-                        {/snippet}
-                    </FormField>
+                    <Toggle of={point} key="plussOrMinusAdded" switch>Add a + or - in front of the scores.</Toggle>
                     {#if point.plussOrMinusAdded}
-                        <FormField class="ms-4">
-                            <Switch bind:checked={() => point.plussOrMinusInverted ?? false, (e) => point.plussOrMinusInverted = e} color="secondary" class="switch-scale" />
-                            {#snippet label()}
-                                Invert the + and -.
-                            {/snippet}
-                        </FormField>
+                        <Toggle of={point} key="plussOrMinusInverted" switch class="ms-4">Invert the + and -.</Toggle>
                     {/if}
-                    <FormField>
-                        <Switch bind:checked={() => point.useScoreText ?? false, (e) => point.useScoreText = e} onSMUISwitchChange={() => {
-                            if (point.useScoreText) {
-                                point.scoreBeforeText = '';
-                                point.scoreAfterText = '';
-                            } else {
-                                delete point.useScoreText;
-                                delete point.scoreBeforeText;
-                                delete point.scoreAfterText;
-                            }
-                        }} color="secondary" class="switch-scale" />
-                        {#snippet label()}
-                            Set default score text for this point type.
-                        {/snippet}
-                    </FormField>
+                    <Toggle of={point} key="useScoreText" switch
+                        on={() => ({ scoreBeforeText: '', scoreAfterText: '' })}
+                        clear={['scoreBeforeText', 'scoreAfterText']}
+                    >Set default score text for this point type.</Toggle>
                 </div>
             </div>
             <div class="col-12 my-2">
@@ -128,9 +83,8 @@
 </SlotDialog>
 
 <script lang="ts">
-    import FormField from '@smui/form-field';
+    import Toggle from '../Toggle.svelte';
     import IconButton from '@smui/icon-button';
-    import Switch from '@smui/switch';
     import Textfield from '$core/custom/textfield/index';
     import { Wrapper } from '$core/custom/tooltip/index';
     import { app, pointTypeMap } from '$core/store/state/app.svelte';

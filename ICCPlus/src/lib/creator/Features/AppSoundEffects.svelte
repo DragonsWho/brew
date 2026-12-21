@@ -19,25 +19,10 @@
                 <div class="col-12 text-center text-danger">Warning: The audio file size is too large and may affect performance on certain devices.</div>
             {/if}
             <div class="d-column col-12">
-                <FormField>
-                    <Switch bind:checked={sfx.isDefault} color="secondary" class="switch-scale" />
-                    {#snippet label()}
-                        This sound effect applies to all choices.
-                    {/snippet}
-                </FormField>
+                <Toggle of={sfx} key="isDefault" switch>This sound effect applies to all choices.</Toggle>
                 {#if sfx.isDefault}
-                    <FormField>
-                        <Switch bind:checked={sfx.onSelected} color="secondary" class="switch-scale" />
-                        {#snippet label()}
-                            Play on choice select
-                        {/snippet}
-                    </FormField>
-                    <FormField>
-                        <Switch bind:checked={sfx.onDeselected} color="secondary" class="switch-scale" />
-                        {#snippet label()}
-                            Play on choice deselect
-                        {/snippet}
-                    </FormField>
+                    <Toggle of={sfx} key="onSelected" switch>Play on choice select</Toggle>
+                    <Toggle of={sfx} key="onDeselected" switch>Play on choice deselect</Toggle>
                 {/if}
             </div>
             <div class="col-sm-6 col-12">
@@ -74,10 +59,9 @@
 {/if}
 
 <script lang="ts">
-    import FormField from '@smui/form-field';
+    import Toggle from '../Toggle.svelte';
     import IconButton from '@smui/icon-button';
     import Slider from '@smui/slider';
-    import Switch from '@smui/switch';
     import Textfield from '$core/custom/textfield/index';
     import { Wrapper } from '$core/custom/tooltip/index';
     import CustomChipInput from '$lib/store/CustomChipInput.svelte';

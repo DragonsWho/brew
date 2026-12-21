@@ -42,23 +42,9 @@
         </div>
     </div>
     <div class="row gx-3">
-        <FormField class={col6}>
-            <Checkbox bind:checked={score.showScore} />
-            {#snippet label()}
-                Show Score
-            {/snippet}
-        </FormField>
+        <Toggle of={score} key="showScore" class={col6}>Show Score</Toggle>
         {#if score.showScore}
-            <FormField class={col6}>
-                <Checkbox bind:checked={() => score.hideValue ?? false, (e) => score.hideValue = e} onchange={() => {
-                    if (!score.hideValue) {
-                        delete score.hideValue;
-                    }
-                }} />
-                {#snippet label()}
-                    Hide Value
-                {/snippet}
-            </FormField>
+            <Toggle of={score} key="hideValue" class={col6} clear>Hide Value</Toggle>
         {/if}
     </div>
     <div class:disabled={data.isActive} class="row gy-3 p-2">
@@ -79,18 +65,17 @@
             <AcdContent style="overflow:visible">
                 {#if panelFunction}
                 <div class:disabled={data.isActive} class="row gy-3">
-                    <FormField class="col-12 m-1 p-0">
-                        <Checkbox bind:checked={() => score.useExpression ?? false, (e) => score.useExpression = e} onchange={() => {
-                            if (score.useExpression) {
-                                score.expValue = '';
+                    <Toggle of={score} key="useExpression" class="col-12 m-1 p-0"
+                        on={() => ({ expValue: '' })}
+                        clear={['expValue']}
+                        onchange={(on) => {
+                            if (on) {
                                 if (!score.setValue) score.setValue = false;
                                 if (score.isRandom) {
                                     score.expMinValue = '';
                                     score.expMaxValue = '';
                                 }
                             } else {
-                                delete score.useExpression;
-                                delete score.expValue;
                                 if (score.isRandom) {
                                     delete score.expMinValue;
                                     delete score.expMaxValue;
@@ -98,11 +83,8 @@
                                     delete score.setValue;
                                 }
                             }
-                        }} />
-                        {#snippet label()}
-                            Use Expression
-                        {/snippet}
-                    </FormField>
+                        }}
+                    >Use Expression</Toggle>
                     {#if score.useExpression}
                         <div class="col-12 m-1">Point IDs must be wrapped in curly braces. (e.g. {'{point ID}'} * 2)</div>
                         {#if !score.isRandom}
@@ -110,20 +92,17 @@
                         {/if}
                         <div class="b-line"></div>
                     {/if}
-                    <FormField class="col-12 m-1 p-0">
-                        <Checkbox bind:checked={() => score.isRandom ?? false, (e) => score.isRandom = e} onchange={() => {
-                            if (score.isRandom) {
-                                score.minValue = 0;
-                                score.maxValue = 0;
+                    <Toggle of={score} key="isRandom" class="col-12 m-1 p-0"
+                        on={() => ({ minValue: 0, maxValue: 0 })}
+                        clear={['minValue', 'maxValue']}
+                        onchange={(on) => {
+                            if (on) {
                                 if (!score.setValue) score.setValue = false;
                                 if (score.useExpression) {
                                     score.expMinValue = '';
                                     score.expMaxValue = '';
                                 }
                             } else {
-                                delete score.isRandom;
-                                delete score.minValue;
-                                delete score.maxValue;
                                 if (score.useExpression) {
                                     delete score.expMinValue;
                                     delete score.expMaxValue;
@@ -131,11 +110,8 @@
                                     delete score.setValue;
                                 }
                             }
-                        }} />
-                        {#snippet label()}
-                            Use Random Value
-                        {/snippet}
-                    </FormField>
+                        }}
+                    >Use Random Value</Toggle>
                     {#if score.isRandom}
                         <div class="px-2">
                         {#if score.useExpression}
@@ -157,71 +133,16 @@
                         <div class="b-line"></div>
                     {/if}
                     {#if data.isSelectableMultiple && data.isMultipleUseVariable}
-                        <FormField class="col-12 m-1 p-0">
-                            <Checkbox bind:checked={() => score.multiplyByTimes ?? false, (e) => score.multiplyByTimes = e} onchange={() => {
-                                if (!score.multiplyByTimes) {
-                                    delete score.multiplyByTimes;
-                                    delete score.displayMulScore;
-                                }
-                            }} />
-                            {#snippet label()}
-                                Muliply by number of selections
-                            {/snippet}
-                        </FormField>
+                        <Toggle of={score} key="multiplyByTimes" class="col-12 m-1 p-0" clear={['displayMulScore']}>Muliply by number of selections</Toggle>
                         {#if score.multiplyByTimes}
-                            <FormField class="col-12 m-1 p-0">
-                                <Checkbox bind:checked={() => score.displayMulScore ?? false, (e) => score.displayMulScore = e} onchange={() => {
-                                    if (!score.displayMulScore) {
-                                        delete score.displayMulScore;
-                                    }
-                                }} />
-                                {#snippet label()}
-                                    Display multiplied score
-                                {/snippet}
-                            </FormField>
+                            <Toggle of={score} key="displayMulScore" class="col-12 m-1 p-0" clear>Display multiplied score</Toggle>
                             <div class="b-line"></div>
                         {/if}
                     {/if}
-                    <FormField class="col-12 m-1 p-0">
-                        <Checkbox bind:checked={() => score.isNotRecalculateSelf ?? false, (e) => score.isNotRecalculateSelf = e} onchange={() => {
-                            if (!score.isNotRecalculateSelf) {
-                                delete score.isNotRecalculateSelf;
-                            }
-                        }} />
-                        {#snippet label()}
-                            Not Recalculated by This Choice
-                        {/snippet}
-                    </FormField>
-                    <FormField class="col-12 m-1 p-0">
-                        <Checkbox bind:checked={() => score.isNotRecalculatable ?? false, (e) => score.isNotRecalculatable = e} onchange={() => {
-                            if (!score.isNotRecalculatable) {
-                                delete score.isNotRecalculatable;
-                            }
-                        }} />
-                        {#snippet label()}
-                            Not Recalculated by Other Choices
-                        {/snippet}
-                    </FormField>
-                    <FormField class="col-12 m-1 p-0">
-                        <Checkbox bind:checked={() => score.isNotDiscountable ?? false, (e) => score.isNotDiscountable = e} onchange={() => {
-                            if (!score.isNotDiscountable) {
-                                delete score.isNotDiscountable;
-                            }
-                        }} />
-                        {#snippet label()}
-                            Not Discounted
-                        {/snippet}
-                    </FormField>
-                    <FormField class="col-12 m-1 p-0">
-                        <Checkbox bind:checked={() => score.removeSpace ?? false, (e) => score.removeSpace = e} onchange={() => {
-                            if (!score.removeSpace) {
-                                delete score.removeSpace;
-                            }
-                        }} />
-                        {#snippet label()}
-                            Remove space between text
-                        {/snippet}
-                    </FormField>
+                    <Toggle of={score} key="isNotRecalculateSelf" class="col-12 m-1 p-0" clear>Not Recalculated by This Choice</Toggle>
+                    <Toggle of={score} key="isNotRecalculatable" class="col-12 m-1 p-0" clear>Not Recalculated by Other Choices</Toggle>
+                    <Toggle of={score} key="isNotDiscountable" class="col-12 m-1 p-0" clear>Not Discounted</Toggle>
+                    <Toggle of={score} key="removeSpace" class="col-12 m-1 p-0" clear>Remove space between text</Toggle>
                 </div>
                 {/if}
             </AcdContent>
@@ -230,11 +151,10 @@
 </div>
 
 <script lang="ts">
+    import Toggle from '../Toggle.svelte';
     import Accordion, { Panel, Header, Content as AcdContent} from '$lib/custom/accordion';
     import Autocomplete from '$core/custom/autocomplete/Autocomplete.svelte';
     import Button, { Label } from '@smui/button';
-    import Checkbox from '@smui/checkbox';
-    import FormField from '@smui/form-field';
     import IconButton from '@smui/icon-button';
     import EditRequired from './EditRequired.svelte';
     import Textfield from '$core/custom/textfield/index';

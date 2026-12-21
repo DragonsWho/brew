@@ -83,24 +83,9 @@
                     <AcdContent style="overflow:visible">
                         {#if panel03}
                             <div class="row pb-2">
-                                <FormField class="col-lg-4 col-12">
-                                    <Switch bind:checked={() => app.defaultUseSeperateAddon ?? false, (e) => app.defaultUseSeperateAddon = e} color="secondary" class="switch-scale" />
-                                    {#snippet label()}
-                                        Enable Use Seperate Layout
-                                    {/snippet}
-                                </FormField>
-                                <FormField class="col-lg-4 col-12">
-                                    <Switch bind:checked={() => app.defaultUseShowAddon ?? false, (e) => app.defaultUseShowAddon = e} color="secondary" class="switch-scale" />
-                                    {#snippet label()}
-                                        Enable Always Show Addon
-                                    {/snippet}
-                                </FormField>
-                                <FormField class="col-lg-4 col-12">
-                                    <Switch bind:checked={() => app.defaultUseHideAddon ?? false, (e) => app.defaultUseHideAddon = e} color="secondary" class="switch-scale" />
-                                    {#snippet label()}
-                                        Enable Hide unless Be Selected
-                                    {/snippet}
-                                </FormField>
+                                <Toggle of={app} key="defaultUseSeperateAddon" switch class="col-lg-4 col-12">Enable Use Seperate Layout</Toggle>
+                                <Toggle of={app} key="defaultUseShowAddon" switch class="col-lg-4 col-12">Enable Always Show Addon</Toggle>
+                                <Toggle of={app} key="defaultUseHideAddon" switch class="col-lg-4 col-12">Enable Hide unless Be Selected</Toggle>
                             </div>
                             <Select bind:value={app.defaultAddonTemplate} label="Template" variant="filled" alwaysFloat={true}>
                                 {#each choiceTemplates as template (template.text)}
@@ -135,12 +120,7 @@
                     <AcdContent style="overflow:visible">
                         {#if panel04}
                             <div class="row pb-2">
-                                <FormField class="col-12">
-                                    <Switch bind:checked={() => app.defaultUseShowScore ?? false, (e) => app.defaultUseShowScore = e} color="secondary" class="switch-scale" />
-                                    {#snippet label()}
-                                        Enable Show Score
-                                    {/snippet}
-                                </FormField>
+                                <Toggle of={app} key="defaultUseShowScore" switch class="col-12">Enable Show Score</Toggle>
                             </div>
                             <Textfield bind:value={app.defaultBeforePoint} label="Before Points Text" variant="filled" />
                             <Textfield bind:value={app.defaultAfterPoint} label="After Points Text" variant="filled" />
@@ -160,12 +140,7 @@
                     <AcdContent style="overflow:visible">
                         {#if panel05}
                             <div class="row pb-2">
-                                <FormField class="col-12">
-                                    <Switch bind:checked={() => app.defaultUseShowReq ?? false, (e) => app.defaultUseShowReq = e} color="secondary" class="switch-scale" />
-                                    {#snippet label()}
-                                        Enable Show Requirement
-                                    {/snippet}
-                                </FormField>
+                                <Toggle of={app} key="defaultUseShowReq" switch class="col-12">Enable Show Requirement</Toggle>
                             </div>
                             <div class="row">
                                 <div class="col-md-4 col-12 mb-4">
@@ -215,12 +190,11 @@
     </Actions>
 </Dialog>
 <script lang="ts">
+    import Toggle from '../Toggle.svelte';
     import Accordion, { Panel, Header, Content as AcdContent} from '$lib/custom/accordion';
     import Button, { Label } from '@smui/button';
     import Dialog, { Title, Content, Actions } from '@smui/dialog';
-    import FormField from '@smui/form-field';
     import IconButton, { Icon } from '@smui/icon-button';
-    import Switch from '@smui/switch';
     import Textfield from '$core/custom/textfield/Textfield.svelte';
     import Select, { Option } from '$core/custom/select/index';
 	import { app, rowMap, choiceMap, objectWidths } from '$core/store/state/app.svelte';

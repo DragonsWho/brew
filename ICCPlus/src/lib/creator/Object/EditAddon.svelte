@@ -39,37 +39,10 @@
         </Button>
     </div>
     <div class="row gx-3">
-        <FormField class="col-12">
-            <Checkbox bind:checked={() => addon.showAddon ?? false, (e) => addon.showAddon = e} onchange={() => {
-                if (!addon.showAddon) {
-                    delete addon.showAddon;
-                }
-            }} />
-            {#snippet label()}
-                Always show this addon
-            {/snippet}
-        </FormField>
-        <FormField class="col-12">
-            <Checkbox bind:checked={() => addon.hideAddon ?? false, (e) => addon.hideAddon = e} onchange={() => {
-                if (!addon.hideAddon) {
-                    delete addon.hideAddon;
-                }
-            }} />
-            {#snippet label()}
-                Hide unless this choice is selected
-            {/snippet}
-        </FormField>
+        <Toggle of={addon} key="showAddon" class="col-12" clear>Always show this addon</Toggle>
+        <Toggle of={addon} key="hideAddon" class="col-12" clear>Hide unless this choice is selected</Toggle>
         {#if choice.showScoreInAddon || choice.showReqInAddon}
-            <FormField class="col-12">
-                <Checkbox bind:checked={() => addon.skipIndex ?? false, (e) => addon.skipIndex = e} onchange={() => {
-                    if (!addon.skipIndex) {
-                        delete addon.skipIndex;
-                    }
-                }} />
-                {#snippet label()}
-                    Skip displaying choice score / requirement
-                {/snippet}
-            </FormField>
+            <Toggle of={addon} key="skipIndex" class="col-12" clear>Skip displaying choice score / requirement</Toggle>
         {/if}
         <Wrapper text="Selectable Addons are always shown below other Addons.">
             <FormField class="col-12">
@@ -187,84 +160,7 @@
                     Functions:
                 </Header>
                 <AcdContent class="p-0">
-                    {#if lab('functions-filter') || lab('functions-common-first')}
-                        <div class="lab-fn-bar" bind:this={labFnBar}>
-                            {#if lab('functions-filter')}
-                                <input class="lab-fn-filter" placeholder="Find an option" bind:value={labFnQuery} oninput={() => { if (labFnQuery) { panel01 = true; panel02 = true; panel03 = true; panel04 = true; } }} />
-                            {/if}
-                            {#if lab('functions-common-first')}
-                                <button type="button" class="lab-fn-more" onclick={() => (labFnShowAll = !labFnShowAll)}>
-                                    {labFnShowAll ? 'Show common options only' : `Rare options hidden – show all${labFnHidden ? ` (${labFnHidden})` : ''}`}
-                                </button>
-                            {/if}
-                        </div>
-                    {/if}
-                    <Accordion class="p-0">
-                        <Panel class="bordered-panel" bind:open={panel01} variant="unelevated" conditionalRender={true}>
-                            <Header class="p-0">
-                                - This Addon
-                                {#snippet icon()}
-                                    <IconButton toggle pressed={panel01} size="mini">
-                                        <Icon class="mdi mdi-chevron-up" on></Icon>
-                                        <Icon class="mdi mdi-chevron-down"></Icon>
-                                    </IconButton>
-                                {/snippet}
-                            </Header>
-                            <AcdContent style="overflow:visible">
-                                {#if panel01}
-                                <AddonFnThis {addon} />
-                                {/if}
-                            </AcdContent>
-                        </Panel>
-                        <Panel class="bordered-panel {panel02 ? 'on-top' : ''}" bind:open={panel02} variant="unelevated" conditionalRender={true}>
-                            <Header class="p-0">
-                                - Other Choices
-                                {#snippet icon()}
-                                    <IconButton toggle pressed={panel02} size="mini">
-                                        <Icon class="mdi mdi-chevron-up" on></Icon>
-                                        <Icon class="mdi mdi-chevron-down"></Icon>
-                                    </IconButton>
-                                {/snippet}
-                            </Header>
-                            <AcdContent style="overflow:visible">
-                                {#if panel02}
-                                <AddonFnOther {addon} {col6} {isBackpack} {templates} />
-                                {/if}
-                            </AcdContent>
-                        </Panel>
-                        <Panel class="bordered-panel {panel03 ? 'on-top' : ''}" bind:open={panel03} variant="unelevated" conditionalRender={true}>
-                            <Header class="p-0">
-                                - Effects
-                                {#snippet icon()}
-                                    <IconButton toggle pressed={panel03} size="mini">
-                                        <Icon class="mdi mdi-chevron-up" on></Icon>
-                                        <Icon class="mdi mdi-chevron-down"></Icon>
-                                    </IconButton>
-                                {/snippet}
-                            </Header>
-                            <AcdContent style="overflow:visible">
-                                {#if panel03}
-                                <AddonFnEffects {addon} {isBackpack} />
-                                {/if}
-                            </AcdContent>
-                        </Panel>
-                        <Panel class="bordered-panel {panel04 ? 'on-top' : ''}" bind:open={panel04} variant="unelevated" conditionalRender={true}>
-                            <Header class="p-0">
-                                - Miscellaneous
-                                {#snippet icon()}
-                                    <IconButton toggle pressed={panel04} size="mini">
-                                        <Icon class="mdi mdi-chevron-up" on></Icon>
-                                        <Icon class="mdi mdi-chevron-down"></Icon>
-                                    </IconButton>
-                                {/snippet}
-                            </Header>
-                            <AcdContent style="overflow:visible">
-                                {#if panel04}
-                                <AddonFnMisc {addon} />
-                                {/if}
-                            </AcdContent>
-                        </Panel>
-                    </Accordion>
+                    <Functions choice={addon} isAddon {col6} {isBackpack} {templates} />
                 </AcdContent>
             </Panel>
         {/if}
@@ -272,18 +168,13 @@
 </div>
 
 <script lang="ts">
-    import { lab } from '../lab/flags.svelte';
-    import { COMMON_ADDON_OPTIONS } from '../lab/common-options';
-    import { watchFnVisibility } from '../lab/fn-visibility';
-    import AddonFnThis from './AddonFnThis.svelte';
-    import AddonFnOther from './AddonFnOther.svelte';
-    import AddonFnEffects from './AddonFnEffects.svelte';
-    import AddonFnMisc from './AddonFnMisc.svelte';
+    import Toggle from '../Toggle.svelte';
+    import Functions from './Functions.svelte';
     import Accordion, { Panel, Header, Content as AcdContent} from '$lib/custom/accordion';
     import Button, { Label } from '@smui/button';
     import Checkbox from '@smui/checkbox';
     import FormField from '@smui/form-field';
-    import IconButton, { Icon } from '@smui/icon-button';
+    import IconButton from '@smui/icon-button';
     import EditRequired from './EditRequired.svelte';
     import Select, { Option } from '$core/custom/select/index';
     import Textfield from '$core/custom/textfield/Textfield.svelte';
@@ -331,20 +222,6 @@
     let panelScore = $state(false);
     let panelReq = $state(false);
     let panelGroup = $state(false);
-    // Lab 'functions-filter' / 'functions-common-first' (see lab/fn-visibility.ts).
-    let labFnQuery = $state('');
-    let labFnShowAll = $state(false);
-    let labFnHidden = $state(0);
-    let labFnBar: HTMLDivElement | undefined = $state();
-    $effect(() => {
-        const root = labFnBar?.parentElement;
-        if (!root) return;
-        return watchFnVisibility(root, { query: labFnQuery, commonOnly: lab('functions-common-first') && !labFnShowAll, common: COMMON_ADDON_OPTIONS, onHidden: (n) => (labFnHidden = n) });
-    });
-    let panel01 = $state(false);
-    let panel02 = $state(false);
-    let panel03 = $state(false);
-    let panel04 = $state(false);
 
     function copyAddon() {
         if (typeof app.tmpAddon === 'undefined') app.tmpAddon = [];

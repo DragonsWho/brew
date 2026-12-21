@@ -28,16 +28,11 @@
                     <div class="container-fluid p-0">
                         <div class="row gy-3">
                             <div class="col-12">
-                                <FormField>
-                                    <Switch bind:checked={() => app.autoSaveIsOn ?? false, (e) => app.autoSaveIsOn = e} onSMUISwitchChange={() => {
-                                        if (app.autoSaveIsOn) {
-                                            saveProcess();
-                                        }
-                                    }} color="secondary" class="switch-scale" />
-                                    {#snippet label()}
-                                        Enable Auto Save
-                                    {/snippet}
-                                </FormField>
+                                <Toggle of={app} key="autoSaveIsOn" switch
+                                    onchange={(on) => {
+                                        if (on) saveProcess();
+                                    }}
+                                >Enable Auto Save</Toggle>
                             </div>
                             {#if app.autoSaveIsOn}
                                 <div class="col-12 px-3 mt-0">
@@ -50,52 +45,22 @@
                                 </div>
                             {/if}
                             <div class="col-12">
-                                <FormField>
-                                    <Switch bind:checked={() => app.enableShortcut ?? false, (e) => app.enableShortcut = e} color="secondary" class="switch-scale" />
-                                    {#snippet label()}
-                                        Enable Mode Switch Shortcuts
-                                    {/snippet}
-                                </FormField>
+                                <Toggle of={app} key="enableShortcut" switch>Enable Mode Switch Shortcuts</Toggle>
                             </div>
                             <div class="col-12">
-                                <FormField>
-                                    <Switch bind:checked={() => app.importedChoicesIsOpen ?? false,(e) => app.importedChoicesIsOpen = e} color="secondary" class="switch-scale" />
-                                    {#snippet label()}
-                                        Enable the Save/Load Build Feature
-                                    {/snippet}
-                                </FormField>
+                                <Toggle of={app} key="importedChoicesIsOpen" switch>Enable the Save/Load Build Feature</Toggle>
                             </div>
                             <div class="col-12">
-                                <FormField>
-                                    <Switch bind:checked={() => app.useChoiceEditBtn ?? false, (e) => app.useChoiceEditBtn = e} color="secondary" class="switch-scale" />
-                                    {#snippet label()}
-                                        Enable Edit Button for Choice
-                                    {/snippet}
-                                </FormField>
+                                <Toggle of={app} key="useChoiceEditBtn" switch>Enable Edit Button for Choice</Toggle>
                             </div>
                             <div class="col-12">
-                                <FormField>
-                                    <Switch bind:checked={() => app.checkDeleteRow ?? false, (e) => app.checkDeleteRow = e} color="secondary" class="switch-scale" />
-                                    {#snippet label()}
-                                        Confirm Before Deleting a Row
-                                    {/snippet}
-                                </FormField>
+                                <Toggle of={app} key="checkDeleteRow" switch>Confirm Before Deleting a Row</Toggle>
                             </div>
                             <div class="col-12">
-                                <FormField>
-                                    <Switch bind:checked={() => app.checkDeleteObject ?? false, (e) => app.checkDeleteObject = e} color="secondary" class="switch-scale" />
-                                    {#snippet label()}
-                                        Confirm Before Deleting a Choice
-                                    {/snippet}
-                                </FormField>
+                                <Toggle of={app} key="checkDeleteObject" switch>Confirm Before Deleting a Choice</Toggle>
                             </div>
                             <div class="col-12">
-                                <FormField>
-                                    <Switch bind:checked={() => app.checkSelectAll ?? false, (e) => app.checkSelectAll = e} color="secondary" class="switch-scale" />
-                                    {#snippet label()}
-                                        Confirm Before Select/Deselect All
-                                    {/snippet}
-                                </FormField>
+                                <Toggle of={app} key="checkSelectAll" switch>Confirm Before Select/Deselect All</Toggle>
                             </div>
                             <div class="col-12">
                                 <Select bind:value={app.cropperPosition} label="Image Cropper Position" variant="standard" alwaysFloat={true}>
@@ -117,68 +82,28 @@
                     <div class="container-fluid p-0">
                         <div class="row gy-3">
                             <div class="col-12">
-                                <FormField>
-                                    <Switch bind:checked={() => app.compressImageAuto ?? false, (e) => app.compressImageAuto = e} color="secondary" class="switch-scale" />
-                                    {#snippet label()}
-                                        Enable Auto Image Compression
-                                    {/snippet}
-                                </FormField>
+                                <Toggle of={app} key="compressImageAuto" switch>Enable Auto Image Compression</Toggle>
                             </div>
                             <div class="col-12">
-                                <FormField>
-                                    <Switch bind:checked={() => app.useTextEditor ?? false, (e) => app.useTextEditor = e} color="secondary" class="switch-scale" />
-                                    {#snippet label()}
-                                        Enable Text Editor
-                                    {/snippet}
-                                </FormField>
+                                <Toggle of={app} key="useTextEditor" switch>Enable Text Editor</Toggle>
                             </div>
                             <div class="col-12">
-                                <FormField>
-                                    <Switch bind:checked={() => app.enableSearch ?? false, (e) => app.enableSearch = e} color="secondary" class="switch-scale" />
-                                    {#snippet label()}
-                                        Enable Search Choice
-                                    {/snippet}
-                                </FormField>
+                                <Toggle of={app} key="enableSearch" switch>Enable Search Choice</Toggle>
                             </div>
                             <div class="col-12">
-                                <FormField>
-                                    <Switch bind:checked={() => app.preloadImages ?? false, (e) => app.preloadImages = e} color="secondary" class="switch-scale" />
-                                    {#snippet label()}
-                                        Preload Images in Backpack
-                                    {/snippet}
-                                </FormField>
+                                <Toggle of={app} key="preloadImages" switch>Preload Images in Backpack</Toggle>
                             </div>
                             <div class="col-12">
-                                <FormField>
-                                    <Switch bind:checked={() => app.preloadExternalImages ?? false, (e) => app.preloadExternalImages = e} color="secondary" class="switch-scale" />
-                                    {#snippet label()}
-                                        Preload External Images in Viewer
-                                    {/snippet}
-                                </FormField>
+                                <Toggle of={app} key="preloadExternalImages" switch>Preload External Images in Viewer</Toggle>
                             </div>
                             <div class="col-12">
-                                <FormField>
-                                    <Switch bind:checked={() => app.useVW ?? false, (e) => app.useVW = e} color="secondary" class="switch-scale" />
-                                    {#snippet label()}
-                                        Use Viewport Units for Default Font Size
-                                    {/snippet}
-                                </FormField>
+                                <Toggle of={app} key="useVW" switch>Use Viewport Units for Default Font Size</Toggle>
                             </div>
                             <div class="col-12">
-                                <FormField>
-                                    <Switch bind:checked={() => app.isPointerCursor ?? false, (e) => app.isPointerCursor = e} color="secondary" class="switch-scale" />
-                                    {#snippet label()}
-                                        Use Pointer Cursor on Hover Over Choices
-                                    {/snippet}
-                                </FormField>
+                                <Toggle of={app} key="isPointerCursor" switch>Use Pointer Cursor on Hover Over Choices</Toggle>
                             </div>
                             <div class="col-12">
-                                <FormField>
-                                    <Switch bind:checked={() => app.addPrefix ?? false, (e) => app.addPrefix = e} color="secondary" class="switch-scale" />
-                                    {#snippet label()}
-                                        Add Prefix to ID on Creation
-                                    {/snippet}
-                                </FormField>
+                                <Toggle of={app} key="addPrefix" switch>Add Prefix to ID on Creation</Toggle>
                             </div>
                             <div class="col-12 px-3">
                                 <Textfield bind:value={() => app.rowIdLength ?? 4, (e) => app.rowIdLength = e} label="Length of Row Id to be generated" type="number" variant="standard" input$min="4" onchange={() => {
@@ -226,122 +151,81 @@
                                 </Textfield>
                             </div>
                             <div class="col-12">
-                                <FormField>
-                                    <Switch bind:checked={() => app.minimizeTemplate ?? false, (e) => app.minimizeTemplate = e} color="secondary" class="switch-scale" />
-                                    {#snippet label()}
-                                        Place Image Template at Top on Small Screens
-                                    {/snippet}
-                                </FormField>
+                                <Toggle of={app} key="minimizeTemplate" switch>Place Image Template at Top on Small Screens</Toggle>
                             </div>
                             <div class="col-12">
-                                <FormField>
-                                    <Switch bind:checked={() => app.enableHalfRow ?? false, (e) => app.enableHalfRow = e} color="secondary" class="switch-scale" />
-                                    {#snippet label()}
-                                        Enable Half Row on Small Screens
-                                    {/snippet}
-                                </FormField>
+                                <Toggle of={app} key="enableHalfRow" switch>Enable Half Row on Small Screens</Toggle>
                             </div>
                             <div class="col-12">
-                                <FormField>
-                                    <Switch bind:checked={() => app.useToolbarBtn ?? false, (e) => app.useToolbarBtn = e} color="secondary" class="switch-scale" />
-                                    {#snippet label()}
-                                        Enable Toolbar Button to Add Row
-                                    {/snippet}
-                                </FormField>
+                                <Toggle of={app} key="useToolbarBtn" switch>Enable Toolbar Button to Add Row</Toggle>
                             </div>
                             <div class="col-12">
-                                <FormField>
-                                    <Switch bind:checked={() => app.useDesignGroupBtn ?? false, (e) => app.useDesignGroupBtn = e} color="secondary" class="switch-scale" />
-                                    {#snippet label()}
-                                        Enable Design Group Button in Choice
-                                    {/snippet}
-                                </FormField>
+                                <Toggle of={app} key="useDesignGroupBtn" switch>Enable Design Group Button in Choice</Toggle>
                             </div>
                             <div class="col-12">
-                                <FormField>
-                                    <Switch bind:checked={() => app.hideScoresUpdated ?? false, (e) => app.hideScoresUpdated = e} color="secondary" class="switch-scale" />
-                                    {#snippet label()}
-                                        Hide 'Scores Updated On' Message
-                                    {/snippet}
-                                </FormField>
+                                <Toggle of={app} key="hideScoresUpdated" switch>Hide 'Scores Updated On' Message</Toggle>
                             </div>
                             <div class="col-12">
-                                <FormField>
-                                    <Switch bind:checked={() => app.hideChoiceDT ?? false, (e) => app.hideChoiceDT = e} color="secondary" class="switch-scale" />
-                                    {#snippet label()}
-                                        Hide Debug Title of Choices
-                                    {/snippet}
-                                </FormField>
+                                <Toggle of={app} key="hideChoiceDT" switch>Hide Debug Title of Choices</Toggle>
                             </div>
                             <div class="col-12">
-                                <FormField>
-                                    <Switch bind:checked={() => app.hideImages ?? false, (e) => app.hideImages = e} color="secondary" class="switch-scale" />
-                                    {#snippet label()}
-                                        Hide Images in the Edit Mode
-                                    {/snippet}
-                                </FormField>
+                                <Toggle of={app} key="hideImages" switch>Hide Images in the Edit Mode</Toggle>
                             </div>
                             <div class="col-12">
-                                <FormField>
-                                    <Switch bind:checked={() => app.hideRowMenu ?? false, (e) => app.hideRowMenu = e} color="secondary" class="switch-scale" />
-                                    {#snippet label()}
-                                        Hide Row Menu When Requirements Are Not Met
-                                    {/snippet}
-                                </FormField>
+                                <Toggle of={app} key="hideRowMenu" switch>Hide Row Menu When Requirements Are Not Met</Toggle>
                             </div>
                             <div class="col-12">
-                                <FormField>
-                                    <Switch bind:checked={() => app.showMusicPlayer ?? false, (e) => app.showMusicPlayer = e} color="secondary" class="switch-scale" onSMUISwitchChange={() => {
-                                        if (app.showMusicPlayer) {
+                                <Toggle of={app} key="showMusicPlayer" switch
+                                    onchange={(on) => {
+                                        if (on) {
                                             const player = get(musicPlayer);
-
                                             if (player) {
                                                 let bgmTime = 0;
                                                 let checkTime = 0;
-
+                                                
                                                 if (bgmVariables.bgmTitleInterval !== 0) {
                                                     clearInterval(bgmVariables.bgmTitleInterval);
                                                     bgmVariables.bgmTitleInterval = 0;
                                                 }
                                                 bgmVariables.bgmTitleInterval = window.setInterval(() => {
-                                                    if (bgmVariables.bgmObjectId !== '') {
-                                                        const cMap = choiceMap.get(bgmVariables.bgmObjectId);
-
-                                                        if (typeof cMap !== 'undefined') {
-                                                            const choice = cMap.choice;
-
-                                                            if (player.getId() === choice.bgmId && player.getTitle() !== '') {
-                                                                bgmVariables.bgmTitle = player.getTitle();
-                                                                bgmVariables.curBgmLength = player.getDuration();
-                                                                clearInterval(bgmVariables.bgmTitleInterval);
-                                                                bgmVariables.bgmTitleInterval = 0;
+                                                        if (bgmVariables.bgmObjectId !== '') {
+                                                            const cMap = choiceMap.get(bgmVariables.bgmObjectId);
+                                                            
+                                                            if (typeof cMap !== 'undefined') {
+                                                                const choice = cMap.choice;
+                                                                
+                                                                if (player.getId() === choice.bgmId && player.getTitle() !== '') {
+                                                                    bgmVariables.bgmTitle = player.getTitle();
+                                                                    bgmVariables.curBgmLength = player.getDuration();
+                                                                    clearInterval(bgmVariables.bgmTitleInterval);
+                                                                    bgmVariables.bgmTitleInterval = 0;
+                                                                }
                                                             }
                                                         }
-                                                    }
-                                                }, 1000);
+                                                    }, 1000);
                                                 if (bgmVariables.bgmPlayInterval !== 0) {
                                                     clearInterval(bgmVariables.bgmPlayInterval);
                                                     bgmVariables.bgmPlayInterval = 0;
                                                 }
                                                 bgmVariables.bgmPlayInterval = window.setInterval(() => {
-                                                    if (!bgmVariables.isSeeking && player.isPlaying()) {
-                                                        const curTime = Math.floor(player.getCurrentTime());
-
-                                                        if (curTime !== bgmVariables.curBgmTime) {
-                                                            if (bgmTime !== curTime) {
-                                                                bgmVariables.curBgmTime = curTime
+                                                        if (!bgmVariables.isSeeking && player.isPlaying()) {
+                                                            const curTime = Math.floor(player.getCurrentTime());
+                                                            
+                                                            if (curTime !== bgmVariables.curBgmTime) {
+                                                                if (bgmTime !== curTime) {
+                                                                    bgmVariables.curBgmTime = curTime
+                                                                } else {
+                                                                    checkTime++;
+                                                                    if (checkTime > bgmVariables.curBgmLength) checkTime = 1;
+                                                                    bgmVariables.curBgmTime = checkTime;
+                                                                }
                                                             } else {
-                                                                checkTime++;
-                                                                if (checkTime > bgmVariables.curBgmLength) checkTime = 1;
+                                                                bgmTime = curTime;
+                                                                checkTime = curTime + 1;
                                                                 bgmVariables.curBgmTime = checkTime;
                                                             }
-                                                        } else {
-                                                            bgmTime = curTime;
-                                                            checkTime = curTime + 1;
-                                                            bgmVariables.curBgmTime = checkTime;
                                                         }
-                                                    }
-                                                }, 1000);
+                                                    }, 1000);
                                             }
                                         } else {
                                             if (bgmVariables.bgmIsPlaying) {
@@ -355,19 +239,11 @@
                                                 }
                                             }
                                         }
-                                    }} />
-                                    {#snippet label()}
-                                        Show Background Music Player
-                                    {/snippet}
-                                </FormField>
+                                    }}
+                                >Show Background Music Player</Toggle>
                             </div>
                             <div class="col-12">
-                                <FormField>
-                                    <Switch bind:checked={() => useAltMenu.value ?? false, (e) => useAltMenu.value = e} onSMUISwitchChange={toggleAltMenu} color="secondary" class="switch-scale" />
-                                    {#snippet label()}
-                                        Show Menu on Top
-                                    {/snippet}
-                                </FormField>
+                                <Toggle of={useAltMenu} key="value" switch onchange={toggleAltMenu}>Show Menu on Top</Toggle>
                             </div>
                             <div class="col-12 px-3">
                                 <Textfield bind:value={() => app.tooltipDelay ?? 1000, (e) => app.tooltipDelay = e} label="Tooltip Delay (Image)" type="number" variant="standard" suffix="ms" input$min="0" input$class="text-right" onchange={() => {
@@ -455,6 +331,7 @@
     <AppCustomCSS open={currentDialog === 'appCustomCss'} onclose={() => (currentDialog = 'none')} />
 {/if}
 <script lang="ts">
+    import Toggle from './Toggle.svelte';
     import { lab } from './lab/flags.svelte';
     import { watchSettingsScope } from './lab/settings-scope';
     // Lab 'settings-scope': tags controls in this dialog (see lab/settings-scope.ts).

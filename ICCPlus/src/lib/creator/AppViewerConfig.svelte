@@ -102,25 +102,19 @@
                     <div class="row mb-4">
                         <div class="col-12 text-center">Export Options</div>
                         <div class="col-lg-6 gy-2">
-                            <FormField>
-                                <Switch bind:checked={app.viewerConfig.useSeparateImages} color="secondary" onSMUISwitchChange={() => {
+                            <Toggle of={app.viewerConfig} key="useSeparateImages" switch
+                                onchange={() => {
                                     if (app.viewerConfig.useLocalViewer) app.viewerConfig.useLocalViewer = false;
-                                }}  class="switch-scale" />
-                                {#snippet label()}
-                                    Export Images Separately
-                                {/snippet}
-                            </FormField>
+                                }}
+                            >Export Images Separately</Toggle>
                             <div class="col-12 text-center">Separating images from the JSON file can significantly improve initial loading speed.</div>
                         </div>
                         <div class="col-lg-6 gy-2">
-                            <FormField>
-                                <Switch bind:checked={app.viewerConfig.useLocalViewer} color="secondary" onSMUISwitchChange={() => {
+                            <Toggle of={app.viewerConfig} key="useLocalViewer" switch
+                                onchange={() => {
                                     if (app.viewerConfig.useSeparateImages) app.viewerConfig.useSeparateImages = false;
-                                }} class="switch-scale" />
-                                {#snippet label()}
-                                    Export with Local Viewer
-                                {/snippet}
-                            </FormField>
+                                }}
+                            >Export with Local Viewer</Toggle>
                             <div class="col-12 text-center">Embed the data into the viewer so it can run offline without an internet connection.<br>(External images, audio, or fonts require an internet connection.)</div>
                         </div>
                     </div>
@@ -138,17 +132,16 @@
     <ImageUpload open={currentDialog === 'appImageUpload'} onclose={() => (currentDialog = 'none')} imgObject={app.viewerConfig} imgProp={imgProp} canHaveURL={true} />
 {/if}
 <script lang="ts">
+    import Toggle from './Toggle.svelte';
     import Accordion, { Panel, Header, Content as AcdContent} from '$lib/custom/accordion';
     import Button, { Label } from '@smui/button';
     import Card, { Content as CardContent } from '@smui/card';
     import ColorPicker, { ChromeVariant } from '$lib/custom/svelte-awesome-color-picker';
     import Dialog, { Title, Content, Actions } from '@smui/dialog';
-    import FormField from '@smui/form-field';
     import IconButton, { Icon } from '@smui/icon-button';
     import ImageUpload from '$core/store/ImageUpload.svelte';
     import Textfield from '$core/custom/textfield/Textfield.svelte';
     import Select, { Option } from '$core/custom/select/index';
-    import Switch from '@smui/switch';
     import { app } from '$core/store/state/app.svelte';
     import { textFonts } from '$lib/store/editor/state.svelte';
 
