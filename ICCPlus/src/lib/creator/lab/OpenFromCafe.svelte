@@ -1,7 +1,12 @@
 <!-- Lab flag open-from-cafe (plan 4.4c): open a published game by link, play it on its own engine. -->
 <script lang="ts">
+    import { untrack } from 'svelte';
     import { openFromLink, playOnOwnEngine, compatSource } from '$lib/compat/open-link.svelte';
     import { playSupported } from '$lib/compat/play';
+    import { exportCopy } from '$lib/compat/paths';
+    import { newerFields } from '$lib/compat/newer-fields';
+    import fieldVersions from '$lib/compat/field-versions.json';
+    import { app } from '$core/store/state/app.svelte';
 
     let link = $state('');
     let busy = $state(false);
@@ -11,6 +16,14 @@
     const engineText = $derived(!src?.engine ? 'no viewer found next to the game'
         : src.engine.line === '2' ? `ICC Plus ${src.engine.version}`
         : src.engine.line === '1' ? 'classic ICC / ICC Plus 1.x' : 'an unknown viewer');
+
+    // Computed once per open/show (untracked): fields the game's old viewer will ignore.
+    const newer = $derived.by(() => {
+        const s = compatSource.value;
+        if (s?.engine?.line !== '2' || !s.engine.version) return [];
+        const v = s.engine.version;
+        return untrack(() => newerFields(exportCopy(app), v, fieldVersions));
+    });
 
     async function open() {
         busy = true; error = '';
@@ -36,5 +49,11 @@
                 <span class="lab-sl-hint">– your edits, its original rules and bugs</span>
             {/if}
         </div>
+        {#if newer.length}
+            <div class="lab-ofc-info">Uses {newer.length} feature{newer.length > 1 ? 's' : ''} newer than ICC Plus {src.engine?.version}:
+                {newer.slice(0, 8).map((f) => `${f.field} (since ${f.since})`).join(', ')}{newer.length > 8 ? `, and ${newer.length - 8} more` : ''}
+                <span class="lab-sl-hint">– its viewer will ignore them</span>
+            </div>
+        {/if}
     {/if}
 </div>

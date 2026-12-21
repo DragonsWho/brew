@@ -26,5 +26,5 @@
     "outDir": "./dist"
     
   },
-  "include": ["src/**/*.ts", "src/**/*.d.ts", "src/**/*.js", "src/**/*.svelte", "../core/**/*.ts", "../core/**/*.d.ts", "../core/**/*.js", "../core/**/*.svelte"]
+  "include": ["src/**/*.ts", "src/**/*.d.ts", "src/**/*.js", "src/**/*.svelte", "src/lib/compat/*.json", "../core/**/*.ts", "../core/**/*.d.ts", "../core/**/*.js", "../core/**/*.svelte"]
 }
