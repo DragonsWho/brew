@@ -32,7 +32,7 @@ and control), `docs/feature-usage.md` + `docs/feature-adoption.md` (what 459 rea
   addon "hide unless the choice is selected" (16%), selectable addons (13%).
 
 ## Flags
-Status: ✅ in the lab · 🔜 next · ⏸ waits for plan 1.5 (A is splitting that component).
+Status: ✅ in the lab · 🔜 next · ✗ dropped. Also in the lab: `design-hints` (one line on top of each design dialog).
 
 ### Menus
 - ✅ `drawer-labels` – side menu always shows its labels (classic). CSS only.
@@ -42,7 +42,7 @@ Status: ✅ in the lab · 🔜 next · ⏸ waits for plan 1.5 (A is splitting th
   visible hints + import/export at the bottom.
 - 🔜 `settings-split` (after 1.5: needs the settings markup split into blocks first, else ~300 lines duplicated) – Global Settings: "This project" vs "My editor preferences" (shortcut keys,
   text editor, edit buttons, cropper position are editor habits stored in the project today).
-- 🔜 `publish-section` – Save/Load: a "Publish" block (viewer config with the tab title, export
+- ✅ `saveload-sections` (was publish-section) – Save/Load: a "Publish" block (viewer config with the tab title, export
   web package) apart from save/load files.
 
 ### Row editor
@@ -50,15 +50,15 @@ Status: ✅ in the lab · 🔜 next · ⏸ waits for plan 1.5 (A is splitting th
   choices", "Choice list", "Requirement", "Row settings").
 
 ### Choice card (⏸ after 1.5 lands in EditObject)
-- ⏸ `choice-toolbar-labels` – "Score", "Addon", "Requirement", "Group" next to the icons.
-- ⏸ `choice-common-first` – each Functions sub-panel shows options used by ≥10% of games; the rest
+- ✅ `choice-toolbar-labels` – "Points", "Addon", "Requirement", "Group" next to the icons.
+- ✅ `functions-common-first` (choices and addons) – each Functions sub-panel shows options used by ≥10% of games; the rest
   under "More options (N)". Lists come from `feature-usage.md` (generated, not hand-picked).
-- ⏸ `functions-filter` – a filter box over Functions: type "deselect" to find the 6 options with
+- ✅ `functions-filter` (choices and addons) – a filter box over Functions: type "deselect" to find the 6 options with
   that word among ~130.
 - ✗ `functions-columns` – dropped: choice cards are narrow (often 2–4 per row), two columns of checkboxes would squeeze them; the filter and common-first ideas cover the need.
 
 ### Addon card (⏸ after 1.5 lands in EditAddon)
-- ⏸ `addon-simple` – title, text, image, width and "Selectable" first; Functions only for
+- ✗ `addon-simple` – mostly there already: upstream shows addon Functions only for selectable addons (6 of 95 games); the rest is covered by functions-common-first. Original idea: title, text, image, width and "Selectable" first; Functions only for
   selectable addons and behind "More" (classic addons had no functions at all).
 
 ### Requirements
@@ -66,7 +66,7 @@ Status: ✅ in the lab · 🔜 next · ⏸ waits for plan 1.5 (A is splitting th
   'Elf' selected", "Points 'Gold' ≥ 10"), built from the same data the engine reads.
 
 ### Newcomers
-- 🔜 `start-card` – an empty project shows a "Getting started" card: create a row → add choices →
+- ✅ `start-card` (read-only guide, 7 steps) – an empty project shows a "Getting started" card: create a row → add choices →
   points → requirements → preview → export, each step a button that does it. Classic had an FAQ.
 - 🔜 `style-on-start` – a new project offers the 8 style templates once.
 

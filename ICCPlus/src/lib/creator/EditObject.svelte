@@ -324,6 +324,7 @@
 <script lang="ts">
     import { lab } from './lab/flags.svelte';
     import { COMMON_CHOICE_OPTIONS } from './lab/common-options';
+    import { watchFnVisibility } from './lab/fn-visibility';
     import ChoiceFnThis from './Object/ChoiceFnThis.svelte';
     import ChoiceFnOther from './Object/ChoiceFnOther.svelte';
     import ChoiceFnEffects from './Object/ChoiceFnEffects.svelte';
@@ -447,37 +448,10 @@
     let labFnShowAll = $state(false);
     let labFnHidden = $state(0);
     let labFnBar: HTMLDivElement | undefined = $state();
-    function labFnApply() {
-        const root = labFnBar?.parentElement;
-        if (!root) return;
-        const q = labFnQuery.trim().toLowerCase();
-        const commonOnly = lab('functions-common-first') && !labFnShowAll && !q;
-        let hidden = 0;
-        root.querySelectorAll('.mdc-form-field, .mdc-text-field, .mdc-select').forEach((el) => {
-            const text = (el.textContent ?? '').trim();
-            let show = !q || text.toLowerCase().includes(q);
-            if (show && commonOnly && el.classList.contains('mdc-form-field')) {
-                const box = el.querySelector('input[type=checkbox]') as HTMLInputElement | null;
-                if (box && !box.checked && !COMMON_CHOICE_OPTIONS.has(text)) { show = false; hidden++; }
-            }
-            const col = el.parentElement?.className.includes('col') && el.parentElement.querySelectorAll('.mdc-form-field, .mdc-text-field, .mdc-select').length === 1 ? el.parentElement : el;
-            (col as HTMLElement).style.display = show ? '' : 'none';
-        });
-        labFnHidden = hidden;
-    }
     $effect(() => {
-        void labFnQuery; void labFnShowAll;
         const root = labFnBar?.parentElement;
         if (!root) return;
-        let t: ReturnType<typeof setTimeout> | undefined;
-        const later = () => { clearTimeout(t); t = setTimeout(labFnApply, 80); };
-        const mo = new MutationObserver(later);
-        mo.observe(root, { childList: true, subtree: true });
-        later();
-        return () => {
-            mo.disconnect(); clearTimeout(t);
-            root.querySelectorAll('.mdc-form-field, .mdc-text-field, .mdc-select').forEach((el) => { (el as HTMLElement).style.display = ''; if (el.parentElement) el.parentElement.style.display = ''; });
-        };
+        return watchFnVisibility(root, { query: labFnQuery, commonOnly: lab('functions-common-first') && !labFnShowAll, common: COMMON_CHOICE_OPTIONS, onHidden: (n) => (labFnHidden = n) });
     });
     let panel01 = $state(false);
     let panel02 = $state(false);

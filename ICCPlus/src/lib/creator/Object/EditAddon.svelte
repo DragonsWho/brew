@@ -187,6 +187,18 @@
                     Functions:
                 </Header>
                 <AcdContent class="p-0">
+                    {#if lab('functions-filter') || lab('functions-common-first')}
+                        <div class="lab-fn-bar" bind:this={labFnBar}>
+                            {#if lab('functions-filter')}
+                                <input class="lab-fn-filter" placeholder="Find an option" bind:value={labFnQuery} oninput={() => { if (labFnQuery) { panel01 = true; panel02 = true; panel03 = true; panel04 = true; } }} />
+                            {/if}
+                            {#if lab('functions-common-first')}
+                                <button type="button" class="lab-fn-more" onclick={() => (labFnShowAll = !labFnShowAll)}>
+                                    {labFnShowAll ? 'Show common options only' : `Rare options hidden – show all${labFnHidden ? ` (${labFnHidden})` : ''}`}
+                                </button>
+                            {/if}
+                        </div>
+                    {/if}
                     <Accordion class="p-0">
                         <Panel class="bordered-panel" bind:open={panel01} variant="unelevated" conditionalRender={true}>
                             <Header class="p-0">
@@ -260,6 +272,9 @@
 </div>
 
 <script lang="ts">
+    import { lab } from '../lab/flags.svelte';
+    import { COMMON_ADDON_OPTIONS } from '../lab/common-options';
+    import { watchFnVisibility } from '../lab/fn-visibility';
     import AddonFnThis from './AddonFnThis.svelte';
     import AddonFnOther from './AddonFnOther.svelte';
     import AddonFnEffects from './AddonFnEffects.svelte';
@@ -369,6 +384,16 @@
     let panelScore = $state(false);
     let panelReq = $state(false);
     let panelGroup = $state(false);
+    // Lab 'functions-filter' / 'functions-common-first' (see lab/fn-visibility.ts).
+    let labFnQuery = $state('');
+    let labFnShowAll = $state(false);
+    let labFnHidden = $state(0);
+    let labFnBar: HTMLDivElement | undefined = $state();
+    $effect(() => {
+        const root = labFnBar?.parentElement;
+        if (!root) return;
+        return watchFnVisibility(root, { query: labFnQuery, commonOnly: lab('functions-common-first') && !labFnShowAll, common: COMMON_ADDON_OPTIONS, onHidden: (n) => (labFnHidden = n) });
+    });
     let panel01 = $state(false);
     let panel02 = $state(false);
     let panel03 = $state(false);

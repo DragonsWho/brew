@@ -84,7 +84,7 @@ export const NOTES: LabNote[] = [
         id: 'functions-common-first',
         group: 'Choice card',
         title: 'Functions: common options first',
-        what: 'In a choice\'s Functions only the 29 options used by at least 10% of real games are shown; the rest hide behind "show all (N more)". An option that is ticked on this choice is always shown. List generated from corpus usage (tools/uimap/common_options.py), not hand-picked.',
+        what: 'Choices: in Functions only the 29 options used by at least 10% of real games are shown; the rest hide behind "show all (N more)". Addons: no addon option reaches 10%, so all are behind "show all". A ticked option always shows. Also gives addons the find box when functions-filter is on. List generated from corpus usage (tools/uimap/common_options.py), not hand-picked.',
         why: 'About 130 options, 85 of them used by fewer than 1 game in 10. A newcomer scanning four panels of checkboxes cannot tell the everyday ones from the rare ones.',
     },
 ];
