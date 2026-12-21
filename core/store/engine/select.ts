@@ -146,6 +146,23 @@ function checkSelectable(localChoice: Choice | SelectableAddon, localRow: Row, a
     return checkPoints(localChoice, true);
 }
 export const deselectQue = new Set<string>();
+// Undo every use of a choice: a multi-use counter steps back to 0 (down when positive, up when
+// negative, count taken before the first step), anything else is deselected.
+async function undoChoice(c: Choice | SelectableAddon, row: Row, opts: ChoiceOptions) {
+    if (c.isSelectableMultiple && c.isMultipleUseVariable) {
+        const pNum = c.multipleUseVariable;
+        for (let i = 0; i < Math.abs(pNum); i++) {
+            if (pNum > 0) {
+                await selectedOneLess(c, row, opts);
+            } else {
+                await selectedOneMore(c, row, opts);
+            }
+        }
+    } else {
+        await deselectObject(c, row, opts);
+    }
+}
+
 // Row full: deselect this row's other free choices (not forced, not select-once, not the parent, not
 // linked) until one slot opens. Shared by selectObject and selectedOneMore.
 async function freeRowSlot(localChoice: Choice | SelectableAddon, origRow: Row, options: ChoiceOptions) {
@@ -295,18 +312,7 @@ export async function deselectObject(localChoice: Choice | SelectableAddon, loca
                             newOptions.fromAddon = true;
                             newOptions.isOverDlg = true;
                             newOptions.isOverImg = true;
-                            if (pChoice.isSelectableMultiple && pChoice.isMultipleUseVariable) {
-                                const pNum = pChoice.multipleUseVariable;
-                                for (let i = 0; i < Math.abs(pNum); i++) {
-                                    if (pNum > 0) {
-                                        await selectedOneLess(pChoice, localRow, newOptions);
-                                    } else {
-                                        await selectedOneMore(pChoice, localRow, newOptions);
-                                    }
-                                }
-                            } else {
-                                await deselectObject(pChoice, localRow, newOptions);
-                            }
+                            await undoChoice(pChoice, localRow, newOptions);
                         }
                     }
                 }
@@ -801,18 +807,7 @@ export async function selectedOneMore(localChoice: Choice | SelectableAddon, loc
                             const pChoice = pMap.choice;
 
                             if (pChoice.isActive) {
-                                if (pChoice.isSelectableMultiple && pChoice.isMultipleUseVariable) {
-                                    const pNum = pChoice.multipleUseVariable;
-                                    for (let i = 0; i < Math.abs(pNum); i++) {
-                                        if (pNum > 0) {
-                                            await selectedOneLess(pChoice, origRow, options);
-                                        } else {
-                                            await selectedOneMore(pChoice, origRow, options);
-                                        }
-                                    }
-                                } else {
-                                    await deselectObject(pChoice, origRow, options);
-                                }
+                                await undoChoice(pChoice, origRow, options);
                             }
                         }
                     }
@@ -1057,18 +1052,7 @@ export async function selectedOneLess(localChoice: Choice | SelectableAddon, loc
                             const newOptions = {...options};
                             newOptions.isOverDlg = true;
                             newOptions.isOverImg = true;
-                            if (pChoice.isSelectableMultiple && pChoice.isMultipleUseVariable) {
-                                const pNum = pChoice.multipleUseVariable;
-                                for (let i = 0; i < Math.abs(pNum); i++) {
-                                    if (pNum > 0) {
-                                        await selectedOneLess(pChoice, localRow, newOptions);
-                                    } else {
-                                        await selectedOneMore(pChoice, localRow, newOptions);
-                                    }
-                                }
-                            } else {
-                                await deselectObject(pChoice, localRow, newOptions);
-                            }
+                            await undoChoice(pChoice, localRow, newOptions);
                         }
                     }
                 }
@@ -1437,6 +1421,45 @@ async function updateScores(localChoice: Choice | SelectableAddon, localRow: Row
         if (isChanged) await updateScores(aChoice, aRow, thisTmpScores, ++count, changedScores);
     }
 }
+// Build code: stored random score values of one choice, "<score index>:<value>" joined by /AND#.
+// A bad index is skipped, a bad value reads as 0.
+export function parseScoreValues(strRS: string): Map<number, number> {
+    const strRSMap = new Map<number, number>();
+    if (strRS) {
+        const rStr = strRS.split('/AND#');
+        for (let i = 0; i < rStr.length; i++) {
+            const sStr = rStr[i].split(':');
+            const index = Number(sStr[0]);
+            const value = Number(sStr[1]);
+
+            if (!Number.isNaN(index)) {
+                strRSMap.set(index, Number.isNaN(value) ? 0 : value);
+            }
+        }
+    }
+    return strRSMap;
+}
+
+// Build-code load: the player's text for a textfield word and the player's uploaded image.
+function loadWordAndImage(localChoice: Choice | SelectableAddon, strWord: string, strImg: string) {
+    if (localChoice.textfieldIsOn && typeof localChoice.idOfTheTextfieldWord !== 'undefined') {
+        const word = wordMap.get(localChoice.idOfTheTextfieldWord);
+        if (typeof word !== 'undefined') {
+            if (localChoice.customTextfieldIsOn) {
+                word.replaceText = strWord;
+                localChoice.wordChangeSelect = strWord;
+            } else {
+                word.replaceText = localChoice.wordChangeSelect || '';
+            }
+        }
+    }
+
+    if (localChoice.isImageUpload) {
+        localChoice.defaultImage = localChoice.image;
+        localChoice.image = strImg;
+    }
+}
+
 // Build-code load (the *L functions): a forcing choice re-applies its "/ON#n" count to the forced target
 // `reps` times (once per own use when the forcing choice is multi-use), then counts the activation.
 // `force` false = "allow deselect": only the activation is counted.
@@ -1522,22 +1545,9 @@ async function selectObjectL(str: string, activatedIds: Set<string>) {
 
     const localRow = cMap.row;
     const localChoice = cMap.choice;
-    const strRSMap = new Map<number, number>();
+    const strRSMap = parseScoreValues(strRS);
     const isChoice = typeof localChoice.parentId === 'undefined';
     const countCheck = isChoice ? !localChoice.isCountDisabled : localChoice.countAsChoice;
-
-    if (strRS) {
-        const rStr = strRS.split('/AND#');
-        for (let i = 0; i < rStr.length; i++) {
-            const sStr = rStr[i].split(':');
-            const index = Number(sStr[0]);
-            const value = Number(sStr[1]);
-
-            if (!Number.isNaN(index)) {
-                strRSMap.set(index, Number.isNaN(value) ? 0 : value);
-            }
-        }
-    }
 
     for (let i = 0; i < localChoice.scores.length; i++) {
         const score = localChoice.scores[i];
@@ -1646,22 +1656,7 @@ async function selectObjectL(str: string, activatedIds: Set<string>) {
         }
     }
 
-    if (localChoice.textfieldIsOn && typeof localChoice.idOfTheTextfieldWord !== 'undefined') {
-        const word = wordMap.get(localChoice.idOfTheTextfieldWord);
-        if (typeof word !== 'undefined') {
-            if (localChoice.customTextfieldIsOn) {
-                word.replaceText = strWord;
-                localChoice.wordChangeSelect = strWord;
-            } else {
-                word.replaceText = localChoice.wordChangeSelect || '';
-            }
-        }
-    }
-
-    if (localChoice.isImageUpload) {
-        localChoice.defaultImage = localChoice.image;
-        localChoice.image = strImg;
-    }
+    loadWordAndImage(localChoice, strWord, strImg);
 
     if (localChoice.backpackBtnRequirement) {
         if (typeof app.btnBackpackIsOn === 'undefined') app.btnBackpackIsOn = 0;
@@ -1694,22 +1689,9 @@ async function selectedOneMoreL(str: string, activatedIds: Set<string>) {
 
     const localChoice = cMap.choice;
     const localRow = cMap.row;
-    const strRSMap = new Map<number, number>();
+    const strRSMap = parseScoreValues(strRS);
     const isChoice = typeof localChoice.parentId === 'undefined';
     const countCheck = isChoice ? !localChoice.isCountDisabled : localChoice.countAsChoice;
-
-    if (strRS) {
-        const rStr = strRS.split('/AND#');
-        for (let i = 0; i < rStr.length; i++) {
-            const sStr = rStr[i].split(':');
-            const index = Number(sStr[0]);
-            const value = Number(sStr[1]);
-
-            if (!Number.isNaN(index)) {
-                strRSMap.set(index, Number.isNaN(value) ? 0 : value);
-            }
-        }
-    }
 
     for (let i = 0; i < localChoice.scores.length; i++) {
         const score = localChoice.scores[i];
@@ -1837,22 +1819,7 @@ async function selectedOneMoreL(str: string, activatedIds: Set<string>) {
 
         selectHideContent(localChoice);
 
-        if (localChoice.textfieldIsOn && typeof localChoice.idOfTheTextfieldWord !== 'undefined') {
-            const word = wordMap.get(localChoice.idOfTheTextfieldWord);
-            if (typeof word !== 'undefined') {
-                if (localChoice.customTextfieldIsOn) {
-                    word.replaceText = strWord;
-                    localChoice.wordChangeSelect = strWord;
-                } else {
-                    word.replaceText = localChoice.wordChangeSelect || '';
-                }
-            }
-        }
-
-        if (localChoice.isImageUpload) {
-            localChoice.defaultImage = localChoice.image;
-            localChoice.image = strImg;
-        }
+        loadWordAndImage(localChoice, strWord, strImg);
 
         if (localChoice.backpackBtnRequirement) {
             app.btnBackpackIsOn += 1;
