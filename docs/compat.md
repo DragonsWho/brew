@@ -41,9 +41,15 @@ copies), no old-engine code in our tree, and our engine is free to be fixed.
 2.11.4 as today) vs saved json with the original stamp kept.
 - 36 games, engines 2.0.8 … 2.10.13: identical in all three. Our load + save does not break old viewers.
 - 6 were `js/project.json` copies without a viewer (now skipped), 1 does not load even as original,
-  3 projects over 50 MB are still to run (harness limit fixed, they need a long run).
+  3 projects over 50 MB crash the headless browser in the editor step even one at a time – check those by hand.
 - So a compatibility save does not need format downgrades for these engines today; what it needs is the
   game's own viewer for play/publish (4.4c) and warnings when new-version fields are used (4.4d).
+
+## Newer-field warning (4.4d, lab open-from-cafe)
+Only fields the game's own file uses, or the author changed after opening, count: loading fills in defaults of
+newer fields (a 2.7.6 game gets `defaultRowWidth` etc.), those are not the author's use. Live check: Magician
+(2.7.6), Perfect Common Sense (2.9.29), Sanctuary of Dusk (2.9.23) – none; DanMachi CYOA (viewer 2.8.10, saved by
+editor 2.9.6) – 10 fields from 2.9.0 (`viewerConfig`, loading screen, `smallerScreenPx`) its own viewer ignores.
 
 ## Open questions
 

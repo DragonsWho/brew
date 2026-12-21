@@ -4,7 +4,7 @@
     import { openFromLink, playOnOwnEngine, compatSource } from '$lib/compat/open-link.svelte';
     import { playSupported } from '$lib/compat/play';
     import { exportCopy } from '$lib/compat/paths';
-    import { newerFields } from '$lib/compat/newer-fields';
+    import { authorNewerFields } from '$lib/compat/newer-fields';
     import fieldVersions from '$lib/compat/field-versions.json';
     import { app } from '$core/store/state/app.svelte';
 
@@ -20,9 +20,9 @@
     // Computed once per open/show (untracked): fields the game's old viewer will ignore.
     const newer = $derived.by(() => {
         const s = compatSource.value;
-        if (s?.engine?.line !== '2' || !s.engine.version) return [];
-        const v = s.engine.version;
-        return untrack(() => newerFields(exportCopy(app), v, fieldVersions));
+        if (s?.engine?.line !== '2' || !s.engine.version || !s.newerBase) return [];
+        const v = s.engine.version, base = s.newerBase;
+        return untrack(() => authorNewerFields(exportCopy(app), base, v, fieldVersions));
     });
 
     async function open() {

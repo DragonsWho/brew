@@ -6,8 +6,10 @@ import { app } from '$core/store/state/app.svelte';
 import { parseLink, cardQuery, detect, type Detected } from './detect';
 import { preparePlay } from './play';
 import { absolutizePaths, exportCopy, compatPaths } from './paths';
+import { newerBaseline, type NewerBaseline } from './newer-fields';
+import fieldVersions from './field-versions.json';
 
-export interface CompatSource extends Detected { title: string; link: string }
+export interface CompatSource extends Detected { title: string; link: string; newerBase?: NewerBaseline }
 
 // The game the current project was opened from (null: a normal project).
 export const compatSource = $state<{ value: CompatSource | null }>({ value: null });
@@ -32,11 +34,16 @@ export async function openFromLink(link: string): Promise<CompatSource> {
             ? 'This classic ICC game keeps its project inside the viewer script; opening it is not supported yet.'
             : 'No project.json next to this game.');
     }
-    const parsedApp = AppSchema.safeParse(removeNulls(await (await fetch(found.projectUrl)).json()));
+    const raw = await (await fetch(found.projectUrl)).json();
+    const v = found.engine?.line === '2' ? found.engine.version : '';
+    const rawNewer = v ? newerBaseline(raw, {}, v, fieldVersions).raw : new Set<string>();
+    const parsedApp = AppSchema.safeParse(removeNulls(raw));
     if (!parsedApp.success) throw new Error('The project.json of this game could not be read.');
     await initializeApp(parsedApp.data);
     compatPaths.value = absolutizePaths(app, found.base); // display only, see paths.ts
-    compatSource.value = { ...found, title, link };
+    // newer fields in the game's own file + values right after loading (defaults the loader added)
+    const newerBase = v ? { ...newerBaseline({}, exportCopy(app), v, fieldVersions), raw: rawNewer } : undefined;
+    compatSource.value = { ...found, title, link, newerBase };
     return compatSource.value;
 }
 

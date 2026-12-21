@@ -25,3 +25,21 @@ describe('compat: newer fields', () => {
         expect(newerFields({ x: false, y: null }, '2.0.0', table)).toEqual([]);
     });
 });
+
+import { newerBaseline, authorNewerFields } from '$lib/compat/newer-fields';
+describe('authorNewerFields: defaults added by loading are not the author\'s use', () => {
+    const table = { enableSearch: '2.8.0', category: '2.7.0', loadingBgColor: '2.9.0' };
+    const raw = { rows: [], category: [{ id: 'c' }] };
+    const loaded = { rows: [], category: [{ id: 'c' }], enableSearch: true, loadingBgColor: '#000' };
+    const base = { ...newerBaseline({}, loaded, '2.6.0', table), raw: newerBaseline(raw, {}, '2.6.0', table).raw };
+    it('right after opening: only what the game file itself uses', () => {
+        expect(authorNewerFields(loaded, base, '2.6.0', table).map((f) => f.field)).toEqual(['category']);
+    });
+    it('a default the author changed counts', () => {
+        expect(authorNewerFields({ ...loaded, loadingBgColor: '#fff' }, base, '2.6.0', table).map((f) => f.field)).toEqual(['category', 'loadingBgColor']);
+    });
+    it('a newer field the loader did not add counts', () => {
+        const t2 = { ...table, smallerScreenPx: '2.9.0' };
+        expect(authorNewerFields({ ...loaded, smallerScreenPx: 500 }, base, '2.6.0', t2).map((f) => f.field)).toContain('smallerScreenPx');
+    });
+});
