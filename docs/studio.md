@@ -48,7 +48,9 @@ build without the lab query ignores the preferences.
 
 15. Drag a card by the six dots or click the handle and then a destination.
     A selected choice or one with a selected addon stays in its row until deselected.
-    Moving keeps the existing IDs, groups, scores and requirements.
+    Moving keeps the existing IDs, groups, scores and requirements. While holding a
+    card or tool, use the wheel or pause near the top or bottom to scroll. The small
+    labels mark the destination while the whole gap remains clickable.
 
 ## Design decisions
 

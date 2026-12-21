@@ -9,7 +9,9 @@
     type Target = { row: number; choice?: number; label: string; rect: DOMRect };
     let mode = $state<Mode>();
     let moving = $state<{ row: number; index: number }>();
-    let dragging = $state(false);
+    let targets = $state<ReturnType<typeof PlacementTargets> | undefined>();
+    let drag = $state<{ x:number; y:number }>();
+    let press: { id:number; x:number; y:number; tool:Mode; card?:{ row:number; index:number } } | undefined;
     let clipboard = $state(false);
     let target = $state<Target>();
     let pointer: { x: number; y: number } | undefined;
@@ -17,37 +19,82 @@
     function select(next?: Mode) {
         mode = mode === next ? undefined : next;
         moving = undefined;
-        dragging = false;
+        if (press && canvas.hasPointerCapture(press.id)) canvas.releasePointerCapture(press.id);
+        press = drag = undefined;
         target = pointer = undefined;
         clipboard = false;
     }
 
-    function startDrag(e: DragEvent, tool: 'row' | 'choice') {
-        e.dataTransfer?.setData('application/x-cafeicc-tool', tool);
-        select();
-        mode = tool;
-        dragging = true;
+    function grip(e: MouseEvent) {
+        const el = e.target instanceof Element && e.target.closest('.move-choice');
+        if (!el || !canvas.contains(el)) return;
+        const source = el.closest<HTMLElement>('[data-place-row]');
+        const card = el.closest<HTMLElement>('[data-place-choice]');
+        if (source && card) return { row:Number(source.dataset.placeRow), index:Number(card.dataset.placeChoice) };
     }
 
-    // Listen on the canvas so nested cards and detached editors do not share drag state.
+    function pressTool(e: PointerEvent) {
+        if (!e.isPrimary || e.button !== 0) return;
+        const card = grip(e);
+        const tool = card ? 'choice' : e.target instanceof Element && e.target.closest<HTMLElement>('[data-drag-tool]')?.dataset.dragTool;
+        if (tool === 'row' || tool === 'choice' || tool === 'paste') {
+            press = { id:e.pointerId, x:e.clientX, y:e.clientY, tool, card };
+        }
+    }
+
+    // Capture only after the threshold so a click still starts two-step placement.
+    function move(e: PointerEvent) {
+        if (!press || e.pointerId !== press.id) return;
+        if (!drag) {
+            if (Math.hypot(e.clientX - press.x, e.clientY - press.y) < 5) return;
+            canvas.setPointerCapture(press.id);
+            mode = press.tool;
+            moving = press.card;
+            clipboard = false;
+        }
+        drag = { x:e.clientX, y:e.clientY };
+        if (mode === 'paste') aim(e);
+    }
+
+    function release(e: PointerEvent) {
+        if (!press || e.pointerId !== press.id) return;
+        press = undefined;
+        if (!drag) return;
+        if (mode === 'paste') place(e);
+        else targets?.drop(e.clientX, e.clientY);
+        if (drag) select();
+    }
+
     $effect(() => {
         const root = canvas;
-        function start(e: MouseEvent) {
-            const handle = e.target instanceof Element && e.target.closest('.move-choice');
-            if (!handle) return;
-            const source = handle.closest<HTMLElement>('[data-place-row]');
-            const card = handle.closest<HTMLElement>('[data-place-choice]');
-            if (!source || !card) return;
-            if (e instanceof DragEvent) startDrag(e, 'choice');
-            else select('choice');
-            moving = { row: Number(source.dataset.placeRow), index: Number(card.dataset.placeChoice) };
+        function click(e: MouseEvent) {
+            const card = grip(e);
+            if (!card) return;
+            select('choice');
+            moving = card;
         }
-        root.addEventListener('click', start);
-        root.addEventListener('dragstart', start);
-        return () => {
-            root.removeEventListener('click', start);
-            root.removeEventListener('dragstart', start);
-        };
+        root.addEventListener('click', click);
+        return () => root.removeEventListener('click', click);
+    });
+
+    // Keep scrolling without requiring repeated pointer events. Leave wheel and
+    // touchpad scrolling to the browser, including when the pointer is captured.
+    const atEdge = $derived(drag && Math.min(drag.y, innerHeight - drag.y) < Math.min(112, innerHeight / 5));
+    $effect(() => {
+        if (!atEdge) return;
+        let last = performance.now();
+        let frame = requestAnimationFrame(scroll);
+        function scroll(now: number) {
+            if (!drag) return;
+            const edge = Math.min(112, innerHeight / 5);
+            const distance = Math.max(0, Math.min(drag.y, innerHeight - drag.y));
+            const speed = 1.25 * (1 - distance / edge) ** 2;
+            const step = Math.max(1, speed * Math.min(40, now - last));
+            last = now;
+            window.scrollBy({ top: drag.y < edge ? -step : step, behavior:'instant' });
+            frame = requestAnimationFrame(scroll);
+        }
+        return () => cancelAnimationFrame(frame);
     });
 
     function locate(x: number, y: number): Target | undefined {
@@ -86,16 +133,17 @@
 </script>
 
 <svelte:window onkeydown={e => { if (e.key === 'Escape') select(); }}
-    ondragend={() => { if (dragging) select(); }}
+    onpointerdowncapture={pressTool} onpointermovecapture={move} onpointerupcapture={release}
+    onpointercancel={() => { if (press) select(); }}
+    onblur={() => { if (press) select(); }}
     onscrollcapture={refresh}
     onresize={refresh} />
 
 {#if mode === 'row' || mode === 'pasteRow' || mode === 'choice'}
-    <PlacementTargets {canvas} {moving} {dragging} close={() => select()}
+    <PlacementTargets bind:this={targets} {canvas} {moving} {drag} close={() => select()}
         placeRow={mode === 'choice' ? undefined : mode === 'pasteRow' ? pasteRow : insertRow} />
 {:else if mode}
-    <button class="aim" aria-label="Place item" onpointermove={aim} onclick={place}
-        ondragover={e => { e.preventDefault(); aim(e); }} ondrop={e => { e.preventDefault(); place(e); }}></button>
+    <button class="aim" aria-label="Place item" onpointermove={aim} onclick={place}></button>
     {#if target}
         {@const r = target.rect}
         <div class="marker paste" style:left={r.x+'px'} style:top={r.y+'px'}
@@ -107,10 +155,10 @@
     </div>
 {/if}
 <aside aria-label="Insert tools">
-    <button draggable="true" ondragstart={e => startDrag(e, 'row')} title="Insert row" aria-label="Insert row" aria-pressed={mode === 'row'} onclick={() => select('row')}>
+    <button data-drag-tool="row" title="Insert row" aria-label="Insert row" aria-pressed={mode === 'row'} onclick={() => select('row')}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18v8H3zM3 17h9m5-4v8m-4-4h8"/></svg>
     </button>
-    <button draggable="true" ondragstart={e => startDrag(e, 'choice')} title="Insert choice" aria-label="Insert choice" aria-pressed={mode === 'choice'} onclick={() => select('choice')}>
+    <button data-drag-tool="choice" title="Insert choice" aria-label="Insert choice" aria-pressed={mode === 'choice'} onclick={() => select('choice')}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20H3V4h18v8M7 8h10M7 12h5m5 1v8m-4-4h8"/></svg>
     </button>
     <button title="Clipboard" aria-label="Clipboard" aria-expanded={clipboard} onclick={() => { const open = !clipboard; select(); clipboard = open; }}>
@@ -125,9 +173,7 @@
             {/if}
             {#if app.tmpRequired?.length}
                 <p>Click or drag to apply a copy.</p>
-                <button draggable="true" aria-label="Apply copied requirements" onclick={() => select('paste')}
-                    ondragstart={e => { e.dataTransfer?.setData('text/plain', 'Requirements'); mode = 'paste'; }}
-                    ondragend={() => select()}>
+                <button data-drag-tool="paste" aria-label="Apply copied requirements" onclick={() => select('paste')}>
                     {#each app.tmpRequired as rule}<span>{reqSentence(rule)}</span>{/each}
                 </button>
             {:else}
@@ -143,6 +189,7 @@
     aside { top:50%; right:6px; transform:translateY(-50%); flex-direction:column; }
     svg { width:22px; height:22px; stroke:currentColor; fill:none; stroke-width:1.8; stroke-linejoin:round; vertical-align:middle; }
     button { color:inherit; background:transparent; border:0; border-radius:6px; padding:8px; }
+    [data-drag-tool] { touch-action:none; user-select:none; }
     aside > button { width:38px; height:40px; font-size:21px; padding:0; position:relative; }
     button:hover { background:#85889438; }
     button[aria-pressed=true], button[aria-expanded=true], small { background:var(--action); color:white; }

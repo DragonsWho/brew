@@ -17,7 +17,7 @@
             <CardContent class="p-0">
                 <div class="toolbar justify-space-around">
                     {#if lab('floating-tools') && row.isEditModeOn && !isSearch && !isBackpack}
-                        <button type="button" class="move-choice" draggable="true" title="Drag or click to move this choice"
+                        <button type="button" class="move-choice" title="Drag or click to move this choice"
                             aria-label={'Move choice ' + (index + 1)}>
                             <svg width="18" height="24" viewBox="0 0 18 24" fill="currentColor" aria-hidden="true">
                                 {#each [5, 12, 19] as y}
@@ -27,7 +27,7 @@
                         </button>
                     {/if}
                     {#each choiceToolbarButtons as choiceButton, i (choiceButton.text)}
-                        <Wrapper text={choiceButton.text}>
+                        <Wrapper text={choiceButton.text} innerClass={i === 0 || i === 4 ? 'choice-arrow' : ''}>
                             <IconButton disabled={choice.isActive && (i === 1 || i === 3)} onclickcapture={choiceButton.action} oncontextmenu={choiceButton.contextAction}><i class={choiceButton.icon}></i></IconButton>
                         </Wrapper>
                     {/each}

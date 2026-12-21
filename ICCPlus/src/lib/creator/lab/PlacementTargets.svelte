@@ -3,11 +3,11 @@
     import { app } from '$core/store/state/app.svelte';
     import { addChoice, moveChoice } from '$lib/store/editor/rows';
 
-    let { canvas, close, moving, dragging, placeRow }: {
+    let { canvas, close, moving, drag, placeRow }: {
         canvas: HTMLDivElement;
         close: () => void;
         moving?: { row: number; index: number };
-        dragging: boolean;
+        drag?: { x:number; y:number };
         placeRow?: (index: number) => void;
     } = $props();
     const source = $derived(moving && app.rows[moving.row]?.objects[moving.index]);
@@ -24,7 +24,16 @@
     let available = $state(false);
     const unchanged = (s: Slot) => moving && moving.row === s.row && (s.index === moving.index || s.index === moving.index + 1);
     const key = (s: Slot) => [s.row, s.index, s.before?.dataset.placeChoice, s.after?.dataset.placeChoice].join('/');
-    const active = $derived(slots.find(s => key(s) === hovered));
+    function hit(x:number, y:number) {
+        return slots.find(({ box }) => x >= box.left && x < box.right && y >= box.top && y < box.bottom);
+    }
+    const active = $derived(drag ? hit(drag.x, drag.y) : slots.find(s => key(s) === hovered));
+
+    export function drop(x:number, y:number) {
+        measure();
+        const slot = hit(x, y);
+        if (slot) insert(slot);
+    }
 
     // Split tall rows within the viewport so both ends are reachable without scrolling.
     // Adjacent halves that point to the same gap share a single target.
@@ -59,7 +68,8 @@
     // Measure stationary wrappers. Only the card contents move on hover.
     function measure() {
         const next: Slot[] = [];
-        const bottom = window.innerHeight - 60;
+        const bar = canvas.closest('.s-main')?.querySelector('.pointBar')?.getBoundingClientRect();
+        const bottom = bar && bar.bottom >= innerHeight - 1 ? bar.top : innerHeight;
         if (placeRow) {
             slots = rowSlots(bottom);
             return;
@@ -77,8 +87,10 @@
             if (!data.objects.length) {
                 // The blank canvas below the last row is also a natural drop target.
                 if (!section.nextElementSibling) area.height = Math.max(area.height, bottom - area.top);
-                next.push({ row, index: 0, label: moving ? 'Move to empty row' : 'Add first choice', box: area, x: area.width / 2,
-                    y: (Math.max(0, area.top) + Math.min(bottom, area.bottom)) / 2 - area.top });
+                const top = Math.max(0, area.top);
+                const height = Math.min(bottom, area.bottom) - top;
+                next.push({ row, index: 0, label: moving ? 'Move to empty row' : 'Add first choice',
+                    box:new DOMRect(area.left, top, area.width, height), x:area.width / 2, y:height / 2 });
                 continue;
             }
             const cards = Array.from(section.querySelectorAll<HTMLElement>('[data-place-choice]'),
@@ -178,7 +190,7 @@
     }
 </script>
 
-<div class="veil"></div>
+<div class="veil" class:dragging={!!drag}></div>
 {#each slots as slot (key(slot))}
     {@const empty = !placeRow && !slot.before && !slot.after}
     {@const same = unchanged(slot)}
@@ -188,9 +200,10 @@
         style:left={slot.box.left+'px'} style:top={slot.box.top+'px'} style:width={slot.box.width+'px'} style:height={slot.box.height+'px'}
         onpointerenter={() => hovered = key(slot)} onpointerleave={() => hovered = ''}
         onfocus={() => hovered = key(slot)} onblur={() => hovered = ''}
-        ondragover={e => { e.preventDefault(); hovered = key(slot); }}
-        ondrop={e => { e.preventDefault(); insert(slot); }} onclick={() => insert(slot)}>
-        <span class="ghost" style:left={slot.x+'px'} style:top={slot.y+'px'}>
+        onclick={() => insert(slot)}>
+        {#if slot.box.height >= 38 && slot.box.width >= 36}
+        <span class="ghost" class:short={slot.box.height < 86}
+            style:left={slot.x+'px'} style:top={Math.max(19, Math.min(slot.box.height - 19, slot.y))+'px'}>
             <svg viewBox="0 0 32 30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
                 {#if placeRow}
                     <rect x="2" y="3" width="28" height="11" rx="2"/><path d="M3 22h12m8-5v10m-5-5h10"/>
@@ -203,10 +216,11 @@
             <span>{label}</span>
             {#if empty}<small>Row {slot.row+1}</small>{/if}
         </span>
+        {/if}
     </button>
 {/each}
 <div class="hint">
-    <span>{active && unchanged(active) ? 'Already here' : active && dragging ? 'Drop here' :
+    <span>{active && unchanged(active) ? 'Already here' : active ? (placeRow ? active.label : 'Row ' + (active.row + 1) + ' · ' + active.label) :
         slots.length || placeRow ? instruction : available ? 'Scroll to the cards' : 'Open a row for editing first'}</span>
     <button aria-label="Cancel placement" onclick={close}>Esc ×</button>
 </div>
@@ -215,36 +229,34 @@
     .veil, .slot { position:fixed; z-index:60; }
     .veil { inset:0; background:#20232e40; }
     .slot { z-index:61; border:none; padding:0; background:transparent; color:var(--ink); cursor:pointer; }
-    .slot.active { background:#becfe73b; box-shadow:inset 0 0 0 2px #bed1ec99; border-radius:10px; }
+    .dragging, .dragging ~ .slot { cursor:grabbing; }
     .slot { container-type:inline-size; }
-    @container (max-width:110px) {
-        .ghost > span { font-size:12px; }
-    }
     .ghost, .hint {
-        background:var(--input); color:var(--ink); box-shadow:0 3px 16px #15182233;
-        display:flex; align-items:center; font:500 14px/1.35 system-ui; border-radius:10px; pointer-events:none;
+        background:var(--input); color:var(--ink); box-shadow:0 2px 8px #15182233;
+        display:flex; align-items:center; font:500 13px/1.3 system-ui; border-radius:9px; pointer-events:none;
     }
     .ghost {
-        position:absolute; transform:translate(-50%,-50%); width:min(134px,94%); height:min(88px,95%);
-        flex-direction:column; justify-content:center; gap:7px; outline:1.5px dashed #858998;
-        outline-offset:-5px; overflow:hidden; padding:6px;
+        position:absolute; transform:translate(-50%,-50%); max-width:95%; width:max-content;
+        height:34px; padding:0 10px; justify-content:center; gap:6px;
+        border:1px solid #85899899; white-space:nowrap;
     }
-    .ghost svg { width:30px; height:30px; flex-shrink:0; }
-    .row-slot .ghost { flex-direction:row; width:min(300px,88%); height:min(64px,98%); gap:12px; }
-    .row-slot .ghost svg { width:24px; height:24px; }
-    .slot.same { background:#23263730; }
-    .slot.same .ghost { background:var(--panel); color:var(--ink); outline:1px dashed currentColor; }
-    .empty .ghost { width:min(340px,88%); height:min(156px,94%); font-size:18px; }
-    small { font-size:13px; opacity:.75; }
-    .active .ghost, .slot:focus-visible .ghost {
-        outline:2px solid currentColor; background:var(--action); color:white; box-shadow:0 6px 22px #15182244;
+    .ghost svg { width:18px; height:18px; flex-shrink:0; }
+    .slot.same .ghost { background:var(--panel); }
+    .row-slot .ghost:not(.short) { min-width:min(190px,90%); height:40px; }
+    .empty .ghost:not(.short) { width:min(290px,88%); height:70px; font-size:16px; }
+    small { font-size:12px; opacity:.75; }
+    .active:not(.same) .ghost, .slot:focus-visible .ghost {
+        background:var(--action); color:white; border-color:#ffffffa0;
+        box-shadow:0 0 0 4px #45495535, 0 4px 12px #15182240;
+    }
+    @container (max-width:146px) {
+        .ghost > span { display:none; }
     }
     .hint { position:fixed; z-index:63; top:10px; left:50%; transform:translateX(-50%); width:max-content; max-width:90vw; padding:5px 6px 5px 16px; gap:14px; }
     .hint button { background:#8882; color:inherit; border:none; border-radius:6px; padding:7px 10px; white-space:nowrap; pointer-events:auto; }
     @media (prefers-reduced-motion:no-preference) {
-        .slot { transition:background-color .12s, box-shadow .12s; }
         .ghost { transition:scale .15s ease-out, background-color .12s, color .12s; transform-origin:0 0; animation:appear .15s ease-out; }
-        .active .ghost { scale:1.04; }
+        .active:not(.same) .ghost { scale:1.04; }
         @keyframes appear { from { opacity:0; scale:.94; } }
         :global([data-place-row] > .p-2), :global([data-place-row] > .row-bg) { transition:translate .16s ease-out; }
         :global([data-place-row][data-nudge=up] > *) { translate:0 -9px; }
