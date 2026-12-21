@@ -226,7 +226,7 @@
 	import { app, rowMap, choiceMap, objectWidths } from '$core/store/state/app.svelte';
 	import { checkDupId } from '$core/store/text/labels';
 	import { setChoiceId, setRowId } from '$lib/store/editor/objects';
-	import { noRenames, renameRefs } from '$lib/store/editor/refs';
+	import { renameRefs } from '$lib/store/editor/refs';
 	import { rowTemplates, choiceTemplates, rowJustifies as justifies, addonWidths } from '../options';
     
     let { open, onclose }: { open: boolean; onclose: () => void } = $props();
@@ -259,15 +259,19 @@
     }
 
     function idToTitle() {
-        const renamed = noRenames();
+        const renamed = { choice: new Map<string, string>(), row: new Map<string, string>() };
         const idFrom = (title: string) => getTextContent(title.replace(/[ ,]/g, '_'));
         for (const row of [...app.rows, ...app.backpack]) {
             if (row.id.length > 2 && row.title !== app.defaultRowTitle && rowMap.has(row.id) && idFrom(row.title)) {
-                setRowId(row, row.id, checkDupId(idFrom(row.title), rowMap), renamed);
+                const from = row.id;
+                setRowId(row, from, checkDupId(idFrom(row.title), rowMap));
+                renamed.row.set(from, row.id);
             }
             for (const choice of row.objects) {
                 if (choice.id.length > 2 && choice.title !== app.defaultChoiceTitle && choiceMap.has(choice.id) && idFrom(choice.title)) {
-                    setChoiceId(choice, row, choice.id, checkDupId(idFrom(choice.title), choiceMap), renamed);
+                    const from = choice.id;
+                    setChoiceId(choice, row, from, checkDupId(idFrom(choice.title), choiceMap));
+                    renamed.choice.set(from, choice.id);
                 }
             }
         }

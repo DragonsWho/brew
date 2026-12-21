@@ -5,7 +5,7 @@
 import { app, activatedMap, choiceMap, groupMap, objectDesignMap, rowDesignMap, rowMap, scoreSet, tmpActivatedMap } from '$core/store/state/app.svelte';
 import { checkDupId, generateId } from '$core/store/text/labels';
 import { deleteDiscount } from '$core/store/engine/discount';
-import { noRenames, renameRefs, type Renamed } from './refs';
+import { renameRefs } from './refs';
 import type { Addon, Choice, Row, Score, SelectableAddon } from '$core/store/types';
 
 type Kind = 'row' | 'choice' | 'addon';
@@ -19,8 +19,8 @@ export function renumber(list: { index: number }[], from = 0) {
     for (let i = from; i < list.length; i++) list[i].index = i;
 }
 
-const add = (list: string[] | undefined, id: string) => { if (list && !list.includes(id)) list.push(id); };
-const drop = (list: string[] | undefined, id: string) => {
+export const add = (list: string[] | undefined, id: string) => { if (list && !list.includes(id)) list.push(id); };
+export const drop = (list: string[] | undefined, id: string) => {
     const i = list ? list.indexOf(id) : -1;
     if (i !== -1) list!.splice(i, 1);
 };
@@ -190,8 +190,8 @@ const swap = (list: string[] | undefined, from: string, to: string) => {
     if (i !== -1) list![i] = to;
 };
 
-// The maps and group lists follow a new id; `renamed` collects it for renameRefs (one walk for many renames).
-export function setChoiceId(choice: Choice | SelectableAddon, row: Row, from: string, id: string, renamed: Renamed) {
+// The maps and group lists follow a new id; other references are the caller's (renameRefs, one walk for many ids).
+export function setChoiceId(choice: Choice | SelectableAddon, row: Row, from: string, id: string) {
     choice.id = id;
     choiceMap.set(id, { choice, row });
     choiceMap.delete(from);
@@ -202,29 +202,25 @@ export function setChoiceId(choice: Choice | SelectableAddon, row: Row, from: st
     for (const group of app.groups) swap(group.elements, from, id);
     for (const group of app.objectDesignGroups ?? []) { swap(group.elements, from, id); swap(group.backpackElements, from, id); }
     for (const addon of (choice as Choice).addons ?? []) addon.parentId = id;
-    renamed.choice.set(from, id);
 }
-export function setRowId(row: Row, from: string, id: string, renamed: Renamed) {
+export function setRowId(row: Row, from: string, id: string) {
     row.id = id;
     rowMap.set(id, row);
     rowMap.delete(from);
     for (const group of app.groups) swap(group.rowElements, from, id);
     for (const group of app.rowDesignGroups ?? []) { swap(group.elements, from, id); swap(group.backpackElements, from, id); }
-    renamed.row.set(from, id);
 }
 
 /** The author typed another id for an element that was `from`: a free one is taken and every reference follows. */
 export function commitChoiceId(choice: Choice | SelectableAddon, row: Row, from: string) {
     if (choice.id === '') choice.id = from;
     if (choice.id === from) return;
-    const renamed = noRenames();
-    setChoiceId(choice, row, from, checkDupId(choice.id, choiceMap), renamed);
-    renameRefs(app, renamed);
+    setChoiceId(choice, row, from, checkDupId(choice.id, choiceMap));
+    renameRefs(app, { choice: new Map([[from, choice.id]]) });
 }
 export function commitRowId(row: Row, from: string) {
     if (row.id === '') row.id = from;
     if (row.id === from) return;
-    const renamed = noRenames();
-    setRowId(row, from, checkDupId(row.id, rowMap), renamed);
-    renameRefs(app, renamed);
+    setRowId(row, from, checkDupId(row.id, rowMap));
+    renameRefs(app, { row: new Map([[from, row.id]]) });
 }

@@ -5,6 +5,7 @@ import { initializeApp } from '$core/store/format/load';
 import { cloneRow, createNewRow, deleteRow, moveChoice, moveRowDown } from '$lib/store/editor/rows';
 import { commitChoiceId, commitRowId, insertAddons, insertChoice, moveChoices, removeAddon, removeChoice } from '$lib/store/editor/objects';
 import { pasteObject } from '$lib/store/editor/clipboard';
+import { renameRefs } from '$lib/store/editor/refs';
 import { importElement } from '$lib/store/editor/import-export';
 
 const req = (reqId: string, more = {}) => ({ required: true, type: 'id', reqId, requireds: [], orRequired: [], orRequireds: [], ...more });
@@ -108,6 +109,21 @@ describe('rows and choices stay in step with the maps and groups', () => {
 });
 
 describe('references follow an id', () => {
+  it('of a point type, a group, a requirement', () => {
+    const node = {
+      groups: ['g', 'h'], activatedId: 'q', multiplyPointtypeIsId: true, multiplyWithThis: 'gold', setWithThis: '{gold} * 2 + {silver}', pointTypeToSet: ['gold'],
+      scores: [{ idx: 's1', id: 'gold', requireds: [{ type: 'pointCompare', reqId: 'gold', reqId1: 'gold' }] }],
+      requireds: [{ type: 'id', reqId: 'gold' }, { type: 'gid', reqId: 'q' }, { type: 'custom', reqId: '{point:gold} > {choice:gold}' },
+        { type: 'points', reqId: 'silver', more: [{ type: 'id', cmpType: 1, id: 'gold' }, { cmpType: 4, selTargets: ['g'] }] }],
+    };
+    renameRefs(node, { point: new Map([['gold', 'coin']]), group: new Map([['g', 'team']]), globalReq: new Map([['q', 'quest']]) });
+    expect(node).toEqual({
+      groups: ['team', 'h'], activatedId: 'quest', multiplyPointtypeIsId: true, multiplyWithThis: 'coin', setWithThis: '{coin} * 2 + {silver}', pointTypeToSet: ['coin'],
+      scores: [{ idx: 's1', id: 'coin', requireds: [{ type: 'pointCompare', reqId: 'coin', reqId1: 'coin' }] }],
+      requireds: [{ type: 'id', reqId: 'gold' }, { type: 'gid', reqId: 'quest' }, { type: 'custom', reqId: '{point:coin} > {choice:gold}' },
+        { type: 'points', reqId: 'silver', more: [{ type: 'id', cmpType: 1, id: 'coin' }, { cmpType: 4, selTargets: ['team'] }] }],
+    });
+  });
   it('of a choice', () => {
     a.rows[0].objects[0].id = 'fire';
     commitChoiceId(a.rows[0].objects[0], a.rows[0], 'c1');

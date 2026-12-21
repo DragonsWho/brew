@@ -10,7 +10,7 @@ import { type Row, type Choice, type Addon, type Score, type Requireds } from '$
 import { compatMark, engineName, openCompat } from '$lib/compat/session.svelte';
 import { menuVariables } from './state.svelte';
 import { insertAddons, insertChoice, insertRow, resetScores, type NewId } from './objects';
-import { noRenames, renameRefs } from './refs';
+import { renameRefs } from './refs';
 import { showSnack } from './ui-misc';
 
 export async function loadFromDisk(valueTypeFiles: FileList | null) {
@@ -147,7 +147,7 @@ export function importElement(type: keyof typeof IMPORTS, content: any, num: num
         else migrateReqs(item, version);
     }
 
-    const renamed = noRenames();
+    const renamed = { choice: new Map<string, string>(), row: new Map<string, string>() };
     const keepId: NewId = (old, kind) => {
         const id = old ? checkDupId(old, kind === 'row' ? rowMap : choiceMap) : generateId(0, kind === 'row' ? app.rowIdLength : app.objectIdLength, kind);
         if (old && id !== old) renamed[kind === 'row' ? 'row' : 'choice'].set(old, id);

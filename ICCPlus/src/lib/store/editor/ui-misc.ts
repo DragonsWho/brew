@@ -1,4 +1,3 @@
-import { type SvelteVirtualizer } from '@tanstack/svelte-virtual';
 import { currentComponent } from '$core/store/state/app.svelte';
 import { snackbarVariables } from '$core/store/state/ui.svelte';
 import { useAltMenu, menuVariables } from './state.svelte';
@@ -35,25 +34,6 @@ export function getDate(time: string) {
     }).format(updated);
 
     return formatDate;
-}
-export function scrollToLastRow(virtualizer: SvelteVirtualizer<HTMLDivElement, Element>
-, virtualListEl: HTMLDivElement, lastIndex: number) {
-    let retryCount = 0;
-    virtualListEl.scrollTo({ top: virtualListEl.scrollHeight, behavior: 'smooth' });
-
-    function tryScroll() {
-        const virtualItem = virtualizer.getVirtualItems().find(item => item.index === lastIndex);
-        if (virtualItem) {
-            virtualizer.scrollToIndex(lastIndex, { align: 'end', behavior: 'smooth' });
-        } else {
-            if (retryCount < 10) {
-                retryCount++;
-                requestAnimationFrame(tryScroll);
-            }
-        }
-    }
-
-    tryScroll();
 }
 export function rgbToHex(rgb?: string): string | null {
     if (!rgb) return null;
