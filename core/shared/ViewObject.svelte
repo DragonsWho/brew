@@ -3,19 +3,9 @@
 <div class="d-column choice row-{row.id} choice-{choice.id} {isActive ? 'choice-selected' : 'choice-unselected'} {isEnabled ? 'choice-enabled' : 'choice-disabled'} {(isActive && filterStyle.selOverlayOnImage) || (!isEnabled && filterStyle.reqOverlayOnImage) || (!isActive && backgroundStyle.isObjectBackgroundOverlay) ? 'bg-overlay ' : ''}w-100" style={objectBackground} onclickcapture={activateObject}>
     {#if choice.template >= 4 || choice.template === 1 || (app.minimizeTemplate && windowWidth <= app.smallerScreenPx) || row.choicesShareTemplate}
         <div class="d-column{sAddons ? '' : ' flex-fill'} w-100 p-0 align-items-center" style={sAddons ? objectFilter : undefined}>
-            {#if row.resultShowRowTitle || isSearch}
-                {#key oriTitleKey}
-                    <div class="col-12" style={scoreText}>
-                        {@html DOMPurify.sanitize(oriTitleKey, sanitizeArg)}
-                    </div>
-                {/key}
-            {/if}
+            {@render oriTitle()}
             {#if (choice.template === 1 || (app.minimizeTemplate && windowWidth <= app.smallerScreenPx) || row.choicesShareTemplate) && choice.image && !row.objectImageRemoved}
-                {#if choice.imageSourceTooltip}
-                    <img use:tooltip={choice.imageSourceTooltip} oncontextmenu={copyTooltip} src={choice.image} style={objectImage} alt="" loading={preloadImages ? 'eager' : 'lazy'}>
-                {:else}
-                    <img src={choice.image} style={objectImage} alt="" loading={preloadImages ? 'eager' : 'lazy'}>
-                {/if}
+                {@render choiceImage()}
             {/if}
             <div class="w-100">
                 {#if choice.title !== '' && !row.objectTitleRemoved}
@@ -25,266 +15,169 @@
                         </h3>
                     {/key}
                 {/if}
-                {#if choice.isSelectableMultiple && multiChoiceCounter && multiChoiceStyle.multiChoiceCounterPosition === 0}
-                    <ViewMultiChoice isEnabled={isEnabled} row={row} choice={choice} selectedOneMore={() => handleCounter(true)} selectedOneLess={() => handleCounter(false)} />
-                {/if}
-                {#if !row.objectScoreRemoved && !choice.showScoreInAddon}
-                    {#each choice.scores as score (score)}
-                        <ViewScore score={score} row={row} choice={choice} data={choice} />
-                    {/each}
-                {/if}
-                {#if choice.isSelectableMultiple && multiChoiceCounter && multiChoiceStyle.multiChoiceCounterPosition === 1}
-                    <ViewMultiChoice isEnabled={isEnabled} row={row} choice={choice} selectedOneMore={() => handleCounter(true)} selectedOneLess={() => handleCounter(false)} />
-                {/if}
-                {#if !row.objectRequirementRemoved && !choice.showReqInAddon}
-                    {#each choice.requireds as required (required)}
-                        <ViewRequired required={required} scoreText={scoreText} />
-                    {/each}
-                {/if}
-                {#if choice.isSelectableMultiple && multiChoiceCounter && multiChoiceStyle.multiChoiceCounterPosition === 2}
-                    <ViewMultiChoice isEnabled={isEnabled} row={row} choice={choice} selectedOneMore={() => handleCounter(true)} selectedOneLess={() => handleCounter(false)} />
-                {/if}
+                {@render counter(0)}
+                {@render scores()}
+                {@render counter(1)}
+                {@render requireds()}
+                {@render counter(2)}
                 {#if choice.template === 5 && (!app.minimizeTemplate || windowWidth > app.smallerScreenPx) && choice.image && !row.objectImageRemoved}
-                    {#if choice.imageSourceTooltip}
-                        <img use:tooltip={choice.imageSourceTooltip} oncontextmenu={copyTooltip} src={choice.image} style={objectImage} alt="" loading={preloadImages ? 'eager' : 'lazy'}>
-                    {:else}
-                        <img src={choice.image} style={objectImage} alt="" loading={preloadImages ? 'eager' : 'lazy'}>
-                    {/if}
+                    {@render choiceImage()}
                 {/if}
-                {#if choice.text !== '' && !row.objectTextRemoved}
-                    {#key choiceTextKey}
-                        <p class="mb-0" style={objectText}>
-                            {@html DOMPurify.sanitize(choiceTextKey, sanitizeArg)}
-                        </p>
-                    {/key}
-                {/if}
-                {#if choice.isSelectableMultiple && multiChoiceCounter && multiChoiceStyle.multiChoiceCounterPosition === 3}
-                    <ViewMultiChoice isEnabled={isEnabled} row={row} choice={choice} selectedOneMore={() => handleCounter(true)} selectedOneLess={() => handleCounter(false)} />
-                {/if}
+                {@render choiceText(choiceTextKey)}
+                {@render counter(3)}
                 {#if choice.template === 4 && (!app.minimizeTemplate || windowWidth > app.smallerScreenPx) && choice.image && !row.objectImageRemoved}
-                    {#if choice.imageSourceTooltip}
-                        <img use:tooltip={choice.imageSourceTooltip} oncontextmenu={copyTooltip} src={choice.image} style={objectImage} alt="" loading={preloadImages ? 'eager' : 'lazy'}>
-                    {:else}
-                        <img src={choice.image} style={objectImage} alt="" loading={preloadImages ? 'eager' : 'lazy'}>
-                    {/if}
+                    {@render choiceImage()}
                 {/if}
             </div>
             {#if nAddons}
                 <div class="d-column flex-fill p-0 w-100">
-                    <div class="row flex-fill p-0 g-0 w-100{addonJustify}">
-                        {#each nAddons as addon, i (addon)}
-                            <ViewAddon row={row} choice={choice} addon={addon} isEnabled={isEnabled} windowWidth={windowWidth} preloadImages={preloadImages} isFirst={firstAddonIndex.source === 'n' && firstAddonIndex.index === i} isBackpack={isBackpack} bCreatorMode={bCreatorMode} mainDiv={mainDiv} />
-                        {/each}
-                    </div>
+                    {@render nAddonRow()}
                 </div>
             {/if}
-            {#if choice.isSelectableMultiple && multiChoiceCounter && multiChoiceStyle.multiChoiceCounterPosition === 4}
-                <ViewMultiChoice isEnabled={isEnabled} row={row} choice={choice} selectedOneMore={() => handleCounter(true)} selectedOneLess={() => handleCounter(false)} />
-            {/if}
+            {@render counter(4)}
         </div>
-        {#if sAddons}
-            <div class="d-column flex-fill p-0 w-100">
-                <div class="row flex-fill p-0 g-0 w-100{addonJustify}">
-                    {#each sAddons as addon, i (addon)}
-                        {#if !(row.isResultRow && addon.isNotResult) && !(isSearch && addon.isNotSearchable)}
-                            <ViewAddon row={row} choice={choice} addon={addon} isEnabled={isEnabled} windowWidth={windowWidth} preloadImages={preloadImages} isFirst={firstAddonIndex.source === 's' && firstAddonIndex.index === i} isBackpack={isBackpack} bCreatorMode={bCreatorMode} mainDiv={mainDiv} index={i} list={sAddons as SelectableAddon[]} />
-                        {/if}
-                    {/each}
-                </div>
-            </div>
-        {/if}
+        {@render sAddonBlock()}
     {:else}
         {#if choice.template === 2}
             <div class="d-column{sAddons ? '' : ' flex-fill'} g-0 align-items-start" style={sAddons ? objectFilter : undefined}>
-                {#if row.resultShowRowTitle || isSearch}
-                    {#key oriTitleKey}
-                        <div class="col-12" style={scoreText}>
-                            {@html DOMPurify.sanitize(oriTitleKey, sanitizeArg)}
-                        </div>
-                    {/key}
-                {/if}
+                {@render oriTitle()}
                 <div class="row g-0 p-0{choice.useSeperateAddon ? '' : ' flex-grow-1'}">
-                    <div class="p-0 align-items-center" style="max-width: {choiceImageBoxWidth}%">
-                        {#if choice.image && !row.objectImageRemoved}
-                            {#if choice.imageSourceTooltip}
-                                <img use:tooltip={choice.imageSourceTooltip} oncontextmenu={copyTooltip} src={choice.image} style={objectImage} alt="" loading={preloadImages ? 'eager' : 'lazy'}>
-                            {:else}
-                                <img src={choice.image} style={objectImage} alt="" loading={preloadImages ? 'eager' : 'lazy'}>
-                            {/if}
-                        {/if}
-                    </div>
-                    <div class="d-column p-0 text-center" style="max-width: {100 - choiceImageBoxWidth}%">
-                        {#if choice.title !== '' && !row.objectTitleRemoved}
-                            {#key choiceTitleKey}<h2 class="mb-0" style={objectTitle}>{@html DOMPurify.sanitize(choiceTitleKey, sanitizeArg)}</h2>{/key}
-                        {/if}
-                        {#if choice.isSelectableMultiple && multiChoiceCounter && multiChoiceStyle.multiChoiceCounterPosition === 0}
-                            <ViewMultiChoice isEnabled={isEnabled} row={row} choice={choice} selectedOneMore={() => handleCounter(true)} selectedOneLess={() => handleCounter(false)} />
-                        {/if}
-                        {#if !row.objectScoreRemoved && !choice.showScoreInAddon}
-                            {#each choice.scores as score (score)}
-                                <ViewScore score={score} row={row} choice={choice} data={choice} />
-                            {/each}
-                        {/if}
-                        {#if choice.isSelectableMultiple && multiChoiceCounter && multiChoiceStyle.multiChoiceCounterPosition === 1}
-                            <ViewMultiChoice isEnabled={isEnabled} row={row} choice={choice} selectedOneMore={() => handleCounter(true)} selectedOneLess={() => handleCounter(false)} />
-                        {/if}
-                        {#if !row.objectRequirementRemoved && !choice.showReqInAddon}
-                            {#each choice.requireds as required (required)}
-                                <ViewRequired required={required} scoreText={scoreText} />
-                            {/each}
-                        {/if}
-                        {#if choice.isSelectableMultiple && multiChoiceCounter && multiChoiceStyle.multiChoiceCounterPosition === 2}
-                            <ViewMultiChoice isEnabled={isEnabled} row={row} choice={choice} selectedOneMore={() => handleCounter(true)} selectedOneLess={() => handleCounter(false)} />
-                        {/if}
-                        {#if choice.text !== '' && !row.objectTextRemoved}
-                            {#key choiceTextKey}
-                                <p class="mb-0" style={objectText}>
-                                    {@html DOMPurify.sanitize(replaceText(choice.text), sanitizeArg)}
-                                </p>
-                            {/key}
-                        {/if}
-                        {#if choice.isSelectableMultiple && multiChoiceCounter && multiChoiceStyle.multiChoiceCounterPosition === 3}
-                            <ViewMultiChoice isEnabled={isEnabled} row={row} choice={choice} selectedOneMore={() => handleCounter(true)} selectedOneLess={() => handleCounter(false)} />
-                        {/if}
-                        {#if !choice.useSeperateAddon}
-                            {#if nAddons}
-                                <div class="d-column flex-fill p-0 w-100">
-                                    <div class="row flex-fill p-0 g-0 w-100{addonJustify}">
-                                        {#each nAddons as addon, i (addon)}
-                                            <ViewAddon row={row} choice={choice} addon={addon} isEnabled={isEnabled} windowWidth={windowWidth} preloadImages={preloadImages} isFirst={firstAddonIndex.source === 'n' && firstAddonIndex.index === i} isBackpack={isBackpack} bCreatorMode={bCreatorMode} mainDiv={mainDiv} />
-                                        {/each}
-                                    </div>
-                                </div>
-                            {/if}
-                            {#if choice.isSelectableMultiple && multiChoiceCounter && multiChoiceStyle.multiChoiceCounterPosition === 4}
-                                <ViewMultiChoice isEnabled={isEnabled} row={row} choice={choice} selectedOneMore={() => handleCounter(true)} selectedOneLess={() => handleCounter(false)} />
-                            {/if}
-                        {/if}
-                    </div>
+                    {@render imageColumn()}
+                    {@render infoColumn(replaceText(choice.text))}
                 </div>
-                {#if choice.useSeperateAddon}
-                    <div class="d-column flex-fill text-center w-100">
-                        {#if nAddons}
-                            <div class="row flex-fill p-0 g-0 w-100{addonJustify}">
-                                {#each nAddons as addon, i (addon)}
-                                    <ViewAddon row={row} choice={choice} addon={addon} isEnabled={isEnabled} windowWidth={windowWidth} preloadImages={preloadImages} isFirst={firstAddonIndex.source === 'n' && firstAddonIndex.index === i} isBackpack={isBackpack} bCreatorMode={bCreatorMode} mainDiv={mainDiv} />
-                                {/each}
-                            </div>
-                        {/if}
-                        {#if choice.isSelectableMultiple && multiChoiceCounter && multiChoiceStyle.multiChoiceCounterPosition === 4}
-                            <ViewMultiChoice isEnabled={isEnabled} row={row} choice={choice} selectedOneMore={() => handleCounter(true)} selectedOneLess={() => handleCounter(false)} />
-                        {/if}
-                    </div>
-                {/if}
+                {@render separateAddons()}
             </div>
-            {#if sAddons}
-                <div class="d-column flex-fill p-0 w-100">
-                    <div class="row flex-fill p-0 g-0 w-100{addonJustify}">
-                        {#each sAddons as addon, i (addon)}
-                            {#if !(row.isResultRow && addon.isNotResult) && !(isSearch && addon.isNotSearchable)}
-                                <ViewAddon row={row} choice={choice} addon={addon} isEnabled={isEnabled} windowWidth={windowWidth} preloadImages={preloadImages} isFirst={firstAddonIndex.source === 's' && firstAddonIndex.index === i} isBackpack={isBackpack} bCreatorMode={bCreatorMode} mainDiv={mainDiv} index={i} list={sAddons as SelectableAddon[]} />
-                            {/if}
-                        {/each}
-                    </div>
-                </div>
-            {/if}
+            {@render sAddonBlock()}
         {:else if choice.template === 3}
             <div class="d-column{sAddons ? '' : ' flex-fill'} g-0 align-items-start" style={sAddons ? objectFilter : undefined}>
-                {#if row.resultShowRowTitle || isSearch}
-                    {#key oriTitleKey}
-                        <div class="col-12" style={scoreText}>
-                            {@html DOMPurify.sanitize(oriTitleKey, sanitizeArg)}
-                        </div>
-                    {/key}
-                {/if}
+                {@render oriTitle()}
                 <div class="row g-0 p-0{choice.useSeperateAddon ? '' : ' flex-grow-1'}">
-                    <div class="d-column p-0 text-center" style="max-width: {100 - choiceImageBoxWidth}%">
-                        {#if choice.title !== '' && !row.objectTitleRemoved}
-                            {#key choiceTitleKey}<h2 class="mb-0" style={objectTitle}>{@html DOMPurify.sanitize(choiceTitleKey, sanitizeArg)}</h2>{/key}
-                        {/if}
-                        {#if choice.isSelectableMultiple && multiChoiceCounter && multiChoiceStyle.multiChoiceCounterPosition === 0}
-                            <ViewMultiChoice isEnabled={isEnabled} row={row} choice={choice} selectedOneMore={() => handleCounter(true)} selectedOneLess={() => handleCounter(false)} />
-                        {/if}
-                        {#if !row.objectScoreRemoved && !choice.showScoreInAddon}
-                            {#each choice.scores as score (score)}
-                                <ViewScore score={score} row={row} choice={choice} data={choice} />
-                            {/each}
-                        {/if}
-                        {#if choice.isSelectableMultiple && multiChoiceCounter && multiChoiceStyle.multiChoiceCounterPosition === 1}
-                            <ViewMultiChoice isEnabled={isEnabled} row={row} choice={choice} selectedOneMore={() => handleCounter(true)} selectedOneLess={() => handleCounter(false)} />
-                        {/if}
-                        {#if !row.objectRequirementRemoved && !choice.showReqInAddon}
-                            {#each choice.requireds as required (required)}
-                                <ViewRequired required={required} scoreText={scoreText} />
-                            {/each}
-                        {/if}
-                        {#if choice.isSelectableMultiple && multiChoiceCounter && multiChoiceStyle.multiChoiceCounterPosition === 2}
-                            <ViewMultiChoice isEnabled={isEnabled} row={row} choice={choice} selectedOneMore={() => handleCounter(true)} selectedOneLess={() => handleCounter(false)} />
-                        {/if}
-                        {#if choice.text !== '' && !row.objectTextRemoved}
-                            {#key choiceTextKey}
-                                <p class="mb-0" style={objectText}>
-                                    {@html DOMPurify.sanitize(choiceTextKey, sanitizeArg)}
-                                </p>
-                            {/key}
-                        {/if}
-                        {#if choice.isSelectableMultiple && multiChoiceCounter && multiChoiceStyle.multiChoiceCounterPosition === 3}
-                            <ViewMultiChoice isEnabled={isEnabled} row={row} choice={choice} selectedOneMore={() => handleCounter(true)} selectedOneLess={() => handleCounter(false)} />
-                        {/if}
-                        {#if !choice.useSeperateAddon}
-                            {#if nAddons}
-                                <div class="d-column flex-fill p-0 w-100">
-                                    <div class="row flex-fill p-0 g-0 w-100{addonJustify}">
-                                        {#each nAddons as addon, i (addon)}
-                                            <ViewAddon row={row} choice={choice} addon={addon} isEnabled={isEnabled} windowWidth={windowWidth} preloadImages={preloadImages} isFirst={firstAddonIndex.source === 'n' && firstAddonIndex.index === i} isBackpack={isBackpack} bCreatorMode={bCreatorMode} mainDiv={mainDiv} />
-                                        {/each}
-                                    </div>
-                                </div>
-                            {/if}
-                            {#if choice.isSelectableMultiple && multiChoiceCounter && multiChoiceStyle.multiChoiceCounterPosition === 4}
-                                <ViewMultiChoice isEnabled={isEnabled} row={row} choice={choice} selectedOneMore={() => handleCounter(true)} selectedOneLess={() => handleCounter(false)} />
-                            {/if}
-                        {/if}
-                    </div>
-                    <div class="p-0 align-items-center" style="max-width: {choiceImageBoxWidth}%">
-                        {#if choice.image && !row.objectImageRemoved}
-                            {#if choice.imageSourceTooltip}
-                                <img use:tooltip={choice.imageSourceTooltip} oncontextmenu={copyTooltip} src={choice.image} style={objectImage} alt="" loading={preloadImages ? 'eager' : 'lazy'}>
-                            {:else}
-                                <img src={choice.image} style={objectImage} alt="" loading={preloadImages ? 'eager' : 'lazy'}>
-                            {/if}
-                        {/if}
-                    </div>
+                    {@render infoColumn(choiceTextKey)}
+                    {@render imageColumn()}
                 </div>
-                {#if choice.useSeperateAddon}
-                    <div class="d-column flex-fill text-center w-100">
-                        {#if nAddons}
-                            <div class="row flex-fill p-0 g-0 w-100{addonJustify}">
-                                {#each nAddons as addon, i (addon)}
-                                    <ViewAddon row={row} choice={choice} addon={addon} isEnabled={isEnabled} windowWidth={windowWidth} preloadImages={preloadImages} isFirst={firstAddonIndex.source === 'n' && firstAddonIndex.index === i} isBackpack={isBackpack} bCreatorMode={bCreatorMode} mainDiv={mainDiv} />
-                                {/each}
-                            </div>
-                        {/if}
-                        {#if choice.isSelectableMultiple && multiChoiceCounter && multiChoiceStyle.multiChoiceCounterPosition === 4}
-                            <ViewMultiChoice isEnabled={isEnabled} row={row} choice={choice} selectedOneMore={() => handleCounter(true)} selectedOneLess={() => handleCounter(false)} />
-                        {/if}
-                    </div>
-                {/if}
+                {@render separateAddons()}
             </div>
-            {#if sAddons}
-                <div class="d-column flex-fill p-0 w-100">
-                        <div class="row flex-fill p-0 g-0 w-100{addonJustify}">
-                        {#each sAddons as addon, i (addon)}
-                            {#if !(row.isResultRow && addon.isNotResult) && !(isSearch && addon.isNotSearchable)}
-                                <ViewAddon row={row} choice={choice} addon={addon} isEnabled={isEnabled} windowWidth={windowWidth} preloadImages={preloadImages} isFirst={firstAddonIndex.source === 's' && firstAddonIndex.index === i} isBackpack={isBackpack} bCreatorMode={bCreatorMode} mainDiv={mainDiv} index={i} list={sAddons as SelectableAddon[]} />
-                            {/if}
-                        {/each}
-                    </div>
-                </div>
-            {/if}
+            {@render sAddonBlock()}
         {/if}
     {/if}
 </div>
+
+<!-- Repeated markup pieces of the templates above (snippets add no DOM of their own). -->
+{#snippet oriTitle()}
+    {#if row.resultShowRowTitle || isSearch}
+        {#key oriTitleKey}
+            <div class="col-12" style={scoreText}>
+                {@html DOMPurify.sanitize(oriTitleKey, sanitizeArg)}
+            </div>
+        {/key}
+    {/if}
+{/snippet}
+
+{#snippet choiceImage()}
+    {#if choice.imageSourceTooltip}
+        <img use:tooltip={choice.imageSourceTooltip} oncontextmenu={copyTooltip} src={choice.image} style={objectImage} alt="" loading={preloadImages ? 'eager' : 'lazy'}>
+    {:else}
+        <img src={choice.image} style={objectImage} alt="" loading={preloadImages ? 'eager' : 'lazy'}>
+    {/if}
+{/snippet}
+
+{#snippet counter(position: number)}
+    {#if choice.isSelectableMultiple && multiChoiceCounter && multiChoiceStyle.multiChoiceCounterPosition === position}
+        <ViewMultiChoice isEnabled={isEnabled} row={row} choice={choice} selectedOneMore={() => handleCounter(true)} selectedOneLess={() => handleCounter(false)} />
+    {/if}
+{/snippet}
+
+{#snippet scores()}
+    {#if !row.objectScoreRemoved && !choice.showScoreInAddon}
+        {#each choice.scores as score (score)}
+            <ViewScore score={score} row={row} choice={choice} data={choice} />
+        {/each}
+    {/if}
+{/snippet}
+
+{#snippet requireds()}
+    {#if !row.objectRequirementRemoved && !choice.showReqInAddon}
+        {#each choice.requireds as required (required)}
+            <ViewRequired required={required} scoreText={scoreText} />
+        {/each}
+    {/if}
+{/snippet}
+
+<!-- textHtml: template 2 renders replaceText(choice.text) directly, the others use choiceTextKey (upstream quirk, kept). -->
+{#snippet choiceText(textHtml: string)}
+    {#if choice.text !== '' && !row.objectTextRemoved}
+        {#key choiceTextKey}
+            <p class="mb-0" style={objectText}>
+                {@html DOMPurify.sanitize(textHtml, sanitizeArg)}
+            </p>
+        {/key}
+    {/if}
+{/snippet}
+
+{#snippet nAddonRow()}
+    <div class="row flex-fill p-0 g-0 w-100{addonJustify}">
+        {#each nAddons as addon, i (addon)}
+            <ViewAddon row={row} choice={choice} addon={addon} isEnabled={isEnabled} windowWidth={windowWidth} preloadImages={preloadImages} isFirst={firstAddonIndex.source === 'n' && firstAddonIndex.index === i} isBackpack={isBackpack} bCreatorMode={bCreatorMode} mainDiv={mainDiv} />
+        {/each}
+    </div>
+{/snippet}
+
+{#snippet sAddonBlock()}
+    {#if sAddons}
+        <div class="d-column flex-fill p-0 w-100">
+            <div class="row flex-fill p-0 g-0 w-100{addonJustify}">
+                {#each sAddons as addon, i (addon)}
+                    {#if !(row.isResultRow && addon.isNotResult) && !(isSearch && addon.isNotSearchable)}
+                        <ViewAddon row={row} choice={choice} addon={addon} isEnabled={isEnabled} windowWidth={windowWidth} preloadImages={preloadImages} isFirst={firstAddonIndex.source === 's' && firstAddonIndex.index === i} isBackpack={isBackpack} bCreatorMode={bCreatorMode} mainDiv={mainDiv} index={i} list={sAddons as SelectableAddon[]} />
+                    {/if}
+                {/each}
+            </div>
+        </div>
+    {/if}
+{/snippet}
+
+<!-- Templates 2/3: image column and text column, placed left/right. -->
+{#snippet imageColumn()}
+    <div class="p-0 align-items-center" style="max-width: {choiceImageBoxWidth}%">
+        {#if choice.image && !row.objectImageRemoved}
+            {@render choiceImage()}
+        {/if}
+    </div>
+{/snippet}
+
+{#snippet infoColumn(textHtml: string)}
+    <div class="d-column p-0 text-center" style="max-width: {100 - choiceImageBoxWidth}%">
+        {#if choice.title !== '' && !row.objectTitleRemoved}
+            {#key choiceTitleKey}<h2 class="mb-0" style={objectTitle}>{@html DOMPurify.sanitize(choiceTitleKey, sanitizeArg)}</h2>{/key}
+        {/if}
+        {@render counter(0)}
+        {@render scores()}
+        {@render counter(1)}
+        {@render requireds()}
+        {@render counter(2)}
+        {@render choiceText(textHtml)}
+        {@render counter(3)}
+        {#if !choice.useSeperateAddon}
+            {#if nAddons}
+                <div class="d-column flex-fill p-0 w-100">
+                    {@render nAddonRow()}
+                </div>
+            {/if}
+            {@render counter(4)}
+        {/if}
+    </div>
+{/snippet}
+
+{#snippet separateAddons()}
+    {#if choice.useSeperateAddon}
+        <div class="d-column flex-fill text-center w-100">
+            {#if nAddons}
+                {@render nAddonRow()}
+            {/if}
+            {@render counter(4)}
+        </div>
+    {/if}
+{/snippet}
 
 <script lang="ts">
     import DOMPurify from 'dompurify';
