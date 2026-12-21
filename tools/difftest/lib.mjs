@@ -53,7 +53,8 @@ export function loadCorpus(o) {
   let games = JSON.parse(fs.readFileSync(corpusFile, 'utf8'));
   const tier = o.tier || 'quick';
   if (tier === 'quick') games = games.filter((g) => g.quick);
-  if (o.only) games = games.filter((g) => g.id.includes(o.only));
+  // --only: substring of the game id; several alternatives separated by '|'
+  if (o.only) games = games.filter((g) => o.only.split('|').some((s) => g.id.includes(s)));
   return { games, tier };
 }
 

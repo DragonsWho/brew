@@ -85,11 +85,22 @@ function walk() {
       await c.settled();
       if ((await c.page.evaluate(C.openAddonFunctions, k)) === 'functions') {
         await c.settled();
-        return (await c.page.evaluate(C.openThisAddon, k)) ? '[data-uitest-root]' : undefined;
+        c.addonK = k;
+        return (await c.page.evaluate(C.openAddonSub, [k, 'This Addon'])) ? '[data-uitest-root]' : undefined;
       }
     }
     return undefined;
   });
+  // The other addon sub-panels: Addons and Functions stay open from the step above (closeAll only closes dialogs).
+  for (const name of ['Other Choices', 'Effects', 'Miscellaneous']) {
+    add(`Addon > Functions > ${name}`, async (c) => {
+      if (c.addonK === undefined) return undefined;
+      const ok = await c.page.evaluate(C.openAddonSub, [c.addonK, name]);
+      if (!ok) return undefined;
+      await c.settled();
+      return '[data-uitest-root]';
+    });
+  }
   add('Choice > Settings', async (c) => (await c.click(`${R} button:has(.mdi-cog)`, 1, '#app')) ? null : undefined);
   add('Choice > Requirement', async (c) => (await c.click(`${R} button:has(.mdi-key-plus)`, 1, '#app')) ? null : undefined);
   return steps;
@@ -194,6 +205,36 @@ async function editScript(page) {
   return { log, json: await exportJson(page) };
 }
 
+// Row toolbar operations (CreatorMain / store/editor/rows.ts): clone, move down/up, delete (confirm dialog
+// when the game has checkDeleteRow), copy + paste through the row context menu. Then export.
+async function rowScript(page) {
+  const log = [];
+  const ok = (name, v) => { log.push(`${name}:${v ? 'ok' : 'absent'}`); return v; };
+  const rowBtn = (icon, k) => page.evaluate(C.clickNth, [`.toolbar--row button.${icon}`, k]);
+  const wait = (ms = 400) => page.waitForTimeout(ms);
+  ok('clone row 0', await rowBtn('mdi-content-copy', 0)); await wait();
+  ok('move row 1 down', await rowBtn('mdi-chevron-down', 1)); await wait();
+  ok('move row 2 up', await rowBtn('mdi-chevron-up', 2)); await wait();
+  ok('delete row 0', await rowBtn('mdi-delete-forever', 0)); await wait();
+  const accept = page.locator('.mdc-dialog--open button[data-mdc-dialog-action="accept"]').first();
+  if (await accept.count()) { await accept.click({ timeout: 5000 }).catch(() => {}); log.push('confirm:ok'); await wait(); }
+  const menuItem = async (k, text) => {
+    const b = page.locator('.toolbar--row button.mdi-content-copy').nth(k);
+    if (!(await b.count())) return false;
+    await b.click({ button: 'right', timeout: 5000 }).catch(() => {});
+    await wait();
+    const it = page.locator('.mdc-menu-surface--open .mdc-deprecated-list-item', { hasText: new RegExp(`^\\s*${text}\\s*$`) }).first();
+    if (!(await it.count())) return false;
+    await it.click({ timeout: 5000 }).catch(() => {});
+    await wait();
+    return true;
+  };
+  ok('copy row 0', await menuItem(0, 'Copy'));
+  ok('paste after row 1', await menuItem(1, 'Paste'));
+  await closeAll(page);
+  return { log, json: await exportJson(page) };
+}
+
 // One build, one game: the whole walk. Returns the trace.
 async function walkGame(browser, buildDir, game, o) {
   const projectBytes = fs.readFileSync(game.path);
@@ -240,6 +281,9 @@ async function walkGame(browser, buildDir, game, o) {
   const ed = await editScript(page).catch((e) => ({ error: String(e).slice(0, 200) }));
   trace.editLog = ed.log;
   trace.exportAfterEdit = ed.json || ed;
+  const ro = await rowScript(page).catch((e) => ({ error: String(e).slice(0, 200) }));
+  trace.rowLog = ro.log;
+  trace.exportAfterRows = ro.json || ro;
   await ctx.close();
   return trace;
 }
@@ -268,6 +312,8 @@ function compare(a, b) {
   if (d1) return { step: 'export after load', what: `json ${d1.path}`, detail: d1 };
   const d2 = firstValueDiff(a.editLog, b.editLog) || firstValueDiff(normExport(a.exportAfterEdit), normExport(b.exportAfterEdit));
   if (d2) return { step: 'export after edit', what: `json ${d2.path}`, detail: d2 };
+  const d3 = firstValueDiff(a.rowLog, b.rowLog) || firstValueDiff(normExport(a.exportAfterRows), normExport(b.exportAfterRows));
+  if (d3) return { step: 'export after row ops', what: `json ${d3.path}`, detail: d3 };
   return null;
 }
 
@@ -282,6 +328,7 @@ function summarize(t) {
   const w = t.webPackage || {};
   lines.push(`  web package: ${w.error || `${w.entries.length} files, project ${w.project ? 'yes' : 'no'}, loads ${w.loads}, choices ${w.choices}`}`);
   lines.push(`  edit: ${(t.editLog || []).join(' ')}; export ${ex(t.exportAfterEdit)}`);
+  lines.push(`  rows: ${(t.rowLog || []).join(' ')}; export ${ex(t.exportAfterRows)}`);
   return lines.join('\n');
 }
 

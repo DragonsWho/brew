@@ -138,13 +138,15 @@ export function openAddonFunctions(k) {
   return 'functions';
 }
 
-export function openThisAddon(k) {
+// Opens a Functions sub-panel ("This Addon", "Other Choices", "Effects", "Miscellaneous") of the
+// addon card inside the k-th visible Addons panel; that panel becomes the snapshot root.
+export function openAddonSub([k, name]) {
   const visible = (el) => el.getClientRects().length > 0;
   const title = (h) => h.innerText.replace(/\s+/g, ' ').trim();
   const addons = [...document.querySelectorAll('#app .smui-accordion__header')].filter(visible).filter((h) => /^Addons:/i.test(title(h)))[k || 0];
   const panel = addons && addons.closest('.smui-accordion__panel');
   if (!panel) return false;
-  const h = [...panel.querySelectorAll('.smui-accordion__header')].filter(visible).find((x) => /^-? ?This Addon/i.test(title(x)));
+  const h = [...panel.querySelectorAll('.smui-accordion__header')].filter(visible).find((x) => new RegExp(`^-? ?${name}`, 'i').test(title(x)));
   if (!h) return false;
   for (const m of document.querySelectorAll('[data-uitest-root]')) m.removeAttribute('data-uitest-root');
   panel.setAttribute('data-uitest-root', '');
