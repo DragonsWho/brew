@@ -42,6 +42,7 @@
         </FormField>
     </Title>
     <Content class="p-0">
+        <DesignHint kind="choiceDesign" {data} />
         <Card class="no-shadow">
             <CardContent>
                 <div class:disabled={isDisabled} class="container-fluid">
@@ -261,6 +262,7 @@
     <ImageUpload open={currentDialog === 'appImageUpload'} onclose={() => (currentDialog = 'none')} imgObject={styling} imgProp={imgProp} canHaveURL={true} />
 {/if}
 <script lang="ts">
+    import DesignHint from '../lab/DesignHint.svelte';
     import Button, { Label } from '@smui/button';
     import Card, { Content as CardContent } from '@smui/card';
     import Checkbox from '@smui/checkbox';

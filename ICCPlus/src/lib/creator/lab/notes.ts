@@ -59,4 +59,11 @@ export const NOTES: LabNote[] = [
         what: 'A new, empty project shows a small card bottom-left: 7 steps (row → choices → points → requirements → look → test → save/publish), each naming the real button. Can be hidden; shows only while there are no rows.',
         why: 'An empty editor is a dashed box and a column of icons. Classic ICC had an in-app FAQ; ICC+ 2 has none. Points and requirements are in 93–94% of games, so a newcomer needs them on day one.',
     },
+    {
+        id: 'design-hints',
+        group: 'Menus',
+        title: 'Design dialogs: one line on what they change',
+        what: 'Each of the 12 design dialogs starts with one plain line ("Choice cards: spacing, borders, rounded corners, shadow"). When opened for one row/choice/design group, it also says what the title checkbox does (own look vs project-wide).',
+        why: 'Classic ICC opened every design dialog with such a line. In 2.x the title checkbox for private styling is labelled only with the dialog name; private styling is used in 62% of games.',
+    },
 ];

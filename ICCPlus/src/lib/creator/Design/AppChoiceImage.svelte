@@ -41,6 +41,7 @@
         </FormField>
     </Title>
     <Content class="p-0">
+        <DesignHint kind="choiceImage" {data} />
         <Card class="no-shadow">
             <CardContent>
                 <div class:disabled={isDisabled} class="container-fluid">
@@ -131,6 +132,7 @@
     </Actions>
 </Dialog>
 <script lang="ts">
+    import DesignHint from '../lab/DesignHint.svelte';
     import Button, { Label } from '@smui/button';
     import Card, { Content as CardContent } from '@smui/card';
     import Checkbox from '@smui/checkbox';
