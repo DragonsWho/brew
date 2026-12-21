@@ -21,3 +21,12 @@ body.lab-drawer-labels .s-main { margin-left: 230px !important; }
 .lab-fn-filter { width: calc(100% - 16px); margin: 8px; padding: 6px 8px; border: 1px solid rgba(0, 0, 0, .3); border-radius: 4px; font-size: 14px; background: transparent; color: inherit; }
 .lab-fn-bar { padding: 0 0 4px; }
 .lab-fn-more { margin: 0 8px 4px; border: 0; background: none; color: #6b2fb3; font-size: 13px; cursor: pointer; text-decoration: underline; padding: 0; }
+
+/* settings-scope: tag after each Global Settings label. */
+[data-lab-scope] > label::after, [data-lab-scope] .mdc-floating-label::after {
+    content: ' game'; margin-left: 6px; padding: 0 5px; border-radius: 3px; font-size: 10px; vertical-align: middle;
+    background: #2e7d32; color: #fff; letter-spacing: .02em;
+}
+[data-lab-scope='editor'] > label::after, [data-lab-scope='editor'] .mdc-floating-label::after { content: 'editor'; background: #757575; }
+[data-lab-scope='game'] > label::after, [data-lab-scope='game'] .mdc-floating-label::after { content: 'game'; }
+.lab-settings-note { margin: 8px 0 0; padding: 6px 10px; border-left: 3px solid #6b2fb3; background: rgba(107, 47, 179, .07); font-size: 13px; }

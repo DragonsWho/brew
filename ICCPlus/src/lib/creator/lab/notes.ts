@@ -94,4 +94,11 @@ export const NOTES: LabNote[] = [
         what: 'Features → Style templates shows each of the 8 looks as a mini page (background, a choice card with its fonts and colours, the points bar) instead of a bare name, plus a line that applying replaces the current look (export it first).',
         why: '"Fall", "Bone", "Hello 2021" say nothing about the look, and a click silently overwrites the project\'s fonts and colours with no undo. For a newcomer a ready look is the fastest good start.',
     },
+    {
+        id: 'settings-scope',
+        group: 'Menus',
+        title: 'Global Settings: "game" or "editor" tag on each option',
+        what: 'Every option in Global Settings gets a small tag: game (players see the change) or editor (only how the editor behaves for you, e.g. auto save, confirmations, id length). Based on which settings the viewer actually reads.',
+        why: 'The 37 settings mix author preferences with things that change the published game, in tabs named General / Advanced / Display. A newcomer cannot tell which ones matter for players. Cheaper than re-sorting the tabs (settings-split), which stays open.',
+    },
 ];
