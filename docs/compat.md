@@ -34,6 +34,17 @@ copies), no old-engine code in our tree, and our engine is free to be fixed.
   played on a 2.10.11 viewer): the viewer, not the stamp, decides how the game plays.
 - 2.9+ viewers load the app through `js/core.js`; the detector follows it.
 
+## Round trip on the games' own viewers (2026-12-21, `tools/difftest/roundtrip.mjs`)
+
+46 corpus games ship an exact upstream viewer next to project.json. Each was opened in our editor, saved
+("Save to Disk"), and played with 25 seeded clicks on ITS OWN viewer: original json vs saved json (stamp
+2.11.4 as today) vs saved json with the original stamp kept.
+- 36 games, engines 2.0.8 … 2.10.13: identical in all three. Our load + save does not break old viewers.
+- 6 were `js/project.json` copies without a viewer (now skipped), 1 does not load even as original,
+  3 projects over 50 MB are still to run (harness limit fixed, they need a long run).
+- So a compatibility save does not need format downgrades for these engines today; what it needs is the
+  game's own viewer for play/publish (4.4c) and warnings when new-version fields are used (4.4d).
+
 ## Open questions
 
 - Games without a reachable viewer (bare json): ask the user for the source link (decision 2026-12-20),
@@ -48,6 +59,7 @@ copies), no old-engine code in our tree, and our engine is free to be fixed.
 - 4.4a `docs/compat-changelog.md` (done, generated) + this design.
 - 4.4b detector (pure TS, unit tests): index.html → viewer bundle → version; cafe link → game address. Done.
 - 4.4c play proxy (service worker) + lab flag "open from cafe": load a game by link, play it on its engine.
-- 4.4d compatibility save: target version on the project, no lossy upgrades, newer-field warnings.
+- 4.4d compatibility save: round trip already safe on 36/36 measured games; remaining: newer-field warnings,
+  ship the game's own viewer on export.
 - 4.4e `quirk(id)` for our own fixes (#5–#8), after plan 2.3/2.4.
 - 4.4f bugs to wahaha303 once each has a test (DW sends).

@@ -39,8 +39,13 @@ Mark steps `[x]` with commit hash when done. Owners: A = refactor agent, B = tes
       no version / `2.0.0-beta` → `initStyling(..., old=true)` (rows, choices, design groups, app styling); no version →
       point types `isNotShownObjects/PointBar` (index-maps); `appVersion` < 2.10.0 → `isNotRecalculateSelf`; < 2.11.0 →
       `migrateReq`. The last two read `appVersion` (known-issues #5). Everything else is unconditional shape repair.
-- [ ] 2.3 `selectUpdateScore` / `deselectUpdateScore` (~450 each), `checkPoints`, `selectedOneMore/Less`:
+- [~] 2.3 `selectUpdateScore` / `deselectUpdateScore` (~450 each), `checkPoints`, `selectedOneMore/Less`:
       extract repeated blocks; select/deselect pairs share code where they mirror each other.
+      Engine had ~1450 lines in exact 10-line duplicate windows (select 516, activation 374, points 267,
+      discount 206, effects 82). Done in select.ts (B, 2026-12-21): loadForced, loadActivateOthers, freeRowSlot
+      (`968cd3b`, gated on viewer --tier all), undoChoice, parseScoreValues (+ unit test), loadWordAndImage.
+      Next: activation.ts (57/26/23-line twins), discount.ts (33/27/25), points.ts. Gate for engine dedups:
+      viewer `--tier all` (extras covers the build-code load path) + editor quick.
 - [ ] 2.4 Replace module-level mutable state (`rt`, maps) with one explicit engine state object –
       first step towards a testable engine without DOM.
 
