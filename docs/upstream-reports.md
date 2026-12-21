@@ -1,8 +1,8 @@
 # Bug reports for upstream ICC Plus 2 (wahaha303)
 
 We found these while writing unit tests for cafeicc, a fork of ICC Plus 2
-(github.com/wahaha303/ICC-Plus-Svelte). Each one is pinned by a unit test in cafeicc, so the
-fork keeps the 2.11.4 behaviour until it is fixed on purpose. DW sends them upstream. Function
+(github.com/wahaha303/ICC-Plus-Svelte). All are fixed in cafeicc since 2026-12-22. The letter DW sends is
+`docs/upstream-letter.md`; this file keeps the details. Function
 names are the ones in the upstream store. In the snippets, field values not shown are the
 editor defaults.
 
@@ -50,8 +50,9 @@ requirements it overwrites `reqPoints` with `selNum` and `operator` with the map
 are stale. The `isNotRecalculatable` → `isNotRecalculateSelf` check (`< 2.10.0`) in the same
 function reads `tempApp.appVersion` too and has the same problem.
 
-**Suggested fix:** Read `tempApp.version` in both places. You could also drop `selNum` /
-`selFromOperators` once they have been migrated, so a later load cannot apply them again.
+**Suggested fix:** Read `tempApp.version` in both places and set `app.version = appVersion` after loading.
+The gate alone is not enough: autosave and browser slots store `app` with the old version, so an old project would be
+migrated again on its next load.
 
 ---
 
