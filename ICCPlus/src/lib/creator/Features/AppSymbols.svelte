@@ -61,41 +61,7 @@
     const symbols = ["✅", "✓", "✔", "🗸", "☑", "🗹", "♂", "♀", "⚥", "⚢", "⚣", "⚤", "⚦", "⚧", "⚨", "⚩", "•", "◘", "○", "◙", "•", "‣", "⁃", "⁌", "⁍", "◘", "◦", "⦾", "⦿", "♥", "♡", "🖤", "💙", "💚", "💛", "💜", "🧡", "🤍", "🤎", "❣", "❤", "❥", "🎔", "💓", "💔", "💖", "💗", "💕", "💞", "💘", "↑", "↓", "→", "←", "↔", "↕", "↨", "▲", "▼", "►", "◄", "⤴", "⤵", "↩", "↪", "🏹", "⭐", "★", "☆", "★", "✯"];
 
     function cleanAllStyle() {
-        for (let i = 0; i < app.rows.length; i++) {
-            const row = app.rows[i];
-
-            delete row.privateAddonImageIsOn;
-            delete row.privateAddonIsOn;
-            delete row.privateBackgroundIsOn;
-            delete row.privateFilterIsOn;
-            delete row.privateMultiChoiceIsOn;
-            delete row.privateObjectImageIsOn;
-            delete row.privateObjectIsOn;
-            delete row.privateRowImageIsOn;
-            delete row.privateRowIsOn;
-            delete row.privateTextIsOn;
-            delete row.isPrivateStyling;
-            delete row.styling;
-
-            for (let j = 0; j < row.objects.length; j++) {
-                const choice = row.objects[j];
-
-                delete choice.privateAddonImageIsOn;
-                delete choice.privateAddonIsOn;
-                delete choice.privateBackgroundIsOn;
-                delete choice.privateFilterIsOn;
-                delete choice.privateMultiChoiceIsOn;
-                delete choice.privateObjectImageIsOn;
-                delete choice.privateObjectIsOn;
-                delete choice.privateTextIsOn;
-                delete choice.isPrivateStyling;
-                delete choice.styling;
-            }
-        }
-
-        for (let i = 0; i < app.backpack.length; i++) {
-            const row = app.backpack[i];
-
+        for (const row of [...app.rows, ...app.backpack]) {
             delete row.privateAddonImageIsOn;
             delete row.privateAddonIsOn;
             delete row.privateBackgroundIsOn;
@@ -129,65 +95,26 @@
     async function compressAllImages() {
         sizeReduced = 0;
         progress = 'Compressing...';
-        for (let i = 0; i < app.rows.length; i++) {
-            const row = app.rows[i];
-
-            if (row.image && isDataURL(row.image) && row.image.length > maxSize * 1024) {
-                try {
-                    const beforeSize = row.image.length;
-                    row.image = await compressImage(row.image);
-                    imageCounter++;
-                    sizeReduced += (beforeSize - row.image.length) / 1024 / 1024;
-                } catch (e) {
-                    console.error(e);
-                }
-            }
-            
+        for (const row of [...app.rows, ...app.backpack]) {
+            await compressOne(row);
             for (let j = 0; j < row.objects.length; j++) {
-                const choice = row.objects[j];
-
-                if (choice.image && isDataURL(choice.image) && choice.image.length > maxSize * 1024) {
-                    try {
-                        const beforeSize = choice.image.length;
-                        choice.image = await compressImage(choice.image);
-                        imageCounter++;
-                        sizeReduced += (beforeSize - choice.image.length) / 1024 / 1024;
-                    } catch (e) {
-                        console.error(e);
-                    }
-                }
-            }
-        }
-        for (let i = 0; i < app.backpack.length; i++) {
-            const row = app.backpack[i];
-
-            if (row.image && isDataURL(row.image) && row.image.length > maxSize * 1024) {
-                try {
-                    const beforeSize = row.image.length;
-                    row.image = await compressImage(row.image);
-                    imageCounter++;
-                    sizeReduced += (beforeSize - row.image.length) / 1024 / 1024;
-                } catch (e) {
-                    console.error(e);
-                }
-            }
-            
-            for (let j = 0; j < row.objects.length; j++) {
-                const choice = row.objects[j];
-
-                if (choice.image && isDataURL(choice.image) && choice.image.length > maxSize * 1024) {
-                    try {
-                        const beforeSize = choice.image.length;
-                        choice.image = await compressImage(choice.image);
-                        imageCounter++;
-                        sizeReduced += (beforeSize - choice.image.length) / 1024 / 1024;
-                    } catch (e) {
-                        console.error(e);
-                    }
-                }
+                await compressOne(row.objects[j]);
             }
         }
         progress = 'Complete';
+    }
+
+    async function compressOne(item: { image: string }) {
+        if (item.image && isDataURL(item.image) && item.image.length > maxSize * 1024) {
+            try {
+                const beforeSize = item.image.length;
+                item.image = await compressImage(item.image);
+                imageCounter++;
+                sizeReduced += (beforeSize - item.image.length) / 1024 / 1024;
+            } catch (e) {
+                console.error(e);
+            }
+        }
     }
 
     function compressImage(str: string): Promise<string> {
