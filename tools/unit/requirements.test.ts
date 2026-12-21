@@ -4,14 +4,15 @@
 // oddities listed in docs/known-issues.md #6 – a fix must update the marked expectations on purpose.
 import { beforeEach, describe, expect, it } from 'vitest';
 import { checkReq, checkRequirements, checkActivated } from '$core/store/engine/requirements';
-import { activatedMap, pointTypeMap, choiceMap, rowMap, groupMap, wordMap, globalReqMap, app } from '$core/store/state/app.svelte';
+import { activatedMap, pointTypeMap, choiceMap, rowMap, groupMap, wordMap, globalReqMap, variableMap, app } from '$core/store/state/app.svelte';
 import { NUMBER, POINT, GROUP, ROW } from '$core/store/constants';
 
 const base = { requireds: [], orRequired: [], orRequireds: [], more: [], reqId: '', reqId1: '', reqId2: '', reqId3: '', reqPoints: 0, showRequired: false, afterText: '', beforeText: '', orNum: 1 };
 const req = (r: Record<string, unknown>) => ({ ...base, required: true, ...r }) as any;
 
 beforeEach(() => {
-    for (const m of [activatedMap, pointTypeMap, choiceMap, rowMap, groupMap, wordMap, globalReqMap]) (m as Map<string, unknown>).clear();
+    for (const m of [activatedMap, pointTypeMap, choiceMap, rowMap, groupMap, wordMap, globalReqMap, variableMap]) (m as Map<string, unknown>).clear();
+    variableMap.set('v', { id: 'v', isTrue: true } as any);
     // gold = 10, gems = 3; choices a (selected), b (not), m (multi, taken 2); rows r1 (2 picked), r2 (1)
     pointTypeMap.set('gold', { id: 'gold', name: 'Gold', startingSum: 10 } as any);
     pointTypeMap.set('gems', { id: 'gems', name: 'Gems', startingSum: 3 } as any);
@@ -100,3 +101,25 @@ describe('checkRequirements', () => {
         expect(checkRequirements(undefined as any)).toBe(true);
     });
 });
+
+describe('checkReq – custom formula (@antv/expr)', () => {
+    const c = (reqId: string) => checkReq(req({ type: 'custom', reqId }));
+    it('substitutes {point:} {choice:} {row:} {word:} {variable:} {req:}', () => {
+        expect(c('{point:gold} + {point:gems} === 13')).toBe(true);
+        expect(c('{choice:m} === 2 && {choice:a} === 1 && {choice:b} === 0')).toBe(true);
+        expect(c('{row:r1} > {row:r2}')).toBe(true);
+        expect(c('{word:w} === "elf"')).toBe(true);
+        expect(c('{variable:v} === 1')).toBe(true);
+        expect(c('{req:gr} === 1')).toBe(true);
+    });
+    it('unknown ids become 0; a broken formula is false, not an error', () => {
+        expect(c('{point:nope} === 0')).toBe(true);
+        expect(c('{point:gold} >')).toBe(false);
+        expect(c('')).toBe(false);
+    });
+    it('known-issues #8: "==" is not an operator in @antv/expr – the formula is silently false', () => {
+        expect(c('{point:gold} == 10')).toBe(false);
+        expect(c('{point:gold} === 10')).toBe(true);
+    });
+});
+
