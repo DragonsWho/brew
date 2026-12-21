@@ -141,7 +141,7 @@
                         </Wrapper>
                     </div>
                 {/if}
-                {#each app.rows as row, i}
+                {#each app.rows as row, i (lab('floating-tools') ? row : i)}
                     {@const heading = lab('row-heading') && bCreatorMode && !preview}
                     <div data-place-row={floating ? i : undefined} class:row-folded={heading && folded.has(row)} class:studio-draft={studio && !preview && row.isEditModeOn} id={lab('first-row') || studio ? 'studio-row-' + i : undefined} class={rowWidthClass(row)} class:hidden={app.hideRowMenu && !checkRequirements(row.requireds)}>
                         {#if bCreatorMode && !preview}
@@ -150,9 +150,10 @@
                                     <CardContent class="toolbar toolbar--row justify-space-between px-3 py-2">
                                         {#if heading}
                                             {#key row}
-                                                <RowHeading {row} number={i+1} />
+                                                <RowHeading {row} number={i+1} movable={floating} />
                                             {/key}
                                         {:else}
+                                        {#if floating}<MoveHandle kind="row" number={i+1} />{/if}
                                         <div class="toolbar__title">{#if lab('quiet-tools')}<small>Row {i+1}</small> {/if}{@html (typeof row.debugTitle !== 'undefined' ? row.debugTitle : '') + (row.title !== '' ? ' ' + row.title : '')}</div>
                                         {/if}
                                         <div class="d-row">
@@ -177,14 +178,19 @@
                                                 <IconButton class="mdi mdi-delete-forever" onclickcapture={() => {deleteRow(row, i);}} />
                                             </Wrapper>
                                             <Wrapper text="L: Clone Row<br>R: Context Menu">
-                                                <IconButton class="mdi mdi-content-copy" onclickcapture={() => cloneRow(row, i)} oncontextmenu={(e) => rowContext(e, row, i)} />
+                                                <IconButton class="mdi mdi-content-copy" onclickcapture={() => {
+                                                    cloneRow(row, i);
+                                                    if (floating) showPlacement(i + 1);
+                                                }} oncontextmenu={(e) => rowContext(e, row, i)} />
                                             </Wrapper>
-                                            <Wrapper text="Move Row Up">
-                                                <IconButton class="mdi mdi-chevron-up" onclickcapture={() => moveRowUp(i)} />
-                                            </Wrapper>
-                                            <Wrapper text="Move Row Down">
-                                                <IconButton class="mdi mdi-chevron-down" onclickcapture={() => moveRowDown(i)} />
-                                            </Wrapper>
+                                            {#if !floating}
+                                                <Wrapper text="Move Row Up">
+                                                    <IconButton class="mdi mdi-chevron-up" onclickcapture={() => moveRowUp(i)} />
+                                                </Wrapper>
+                                                <Wrapper text="Move Row Down">
+                                                    <IconButton class="mdi mdi-chevron-down" onclickcapture={() => moveRowDown(i)} />
+                                                </Wrapper>
+                                            {/if}
                                             {#if heading}
                                                 {@const collapsed = folded.has(row)}
                                                 <button class="row-fold" aria-expanded={!collapsed}
@@ -296,6 +302,7 @@
 <svelte:window onkeydown={escapeMode} />
 
 <script lang="ts">
+    import { showPlacement } from './lab/placement-motion';
     import { lab } from './lab/flags.svelte';
     import InsertTools from './lab/InsertTools.svelte';
     import StudioNav from './lab/StudioNav.svelte';
@@ -305,6 +312,7 @@
 
     import PlayerRow from '$core/viewer/AppRow.svelte';
 
+    import MoveHandle from './lab/MoveHandle.svelte';
     import RowHeading from './lab/RowHeading.svelte';
     import { SvelteSet } from 'svelte/reactivity';
 
@@ -356,6 +364,7 @@
             }
         }
         row.isEditModeOn = !example;
+        if (floating && index === -1 && app.rows.length > 1) showPlacement(position);
         await tick();
         document.getElementById('studio-row-' + position)?.scrollIntoView();
     }

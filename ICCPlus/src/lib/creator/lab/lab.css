@@ -167,14 +167,14 @@ body.lab-quiet-tools .s-main .compact-text .tiptap-wrapper[style*="min-height: 1
     height:112px !important; min-height:112px !important;
 }
 
-.move-choice { display:none; }
-.studio-main:not(.studio-focus) [data-place-row] .move-choice {
+:is(.move-choice,.move-row) { display:none; }
+.studio-main:not(.studio-focus) [data-place-row] :is(.move-choice,.move-row) {
     display:grid; place-items:center; cursor:grab; touch-action:none; user-select:none; color:inherit; border:0; background:transparent;
     width:32px; height:36px; border-radius:6px; opacity:.75;
 }
-.studio-main [data-place-row] .move-choice:hover { background:#8883; opacity:1; }
-.move-choice:active { cursor:grabbing; }
-.move-choice svg { pointer-events:none; }
+.studio-main [data-place-row] :is(.move-choice,.move-row):hover { background:#8883; opacity:1; }
+:is(.move-choice,.move-row):active { cursor:grabbing; }
+:is(.move-choice,.move-row) svg { pointer-events:none; }
 .studio-main .toolbar:has(.move-choice) { flex-wrap:wrap; height:auto; }
 
 .studio-main:not(.studio-focus) [data-place-row] .toolbar:has(> .move-choice) > .choice-arrow { display:none; }

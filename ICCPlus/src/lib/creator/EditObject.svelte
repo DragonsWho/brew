@@ -17,14 +17,7 @@
             <CardContent class="p-0">
                 <div class="toolbar justify-space-around">
                     {#if lab('floating-tools') && row.isEditModeOn && !isSearch && !isBackpack}
-                        <button type="button" class="move-choice" title="Drag or click to move this choice"
-                            aria-label={'Move choice ' + (index + 1)}>
-                            <svg width="18" height="24" viewBox="0 0 18 24" fill="currentColor" aria-hidden="true">
-                                {#each [5, 12, 19] as y}
-                                    <circle cx="5" cy={y} r="1.9"/><circle cx="13" cy={y} r="1.9"/>
-                                {/each}
-                            </svg>
-                        </button>
+                        <MoveHandle kind="choice" number={index + 1} />
                     {/if}
                     {#each choiceToolbarButtons as choiceButton, i (choiceButton.text)}
                         <Wrapper text={choiceButton.text} innerClass={i === 0 || i === 4 ? 'choice-arrow' : ''}>
@@ -33,7 +26,10 @@
                     {/each}
                     {#if lab('insert-choice') && row.isEditModeOn && !isSearch && !isBackpack}
                         <button type="button" class="insert-choice" title="Insert choice after this card"
-                            aria-label="Insert choice after this card" onclick={() => addChoice(row, index + 1)}>
+                            aria-label="Insert choice after this card" onclick={() => {
+                                addChoice(row, index + 1);
+                                if (lab('floating-tools')) showPlacement(app.rows.indexOf(row), index + 1);
+                            }}>
                             <i class="mdi mdi-plus" aria-hidden="true"></i>
                         </button>
                     {/if}
@@ -348,6 +344,7 @@
 </div>
 
 <script lang="ts">
+    import { showPlacement } from './lab/placement-motion';
     let advanced = $state(false);
     const simple = $derived(lab('simple-fields') && !advanced);
     import { lab } from './lab/flags.svelte';
@@ -380,6 +377,7 @@
 	import { dlgVariables, snackbarVariables, imgDialog } from '$core/store/state/ui.svelte';
 	import { deleteDiscount } from '$core/store/engine/discount';
 	import { selectObject, deselectObject, selectedOneMore, selectedOneLess } from '$core/store/engine/select';
+    import MoveHandle from './lab/MoveHandle.svelte';
     import { addChoice } from '../store/editor/rows';
     import { choiceContext, scoreContext, addonContext, requiredContext, groupContext, dGroupContext } from '$lib/store/editor/clipboard';
     
@@ -397,7 +395,10 @@
         text: 'Choice Settings',
         icon: 'mdi mdi-cog'
     }, {
-        action: () => { cloneObject() },
+        action: () => {
+            cloneObject();
+            if (lab('floating-tools') && !isSearch && !isBackpack) showPlacement(app.rows.indexOf(row), index + 1);
+        },
         contextAction: (e: MouseEvent) => { choiceContext(e, row, choice) },
         text: 'L: Clone Choice<br>R: Context Menu',
         icon: 'mdi mdi-content-copy'

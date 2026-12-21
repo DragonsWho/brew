@@ -433,6 +433,7 @@
 {/snippet}
 
 <script lang="ts">
+    import { showPlacement } from './lab/placement-motion';
     import AppRowSettings from './AppRowSettings.svelte';
     import RowLayout from './lab/RowLayout.svelte';
     import Autocomplete from '$core/custom/autocomplete/index';
@@ -503,7 +504,10 @@
     const inlineSettings = $derived(compact && lab('inline-settings'));
     const simple = $derived(canFold && !advanced);
     const choiceActions = [{
-        action: () => { addChoice(row) },
+        action: () => {
+            addChoice(row);
+            if (lab('floating-tools')) showPlacement(app.rows.indexOf(row), row.objects.length - 1);
+        },
         contextAction: (e: MouseEvent) => { e.preventDefault(); pasteObject(row, -1); (e.currentTarget as HTMLElement)?.blur(); },
         text: 'L: Create New Single Choice<br>R: Paste Choice',
         icon: 'mdi mdi-file-plus'

@@ -1,18 +1,19 @@
 <script lang="ts">
-    import { onMount, tick } from 'svelte';
+    import { onMount } from 'svelte';
     import { app } from '$core/store/state/app.svelte';
-    import { addChoice, moveChoice } from '$lib/store/editor/rows';
+    import { showPlacement } from './placement-motion';
+    import { addChoice, moveChoice, moveRow } from '$lib/store/editor/rows';
 
     let { canvas, close, moving, drag, placeRow }: {
         canvas: HTMLDivElement;
         close: () => void;
-        moving?: { row: number; index: number };
+        moving?: { row: number; index?: number };
         drag?: { x:number; y:number };
         placeRow?: (index: number) => void;
     } = $props();
-    const source = $derived(moving && app.rows[moving.row]?.objects[moving.index]);
+    const source = $derived(moving?.index === undefined ? undefined : app.rows[moving.row]?.objects[moving.index]);
     const selected = $derived(source?.isActive || source?.addons.some(a => a.isSelectable && a.isActive));
-    const instruction = $derived(placeRow ? 'Choose where to insert a row' : moving
+    const instruction = $derived(placeRow ? (moving ? 'Choose where to move the row' : 'Choose where to insert a row') : moving
         ? selected ? 'Move within this row. Deselect first to change rows.' : 'Choose where to move the card'
         : 'Choose where to add a card');
     type Slot = {
@@ -22,7 +23,7 @@
     let slots = $state.raw<Slot[]>([]);
     let hovered = $state('');
     let available = $state(false);
-    const unchanged = (s: Slot) => moving && moving.row === s.row && (s.index === moving.index || s.index === moving.index + 1);
+    const unchanged = (s: Slot) => moving && moving.row === s.row && s.index === (moving.index ?? moving.row);
     const key = (s: Slot) => [s.row, s.index, s.before?.dataset.placeChoice, s.after?.dataset.placeChoice].join('/');
     function hit(x:number, y:number) {
         return slots.find(({ box }) => x >= box.left && x < box.right && y >= box.top && y < box.bottom);
@@ -46,18 +47,24 @@
             if (!rect.height || rect.bottom <= 0 || rect.top >= bottom) continue;
             const top = Math.max(0, rect.top);
             const base = Math.min(bottom, rect.bottom);
-            const mid = (top + base) / 2;
+            if (moving?.row === row) {
+                next.push({ row, index:row, label:'Current position', before:section, vertical:true,
+                    box:new DOMRect(rect.left, top, rect.width, base-top), x:rect.width / 2, y:(base-top)/2 });
+                continue;
+            }
+            // Adjacent rows accept a drop across their full height to swap places.
+            const mid = moving?.row === row - 1 ? top : moving?.row === row + 1 ? base : (top + base) / 2;
             const prev = next.at(-1);
-            if (prev && prev.index === row && prev.box.left === rect.left && Math.abs(prev.box.bottom - top) < 1) {
+            if (mid > top && prev && prev.index === row && prev.box.left === rect.left && Math.abs(prev.box.bottom - top) < 1) {
                 prev.box.height = mid - prev.box.top;
                 prev.y = Math.min(prev.box.height - 24, Math.max(24, top - prev.box.top));
                 prev.after = section;
-            } else {
+            } else if (mid > top) {
                 next.push({ row, index:row, label:'Before row ' + (row+1), after:section, vertical:true,
                     box:new DOMRect(rect.left, top, rect.width, mid-top), x:rect.width / 2, y:(mid-top)/2 });
             }
             const end = row === app.rows.length - 1 ? bottom : base;
-            next.push({ row, index:row+1, label:'After row ' + (row+1), before:section, vertical:true,
+            if (end > mid) next.push({ row, index:row+1, label:'After row ' + (row+1), before:section, vertical:true,
                 box:new DOMRect(rect.left, mid, rect.width, end-mid), x:rect.width / 2, y:(end-mid)/2 });
         }
         if (!sections.length) next.push({ row:0, index:0, label:'Add first row',
@@ -165,27 +172,24 @@
         };
     });
 
-    async function insert(slot: Slot) {
+    function insert(slot: Slot) {
         const origin = moving;
         const rowAction = placeRow;
         close();
-        let index = slot.index;
         if (rowAction) {
-            rowAction(index);
-        } else if (origin) {
-            const placed = moveChoice(app.rows[origin.row], origin.index, app.rows[slot.row], index);
-            if (placed === undefined) return;
-            index = placed;
+            if (origin) {
+                const index = moveRow(origin.row, slot.index);
+                if (index !== undefined) showPlacement(index);
+            } else {
+                rowAction(slot.index);
+                showPlacement(slot.index);
+            }
+        } else if (origin?.index !== undefined) {
+            const index = moveChoice(app.rows[origin.row], origin.index, app.rows[slot.row], slot.index);
+            if (index !== undefined) showPlacement(slot.row, index);
         } else {
-            addChoice(app.rows[slot.row], index);
-        }
-        const selector = rowAction ? `[data-place-row="${index}"]` : `[data-place-row="${slot.row}"] [data-place-choice="${index}"]`;
-        await tick();
-        const card = canvas.querySelector(selector);
-        card?.scrollIntoView({ block:'nearest' });
-        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-            card?.animate([{ opacity:.55, transform:'translateY(7px)' }, { opacity:1, transform:'none' }],
-                { duration:190, easing:'ease-out' });
+            addChoice(app.rows[slot.row], slot.index);
+            showPlacement(slot.row, slot.index);
         }
     }
 </script>
@@ -205,7 +209,7 @@
         <span class="ghost" class:short={slot.box.height < 86}
             style:left={slot.x+'px'} style:top={Math.max(19, Math.min(slot.box.height - 19, slot.y))+'px'}>
             <svg viewBox="0 0 32 30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
-                {#if placeRow}
+                {#if placeRow && !moving}
                     <rect x="2" y="3" width="28" height="11" rx="2"/><path d="M3 22h12m8-5v10m-5-5h10"/>
                 {:else if moving}
                     <path d="M3 15h26M8 10l-5 5 5 5m16-10 5 5-5 5M16 2v26M11 7l5-5 5 5M11 23l5 5 5-5"/>

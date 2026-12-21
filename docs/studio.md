@@ -52,6 +52,10 @@ build without the lab query ignores the preferences.
     card or tool, use the wheel or pause near the top or bottom to scroll. The small
     labels mark the destination while the whole gap remains clickable.
 
+16. Use the same six-dot handle on a row header to move the entire section.
+    Folded rows stay folded. A brief arrival animation marks the new position.
+    System reduced-motion preferences disable the motion and highlight.
+
 ## Design decisions
 
 - Keep the classic sequence of add, list, features, design and save. Labels remove the

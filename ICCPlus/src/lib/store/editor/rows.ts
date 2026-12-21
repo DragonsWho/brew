@@ -439,6 +439,16 @@ export function deleteRow(row: Row, num: number) {
     }
 }
 
+export function moveRow(from: number, gap: number) {
+    const rows = app.rows;
+    const index = gap > from ? gap - 1 : gap;
+    if (!rows[from] || index === from || index < 0 || index >= rows.length) return;
+    const [row] = rows.splice(from, 1);
+    rows.splice(index, 0, row);
+    for (let i = Math.min(index, from); i <= Math.max(index, from); i++) rows[i].index = i;
+    return index;
+}
+
 export function moveRowUp(num: number) {
     if (num > 0) {
         [app.rows[num - 1], app.rows[num]] = [app.rows[num], app.rows[num - 1]];

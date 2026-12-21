@@ -2,10 +2,11 @@
     import { tick } from 'svelte';
     import { app } from '$core/store/state/app.svelte';
     import type { Row } from '$core/store/types';
+    import MoveHandle from './MoveHandle.svelte';
     import Tiptap from '../../store/Tiptap.svelte';
 
-    const { row, number }: {
-        row: Row; number: number;
+    const { row, number, movable }: {
+        row: Row; number: number; movable: boolean;
     } = $props();
 
     // Avoid mounting hundreds of rich editors when opening a large project.
@@ -19,6 +20,7 @@
 </script>
 
 <div class="row-heading">
+    {#if movable}<MoveHandle kind="row" {number} />{/if}
     <span class="row-number">Row {number}</span>
     <div class="inline-title" bind:this={title}>
         {#if !app.useTextEditor}

@@ -8,10 +8,11 @@
     type Mode = 'row' | 'choice' | 'paste' | 'pasteRow';
     type Target = { row: number; choice?: number; label: string; rect: DOMRect };
     let mode = $state<Mode>();
-    let moving = $state<{ row: number; index: number }>();
+    type Origin = { row: number; index?: number };
+    let moving = $state<Origin>();
     let targets = $state<ReturnType<typeof PlacementTargets> | undefined>();
     let drag = $state<{ x:number; y:number }>();
-    let press: { id:number; x:number; y:number; tool:Mode; card?:{ row:number; index:number } } | undefined;
+    let press: { id:number; x:number; y:number; tool:Mode; origin?:Origin } | undefined;
     let clipboard = $state(false);
     let target = $state<Target>();
     let pointer: { x: number; y: number } | undefined;
@@ -26,19 +27,20 @@
     }
 
     function grip(e: MouseEvent) {
-        const el = e.target instanceof Element && e.target.closest('.move-choice');
+        const el = e.target instanceof Element && e.target.closest('.move-choice, .move-row');
         if (!el || !canvas.contains(el)) return;
         const source = el.closest<HTMLElement>('[data-place-row]');
+        if (source && el.classList.contains('move-row')) return { row:Number(source.dataset.placeRow) };
         const card = el.closest<HTMLElement>('[data-place-choice]');
         if (source && card) return { row:Number(source.dataset.placeRow), index:Number(card.dataset.placeChoice) };
     }
 
     function pressTool(e: PointerEvent) {
         if (!e.isPrimary || e.button !== 0) return;
-        const card = grip(e);
-        const tool = card ? 'choice' : e.target instanceof Element && e.target.closest<HTMLElement>('[data-drag-tool]')?.dataset.dragTool;
+        const origin = grip(e);
+        const tool = origin ? (origin.index === undefined ? 'row' : 'choice') : e.target instanceof Element && e.target.closest<HTMLElement>('[data-drag-tool]')?.dataset.dragTool;
         if (tool === 'row' || tool === 'choice' || tool === 'paste') {
-            press = { id:e.pointerId, x:e.clientX, y:e.clientY, tool, card };
+            press = { id:e.pointerId, x:e.clientX, y:e.clientY, tool, origin };
         }
     }
 
@@ -49,7 +51,7 @@
             if (Math.hypot(e.clientX - press.x, e.clientY - press.y) < 5) return;
             canvas.setPointerCapture(press.id);
             mode = press.tool;
-            moving = press.card;
+            moving = press.origin;
             clipboard = false;
         }
         drag = { x:e.clientX, y:e.clientY };
@@ -68,10 +70,10 @@
     $effect(() => {
         const root = canvas;
         function click(e: MouseEvent) {
-            const card = grip(e);
-            if (!card) return;
-            select('choice');
-            moving = card;
+            const origin = grip(e);
+            if (!origin) return;
+            select(origin.index === undefined ? 'row' : 'choice');
+            moving = origin;
         }
         root.addEventListener('click', click);
         return () => root.removeEventListener('click', click);

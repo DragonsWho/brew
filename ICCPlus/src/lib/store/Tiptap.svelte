@@ -170,6 +170,7 @@
     let linkBtn = $state<HTMLElement>();
     let alignBtn = $state<HTMLElement>();
 	let editor = $state<Editor>();
+    let loadedDocument: Editor['state']['doc'] | undefined;
     let isBold = $state(false);
     let isItalic = $state(false);
     let isUnderline = $state(false);
@@ -340,7 +341,9 @@
     }
 
 	onMount(() => {
-        data[dataProp] = convertNewlinesToBr(data[dataProp]);
+        const content = convertNewlinesToBr(data[dataProp]);
+        const preserve = lab('floating-tools');
+        if (!preserve) data[dataProp] = content;
 		editor = new Editor({
             element: element,
             editorProps: { attributes: { 'aria-label': label, role: 'textbox' } },
@@ -385,7 +388,7 @@
                 }),
                 ...SanitizeExtensions,
             ],
-			content: data[dataProp],
+			content,
 			onTransaction: () => {
                 if (editor) {
                     const attrs = editor.getAttributes('textStyle');
@@ -407,6 +410,10 @@
 			},
 		});
 
+        if (preserve) loadedDocument = editor.state.doc;
+        // Reparenting a card unmounts its fields. Keep untouched source markup intact.
+        const unchanged = () => preserve && (isRaw || editor?.state.doc === loadedDocument);
+
         element?.addEventListener('focusin', () => { isFocused = true; });
 
         element?.addEventListener('focusout', (event: FocusEvent) => {
@@ -417,6 +424,7 @@
             }
 
             isFocused = false;
+            if (unchanged()) return;
             if (isEmpty(editor)) {
                 data[dataProp] = '';
             } else {
@@ -429,15 +437,9 @@
 
         return () => {
             if (editor) {
-                if (isEmpty(editor)) {
-                    data[dataProp] = '';
-                } else {
-                    if (!isRaw) {
-                        let str = editor?.getHTML();
-                    
-                        str = convertBrToNewlines(str);
-                        data[dataProp] = str;
-                    }
+                if (!unchanged()) {
+                    if (isEmpty(editor)) data[dataProp] = '';
+                    else if (!isRaw) data[dataProp] = convertBrToNewlines(editor.getHTML());
                 }
                 editor.destroy();
             }
@@ -453,6 +455,7 @@
             const str = convertNewlinesToBr(data[dataProp]);
             if (str !== editor.getHTML()) {
                 editor.commands.setContent(str);
+                if (loadedDocument) loadedDocument = editor.state.doc;
             }
         }
     })
