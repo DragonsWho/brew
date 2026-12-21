@@ -39,7 +39,7 @@ const openReqPanel = async (page) => {
   }
 };
 // Flags shown on a new, empty project (no game loaded).
-const EMPTY = new Set(['start-card']);
+const EMPTY = new Set(['start-card', 'all-new']);
 const SCENES = {
   'req-sentence': openReqPanel,
   'settings-scope': async (page) => { await click(page, tb('mdi-cog')); await page.waitForTimeout(800); },
@@ -101,7 +101,8 @@ ${items}`);
 async function shot(browser, buildDir, game, flag, on, file) {
   const bytes = fs.readFileSync(game.path);
   const { ctx, page } = await openPage(browser, buildDir, bytes, 1, P.seedRandom);
-  await page.addInitScript(([f, v]) => localStorage.setItem('cafeicc-lab', JSON.stringify({ [f]: v })), [flag, on]);
+  const set = flag === 'all-new' ? Object.fromEntries(flagIds().map((id) => [id, on])) : { [flag]: on };
+  await page.addInitScript((v) => localStorage.setItem('cafeicc-lab', JSON.stringify(v)), set);
   await page.goto(BASE + 'index.html?lab', { waitUntil: 'domcontentloaded', timeout: 30000 });
   await page.getByRole('button', { name: /open cyoa creator/i }).click({ timeout: 30000 });
   await page.waitForSelector('.mdc-drawer, .mdc-top-app-bar', { timeout: 15000 });

@@ -30,3 +30,6 @@ body.lab-drawer-labels .s-main { margin-left: 230px !important; }
 [data-lab-scope='editor'] > label::after, [data-lab-scope='editor'] .mdc-floating-label::after { content: 'editor'; background: #757575; }
 [data-lab-scope='game'] > label::after, [data-lab-scope='game'] .mdc-floating-label::after { content: 'game'; }
 .lab-settings-note { margin: 8px 0 0; padding: 6px 10px; border-left: 3px solid #6b2fb3; background: rgba(107, 47, 179, .07); font-size: 13px; }
+
+/* Flags together: the start card sits right of the wider labelled drawer. */
+body.lab-drawer-labels .lab-start { left: 246px; }
