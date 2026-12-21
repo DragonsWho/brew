@@ -84,7 +84,10 @@ A game's behaviour is set by its **engine version**, not by our latest code.
 - [ ] 4.4d Detector in the browser: the bundle fingerprints of `engine_print.py` as a small JSON table +
       TS matcher; input = project.json + the viewer files next to it.
 - [ ] 4.4e Cafe flow (phase 5 UI): "open from a cyoa.cafe link" → fetch project.json + viewer files →
-      detect version → offer compatibility mode. Needs a cafe endpoint (CORS) – site side, DW decides.
+      detect version → offer compatibility mode. No site change needed (checked 2026-12-21): the catalog API
+      (`/api/collections/games/records`, `iframe_url`) and hosted games (`https://<author>.cyoa.cafe/<slug>/`,
+      1226 cards) both send `Access-Control-Allow-Origin: *`. External `iframe_url` hosts: their own CORS.
+      Some games embed project.json in `js/app.*.js` (no separate file): the loader must handle both.
 - [ ] 4.4f Report the bugs to wahaha303 once each has a test (DW sends).
 
 ## Phase 5 – UI and cafe (author decides; not before phases 1–3)
