@@ -1,7 +1,7 @@
 <script lang="ts">
     import { onMount } from 'svelte';
     import { app } from '$core/store/state/app.svelte';
-    import { showPlacement } from './placement-motion';
+    import { finishPlacement, showPlacement } from './placement-motion';
     import { addChoice, moveChoice, moveRow } from '$lib/store/editor/rows';
 
     let { canvas, close, moving, drag, placeRow }: {
@@ -12,6 +12,8 @@
         placeRow?: (index: number) => void;
     } = $props();
     const source = $derived(moving?.index === undefined ? undefined : app.rows[moving.row]?.objects[moving.index]);
+    let lifted = $state<HTMLDivElement>();
+    const cardTitle = $derived(source?.title?.replace(/<[^>]*>/g, '').trim() || (moving ? 'Untitled choice' : 'New choice'));
     const selected = $derived(source?.isActive || source?.addons.some(a => a.isSelectable && a.isActive));
     const instruction = $derived(placeRow ? (moving ? 'Choose where to move the row' : 'Choose where to insert a row') : moving
         ? selected ? 'Move within this row. Deselect first to change rows.' : 'Choose where to move the card'
@@ -143,6 +145,7 @@
     }
 
     onMount(() => {
+        finishPlacement();
         let frame = 0;
         function schedule() {
             if (!frame) frame = requestAnimationFrame(() => { frame = 0; measure(); });
@@ -173,6 +176,8 @@
     });
 
     function insert(slot: Slot) {
+        const liftedBox = lifted?.getBoundingClientRect();
+        const pickup = liftedBox ? { x: liftedBox.left + liftedBox.width / 2, y: liftedBox.top + liftedBox.height / 2 } : undefined;
         const origin = moving;
         const rowAction = placeRow;
         close();
@@ -186,10 +191,10 @@
             }
         } else if (origin?.index !== undefined) {
             const index = moveChoice(app.rows[origin.row], origin.index, app.rows[slot.row], slot.index);
-            if (index !== undefined) showPlacement(slot.row, index);
+            if (index !== undefined) showPlacement(slot.row, index, pickup);
         } else {
             addChoice(app.rows[slot.row], slot.index);
-            showPlacement(slot.row, slot.index);
+            showPlacement(slot.row, slot.index, pickup);
         }
     }
 </script>
@@ -223,6 +228,13 @@
         {/if}
     </button>
 {/each}
+{#if drag && !placeRow}
+    <div class="lifted" bind:this={lifted} aria-hidden="true"
+        style:left={Math.max(78, Math.min(innerWidth - 78, drag.x))+'px'} style:top={Math.max(100, drag.y)+'px'}>
+        <span>{cardTitle}</span>
+        <div class="paper"></div>
+    </div>
+{/if}
 <div class="hint">
     <span>{active && unchanged(active) ? 'Already here' : active ? (placeRow ? active.label : 'Row ' + (active.row + 1) + ' · ' + active.label) :
         slots.length || placeRow ? instruction : available ? 'Scroll to the cards' : 'Open a row for editing first'}</span>
@@ -230,6 +242,14 @@
 </div>
 
 <style>
+    .lifted {
+        position:fixed; z-index:64; pointer-events:none; width:144px;
+        transform:translate(-50%, -115%) rotate(-2deg); border-radius:8px;
+        color:var(--ink); background:var(--panel); overflow:hidden;
+        box-shadow:0 14px 32px #10152645, 0 2px 6px #10152625;
+    }
+    .lifted span { display:block; padding:7px 12px; background:var(--header); font:600 13px/1.4 system-ui; white-space:nowrap; text-overflow:ellipsis; overflow:hidden; }
+    .paper { margin:11px 12px 14px; height:22px; background:linear-gradient(currentColor,currentColor) 0 0 / 100% 3px, linear-gradient(currentColor,currentColor) 0 9px / 82% 3px, linear-gradient(currentColor,currentColor) 0 18px / 55% 3px; background-repeat:no-repeat; opacity:.23; }
     .veil, .slot { position:fixed; z-index:60; }
     .veil { inset:0; background:#20232e40; }
     .slot { z-index:61; border:none; padding:0; background:transparent; color:var(--ink); cursor:pointer; }
@@ -262,9 +282,8 @@
         .ghost { transition:scale .15s ease-out, background-color .12s, color .12s; transform-origin:0 0; animation:appear .15s ease-out; }
         .active:not(.same) .ghost { scale:1.04; }
         @keyframes appear { from { opacity:0; scale:.94; } }
-        :global([data-place-row] > .p-2), :global([data-place-row] > .row-bg) { transition:translate .16s ease-out; }
-        :global([data-place-row][data-nudge=up] > *) { translate:0 -9px; }
-        :global([data-place-row][data-nudge=down] > *) { translate:0 9px; }
+        .lifted { animation:pickup .18s ease-out; }
+        @keyframes pickup { from { opacity:.4; transform:translate(-50%,-85%) scale(.82); } }
         :global([data-place-choice] > .container-fluid) { transition:translate .16s ease-out; }
         :global([data-place-choice][data-nudge=left] > .container-fluid) { translate:-12px 0; }
         :global([data-place-choice][data-nudge=right] > .container-fluid) { translate:12px 0; }

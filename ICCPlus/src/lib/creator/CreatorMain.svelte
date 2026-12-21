@@ -364,7 +364,10 @@
             }
         }
         row.isEditModeOn = !example;
-        if (floating && index === -1 && app.rows.length > 1) showPlacement(position);
+        if (floating) {
+            if (index === -1 && app.rows.length > 1) showPlacement(position);
+            return;
+        }
         await tick();
         document.getElementById('studio-row-' + position)?.scrollIntoView();
     }

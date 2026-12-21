@@ -149,6 +149,9 @@ try {
     await page.getByRole('button', { name: 'After row 1', exact: true }).waitFor();
     await page.mouse.click(300, 32);
     await page.locator('#studio-row-1').waitFor();
+    const settle = () => page.evaluate(() => Promise.all(document.getAnimations()
+        .filter(a => a.id.startsWith('studio-')).map(a => a.finished.catch(() => {}))));
+    await settle();
     const checkTools = page.waitForEvent('download');
     await menu.hover();
     await click('Download JSON');
@@ -162,12 +165,14 @@ try {
     const original = page.locator('#studio-row-1');
     const handles = original.locator('.move-choice');
     assert.equal(await original.locator('.choice-arrow:visible').count(), 0);
-    await handles.first().evaluate(el => el.scrollIntoView({block:'center'}));
+    await handles.first().evaluate(el => el.scrollIntoView({block:'center', behavior:'instant'}));
     await handles.first().hover();
     await page.mouse.down();
     await page.mouse.move(650, 450, {steps:4});
     await page.locator('.veil.dragging').waitFor();
     const scroll = () => page.evaluate(() => scrollY);
+    // Wait for Chromium to paint the drag overlay before sending a wheel event.
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     const initial = await scroll();
     await page.mouse.wheel(0, 300);
     await page.waitForFunction(y => scrollY > y + 150, initial);
@@ -259,6 +264,13 @@ try {
     const restoredRows = await saveRows();
     assert.deepEqual(restoredRows.map(r => r.id), withMiddle.map(r => r.id));
     assert.deepEqual(restoredRows[0].objects, withMiddle[0].objects);
+    await settle();
+    await page.evaluate(() => window.scrollTo({top:40, behavior:'instant'}));
+    await tool('Insert row').click();
+    await page.getByRole('button', { name: 'After row 2', exact: true }).click();
+    await page.locator('#studio-row-4').waitFor();
+    await settle();
+    assert.equal(await scroll(), 40, 'Inserting at a visible gap should preserve scroll position');
     await page.locator('.lab-panel__toggle').click();
     await click('Original');
     await page.locator('.studio-main').waitFor({ state: 'detached' });
