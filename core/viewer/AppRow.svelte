@@ -1,24 +1,40 @@
-<div class="row-bg row-{row.id}-bg row-bg-{row.id} text-center{rowBodyBgColor && rowBodyBgColor.isBackgroundOverlay ? ' bg-overlay' : ''}{!isEnabled ? ' hidden' : ''}" style={rowBody}>
-    <ViewRow row={row} windowWidth={windowWidth} preloadImages={preloadImages} />
-    {#if isEnabled}
+<!-- A row as the player sees it. The editor wraps it (creator/AppRow.svelte) and adds its own parts through the snippets. -->
+<div class="row-bg row-{row.id}-bg row-bg-{row.id} text-center{rowBodyBgColor && rowBodyBgColor.isBackgroundOverlay ? ' bg-overlay' : ''}{!head && !isEnabled ? ' hidden' : ''} {rowClass}" style={rowBody} {@attach measure}>
+    {#if head}
+        {@render head()}
+    {:else}
+        {@render tools?.()}
+        <ViewRow row={row} windowWidth={windowWidth} preloadImages={preloadImages} />
+    {/if}
+    {#if open || isEnabled}
         <div class="row gx-0 m-0 p-0{rowJustify}">
             {#if row.isResultRow}
                 {#each resultRow as val, i (val.choice)}
-                    <AppObject row={row} choice={val.choice as Choice} index={i} windowWidth={windowWidth} preloadImages={preloadImages} />
+                    {@render object(val.choice as Choice, i, false)}
                 {/each}
             {:else if row.isGroupRow}
                 {#each groupRow as val, i (val.choice)}
-                    <AppObject row={row} choice={val.choice as Choice} index={i} windowWidth={windowWidth} preloadImages={preloadImages} isBackpack={isBackpack} mainDiv={mainDiv} />
+                    {@render object(val.choice as Choice, i, isBackpack)}
                 {/each}
             {:else}
                 {#each row.objects as choice, i (choice)}
-                    <AppObject row={row} choice={choice} index={i} windowWidth={windowWidth} preloadImages={preloadImages} isBackpack={isBackpack} mainDiv={mainDiv} />
+                    {@render object(choice, i, isBackpack)}
                 {/each}
             {/if}
+            {@render tail?.()}
         </div>
     {/if}
 </div>
+{#snippet object(choice: Choice, index: number, isBackpack: boolean)}
+    {#if card}
+        {@render card(choice, index, isBackpack)}
+    {:else}
+        <AppObject row={row} choice={choice} windowWidth={windowWidth} preloadImages={preloadImages} isBackpack={isBackpack} mainDiv={mainDiv} />
+    {/if}
+{/snippet}
 <script lang="ts">
+    import type { Snippet } from 'svelte';
+    import type { Attachment } from 'svelte/attachments';
     import AppObject from './AppObject.svelte';
     import ViewRow from '../shared/ViewRow.svelte';
     import { app, groupMap, rowDesignMap, globalReqMap, choiceMap, activatedMap } from '../store/state/app.svelte';
@@ -26,7 +42,19 @@
     import { checkRequirements, checkActivated } from '../store/engine/requirements';
     import type { Choice, SelectableAddon, Row } from '../store/types';
 
-    const { row, windowWidth, preloadImages = false, isBackpack = false, mainDiv }: { row: Row, windowWidth: number, preloadImages?: boolean, isBackpack?: boolean, mainDiv?: HTMLDivElement } = $props();
+    const { row, windowWidth, preloadImages = false, isBackpack = false, mainDiv, open = false, rowClass = '', measure, head, tools, tail, card }: {
+        row: Row; windowWidth: number; preloadImages?: boolean; isBackpack?: boolean; mainDiv?: HTMLDivElement;
+        /** Editor only: shown with narrow margins even when its requirements are not met. */
+        open?: boolean;
+        rowClass?: string;
+        measure?: Attachment<HTMLDivElement>;
+        /** Instead of the title and text. */
+        head?: Snippet;
+        tools?: Snippet;
+        tail?: Snippet;
+        /** Instead of AppObject. */
+        card?: Snippet<[Choice, number, boolean]>;
+    } = $props();
 
     let rowStyle = $derived(getStyling('privateRowIsOn', row));
 
@@ -169,7 +197,8 @@
     let rowBody = $derived.by(() => {
         const styles: string[] = [];
 
-        styles.push(`margin: ${rowStyle.rowBodyMarginTop}px ${rowStyle.rowBodyMarginSides}% ${rowStyle.rowBodyMarginBottom}px ${rowStyle.rowBodyMarginSides}%;`);
+        if (open) styles.push('margin: 1%;');
+        else styles.push(`margin: ${rowStyle.rowBodyMarginTop}px ${rowStyle.rowBodyMarginSides}% ${rowStyle.rowBodyMarginBottom}px ${rowStyle.rowBodyMarginSides}%;`);
         if (rowBodyBgImage) {
             styles.push(`background-image: url('${rowBodyBgImage.backgroundImage}'); ${rowBodyBgImage.isBackgroundRepeat ? 'background-repeat: repeat;' : (rowBodyBgImage.isBackgroundFitIn ? 'background-size: 100% 100%;' : 'background-size: cover;')}`);
         }

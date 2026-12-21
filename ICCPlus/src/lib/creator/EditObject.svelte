@@ -374,7 +374,7 @@
 	import { choiceTemplates as templates } from './options';
 	import { generateId } from '$core/store/text/labels';
 	import { checkRequirements } from '$core/store/engine/requirements';
-	import { responsiveColClass } from '$lib/store/editor/layout';
+	import { responsiveColClass } from '$core/store/layout/columns';
 	import { dlgVariables, imgDialog } from '$core/store/state/ui.svelte';
 	import { selectObject, deselectObject, selectedOneMore, selectedOneLess } from '$core/store/engine/select';
     import MoveHandle from './lab/MoveHandle.svelte';

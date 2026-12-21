@@ -1,21 +1,22 @@
 {#if isShown}
     <div class={objectWidthClass()}>
-        <div class:fullHeight={fullHeight} class="d-flex">
-            <ViewObject row={row} choice={choice} windowWidth={windowWidth} preloadImages={preloadImages} isBackpack={isBackpack} mainDiv={mainDiv} isSearch={isSearch} />
+        <div class:fullHeight={fullHeight} class:position-relative={!!tools} class="d-flex">
+            {@render tools?.()}
+            <ViewObject row={row} choice={choice} windowWidth={windowWidth} bCreatorMode={bCreatorMode} preloadImages={preloadImages} isBackpack={isBackpack} mainDiv={mainDiv} isSearch={isSearch} />
         </div>
     </div>
 {/if}
 
 <script lang="ts">
+    import type { Snippet } from 'svelte';
 	import type { Choice, Row } from '../store/types';
-	import { app, winWidth } from '../store/state/app.svelte';
+	import { winWidth } from '../store/state/app.svelte';
 	import { getStyling } from '../store/styling/styling';
 	import { checkRequirements } from '../store/engine/requirements';
-	import { objectWidthToNum, fixedWidth } from '../store/layout/width';
+	import { responsiveColClass } from '../store/layout/columns';
     import ViewObject from '../shared/ViewObject.svelte';
     
-    const { row, choice, windowWidth, preloadImages = false, isBackpack, mainDiv, isSearch = false }: { row: Row, choice: Choice, index: number, windowWidth: number, preloadImages?: boolean, isBackpack?: boolean, mainDiv?: HTMLDivElement, isSearch?: boolean } = $props();
-    // svelte-ignore state_referenced_locally
+    const { row, choice, windowWidth, bCreatorMode = false, preloadImages = false, isBackpack = false, mainDiv, isSearch = false, tools }: { row: Row, choice: Choice, windowWidth: number, bCreatorMode?: boolean, preloadImages?: boolean, isBackpack?: boolean, mainDiv?: HTMLDivElement, isSearch?: boolean, tools?: Snippet } = $props();
     let objectStyle = $derived(getStyling('privateObjectIsOn', row, choice));
     let filterStyle = $derived(getStyling('privateFilterIsOn', row, choice));
     
@@ -36,23 +37,6 @@
     function objectWidthClass() {
         if (isSearch) return 'col-sm-6 col-12';
         const objectWidth = row.overrideWidth ? row.objectWidth : (choice.objectWidth || row.objectWidth);
-        const objectWidthNum = objectWidthToNum(objectWidth);
-        const objectsPerRowNum = app.objectsPerRow === 'col-6' ? 2 : app.objectsPerRow === 'col-4' ? 3 : 4;
-        if ($winWidth > 1280 || row.preserveWidth) {
-            return objectWidth;
-        } else if ($winWidth > app.smallerScreenPx) {
-            if (app.objectsPerRow === 'default') return fixedWidth(objectWidth);
-            switch(objectWidthNum) {
-                case 1: return 'col-12';
-                case 2: return 'col-6';
-                case 3: return objectsPerRowNum > 2 ? 'col-4' : app.objectsPerRow;
-                case 4: return objectsPerRowNum > 3 ? 'col-3' : app.objectsPerRow;
-                default: return app.objectsPerRow;
-            }
-        } else if ($winWidth > 480) {
-            return objectWidthNum === 1 ? 'col-12' : 'col-6';
-        } else {
-            return 'col-12';
-        }
+        return responsiveColClass(objectWidth, row.preserveWidth, $winWidth);
     }
 </script>

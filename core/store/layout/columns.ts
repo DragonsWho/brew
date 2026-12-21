@@ -1,7 +1,7 @@
-import { app } from '$core/store/state/app.svelte';
-import { objectWidthToNum, fixedWidth } from '$core/store/layout/width';
+import { app } from '../state/app.svelte';
+import { fixedWidth, objectWidthToNum } from './width';
 
-// Responsive column class of a choice in the creator (was copied in AppRow, AppObject, EditObject).
+// Responsive column class of a choice.
 // winWidth is passed in so the calling template stays reactive on $winWidth.
 export function responsiveColClass(objectWidth: string, preserveWidth: boolean | undefined, winWidth: number) {
     const objectWidthNum = objectWidthToNum(objectWidth);

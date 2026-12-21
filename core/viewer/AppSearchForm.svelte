@@ -21,7 +21,11 @@
         <div class="row g-0" bind:clientWidth={width} style={background}>
             {#each searchResult as val, i}
                 <div class="d-flex mb-2 justify-center">
-                    <AppObject row={val.row} choice={val.choice as Choice} index={i} windowWidth={width} isSearch={true} />
+                    {#if card}
+                        {@render card(val.row, val.choice as Choice, i, width)}
+                    {:else}
+                        <AppObject row={val.row} choice={val.choice as Choice} windowWidth={width} isSearch={true} />
+                    {/if}
                 </div>
             {/each}
         </div>
@@ -33,6 +37,7 @@
     </Actions>
 </Dialog>
 <script lang="ts">
+    import type { Snippet } from 'svelte';
     import Autocomplete from '../custom/autocomplete/Autocomplete.svelte';
     import Button, { Label } from '@smui/button';
     import Dialog, { Title, Content, Actions } from '@smui/dialog';
@@ -41,9 +46,14 @@
 	import { hexToRgba } from '../store/styling/styling';
     import AppObject from './AppObject.svelte';
     import { app } from '../store/state/app.svelte';
-    import type { Choice } from '../store/types';
+    import type { Choice, Row } from '../store/types';
 
-    let { open, onclose }: { open: boolean; onclose: () => void } = $props();
+    let { open, onclose, card }: {
+        open: boolean;
+        onclose: () => void;
+        /** Editor only, instead of AppObject: row, choice, index, width. */
+        card?: Snippet<[Row, Choice, number, number]>;
+    } = $props();
     let searchVal = $state('');
     let sField = $state<any>();
     let width = $state(0);

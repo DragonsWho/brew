@@ -248,7 +248,11 @@
 {:else if currentDialog === 'appGlobalSettings'}
     <AppGlobalSettings open={currentDialog === 'appGlobalSettings'} onclose={() => (currentDialog = 'none')} />
 {:else if currentDialog === 'appSearchForm'}
-    <AppSearchForm open={currentDialog === 'appSearchForm'} onclose={() => (currentDialog = 'none')} />
+    <AppSearchForm open={currentDialog === 'appSearchForm'} onclose={() => (currentDialog = 'none')}>
+        {#snippet card(row, choice, index, windowWidth)}
+            <AppObject {row} {choice} {index} {windowWidth} isSearch={true} bCreatorMode={true} />
+        {/snippet}
+    </AppSearchForm>
 {/if}
 {#if wordDialog.currentDialog === 'dlgCommon' && typeof wordDialog.cFunc !== 'undefined' && typeof wordDialog.context !== 'undefined'}
     <DlgCommon open={wordDialog.currentDialog === 'dlgCommon'} onclose={() => (wordDialog.currentDialog = 'none')} closeHandler={wordDialog.cFunc} title={wordDialog.title} context={wordDialog.context} isWord={wordDialog.isWord} prevText={wordDialog.prevText} isDeselect={wordDialog.isDeselect} isForced={wordDialog.isForced} />
@@ -397,13 +401,14 @@
 	import AppFeature from './AppFeature.svelte';
     import AppSaveLoad from './AppSaveLoad.svelte';
 	import AppRow from './AppRow.svelte';
+	import AppObject from './AppObject.svelte';
     import AppPointBar from '$core/shared/AppPointBar.svelte';
-    import DlgBackpack from './DlgBackpack.svelte';
+    import DlgBackpack from '$core/viewer/DlgBackpack.svelte';
 	import ImageUpload from '$core/store/ImageUpload.svelte';
 	import AppButtonSettings from './AppButtonSettings.svelte';
 	import AppCreateMultipleChoice from './AppCreateMultipleChoice.svelte';
     import AppPointSettings from './Features/AppPointSettings.svelte';
-    import AppSearchForm from './AppSearchForm.svelte';
+    import AppSearchForm from '$core/viewer/AppSearchForm.svelte';
     import AppRowList from './AppRowList.svelte';
 	import AppRequirement from './AppRequirement.svelte';
 	import AppRowSettings from './AppRowSettings.svelte';
@@ -411,7 +416,7 @@
 	import AppIdSearch from './Features/AppIdSearch.svelte';
 	import AppObjectList from './AppObjectList.svelte';
 	import AppGlobalSettings from './AppGlobalSettings.svelte';
-    import DlgCommon from './DlgCommon.svelte';
+    import DlgCommon from '$core/viewer/DlgCommon.svelte';
     import ViewSelectDialog from '$core/shared/ViewSelectDialog.svelte';
 	import { get } from 'svelte/store';
 

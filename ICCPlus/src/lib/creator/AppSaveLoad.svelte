@@ -164,7 +164,7 @@
     import beautify from 'js-beautify';
     import Button, { Label } from '@smui/button';
     import Dialog, { Title, Content, Actions } from '@smui/dialog';
-    import DlgCommon from './DlgCommon.svelte';
+    import DlgCommon from '$core/viewer/DlgCommon.svelte';
     import DOMPurify from 'dompurify';
     import IconButton from '@smui/icon-button'
     import Textfield from '$core/custom/textfield/index';

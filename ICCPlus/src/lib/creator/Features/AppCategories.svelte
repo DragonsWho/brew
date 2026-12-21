@@ -92,7 +92,7 @@
 <script lang="ts">
     import Button, { Label } from '@smui/button';
     import Dialog, { Title, Content, Actions } from '@smui/dialog';
-    import DlgCommon from '$lib/creator/DlgCommon.svelte';
+    import DlgCommon from '$core/viewer/DlgCommon.svelte';
     import IconButton from '@smui/icon-button';
     import { Wrapper } from '$core/custom/tooltip/index';
 	import { app, lastPages } from '$core/store/state/app.svelte';
@@ -250,6 +250,7 @@
                 }
                 if (dType in sources) clearCategory(sources[dType as keyof typeof sources](), idx);
                 app.categories.splice(app.categories.indexOf(cat), 1);
+                categoryMap.delete(`${dType}_${idx}`);
                 slot.name = '';
                 slot.stored = false;
             }
