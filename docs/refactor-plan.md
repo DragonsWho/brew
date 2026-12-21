@@ -73,7 +73,12 @@ Today `ICCPlus_Viewer/src/lib` is a copy of the editor's `lib` minus `creator/` 
 Edit with our editor, play with the game's own engine (its viewer files), save without lossy upgrades.
 - [x] 4.4a Behaviour catalogue: `docs/compat-changelog.md` (142 upstream fixes that change play), design doc.
 - [x] 4.4b Detector (pure TS + tests, `$lib/compat/detect.ts`; results in compat.md): index.html → viewer bundle → embedded version; cafe link → game address.
-- [ ] 4.4c Play proxy (service worker under `play/`) + lab flag "open from cafe": load by link, play on its engine.
+- [x] 4.4c Play proxy (`ICCPlus/public/play-sw.js`, `$lib/compat/play.ts`, `open-link.svelte.ts`) + lab flag
+      `open-from-cafe` (Save/Load): load by link, play on its engine. Checked live: Magician (2.7.6) and Digital
+      Afterlife Insurance (2.10.10) play on their own viewers with an edit made in our editor.
+- [ ] 4.4c2 Images in the editor: games keep relative paths (`images/x.webp`) that resolve against the editor,
+      so the editor shows them blank (the play tab is fine). Resolve against the game's folder for display only;
+      never rewrite the stored path.
       No site change needed: catalog API and hosted games send `Access-Control-Allow-Origin: *` (checked
       2026-12-21). Some games embed project.json in `js/app.*.js`: the loader handles both.
 - [ ] 4.4d Compatibility save: target version on the project, no lossy upgrades, warnings for newer fields.

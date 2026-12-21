@@ -8,6 +8,7 @@
             Save/Load Project
         </Title>
         <Content class="pt-3">
+            {#if lab('open-from-cafe')}<OpenFromCafe />{/if}
             {#if lab('saveload-sections')}
                 <h6 class="lab-sl-title">Save slots in this browser <span class="lab-sl-hint">– quick saves, only on this computer</span></h6>
             {/if}
@@ -170,6 +171,7 @@
 	import { snackbarVariables } from '$core/store/state/ui.svelte';
 	import { isDataURL, getDataURL, removeNulls, AppSchema } from '$core/store/format/schema';
 	import { getTimestamp, getSelectedObjectId } from '$core/store/text/labels';
+	import OpenFromCafe from './lab/OpenFromCafe.svelte';
 	import { initializeApp } from '$core/store/format/load';
     import { autoSaveSlot } from '$lib/store/editor/state.svelte';
     import { loadFromDisk } from '$lib/store/editor/import-export';

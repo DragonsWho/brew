@@ -33,3 +33,14 @@ body.lab-drawer-labels .s-main { margin-left: 230px !important; }
 
 /* Flags together: the start card sits right of the wider labelled drawer. */
 body.lab-drawer-labels .lab-start { left: 246px; }
+
+/* open-from-cafe (plan 4.4c) */
+.lab-ofc { margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid rgba(127, 127, 127, .4); }
+.lab-ofc .lab-sl-title { font-size: 15px; margin: 0 0 6px; }
+.lab-ofc .lab-sl-hint { font-weight: normal; font-size: 13px; opacity: .75; }
+.lab-ofc-row { display: flex; gap: 8px; }
+.lab-ofc-row input { flex: 1; padding: 6px 8px; border: 1px solid rgba(127, 127, 127, .6); border-radius: 4px; background: transparent; color: inherit; font-size: 14px; }
+.lab-ofc button { padding: 4px 12px; border: 1px solid #6b2fb3; border-radius: 4px; background: #6b2fb3; color: #fff; font-size: 13px; cursor: pointer; }
+.lab-ofc button:disabled { opacity: .5; cursor: default; }
+.lab-ofc-error { margin-top: 6px; color: #c62828; font-size: 13px; }
+.lab-ofc-info { margin-top: 8px; font-size: 13px; line-height: 1.6; }

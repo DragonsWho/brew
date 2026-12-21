@@ -101,4 +101,11 @@ export const NOTES: LabNote[] = [
         what: 'Every option in Global Settings gets a small tag: game (players see the change) or editor (only how the editor behaves for you, e.g. auto save, confirmations, id length). Based on which settings the viewer actually reads.',
         why: 'The 37 settings mix author preferences with things that change the published game, in tabs named General / Advanced / Display. A newcomer cannot tell which ones matter for players. Cheaper than re-sorting the tabs (settings-split), which stays open.',
     },
+    {
+        id: 'open-from-cafe',
+        group: 'Compatibility',
+        title: 'Open a published game by link, play it on its own engine',
+        what: 'Save/Load gets an "Open a published game" field: paste a cyoa.cafe card or the game\'s address, the editor loads its project.json, tells which ICC version the game ships with (read from its viewer files), and "Play on its own engine" opens your edited project in a new tab running on that original viewer.',
+        why: 'Mods and fixes of old games: 142 upstream fixes change how finished games play, and a third of hosted games ship an older viewer than their project stamp says. Playing on the game\'s own viewer keeps its rules and bugs exactly (docs/compat.md).',
+    },
 ];
