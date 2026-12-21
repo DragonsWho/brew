@@ -1,5 +1,5 @@
 <script lang="ts">
-    import ChoiceTargets from './ChoiceTargets.svelte';
+    import PlacementTargets from './PlacementTargets.svelte';
     import { app } from '$core/store/state/app.svelte';
     import { pasteRow } from '$lib/store/editor/rows';
     import { reqSentence } from './req-sentence';
@@ -8,34 +8,54 @@
     type Mode = 'row' | 'choice' | 'paste' | 'pasteRow';
     type Target = { row: number; choice?: number; label: string; rect: DOMRect };
     let mode = $state<Mode>();
+    let moving = $state<{ row: number; index: number }>();
+    let dragging = $state(false);
     let clipboard = $state(false);
     let target = $state<Target>();
     let pointer: { x: number; y: number } | undefined;
 
     function select(next?: Mode) {
         mode = mode === next ? undefined : next;
+        moving = undefined;
+        dragging = false;
         target = pointer = undefined;
         clipboard = false;
     }
 
+    function startDrag(e: DragEvent, tool: 'row' | 'choice') {
+        e.dataTransfer?.setData('application/x-cafeicc-tool', tool);
+        select();
+        mode = tool;
+        dragging = true;
+    }
+
+    // Listen on the canvas so nested cards and detached editors do not share drag state.
+    $effect(() => {
+        const root = canvas;
+        function start(e: MouseEvent) {
+            const handle = e.target instanceof Element && e.target.closest('.move-choice');
+            if (!handle) return;
+            const source = handle.closest<HTMLElement>('[data-place-row]');
+            const card = handle.closest<HTMLElement>('[data-place-choice]');
+            if (!source || !card) return;
+            if (e instanceof DragEvent) startDrag(e, 'choice');
+            else select('choice');
+            moving = { row: Number(source.dataset.placeRow), index: Number(card.dataset.placeChoice) };
+        }
+        root.addEventListener('click', start);
+        root.addEventListener('dragstart', start);
+        return () => {
+            root.removeEventListener('click', start);
+            root.removeEventListener('dragstart', start);
+        };
+    });
+
     function locate(x: number, y: number): Target | undefined {
         const elements = document.elementsFromPoint(x, y);
         const section = elements.find(el => el.hasAttribute('data-place-row'));
-        if (!section || !canvas.contains(section)) {
-            if ((mode === 'row' || mode === 'pasteRow') && y >= canvas.getBoundingClientRect().bottom) {
-                const rect = canvas.getBoundingClientRect();
-                return { row: app.rows.length, label: 'At end of project', rect: new DOMRect(rect.left, rect.bottom, rect.width, 4) };
-            }
-            return;
-        }
+        if (!section || !canvas.contains(section)) return;
         const row = Number(section.getAttribute('data-place-row'));
         const data = app.rows[row];
-        const box = section.getBoundingClientRect();
-        if (mode === 'row' || mode === 'pasteRow') {
-            const after = y > box.top + box.height / 2;
-            return { row: row + Number(after), label: (after ? 'After' : 'Before') + ' row ' + (row + 1),
-                rect: new DOMRect(box.left, (after ? box.bottom : box.top) - 2, box.width, 4) };
-        }
         if (!data.isEditModeOn || section.classList.contains('row-folded')) return;
         const card = elements.find(el => el.hasAttribute('data-place-choice'));
         const index = card ? Number(card.getAttribute('data-place-choice')) : undefined;
@@ -49,7 +69,7 @@
     }
 
     function refresh() {
-        if (mode && pointer) target = locate(pointer.x, pointer.y);
+        if (mode === 'paste' && pointer) target = locate(pointer.x, pointer.y);
     }
 
     function place(e: MouseEvent) {
@@ -57,8 +77,6 @@
         if (!hit) return;
         const action = mode;
         select();
-        if (action === 'pasteRow') return pasteRow(hit.row);
-        if (action === 'row') return insertRow(hit.row);
         const row = app.rows[hit.row];
         if (action === 'paste') {
             const dest = hit.choice === undefined ? row : row.objects[hit.choice];
@@ -68,30 +86,31 @@
 </script>
 
 <svelte:window onkeydown={e => { if (e.key === 'Escape') select(); }}
+    ondragend={() => { if (dragging) select(); }}
     onscrollcapture={refresh}
     onresize={refresh} />
 
-{#if mode === 'choice'}
-    <ChoiceTargets {canvas} close={() => select()} />
+{#if mode === 'row' || mode === 'pasteRow' || mode === 'choice'}
+    <PlacementTargets {canvas} {moving} {dragging} close={() => select()}
+        placeRow={mode === 'choice' ? undefined : mode === 'pasteRow' ? pasteRow : insertRow} />
 {:else if mode}
     <button class="aim" aria-label="Place item" onpointermove={aim} onclick={place}
         ondragover={e => { e.preventDefault(); aim(e); }} ondrop={e => { e.preventDefault(); place(e); }}></button>
     {#if target}
         {@const r = target.rect}
-        <div class="marker" class:paste={mode === 'paste'} style:left={r.x+'px'} style:top={r.y+'px'}
+        <div class="marker paste" style:left={r.x+'px'} style:top={r.y+'px'}
             style:width={r.width+'px'} style:height={r.height+'px'}></div>
     {/if}
     <div class="hint">
-        {target?.label ?? (mode === 'row' || mode === 'pasteRow' ? 'Choose a row edge' : 'Choose a row or card in edit mode')}
+        {target?.label ?? 'Choose a row or card in edit mode'}
         <button aria-label="Cancel placement" onclick={() => select()}>Esc ×</button>
     </div>
 {/if}
 <aside aria-label="Insert tools">
-    <button title="Insert row" aria-label="Insert row" aria-pressed={mode === 'row'} onclick={() => select('row')}>
+    <button draggable="true" ondragstart={e => startDrag(e, 'row')} title="Insert row" aria-label="Insert row" aria-pressed={mode === 'row'} onclick={() => select('row')}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18v8H3zM3 17h9m5-4v8m-4-4h8"/></svg>
     </button>
-    <button draggable="true" ondragstart={e => { e.dataTransfer?.setData('text/plain','Choice'); mode = 'choice'; clipboard = false; }}
-        ondragend={() => select()} title="Insert choice" aria-label="Insert choice" aria-pressed={mode === 'choice'} onclick={() => select('choice')}>
+    <button draggable="true" ondragstart={e => startDrag(e, 'choice')} title="Insert choice" aria-label="Insert choice" aria-pressed={mode === 'choice'} onclick={() => select('choice')}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20H3V4h18v8M7 8h10M7 12h5m5 1v8m-4-4h8"/></svg>
     </button>
     <button title="Clipboard" aria-label="Clipboard" aria-expanded={clipboard} onclick={() => { const open = !clipboard; select(); clipboard = open; }}>

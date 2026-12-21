@@ -36,7 +36,7 @@ build without the lab query ignores the preferences.
     preview keep the project's layout. Each experiment can be disabled in Lab.
 
 12. The right palette replaces the permanent row insertion strips. Choose Insert row
-    to pick a row edge. Click Insert choice to reveal wide insertion areas, or drag
+    to reveal broad targets above, between and below rows. Click Insert choice to reveal wide insertion areas, or drag
     the tool to a card. An empty row in edit mode accepts the first choice anywhere.
     Escape cancels. Focus mode and game preview hide the palette.
 13. Copy a requirement, open Clipboard and drag the entry to a card or row in edit mode.
@@ -45,6 +45,10 @@ build without the lab query ignores the preferences.
     Future work: keep several named requirement sets for reuse across cards.
 14. Row settings expands layout, behaviour, sorting, copying, groups and private styling
     in place. In the requirements list, expand a comparison to see its fields side by side.
+
+15. Drag a card by the six dots or click the handle and then a destination.
+    A selected choice or one with a selected addon stays in its row until deselected.
+    Moving keeps the existing IDs, groups, scores and requirements.
 
 ## Design decisions
 

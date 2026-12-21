@@ -489,3 +489,23 @@ export function addChoice(row: Row, idx = row.objects.length) {
     for (let i = idx + 1; i < row.objects.length; i++) row.objects[i].index = i;
     choiceMap.set(id, {choice: row.objects[idx], row: row});
 }
+
+// The target is a gap in the original ordering, before removing the source.
+export function moveChoice(source: Row, from: number, target: Row, gap: number) {
+    const choice = source.objects[from];
+    if (!choice || gap < 0 || gap > target.objects.length || target.isGroupRow || target.isResultRow) return;
+    if (source !== target && (choice.isActive || choice.addons.some(a => a.isSelectable && a.isActive))) return;
+    const index = source === target && gap > from ? gap - 1 : gap;
+    if (source === target && index === from) return;
+    source.objects.splice(from, 1);
+    target.objects.splice(index, 0, choice);
+    source.objects.forEach((item, i) => item.index = i);
+    if (source !== target) {
+        target.objects.forEach((item, i) => item.index = i);
+        choiceMap.set(choice.id, { choice, row: target });
+        for (const addon of choice.addons) {
+            if (addon.isSelectable) choiceMap.set(addon.id, { choice: addon as SelectableAddon, row: target });
+        }
+    }
+    return index;
+}

@@ -1,9 +1,20 @@
 <script lang="ts">
     import { onMount, tick } from 'svelte';
     import { app } from '$core/store/state/app.svelte';
-    import { addChoice } from '$lib/store/editor/rows';
+    import { addChoice, moveChoice } from '$lib/store/editor/rows';
 
-    let { canvas, close }: { canvas: HTMLDivElement; close: () => void } = $props();
+    let { canvas, close, moving, dragging, placeRow }: {
+        canvas: HTMLDivElement;
+        close: () => void;
+        moving?: { row: number; index: number };
+        dragging: boolean;
+        placeRow?: (index: number) => void;
+    } = $props();
+    const source = $derived(moving && app.rows[moving.row]?.objects[moving.index]);
+    const selected = $derived(source?.isActive || source?.addons.some(a => a.isSelectable && a.isActive));
+    const instruction = $derived(placeRow ? 'Choose where to insert a row' : moving
+        ? selected ? 'Move within this row. Deselect first to change rows.' : 'Choose where to move the card'
+        : 'Choose where to add a card');
     type Slot = {
         row: number; index: number; label: string; box: DOMRect; x: number; y: number;
         before?: HTMLElement; after?: HTMLElement; vertical?: boolean;
@@ -11,17 +22,53 @@
     let slots = $state.raw<Slot[]>([]);
     let hovered = $state('');
     let available = $state(false);
+    const unchanged = (s: Slot) => moving && moving.row === s.row && (s.index === moving.index || s.index === moving.index + 1);
     const key = (s: Slot) => [s.row, s.index, s.before?.dataset.placeChoice, s.after?.dataset.placeChoice].join('/');
     const active = $derived(slots.find(s => key(s) === hovered));
+
+    // Split tall rows within the viewport so both ends are reachable without scrolling.
+    // Adjacent halves that point to the same gap share a single target.
+    function rowSlots(bottom: number) {
+        const next: Slot[] = [];
+        const sections = canvas.querySelectorAll<HTMLElement>(':scope > [data-place-row]');
+        for (const section of sections) {
+            const row = Number(section.dataset.placeRow);
+            const rect = section.getBoundingClientRect();
+            if (!rect.height || rect.bottom <= 0 || rect.top >= bottom) continue;
+            const top = Math.max(0, rect.top);
+            const base = Math.min(bottom, rect.bottom);
+            const mid = (top + base) / 2;
+            const prev = next.at(-1);
+            if (prev && prev.index === row && prev.box.left === rect.left && Math.abs(prev.box.bottom - top) < 1) {
+                prev.box.height = mid - prev.box.top;
+                prev.y = Math.min(prev.box.height - 24, Math.max(24, top - prev.box.top));
+                prev.after = section;
+            } else {
+                next.push({ row, index:row, label:'Before row ' + (row+1), after:section, vertical:true,
+                    box:new DOMRect(rect.left, top, rect.width, mid-top), x:rect.width / 2, y:(mid-top)/2 });
+            }
+            const end = row === app.rows.length - 1 ? bottom : base;
+            next.push({ row, index:row+1, label:'After row ' + (row+1), before:section, vertical:true,
+                box:new DOMRect(rect.left, mid, rect.width, end-mid), x:rect.width / 2, y:(end-mid)/2 });
+        }
+        if (!sections.length) next.push({ row:0, index:0, label:'Add first row',
+            box:new DOMRect(0, 0, window.innerWidth, bottom), x:window.innerWidth/2, y:bottom/2 });
+        return next;
+    }
 
     // Measure stationary wrappers. Only the card contents move on hover.
     function measure() {
         const next: Slot[] = [];
         const bottom = window.innerHeight - 60;
+        if (placeRow) {
+            slots = rowSlots(bottom);
+            return;
+        }
         available = false;
         for (const section of canvas.querySelectorAll<HTMLElement>(':scope > [data-place-row]')) {
             const row = Number(section.dataset.placeRow);
             const data = app.rows[row];
+            if (moving && selected && moving.row !== row) continue;
             if (!data?.isEditModeOn || data.isGroupRow || data.isResultRow || section.classList.contains('row-folded')) continue;
             const area = section.getBoundingClientRect();
             if (!area.height) continue;
@@ -30,7 +77,7 @@
             if (!data.objects.length) {
                 // The blank canvas below the last row is also a natural drop target.
                 if (!section.nextElementSibling) area.height = Math.max(area.height, bottom - area.top);
-                next.push({ row, index: 0, label: 'Add first choice', box: area, x: area.width / 2,
+                next.push({ row, index: 0, label: moving ? 'Move to empty row' : 'Add first choice', box: area, x: area.width / 2,
                     y: (Math.max(0, area.top) + Math.min(bottom, area.bottom)) / 2 - area.top });
                 continue;
             }
@@ -45,13 +92,24 @@
                 const base = Math.min(bottom, first.bottom);
                 if (base <= top) continue;
                 const vertical = end === start + 1 && first.width > area.width * .9;
+                // Both gaps beside the source leave the order unchanged. Show one origin
+                // and let a drop anywhere on an adjacent card swap the pair.
+                const origin = moving?.row === row ? moving.index : undefined;
+                if (origin !== undefined && origin >= start && origin < end) {
+                    const card = cards[origin];
+                    next.push({ row, index:origin, before:card.el, label:'Current position',
+                        box:new DOMRect(card.rect.left, top, card.rect.width, base-top),
+                        x:card.rect.width/2, y:Math.min(96, (base-top)/2) });
+                }
                 for (let i = start; i <= end; i++) {
+                    if (origin === i || origin === i - 1) continue;
                     const left = i > start ? cards[i-1] : undefined;
                     const right = i < end ? cards[i] : undefined;
-                    const from = left ? left.rect.left + left.rect.width / 2 : area.left;
-                    const to = right ? right.rect.left + right.rect.width / 2 : area.right;
+                    const from = left ? left.rect.left + (origin === i-2 ? 0 : left.rect.width / 2) : area.left;
+                    const to = right ? (origin === i+1 ? right.rect.right : right.rect.left + right.rect.width / 2) : area.right;
                     const middle = (top + base) / 2;
-                    const box = vertical
+                    const fullHeight = vertical && (origin === i-2 || origin === i+1);
+                    const box = fullHeight ? new DOMRect(area.left, top, area.width, base-top) : vertical
                         ? new DOMRect(area.left, left ? middle : top, area.width, (base - top) / 2)
                         : new DOMRect(from, top, to - from, base - top);
                     const seam = left && right ? (left.rect.right + right.rect.left) / 2 : left ? left.rect.right : first.left;
@@ -85,7 +143,7 @@
 
     $effect(() => {
         const slot = active;
-        if (!slot) return;
+        if (!slot || unchanged(slot)) return;
         const { before, after, vertical } = slot;
         before?.setAttribute('data-nudge', vertical ? 'up' : 'left');
         after?.setAttribute('data-nudge', vertical ? 'down' : 'right');
@@ -96,10 +154,22 @@
     });
 
     async function insert(slot: Slot) {
+        const origin = moving;
+        const rowAction = placeRow;
         close();
-        addChoice(app.rows[slot.row], slot.index);
+        let index = slot.index;
+        if (rowAction) {
+            rowAction(index);
+        } else if (origin) {
+            const placed = moveChoice(app.rows[origin.row], origin.index, app.rows[slot.row], index);
+            if (placed === undefined) return;
+            index = placed;
+        } else {
+            addChoice(app.rows[slot.row], index);
+        }
+        const selector = rowAction ? `[data-place-row="${index}"]` : `[data-place-row="${slot.row}"] [data-place-choice="${index}"]`;
         await tick();
-        const card = canvas.querySelector(`[data-place-row="${slot.row}"] [data-place-choice="${slot.index}"]`);
+        const card = canvas.querySelector(selector);
         card?.scrollIntoView({ block:'nearest' });
         if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
             card?.animate([{ opacity:.55, transform:'translateY(7px)' }, { opacity:1, transform:'none' }],
@@ -110,8 +180,11 @@
 
 <div class="veil"></div>
 {#each slots as slot (key(slot))}
-    {@const empty = !slot.before && !slot.after}
-    <button class="slot" class:empty class:active={slot === active} aria-label={slot.label + ' in row ' + (slot.row+1)}
+    {@const empty = !placeRow && !slot.before && !slot.after}
+    {@const same = unchanged(slot)}
+    {@const label = slot.label}
+    <button class="slot" class:empty class:row-slot={!!placeRow} class:same class:active={slot === active}
+        aria-label={placeRow ? label : label + ' in row ' + (slot.row+1)}
         style:left={slot.box.left+'px'} style:top={slot.box.top+'px'} style:width={slot.box.width+'px'} style:height={slot.box.height+'px'}
         onpointerenter={() => hovered = key(slot)} onpointerleave={() => hovered = ''}
         onfocus={() => hovered = key(slot)} onblur={() => hovered = ''}
@@ -119,15 +192,22 @@
         ondrop={e => { e.preventDefault(); insert(slot); }} onclick={() => insert(slot)}>
         <span class="ghost" style:left={slot.x+'px'} style:top={slot.y+'px'}>
             <svg viewBox="0 0 32 30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
-                <rect x="3" y="3" width="26" height="24" rx="4"/><path d="M4 9h24M16 13v10m-5-5h10"/>
+                {#if placeRow}
+                    <rect x="2" y="3" width="28" height="11" rx="2"/><path d="M3 22h12m8-5v10m-5-5h10"/>
+                {:else if moving}
+                    <path d="M3 15h26M8 10l-5 5 5 5m16-10 5 5-5 5M16 2v26M11 7l5-5 5 5M11 23l5 5 5-5"/>
+                {:else}
+                    <rect x="3" y="3" width="26" height="24" rx="4"/><path d="M4 9h24M16 13v10m-5-5h10"/>
+                {/if}
             </svg>
-            <span>{slot.label}</span>
+            <span>{label}</span>
             {#if empty}<small>Row {slot.row+1}</small>{/if}
         </span>
     </button>
 {/each}
 <div class="hint">
-    <span>{active ? 'Click anywhere in the highlighted area' : (slots.length ? 'Choose where to add a card' : available ? 'Scroll to the cards' : 'Open a row for editing first')}</span>
+    <span>{active && unchanged(active) ? 'Already here' : active && dragging ? 'Drop here' :
+        slots.length || placeRow ? instruction : available ? 'Scroll to the cards' : 'Open a row for editing first'}</span>
     <button aria-label="Cancel placement" onclick={close}>Esc ×</button>
 </div>
 
@@ -150,6 +230,10 @@
         outline-offset:-5px; overflow:hidden; padding:6px;
     }
     .ghost svg { width:30px; height:30px; flex-shrink:0; }
+    .row-slot .ghost { flex-direction:row; width:min(300px,88%); height:min(64px,98%); gap:12px; }
+    .row-slot .ghost svg { width:24px; height:24px; }
+    .slot.same { background:#23263730; }
+    .slot.same .ghost { background:var(--panel); color:var(--ink); outline:1px dashed currentColor; }
     .empty .ghost { width:min(340px,88%); height:min(156px,94%); font-size:18px; }
     small { font-size:13px; opacity:.75; }
     .active .ghost, .slot:focus-visible .ghost {
@@ -162,6 +246,9 @@
         .ghost { transition:scale .15s ease-out, background-color .12s, color .12s; transform-origin:0 0; animation:appear .15s ease-out; }
         .active .ghost { scale:1.04; }
         @keyframes appear { from { opacity:0; scale:.94; } }
+        :global([data-place-row] > .p-2), :global([data-place-row] > .row-bg) { transition:translate .16s ease-out; }
+        :global([data-place-row][data-nudge=up] > *) { translate:0 -9px; }
+        :global([data-place-row][data-nudge=down] > *) { translate:0 9px; }
         :global([data-place-choice] > .container-fluid) { transition:translate .16s ease-out; }
         :global([data-place-choice][data-nudge=left] > .container-fluid) { translate:-12px 0; }
         :global([data-place-choice][data-nudge=right] > .container-fluid) { translate:12px 0; }
