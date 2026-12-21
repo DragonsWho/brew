@@ -11,13 +11,13 @@ export type LabNote = {
 
 export const NOTES: LabNote[] = [
     {
-        id: 'studio', group: 'Workspace', title: 'Classic sidebar & quick download',
-        what: 'Search grouped Features by description. Keep the classic tool order, with visible names, a live outline and a one-click project.json download. Switch off Alternate Menu to use the sidebar.',
-        why: 'Authors can jump to a row by title without memorising icons or opening a dialog. A local copy stays within reach.',
+        id: 'studio', group: 'Workspace', title: 'Welcome screen & overlay menu',
+        what: 'Hover over the left tab or tap it. Preview game shows all rows as a player. Focus mode hides row tools while writing. Escape returns to editing. Turn off Alternate Menu to use the sidebar.',
+        why: 'The canvas keeps its full width so opening the menu never changes the number of choices per line.',
     },
     {
-        id: 'first-row', group: 'Workspace', title: 'Start with a playable example',
-        what: 'Offer a two-choice row, a blank row or an existing project. Open new rows for editing.',
+        id: 'first-row', group: 'Workspace', title: 'Offer a playable demo',
+        what: 'Offer a playable two-choice scene on the welcome screen. Open blank rows for editing.',
         why: 'A small working scene teaches the difference between row, choice and selection limit. The example is only inserted on request.',
     },
     {

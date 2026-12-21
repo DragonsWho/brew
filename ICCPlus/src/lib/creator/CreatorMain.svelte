@@ -1,7 +1,12 @@
+{#if welcome}
+    <FirstRow start={startProject} load={() => currentDialog = 'appSaveLoad'} />
+{:else}
 <div bind:clientWidth={width} class="ab-0{app.styling.isBackgroundOverlay ? ' bg-overlay' : ''}" style={background}>
     <div class="fadeOverlay" style={fadeStyle}></div>
-    {#if studio}
-        <StudioNav primary={upperMenuCompoenet} secondary={lowerMenuCompoenet} />
+    {#if preview}
+        <button class="studio-return" onclick={() => preview = false}>Back to editor</button>
+    {:else if studio}
+        <StudioNav onpreview={() => preview = true} bind:focus primary={upperMenuCompoenet} secondary={lowerMenuCompoenet} />
     {:else if useAltMenu.value}
         <TopAppBar style={creatorMenu} variant="fixed">
             <div bind:clientHeight={altMenuHeight}>
@@ -61,7 +66,7 @@
             </Content>
         </Drawer>
     {/if}
-    <div class="s-main" class:studio-main={studio} style={mainStyle}>
+    <div class="s-main" class:studio-main={studio || preview} class:studio-focus={studio && focus && !preview} style={mainStyle}>
         {#if app.showMusicPlayer}
             <TopAppBar class="music-player" style={bgmBar} variant="fixed" >
                 <AppBarRow class="music-player--row">
@@ -124,10 +129,8 @@
         {/if}
         <div class="container-fluid p-0">
             <div bind:this={mainDiv}  class="row gx-0">
-                {#if bCreatorMode && lab('first-row') && !app.rows.length}
-                    <FirstRow start={(example) => insertRow(-1, example)} load={() => currentDialog = 'appSaveLoad'} />
-                {:else if bCreatorMode && !app.useToolbarBtn}
-                    <div class="p-2 col-12">
+                {#if bCreatorMode && !preview && !app.useToolbarBtn}
+                    <div class="p-2 col-12 studio-insert">
                         <Wrapper text="L: Create New Row<br>R: Paste Row">
                             <button type="button" class="create-box col-12" style="min-height: 100px; font-size: 40px;" onclickcapture={() => insertRow(0)} oncontextmenu={(e: MouseEvent) => pasteAction(e, 0)} aria-label="Create New Row">
                                 <i class="mdi mdi-plus-thick"></i>
@@ -136,8 +139,8 @@
                     </div>
                 {/if}
                 {#each app.rows as row, i}
-                    <div id={lab('first-row') || studio ? 'studio-row-' + i : undefined} class={rowWidthClass(row)} class:hidden={app.hideRowMenu && !checkRequirements(row.requireds)}>
-                        {#if bCreatorMode}
+                    <div class:studio-draft={studio && !preview && row.isEditModeOn} id={lab('first-row') || studio ? 'studio-row-' + i : undefined} class={rowWidthClass(row)} class:hidden={app.hideRowMenu && !checkRequirements(row.requireds)}>
+                        {#if bCreatorMode && !preview}
                             <div class="p-2 col-12">
                                 <Card>
                                     <CardContent class="toolbar toolbar--row justify-space-between px-3 py-2">
@@ -177,9 +180,13 @@
                                 </Card>
                             </div>
                         {/if}
-                        <AppRow row={row} bCreatorMode={bCreatorMode} windowWidth={width} mainDiv={mainDiv} />
-                        {#if bCreatorMode && !app.useToolbarBtn}
-                            <div class="p-2 col-12">
+                        {#if preview}
+                            <PlayerRow {row} windowWidth={width} {mainDiv} />
+                        {:else}
+                            <AppRow {row} {bCreatorMode} windowWidth={width} {mainDiv} />
+                        {/if}
+                        {#if bCreatorMode && !preview && !app.useToolbarBtn}
+                            <div class="p-2 col-12 studio-insert">
                                 <Wrapper text="L: Create New Row<br>R: Paste Row">
                                     <button type="button" class="create-box col-12" style="min-height: 100px; font-size: 40px;" onclickcapture={() => insertRow(i + 1)} oncontextmenu={(e: MouseEvent) => pasteAction(e, i + 1)} aria-label="Create New Row">
                                         <i class="mdi mdi-plus-thick"></i>
@@ -193,19 +200,23 @@
         </div>
     </div>
 </div>
+{/if}
 {#if currentDialog === 'appFeature'}
     <AppFeature open={currentDialog === 'appFeature'} onclose={() => (currentDialog = 'none')} />
 {:else if currentDialog === 'appDesign'}
     <AppDesign open={currentDialog === 'appDesign'} onclose={() => (currentDialog = 'none')} />
 {:else if currentDialog === 'appSaveLoad'}
-    <AppSaveLoad open={currentDialog === 'appSaveLoad'} onclose={() => (currentDialog = 'none')} />
+    <AppSaveLoad open={currentDialog === 'appSaveLoad'} onclose={() => {
+        currentDialog = 'none';
+        if (welcome && app.rows.length) currentComponent.value = 'appCyoaCreator';
+    }} />
 {:else if currentDialog === 'appBuildForm'}
     <AppBuildForm open={currentDialog === 'appBuildForm'} onclose={() => (currentDialog = 'none')} />
 {:else if currentDialog === 'appIdSearch'}
     <AppIdSearch open={currentDialog === 'appIdSearch'} onclose={() => (currentDialog = 'none')} />
 {:else if currentDialog === 'dlgBackpack'}
     <DlgBackpack open={currentDialog === 'dlgBackpack'} onclose={() => (currentDialog = 'none')} />
-{:else if currentDialog === 'appRowList'}
+{:else if currentDialog === 'appRowList' && mainDiv}
     <AppRowList open={currentDialog === 'appRowList'} onclose={() => (currentDialog = 'none')} mainDiv={mainDiv} />
 {:else if currentDialog === 'appGlobalSettings'}
     <AppGlobalSettings open={currentDialog === 'appGlobalSettings'} onclose={() => (currentDialog = 'none')} />
@@ -230,7 +241,7 @@
     <AppRowSettings open={dlgVariables.currentDialog === 'appRowSettings'} onclose={() => (dlgVariables.currentDialog = 'none')} row={dlgVariables.row} />
 {:else if dlgVariables.currentDialog === 'appObjectSettings' && typeof dlgVariables.row !== 'undefined' && typeof dlgVariables.choice !== 'undefined'}
     <AppObjectSettings open={dlgVariables.currentDialog === 'appObjectSettings'} onclose={() => (dlgVariables.currentDialog = 'none')} choice={dlgVariables.choice as Choice} />
-{:else if dlgVariables.currentDialog === 'appObjectList' && typeof dlgVariables.row !== 'undefined'}
+{:else if dlgVariables.currentDialog === 'appObjectList' && mainDiv && typeof dlgVariables.row !== 'undefined'}
     <AppObjectList open={dlgVariables.currentDialog === 'appObjectList'} onclose={() => (dlgVariables.currentDialog = 'none')} row={dlgVariables.row} mainDiv={mainDiv} />
 {:else if dlgVariables.currentDialog === 'dlgCommon' && typeof dlgVariables.cFunc !== 'undefined' && typeof dlgVariables.context !== 'undefined'}
     <DlgCommon open={dlgVariables.currentDialog === 'dlgCommon'} onclose={() => (dlgVariables.currentDialog = 'none')} closeHandler={dlgVariables.cFunc} title={dlgVariables.title} context={dlgVariables.context} isWord={dlgVariables.isWord} />
@@ -261,6 +272,8 @@
 </Menu>
 <Tooltip />
 
+<svelte:window onkeydown={escapeMode} />
+
 <script lang="ts">
     import { lab } from './lab/flags.svelte';
     import StudioNav from './lab/StudioNav.svelte';
@@ -268,15 +281,44 @@
     import { addChoice } from '../store/editor/rows';
     import { tick } from 'svelte';
 
+    import PlayerRow from '$core/viewer/AppRow.svelte';
+
+    let focus = $state(false);
+    let preview = $state(false);
+    const welcome = $derived((lab('studio') && currentComponent.value === 'appMain') ||
+        (lab('first-row') && !app.rows.length));
+
+    function startProject(example: boolean) {
+        currentComponent.value = 'appCyoaCreator';
+        if (app.rows.length) return;
+        if (lab('studio') && app.styling.backgroundColor === defaultApp.styling.backgroundColor) {
+            app.styling.backgroundColor = '#999999FF';
+        }
+        insertRow(-1, example);
+    }
+
+    function escapeMode(event: KeyboardEvent) {
+        if (event.key !== 'Escape' || currentDialog !== 'none' || document.querySelector('.mdc-dialog--open')) return;
+        if (preview) preview = false;
+        else focus = false;
+    }
+
+    $effect(() => {
+        if (!lab('studio')) {
+            preview = false;
+            focus = false;
+        }
+    });
+
     const studio = $derived(lab('studio') && !useAltMenu.value);
     async function insertRow(index: number, example = false) {
         createNewRow(index);
-        if (!lab('first-row')) return;
+        if (!example && !lab('first-row')) return;
         const position = index < 0 ? app.rows.length - 1 : index;
         const row = app.rows[position];
         if (example) {
-            row.title = 'At the crossroads';
-            row.titleText = 'The lantern flickers. Which path will you take?';
+            row.title = 'The last dream';
+            row.titleText = 'The moon is sinking. Before you wake, you can visit one more place.';
             row.allowedChoices = 1;
             row.objectWidth = 'col-sm-6';
             for (const [title, text] of [['The forest', 'Follow the fireflies into the pines.'], ['The river', 'Board the last ferry before dawn.']]) {
@@ -284,7 +326,7 @@
                 Object.assign(row.objects[row.objects.length - 1], { title, text, objectWidth: '' });
             }
         }
-        row.isEditModeOn = true;
+        row.isEditModeOn = !example;
         await tick();
         document.getElementById('studio-row-' + position)?.scrollIntoView();
     }
@@ -299,7 +341,7 @@
     import Slider from '@smui/slider';
     import Tooltip, { Wrapper } from '$core/custom/tooltip/index';
     import TopAppBar, { Row as AppBarRow, Section as AppBarSection } from '@smui/top-app-bar';
-    import { app, currentComponent, winWidth } from '$core/store/state/app.svelte';
+    import { app, defaultApp, currentComponent, winWidth } from '$core/store/state/app.svelte';
     import { cleanActivated } from '$core/store/engine/activation';
     import { dlgVariables, wordDialog, imgDialog } from '$core/store/state/ui.svelte';
     import { bgmVariables, musicPlayer } from '$core/store/media/bgm.svelte';

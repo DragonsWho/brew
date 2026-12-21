@@ -1,36 +1,63 @@
 <script lang="ts">
-    import { app, currentComponent, currentTheme } from '$core/store/state/app.svelte';
+    import { app, currentComponent } from '$core/store/state/app.svelte';
     import { saveToDisk } from '../../store/editor/download';
 
     type Action = { text: string; icon: string; action: () => void };
-    const { primary, secondary }: { primary: Action[]; secondary: Action[] } = $props();
+    let { primary, secondary, focus = $bindable(), onpreview }: {
+        primary: Action[]; secondary: Action[]; focus: boolean; onpreview: () => void;
+    } = $props();
     let expanded = $state(false);
+    let root: HTMLElement;
+    let trigger: HTMLButtonElement;
     const labels = ['Add row', 'Row list', 'Features', 'Design', 'Save / Load'];
     const tools = ['Find a choice', 'Switch theme', 'Settings', 'Clear selections', 'IDs & titles'];
+
+    function run(action: () => void) {
+        expanded = false;
+        action();
+    }
+    function outside(event: Event) {
+        if (expanded && !root.contains(event.target as Node)) expanded = false;
+    }
 </script>
 
-<nav class:dark={currentTheme.value === 'dark'} class:expanded aria-label="Project">
-    <button class="brand" onclick={() => currentComponent.value = 'appMain'} title="Return to menu">
-        <svg width="25" height="25" viewBox="0 0 24 24" aria-hidden="true">
-            <path fill="#bc6a33" d="M2 6h16v2h2a4 4 0 0 1 0 8h-4a8 8 0 0 1-14-5Zm16 4v1l-.5 3H20a2 2 0 0 0 0-4ZM2 20h17v2H2Z"/>
-        </svg> Cafe ICC
+<svelte:window onpointerdown={outside} onfocusin={outside} onkeydown={(event) => {
+    if (event.key === 'Escape' && expanded) {
+        expanded = false;
+        trigger.focus();
+    }
+}} />
+
+<nav bind:this={root} aria-label="Project" class:expanded class:focus
+    onpointerleave={(event) => { if (event.pointerType === 'mouse') expanded = false; }}>
+    <button class="toggle" bind:this={trigger} aria-label="Menu" aria-expanded={expanded}
+        onpointerenter={(event) => { if (event.pointerType === 'mouse') expanded = true; }}
+        onclick={(event) => expanded = (event.detail > 0 && matchMedia('(hover: hover)').matches) || !expanded}>
+        <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+            <path d="M2 5H18M2 10H18M2 15H18" fill="none" stroke="currentColor" stroke-width="2"/>
+        </svg>
     </button>
-    <button class="toggle" aria-expanded={expanded} onclick={() => expanded = !expanded}><i class="mdi mdi-menu"></i> Menu</button>
-    <div class="items">
+    <div class="items" inert={!expanded}>
+        <button class="brand" onclick={() => run(() => currentComponent.value = 'appMain')}>CafeICC · Home</button>
         {#each primary as item, i}
-            <button class:primary={i === 0} title={item.text} onclick={() => { expanded = false; item.action(); }}>
+            <button title={item.text} onclick={() => run(item.action)}>
                 <i class={item.icon}></i>{labels[i]}
             </button>
         {/each}
-        <button onclick={() => { expanded = false; saveToDisk(); }}><i class="mdi mdi-download"></i> Download JSON</button>
+        <button onclick={() => run(saveToDisk)}><i class="mdi mdi-download"></i> Download JSON</button>
+        <hr/>
+        <button onclick={() => run(onpreview)}><i class="mdi mdi-play"></i>Preview game</button>
+        <button aria-pressed={focus} onclick={() => run(() => focus = !focus)}>
+            <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+                <path d="M3 7V3H7M13 3H17V7M17 13V17H13M7 17H3V13" stroke="currentColor" stroke-width="1.6" fill="none"/>
+            </svg>
+            {focus ? 'Exit focus' : 'Focus mode'}
+        </button>
         {#if app.rows.length}
             <h3>Outline · {app.rows.length}</h3>
             <div class="outline">
                 {#each app.rows as row, i}
-                    <button onclick={() => {
-                        expanded = false;
-                        document.getElementById('studio-row-' + i)?.scrollIntoView();
-                    }}>
+                    <button onclick={() => run(() => document.getElementById('studio-row-' + i)?.scrollIntoView())}>
                         <small>{i + 1}</small><span>{row.debugTitle || row.title.replace(/<[^>]*>/g, '') || 'Untitled row'}</span>
                     </button>
                 {/each}
@@ -38,7 +65,7 @@
         {/if}
         <div class="rest">
             {#each secondary as item, i}
-                <button title={item.text} onclick={() => { expanded = false; item.action(); }}>
+                <button title={item.text} onclick={() => run(item.action)}>
                     <i class={item.icon}></i>{tools[i]}
                 </button>
             {/each}
@@ -47,26 +74,22 @@
 </nav>
 
 <style>
-    nav { position: fixed; inset: 0 auto 0 0; z-index: 6; background: #f5f7f7; color: #314543; border-right: 1px solid #142f3320; width: 214px; display:flex; flex-direction:column; padding: 14px; font: 500 14px/1.4 system-ui; }
-    .dark { background: #202b2c; color: #edf6f5; }
-    .items { display:flex; flex-direction:column; overflow:auto; flex:1; }
-    button { display:flex; align-items:center; gap:12px; background:none; border:none; color:inherit; padding:0 12px; min-height:38px; border-radius:8px; font:inherit; width:100%; }
-    button:hover { background:#75989026; }
+    nav { position:fixed; inset:0 auto 0 0; z-index:50; width:0; color:var(--ink); font:500 14px/1.4 system-ui; }
+    .expanded { width:min(270px,90vw); }
+    .items { width:min(270px,90vw); height:100%; display:flex; flex-direction:column; padding:10px 10px 10px 34px; background:var(--panel); transform:translateX(-102%); transition:transform .16s ease-out; overflow:auto; overscroll-behavior:contain; }
+    .expanded .items { transform:none; box-shadow:4px 0 18px #0003; }
+    button { display:flex; align-items:center; gap:12px; background:none; border:none; color:inherit; padding:0 12px; min-height:38px; border-radius:7px; font:inherit; width:100%; }
+    button:hover { background:#84848f36; }
     i, small { width:20px; font-size:19px; }
-    small { font-size:12px; opacity:.7; }
-    .brand { font: bold 23px Georgia; letter-spacing:-1px; margin-bottom:18px; }
-    .primary { background:#176858; color:white; margin-bottom:8px; }
-    .primary:hover { background:#125247; }
-    h3 { margin:22px 12px 6px; font: 650 11px system-ui; letter-spacing:1.3px; text-transform:uppercase; opacity:.8; }
+    small { font-size:12px; opacity:.75; }
+    .brand { font-weight:700; font-size:16px; margin:0 0 12px; width:auto; color:var(--accent); }
+    h3 { margin:17px 12px 6px; font:650 11px system-ui; letter-spacing:1.3px; text-transform:uppercase; opacity:.8; }
     .outline { overflow:auto; min-height:42px; }
     span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    .rest { margin-top:auto; border-top:1px solid #75989044; padding-top:8px; }
-    .toggle { display:none; }
-    @media(max-width:760px) {
-        nav { width:100%; bottom:auto; padding:5px 12px; box-shadow:0 1px 6px #102a291a; max-height:85vh; }
-        .brand { margin:0; width:fit-content; }
-        .toggle { display:flex; position:absolute; top:5px; right:12px; width:auto; }
-        nav:not(.expanded) .items { display:none; }
-        .items { flex:auto; }
-    }
+    .rest { margin-top:auto; border-top:1px solid #8885; padding-top:8px; }
+    hr { margin:8px; }
+    .toggle { position:absolute; left:0; top:calc(50% - 22px); z-index:1; width:33px; min-height:44px; justify-content:center; padding:0; background:var(--panel); border-radius:0 9px 9px 0; box-shadow:1px 1px 6px #0003; }
+    .focus:not(.expanded) .toggle { opacity:.4; }
+    .expanded .toggle { background:var(--header); box-shadow:none; }
+    @media(prefers-reduced-motion:reduce) { .items { transition:none; } }
 </style>

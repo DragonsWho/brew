@@ -6,7 +6,7 @@ build without the lab query ignores the preferences.
 
 ## What to try
 
-1. Open Creator and try the sample. Preview it, take the forest path, then download JSON.
+1. Choose Try the demo, take the forest path, then download JSON from the left tab.
    The example uses ordinary rows and choices. A blank row never adds sample text.
 2. Edit the row. Change Allowed Choices, add a third choice, then open Advanced on just
    that choice. Lab → Show advanced settings reveals row fields, choice fields and uncommon
@@ -15,6 +15,12 @@ build without the lab query ignores the preferences.
    the common filter is on. Switch between Original and Studio without reloading.
 4. Compare a long project using the outline and the full Row list. Alternate Menu keeps
    the existing top toolbar instead of the new sidebar.
+5. Hover the tab or tap it. Focus mode reduces controls while you write. Preview game
+   renders player rows without changing which rows are open for editing. Press Escape
+   to return. Choices made during preview remain selected until cleared.
+6. Switch theme from home or the menu. Light uses a grey desk and cool grey headers.
+   Dark uses charcoal surfaces and a red accent. New Studio projects start with a grey background.
+   Switching editor themes leaves the game colours alone.
 
 ## Design decisions
 

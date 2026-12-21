@@ -1,25 +1,7 @@
 <div id="bgm-player" style="display:none"></div>
-{#if currentComponent.value === "appMain"}
-    {#if lab('studio')}
-        <main class="studio-home">
-            <div>
-                <h1>Cafe ICC</h1>
-                <p>Interactive CYOA Creator</p>
-                {#each menuComponentButtons as item, i}
-                    <button onclick={() => { currentComponent.value = item.component; document.body.classList.remove('mdc-dialog-scroll-lock'); }}>
-                        {['Open CYOA Creator', 'Open CYOA Viewer', 'Help & changelog'][i]}
-                        <small>Alt + {i + 1}</small>
-                    </button>
-                {/each}
-                <footer>Based on ICC by MeanDelay and Wahaha303 · v{appVersion}<br/>
-                    <a href="https://github.com/wahaha303/ICCPlus/releases/latest">Viewer</a> ·
-                    <a href="https://github.com/wahaha303/ICCPlus-Desktop/releases/latest">Desktop</a> ·
-                    <a href="https://github.com/dragonswho/cafeicc">Source</a> ·
-                    <a href="https://ko-fi.com/wahaha303">Support Wahaha303</a>
-                </footer>
-            </div>
-        </main>
-    {:else}
+{#if currentComponent.value === 'appCyoaCreator' || (lab('studio') && currentComponent.value === 'appMain')}
+    <CreatorMain bCreatorMode={true} />
+{:else if currentComponent.value === "appMain"}
     <Dialog
         bind:open
         escapeKeyAction=""
@@ -64,9 +46,6 @@
             </div>
         </Content>
     </Dialog>
-    {/if}
-{:else if currentComponent.value === 'appCyoaCreator'}
-    <CreatorMain bCreatorMode={true} />
 {:else if currentComponent.value === 'appCyoaViewer'}
     <ViewerMain />
 {:else if currentComponent.value === 'appInformation'}
@@ -148,6 +127,22 @@
             useAltMenu.value = false;
         }
 	}
+
+    // Studio offers explicit light/dark choices independent of the system palette.
+    $effect(() => {
+        if (!lab('studio')) return;
+        const dark = currentTheme.value === 'dark';
+        document.body.classList.toggle('studio-dark', dark);
+        const links = document.querySelectorAll<HTMLLinkElement>('#theme-light, #theme-dark');
+        for (const link of links) link.media = (link.id === 'theme-dark') === dark ? 'all' : 'not all';
+        return () => {
+            document.body.classList.remove('studio-dark');
+            for (const link of links) {
+                const matchDark = (link.id === 'theme-dark') !== dark;
+                link.media = 'screen and (prefers-color-scheme: ' + (matchDark ? 'dark' : 'light') + ')';
+            }
+        };
+    });
 
     function handleWheel(e: MouseEvent) {
         const target = e.target;

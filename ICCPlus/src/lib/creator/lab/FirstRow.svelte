@@ -1,39 +1,121 @@
 <script lang="ts">
-    import { currentTheme } from '$core/store/state/app.svelte';
+    import { app, appVersion, currentComponent, currentTheme } from '$core/store/state/app.svelte';
+    import { lab } from './flags.svelte';
+    import { toggleTheme } from '$core/store/styling/styling';
+
     const { start, load }: { start: (example: boolean) => void; load: () => void } = $props();
+    const resume = $derived(app.rows.length > 0);
 </script>
-<section class:dark={currentTheme.value === 'dark'}>
-    <svg viewBox="0 0 250 142" width="220" aria-hidden="true">
-        <path d="M125 12V32M70 54V42Q70 32 80 32H170Q180 32 180 42V54" fill="none" stroke="#74968d" stroke-width="2"/>
-        <path d="M125 2L135 12L125 22L115 12Z" fill="#186957"/>
-        <g transform="rotate(-8 70 92)">
-            <rect x="29" y="46" width="82" height="90" rx="10" fill="#d9ece1"/>
-            <circle cx="83" cy="71" r="13" fill="#fffbde"/>
-            <path d="M36 119L55 76L74 119M72 119L87 91L103 119" fill="#77af91"/>
-            <path d="M48 124L71 66L94 124" fill="#196555"/>
-        </g>
-        <g transform="rotate(8 180 92)">
-            <rect x="139" y="46" width="82" height="90" rx="10" fill="#ffe6c6"/>
-            <circle cx="180" cy="81" r="20" fill="#e58747"/>
-            <path d="M146 97Q165 86 182 97T215 97M146 108Q165 97 182 108T215 108M153 119Q165 111 182 119T207 119" fill="none" stroke="#925336" stroke-width="4"/>
-        </g>
-    </svg>
-    <h1>Where does your story begin?</h1>
-    <p>A row sets the scene. Choices give your reader a path to take.<br/>Try a scene with two choices, then press Preview to play it.</p>
-    <div>
-        <button onclick={() => start(true)}>Try a sample row</button>
-        <button onclick={() => start(false)}>Add a blank row</button>
-    </div>
-    <button class="load" onclick={load}>Open an existing project</button>
-</section>
+
+<main class="studio-home" class:night={currentTheme.value === 'dark'}>
+    <button class="theme" onclick={toggleTheme}>
+        <i class="mdi mdi-theme-light-dark"></i>
+        {currentTheme.value === 'dark' ? 'Light theme' : 'Dark theme'}
+    </button>
+    <section>
+        <header>
+            <svg viewBox="0 0 84 58" width="74" aria-hidden="true">
+                <path fill="currentColor" d="M42 53C27 41 19 33 24 22Q29 13 42 22Q55 13 60 22C65 33 57 41 42 53M20 28Q9 20 1 25Q6 9 21 7Q14 14 24 17ZM64 28Q75 20 83 25Q78 9 63 7Q70 14 60 17ZM29 15Q22 11 27 1Q28 10 39 17ZM55 15Q62 11 57 1Q56 10 45 17Z"/>
+            </svg>
+            <div>
+                <h1>Cafe<span>ICC</span></h1>
+                <p>Interactive CYOA Creator</p>
+            </div>
+        </header>
+        <div class="workspace">
+            <div class="actions">
+                <button onclick={() => start(false)}>
+                    <i class="mdi {resume ? 'mdi-pencil' : 'mdi-plus'}"></i>
+                    <span>{resume ? 'Continue editing' : 'New project'}<small>{resume ? 'Return to your current story' : 'Start with a blank row'}</small></span>
+                    <i class="mdi mdi-chevron-right"></i>
+                </button>
+                <button onclick={load}>
+                    <i class="mdi mdi-folder-arrow-up"></i>
+                    <span>Open project<small>From a file or a browser save</small></span>
+                    <i class="mdi mdi-chevron-right"></i>
+                </button>
+                <button onclick={() => currentComponent.value = 'appInformation'}>
+                    <i class="mdi mdi-format-list-bulleted"></i>
+                    <span>Help &amp; instructions<small>Editor guide and changelog</small></span>
+                    <i class="mdi mdi-chevron-right"></i>
+                </button>
+            </div>
+            {#if !resume && lab('first-row')}
+                <button class="demo" onclick={() => start(true)}>
+                    <svg viewBox="0 0 360 160" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                        <defs>
+                            <linearGradient id="dusk" x2="0" y2="1">
+                                <stop stop-color="#171529"/><stop offset=".55" stop-color="#81394f"/><stop offset=".85" stop-color="#ff9571"/>
+                            </linearGradient>
+                            <path id="pine" d="M0 0L-4 15L-2 14L-8 26L-4 25L-12 40H12L4 25L8 26L2 14L4 15Z"/>
+                        </defs>
+                        <rect width="360" height="160" fill="url(#dusk)"/>
+                        {#each Array(65) as _, i}
+                            <circle cx={i * 83 % 360} cy={i * i * 23 % 93} r={i % 5 ? .55 : 1} fill="#ffeadd"/>
+                        {/each}
+                        <circle cx="217" cy="69" r="47" fill="#ffac91" opacity=".13"/>
+                        <circle cx="217" cy="69" r="38" fill="#ffd6b7"/>
+                        <path fill="#a14e61" d="M0 63L69 89L119 59L165 91L189 79L215 95L287 54L360 80V120H0Z"/>
+                        <path fill="#512a46" d="M0 67L56 55L145 106L184 96L218 109L301 73L360 42V124H0Z"/>
+                        <path fill="#e18b86" d="M0 115H360V160H0Z"/>
+                        <path fill="#ffdcc3" d="M180 118H240L201 121L252 127L189 128L230 136L134 146L195 133L161 128L221 126Z"/>
+                        {#each [0,1] as side}
+                            <g transform={side ? 'translate(360 0) scale(-1 1)' : ''} fill="#201a31">
+                                <path d="M0 90L170 117L64 127L144 141L210 160H0Z"/>
+                                {#each Array(24) as _, i}
+                                    {@const size = (25 - i) * (1 + i % 4) / 40}
+                                    <use href="#pine" transform={'translate(' + i*6 + ' ' + (110 + i*.3 - size*40) + ') scale(' + size + ')'}/>
+                                {/each}
+                            </g>
+                        {/each}
+                        <path fill="#131321" d="M0 108L84 134L208 160H0ZM360 113L293 142L202 160H360Z"/>
+                    </svg>
+                    <span>Try the demo <i class="mdi mdi-play"></i><small>Play a scene, then edit its choices.</small></span>
+                </button>
+            {/if}
+        </div>
+        <footer>
+            <span>ICC+ {appVersion} · MeanDelay &amp; Wahaha303</span>
+            <a href="https://github.com/dragonswho/cafeicc" target="_blank" rel="noreferrer">GitHub ↗</a>
+        </footer>
+    </section>
+</main>
+
 <style>
-    section { text-align:center; background:#fff; color:#203e37; padding:clamp(36px,12vh,140px) 16px; min-height:88vh; font:15px/1.6 system-ui; }
-    .dark { background:#172120; color:#eef6f5; }
-    .dark p { color:#caddd7; }
-    h1 { font: 500 clamp(30px,3.3vw,50px)/1.14 Georgia; letter-spacing:-.04em; margin:26px auto 16px; }
-    p { color:#526562; margin:0 auto 26px; }
-    button { border:1px solid #c5d6d0; background:white; border-radius:9px; padding:10px 18px; color:#176858; margin:5px; font:600 14px/1.6 system-ui; }
-    div button:first-child { background:#176858; border-color:#176858; color:white; }
-    button:hover { box-shadow:0 2px 8px #163b3426; }
-    .load { margin-top:16px; border:none; font-weight:500; }
+    main { min-height:100dvh; background:#999; color:#1b1d23; display:grid; place-items:center; padding:76px 22px; font:15px/1.45 system-ui,sans-serif; --tile:#c4c6cb; --muted:#454953; --accent:#9a122a; }
+    .night { background:#121213; color:#eeeef0; --tile:#242425; --muted:#b5b5bb; --accent:#ff3048; }
+    section { width:min(100%,760px); }
+    header, button, footer { display:flex; align-items:center; }
+    header { gap:16px; margin-bottom:30px; }
+    header svg, h1 span { color:var(--accent); }
+    h1 { font:750 46px/1.1 system-ui; letter-spacing:-2.5px; margin:0; }
+    p { margin:3px 0 0; font-size:16px; }
+    .workspace { display:flex; gap:18px; }
+    .actions { flex:1; display:grid; gap:10px; }
+    button { font:600 17px/1.35 system-ui; text-align:left; color:inherit; background:var(--tile); border:1px solid #83838940; border-radius:12px; padding:15px 20px; gap:16px; box-shadow:0 2px 5px #15121b10; transition:background .15s, border-color .15s; }
+    button:hover { background:color-mix(in srgb,var(--tile),white 8%); border-color:var(--accent); }
+    button:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+    .actions i { font-size:24px; }
+    .actions i:last-child { margin-left:auto; color:var(--muted); font-size:19px; }
+    small { display:block; margin-top:4px; font:400 14px/1.4 system-ui; color:var(--muted); }
+    .demo { width:44%; display:grid; grid-template-rows:1fr auto; overflow:hidden; padding:0; gap:0; }
+    .demo svg { width:100%; height:100%; min-height:142px; }
+    .demo span { padding:14px 19px 17px; }
+    .demo i { float:right; font-size:21px; }
+    .theme { position:absolute; top:18px; right:22px; font-size:14px; padding:8px 13px; gap:8px; background:transparent; border-color:transparent; box-shadow:none; }
+    footer { margin-top:22px; justify-content:space-between; gap:15px; font-size:13px; }
+    .night footer, .night p { color:var(--muted); }
+    a { color:inherit; text-decoration:none; }
+    a:hover { text-decoration:underline; }
+    @media(max-width:680px) {
+        section { max-width:420px; }
+        .workspace { flex-direction:column; }
+        .demo { width:100%; }
+        .demo svg { height:122px; min-height:0; }
+        .actions button { padding:13px; gap:10px; }
+        h1 { font-size:36px; }
+        header svg { width:54px; }
+        header { gap:10px; margin-bottom:20px; }
+        footer { font-size:11px; }
+    }
 </style>

@@ -6,7 +6,7 @@ Work in progress: the code is being tidied without changing behaviour; UI ideas 
 switches that are off by default.
 
 - Try the editor online: https://dragonswho.github.io/cafeicc/ (built from `main` on every push)
-- The UI lab: https://dragonswho.github.io/cafeicc/?lab – the purple "Lab" button, bottom right
+- The UI lab: https://dragonswho.github.io/cafeicc/?lab – the "Lab" button, bottom right
 - [Studio preview and design notes](docs/studio.md) – open with `?lab=studio` or choose Lab → Studio.
 - Docs for contributors: `CLAUDE.md`, `docs/map.md`, `docs/refactor-plan.md`, `docs/testing.md`
 
