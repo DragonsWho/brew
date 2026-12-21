@@ -13,7 +13,7 @@
 # (compat-play.mjs) and the Studio walk-through. Required for changes in src/lib/creator/ and src/lib/compat/.
 set -uo pipefail
 
-APP=both TIER=quick JOBS=4 BUILD=1 DIFFTEST=1 EXTRAS=1 UI=0 REF=baseline-2.11.4
+APP=both TIER=quick JOBS=4; UIJOBS=$(( $(nproc) / 3 )) BUILD=1 DIFFTEST=1 EXTRAS=1 UI=0 REF=baseline-2.11.4
 while [ $# -gt 0 ]; do
   case "$1" in
     --app) APP=$2; shift ;;
@@ -98,9 +98,10 @@ if [ ${#FAIL[@]} -eq 0 ]; then
   # The editor's own suites watch dialogs and animations: they get the machine to themselves.
   if [ $UI = 1 ] && [[ $APPS = *editor* ]]; then
     cand="$ROOT/ICCPlus/dist"
-    suite editor ui node "$ROOT/tools/difftest/creator.mjs" run --ref "$REF" --cand "$cand" --tier "$TIER" --jobs "$JOBS"
+    suite editor ui node "$ROOT/tools/difftest/creator.mjs" run --ref "$REF" --cand "$cand" --tier "$TIER" --jobs "$UIJOBS"
     suite editor compat node "$ROOT/tools/difftest/compat-save.mjs" --editor "$cand" --tier "$TIER" --jobs 2
     suite editor own-play node "$ROOT/tools/difftest/compat-play.mjs" --editor "$cand" --jobs 2
+    suite editor options node "$ROOT/tools/difftest/options.mjs" run --ref "$REF" --cand "$cand" --jobs 3
     suite editor studio node "$ROOT/tools/difftest/studio.mjs" "$cand"
     wait
   fi

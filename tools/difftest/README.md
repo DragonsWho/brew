@@ -37,6 +37,8 @@ everything uses `corpus.json` as before.
 ```
 node creator.mjs run --ref baseline-2.11.4 --cand ../../ICCPlus/dist --tier quick --jobs 3   # ~14 min
 node creator.mjs probe --build baseline-2.11.4 --only <id> [--verbose]   # one build, prints the walk
+node creator.mjs run … --lists                                           # only the list dialogs, ~4 min
+node creator.mjs again --run <run dir>                                   # compare saved traces again
 ```
 Per game, in both builds: open the creator, load the project (Save/Load → file input), export it
 ("Save to Disk", download caught), then walk the UI. Each step opens one part and snapshots it:

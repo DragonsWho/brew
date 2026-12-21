@@ -2,8 +2,10 @@
 // Creator UI test (docs/testing.md 3b): the same walk through the editor UI in a reference and a
 // candidate build, compared step by step. See README.md in this folder.
 //
-//   node creator.mjs run --ref <build> --cand <build|dir> [--tier quick|all] [--only <substr>] [--jobs 2] [--shots]
+//   node creator.mjs run --ref <build> --cand <build|dir> [--tier quick|all] [--only <substr>] [--jobs 2] [--shots] [--lists]
 //   node creator.mjs probe --build <build|dir> --only <substr> [--verbose]    one build, prints the walk
+//
+// --lists: only the list dialogs (points, groups, words...), without the walk.
 //
 // Each step opens one UI part (toolbar dialog, Features/Design sub-dialog, row editor, choice editor
 // panel, row/choice settings) and records its title, every visible control (label, kind, state) and
@@ -18,109 +20,8 @@ import { createHash } from 'node:crypto';
 import { chromium } from 'playwright-core';
 import * as P from './page.mjs';
 import * as C from './creator-page.mjs';
+import { closeAll, control, openInEditor, tb, walk } from './creator-walk.mjs';
 import { ROOT, WORK, BASE, CHROME, CHROME_ARGS, args, resolveBuild, loadCorpus, openPage, settle, firstValueDiff, runSuite, finishSuite } from './lib.mjs';
-
-const TOOLBAR = '.mdc-drawer, .mdc-top-app-bar';
-// Toolbar entry by its icon: a list item in the side drawer (default) or a button in the top bar.
-const tb = (icon) => `.mdc-drawer .mdc-deprecated-list-item:has(.${icon}), .mdc-top-app-bar button:has(.${icon})`;
-
-// The walk. Each entry: [step name, async (page, ctl) => snapshot root or undefined to skip].
-// ctl gives click helpers bound to the page. A step that cannot find its button records 'absent'.
-function walk() {
-  const steps = [];
-  const add = (name, fn) => steps.push([name, fn]);
-  const open = (icon) => async (c) => (await c.click(tb(icon), 0)) && null;
-  // Opens a toolbar dialog, then its n-th content button (text filter optional).
-  const sub = (icon, i, text, btn = '.mdc-dialog__content button') => async (c) => {
-    if (!(await c.click(tb(icon), 0))) return undefined;
-    await c.settled();
-    return (await c.click(btn, i, 'dialog', text)) ? null : undefined;
-  };
-  add('Row List', open('mdi-format-list-bulleted'));
-  add('Features', open('mdi-tools'));
-  for (let i = 0; i < 12; i++) add(`Features > #${i}`, sub('mdi-tools', i));
-  add('Design', open('mdi-pencil'));
-  for (let i = 0; i < 12; i++) add(`Design > #${i}`, sub('mdi-pencil', i, '^manage'));
-  add('Save/Load', open('mdi-content-save'));
-  add('Save/Load > Project Stats', sub('mdi-content-save', 0, '^project stats'));
-  add('Save/Load > Viewer config', sub('mdi-content-save', 0, null, '.mdc-dialog__content button:has(.mdi-cog)'));
-  add('Search Choice', open('mdi-magnify'));
-  for (const tab of ['General', 'Advanced', 'Display', 'Fonts']) add(`Global Settings > ${tab}`, sub('mdi-cog', 0, `^${tab}$`, 'button'));
-  add('Global Settings > Custom CSS', async (c) => {
-    if (!(await c.click(tb('mdi-cog'), 0))) return undefined;
-    for (const tab of ['General', 'Advanced', 'Display', 'Fonts']) {
-      await c.click('button', 0, 'dialog', `^${tab}$`); await c.settled();
-      if (await c.click('button', 0, 'dialog', 'custom css')) return null;
-    }
-    return undefined;
-  });
-  add('ID/Title List', open('mdi-clipboard-list'));
-  // Row editor of the first row with choices (row toolbar wrench): EditRow + EditObject of its choices.
-  const R = '.toolbar:not(.toolbar--row)';
-  add('Row edit', async (c) => {
-    const r = richestRow(c.project);
-    if (r < 0) return undefined;
-    return (await c.page.evaluate(C.clickRowWrench, r)) ? '#app' : undefined;
-  });
-  for (const [name, icon] of [['List of Choices', 'mdi-format-list-bulleted'], ['Row Requirement', 'mdi-key-plus'], ['Row Settings', 'mdi-cog'], ['Create Multiple Choices', 'mdi-file-multiple']]) {
-    add(`Row edit > ${name}`, async (c) => (await c.click(`${R} button:has(.${icon})`, 0, '#app')) ? null : undefined);
-  }
-  add('Row edit > Button Settings', async (c) => (await c.click('#app button', 0, null, '^button settings$')) ? null : undefined);
-  // Choice / addon cards: each accordion panel is its own step (they open one at a time).
-  // The header is found again after the previous step (nested Functions sub-panels need Functions open).
-  const panel = (re, ensure) => async (c) => {
-    const ok = await c.page.evaluate(C.clickHeader, [re, ensure]);
-    if (!ok) return undefined;
-    await c.settled();
-    return '[data-uitest-root]';
-  };
-  for (const name of ['Scores', 'Addons', 'Requirements', 'Groups', 'Design Groups', 'Functions']) add(`Choice > ${name}`, panel(`^${name}:`));
-  for (const name of ['This Choice', 'Other Choices', 'Effects', 'Miscellaneous']) add(`Choice > Functions > ${name}`, panel(`^-? ?${name}`, '^Functions:'));
-  // An addon card inside the Addons panel has the same Functions block ("This Addon").
-  // Addon card inside the Addons panel: its own Functions block, "This Addon" sub-panel.
-  add('Addon > Functions > This Addon', async (c) => {
-    // Functions exist only on selectable addons: try the Addons panel of each choice card in turn.
-    const n = await c.count('#app .smui-accordion__header');
-    for (let k = 0; k < Math.min(n, 30); k++) {
-      if (!(await c.click('#app .smui-accordion__header', k, null, '^Addons:'))) return undefined;
-      await c.settled();
-      if ((await c.page.evaluate(C.openAddonFunctions, k)) === 'functions') {
-        await c.settled();
-        c.addonK = k;
-        return (await c.page.evaluate(C.openAddonSub, [k, 'This Addon'])) ? '[data-uitest-root]' : undefined;
-      }
-    }
-    return undefined;
-  });
-  // The other addon sub-panels: Addons and Functions stay open from the step above (closeAll only closes dialogs).
-  for (const name of ['Other Choices', 'Effects', 'Miscellaneous']) {
-    add(`Addon > Functions > ${name}`, async (c) => {
-      if (c.addonK === undefined) return undefined;
-      const ok = await c.page.evaluate(C.openAddonSub, [c.addonK, name]);
-      if (!ok) return undefined;
-      await c.settled();
-      return '[data-uitest-root]';
-    });
-  }
-  add('Choice > Settings', async (c) => (await c.click(`${R} button:has(.mdi-cog)`, 1, '#app')) ? null : undefined);
-  add('Choice > Requirement', async (c) => (await c.click(`${R} button:has(.mdi-key-plus)`, 1, '#app')) ? null : undefined);
-  return steps;
-}
-
-// Row to open in the editor: the one whose choices show the most kinds of panels.
-function richestRow(project) {
-  const rows = project?.rows || [];
-  let best = -1, bestScore = -1;
-  rows.forEach((r, i) => {
-    const objs = r.objects || [];
-    if (!objs.length) return;
-    const has = (k) => objs.some((o) => Array.isArray(o[k]) && o[k].length);
-    const selAddon = objs.some((o) => (o.addons || []).some((a) => a.isSelectable)) ? 1 : 0;
-    const score = ['scores', 'addons', 'requireds', 'groups', 'objectDesignGroups'].filter(has).length + selAddon;
-    if (score > bestScore) { best = i; bestScore = score; }
-  });
-  return best;
-}
 
 // "Export Playable Web Package": the editor zips its bundled viewer (public/web_viewer.zip) with the
 // project. Recorded: entry list (hashed asset names masked), the packaged project.json, and whether
@@ -168,14 +69,6 @@ async function exportWebPackage(page, browser, o) {
   }
 }
 
-async function closeAll(page) {
-  for (let i = 0; i < 6 && (await page.evaluate(C.openDialogs)); i++) {
-    await page.keyboard.press('Escape');
-    await page.evaluate(C.quiet);
-    if (await page.evaluate(C.openDialogs)) { await page.evaluate(C.closeTopDialog); await page.evaluate(C.quiet); }
-  }
-}
-
 // "Export Project with Separate Images": project.json + one file per image (AppSaveLoad imageSeparation).
 // Recorded: every entry name with a hash of its bytes, so naming, dedup and content are all compared.
 async function exportSeparateImages(page) {
@@ -190,10 +83,13 @@ async function exportSeparateImages(page) {
   if (!d) return { error: 'no download' };
   const zip = await JSZip.loadAsync(fs.readFileSync(await d.path()));
   const out = [];
-  for (const n of Object.keys(zip.files).filter((n) => !zip.files[n].dir).sort()) {
+  // project.json is compared as a project (exportDiff), the images by their bytes.
+  const project = zip.file('project.json') ? JSON.parse(await zip.file('project.json').async('string')) : null;
+  if (project) delete project.version;
+  for (const n of Object.keys(zip.files).filter((n) => !zip.files[n].dir && n !== 'project.json').sort()) {
     out.push(`${n} ${createHash('sha1').update(await zip.file(n).async('nodebuffer')).digest('hex').slice(0, 16)}`);
   }
-  return { entries: out };
+  return { entries: out, project };
 }
 
 async function exportJson(page) {
@@ -220,10 +116,14 @@ async function editScript(page) {
   await page.evaluate(C.quiet);
   ok('new choice', await page.evaluate(C.clickNth, ['.toolbar:not(.toolbar--row) button:has(.mdi-file-plus)', 0, '#app']));
   await page.evaluate(C.quiet);
-  const title = page.locator('#app .mdc-text-field:has(.mdc-floating-label:text-is("Row Title")) input').first();
-  if (ok('row title', await title.count())) await title.fill('Test row title');
-  const ctitle = page.locator('#app .mdc-text-field:has(.mdc-floating-label:text-is("Choice Title")) input').first();
-  if (ok('choice title', await ctitle.count())) await ctitle.fill('Test choice title');
+  // A plain field, or the text editor (its own setting in the game), where the fields come in order: row title, row text,
+  // choice title.
+  for (const [label, n] of [['Row Title', 0], ['Choice Title', 2]]) {
+    const field = page.locator(`#app .mdc-text-field:has(.mdc-floating-label:text-is("${label}")) input:visible`).first();
+    const editor = page.locator('#app .ProseMirror:visible').nth(n);
+    const target = (await field.count()) ? field : (await editor.count()) ? editor : null;
+    if (ok(label.toLowerCase(), target)) await target.fill(`Test ${label.toLowerCase()}`, { timeout: 5000 });
+  }
   await page.evaluate(C.quiet);
   return { log, json: await exportJson(page) };
 }
@@ -258,26 +158,52 @@ async function rowScript(page) {
   return { log, json: await exportJson(page) };
 }
 
+// The lists behind Features and Design (points, groups, words...): clone the first card, give the clone another id, move
+// it, delete the next one, make a new one. Then export.
+async function listScript(page) {
+  const log = [];
+  const top = () => page.evaluate(() => { const d = [...document.querySelectorAll('.mdc-dialog--open .mdc-dialog__content')].pop(); if (d) d.scrollTop = 0; });
+  const act = async (sel, n, text) => {
+    const ok = await page.evaluate(C.clickNth, [sel, n, 'dialog', text]);
+    await page.evaluate(C.quiet);
+    await top();
+    await page.evaluate(C.quiet);
+    return ok;
+  };
+  for (const [icon, text] of [['mdi-tools', null], ['mdi-pencil', '^manage']]) {
+    for (let i = 0; i < 12; i++) {
+      if (!(await page.evaluate(C.clickNth, [tb(icon), 0]))) break;
+      await page.evaluate(C.quiet);
+      const entry = await act('.mdc-dialog__content button', i, text);
+      if (entry && (await act('.category-slot', 0, '^show all'))) {
+        const did = [];
+        if (await act('.point-slot .mdi-content-copy', 0)) {
+          did.push('clone');
+          const id = page.locator('.mdc-dialog--open .point-slot').nth(1).locator('.mdc-text-field').filter({ has: page.locator('.mdc-floating-label', { hasText: /\bId\b/ }) }).locator('input').first();
+          await id.fill(`renamed${i}`, { timeout: 5000 });
+          await id.press('Tab');
+          did.push('rename');
+        }
+        if (await act('.point-slot .mdi-chevron-right', 1)) did.push('move');
+        if (await act('.point-slot .mdi-delete-forever', 1)) did.push('delete');
+        if (await act('.mdc-dialog__actions button', 0, '^create new')) did.push('new');
+        log.push(`${icon} ${i}: ${did.join(' ')}`);
+      }
+      await closeAll(page);
+      if (!entry) break;
+    }
+  }
+  return { log, json: await exportJson(page) };
+}
+
 // One build, one game: the whole walk. Returns the trace.
 async function walkGame(browser, buildDir, game, o) {
   const projectBytes = fs.readFileSync(game.path);
   const { ctx, page, errors } = await openPage(browser, buildDir, projectBytes, o.seed, P.seedRandom);
   const trace = { steps: [], errors, status: 'ok', shots: [] };
-  const c = {
-    click: (sel, n, scope, text) => page.evaluate(C.clickNth, [sel, n, scope, text]),
-    count: (sel, scope) => page.evaluate(C.countVisible, [sel, scope]),
-    settled: () => page.evaluate(C.quiet),
-    page,
-    project: null,
-  };
+  const c = control(page);
   try {
-    await page.goto(BASE + 'index.html', { waitUntil: 'domcontentloaded', timeout: 30000 });
-    await page.getByRole('button', { name: /open cyoa creator/i }).click({ timeout: 30000 });
-    await page.waitForSelector(TOOLBAR, { timeout: 15000 });
-    if (!(await c.click(tb('mdi-content-save'), 0))) throw new Error('no save/load');
-    await page.locator('.mdc-dialog--open input[type=file][accept*=".json"]').first().setInputFiles({ name: 'project.json', mimeType: 'application/json', buffer: projectBytes });
-    await page.waitForFunction(() => document.querySelectorAll('.toolbar--row').length > 0, null, { timeout: o.loadTimeout, polling: 200 });
-    await closeAll(page);
+    await openInEditor(page, BASE + 'index.html', projectBytes, o.loadTimeout);
   } catch (e) {
     trace.status = 'noload';
     trace.error = String(e).slice(0, 200);
@@ -285,10 +211,19 @@ async function walkGame(browser, buildDir, game, o) {
     return trace;
   }
   trace.steps.push({ step: 'load', snap: await settle(page, C.uiSnap, '#app') });
-  trace.exportAfterLoad = await exportJson(page).catch((e) => ({ error: String(e).slice(0, 200) }));
+  trace.exportAfterLoad = await exportJson(page);
   c.project = trace.exportAfterLoad;
-  trace.webPackage = await exportWebPackage(page, browser, o).catch((e) => ({ error: String(e).slice(0, 200) }));
-  trace.separateImages = await exportSeparateImages(page).catch((e) => ({ error: String(e).slice(0, 200) }));
+  const lists = async () => {
+    const li = await listScript(page); // an error here is a crash of the run, never a silent "same"
+    trace.listLog = li.log;
+    trace.exportAfterLists = li.json;
+    trace.listErrors = [...errors];
+    await ctx.close();
+    return trace;
+  };
+  if (o.lists) return lists();
+  trace.webPackage = await exportWebPackage(page, browser, o);
+  trace.separateImages = await exportSeparateImages(page);
   for (const [name, fn] of walk()) {
     const nErr = errors.length;
     let root;
@@ -302,14 +237,13 @@ async function walkGame(browser, buildDir, game, o) {
     trace.steps.push({ step: name, snap, errors: errors.slice(nErr) });
     await closeAll(page);
   }
-  const ed = await editScript(page).catch((e) => ({ error: String(e).slice(0, 200) }));
+  const ed = await editScript(page);
   trace.editLog = ed.log;
   trace.exportAfterEdit = ed.json || ed;
-  const ro = await rowScript(page).catch((e) => ({ error: String(e).slice(0, 200) }));
+  const ro = await rowScript(page);
   trace.rowLog = ro.log;
   trace.exportAfterRows = ro.json || ro;
-  await ctx.close();
-  return trace;
+  return lists();
 }
 
 // An exported project in comparable form: ids made during the walk are numbered in order of appearance (the two builds
@@ -325,6 +259,7 @@ const plain = (html) => html.replace(/<[^>]*>|&nbsp;|\s/g, '');
 // First difference of two exports that is not one of our fixes (docs/known-issues.md): the baseline rewrites texts when
 // a row editor opens (ours keeps the string of the file) and turns "nothing selected" into "at least 0" (#5).
 function exportDiff(a, b) {
+  if (!a.json || !b.json) return firstValueDiff(a.json, b.json);
   const kept = new Set();
   JSON.stringify(b.loaded, (_, v) => { if (typeof v === 'string') kept.add(v); return v; });
   const ref = numbered(a.json, idsOf(a.loaded)), cand = numbered(b.json, idsOf(b.loaded));
@@ -353,11 +288,12 @@ function compare(a, b) {
     const e = firstValueDiff(x.errors, y.errors);
     if (e) return { step: x.step, what: 'page errors differ', detail: e };
   }
-  const { project: pa, ...wa } = a.webPackage, { project: pb, ...wb } = b.webPackage;
+  const { project: pa, ...wa } = a.webPackage || {}, { project: pb, ...wb } = b.webPackage || {};
   const diff = (key, x = a[key], y = b[key]) => exportDiff({ json: x, loaded: a.exportAfterLoad }, { json: y, loaded: b.exportAfterLoad });
   const dw = firstValueDiff(wa, wb) || diff('', pa, pb);
   if (dw) return { step: 'export web package', what: `package ${dw.path}`, detail: dw };
-  const ds = firstValueDiff(a.separateImages, b.separateImages);
+  const { project: qa, ...sa } = a.separateImages || {}, { project: qb, ...sb } = b.separateImages || {};
+  const ds = firstValueDiff(sa, sb) || diff('', qa, qb);
   if (ds) return { step: 'export separate images', what: `zip ${ds.path}`, detail: ds };
   const d1 = diff('exportAfterLoad');
   if (d1) return { step: 'export after load', what: `json ${d1.path}`, detail: d1 };
@@ -365,6 +301,8 @@ function compare(a, b) {
   if (d2) return { step: 'export after edit', what: `json ${d2.path}`, detail: d2 };
   const d3 = firstValueDiff(a.rowLog, b.rowLog) || diff('exportAfterRows');
   if (d3) return { step: 'export after row ops', what: `json ${d3.path}`, detail: d3 };
+  const d4 = firstValueDiff(a.listLog, b.listLog) || diff('exportAfterLists');
+  if (d4) return { step: 'export after list ops', what: `json ${d4.path}`, detail: d4 };
   return null;
 }
 
@@ -377,11 +315,12 @@ function summarize(t) {
   const ex = (j) => (j && j.rows ? `rows ${j.rows.length}` : JSON.stringify(j)?.slice(0, 120));
   lines.push(`  export after load: ${ex(t.exportAfterLoad)}`);
   const w = t.webPackage || {};
-  lines.push(`  web package: ${w.error || `${w.entries.length} files, project ${w.project ? 'yes' : 'no'}, loads ${w.loads}, choices ${w.choices}`}`);
+  lines.push(`  web package: ${!w.entries ? w.error : `${w.entries.length} files, project ${w.project ? 'yes' : 'no'}, loads ${w.loads}, choices ${w.choices}`}`);
   const si = t.separateImages || {};
-  lines.push(`  separate images: ${si.error || `${si.entries.length} files`}`);
+  lines.push(`  separate images: ${!si.entries ? si.error : `${si.entries.length} files`}`);
   lines.push(`  edit: ${(t.editLog || []).join(' ')}; export ${ex(t.exportAfterEdit)}`);
   lines.push(`  rows: ${(t.rowLog || []).join(' ')}; export ${ex(t.exportAfterRows)}`);
+  lines.push(`  lists: ${(t.listLog || []).join('; ')}; export ${ex(t.exportAfterLists)}`);
   return lines.join('\n');
 }
 
@@ -390,7 +329,7 @@ async function cmdProbe(o) {
   const { games } = loadCorpus({ ...o, tier: o.tier || 'all' });
   if (!games.length) throw new Error('probe: no game matches --only');
   const browser = await chromium.launch({ executablePath: CHROME, args: CHROME_ARGS });
-  const t = await walkGame(browser, buildDir, games[0], { seed: 1, loadTimeout: 45000 });
+  const t = await walkGame(browser, buildDir, games[0], { seed: 1, loadTimeout: 45000, lists: !!o.lists });
   await browser.close();
   console.log(games[0].id);
   console.log(summarize(t));
@@ -413,7 +352,7 @@ async function cmdRun(o) {
   const jobs = Number(o.jobs || 2);
   const runDir = path.join(WORK, 'runs', 'creator-' + new Date().toISOString().replace(/[:.]/g, '-'));
   fs.mkdirSync(runDir, { recursive: true });
-  const opt = { seed: Number(o.seed || 1), loadTimeout: Number(o['load-timeout'] || 45000), shots: !!o.shots, shotDir: runDir };
+  const opt = { seed: Number(o.seed || 1), loadTimeout: Number(o['load-timeout'] || 45000), shots: !!o.shots, lists: !!o.lists, shotDir: runDir };
   console.log(`creator [${tier}]: ${games.length} games, ${jobs} jobs\n  ref  ${ref}\n  cand ${cand}`);
   const browser = await chromium.launch({ executablePath: CHROME, args: CHROME_ARGS });
   const r = await runSuite({ games, jobs, runDir, keep: !!o.keep, one: async (g) => {

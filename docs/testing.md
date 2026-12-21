@@ -8,7 +8,8 @@ tests survive any refactor.
 One command for all of them (any worktree, Node 24 picked up by itself; last line is the verdict,
 exit 0 = pass, logs in the shared `.difftest/verify/`):
 ```
-tools/verify.sh                    # both apps: build, svelte-check, difftest quick (~6 min)
+tools/verify.sh                    # both apps: unit, build, svelte-check, difftest quick (~4 min)
+tools/verify.sh --ui               # + the editor's own suites (~15 min); needed for src/lib/creator, store/editor, compat
 tools/verify.sh --tier all --jobs 4
 tools/verify.sh --app viewer --no-build
 ```
@@ -34,6 +35,21 @@ By hand:
   requirement logic produced DIFF in 10 of 28 quick games.
 - Blind spots: text inputs never typed; deep states beyond ~25 random clicks; images (external
   blocked), audio, animations; the creator UI itself (only the editor's viewer mode is played).
+
+## Suites added 2026-12-22
+- **Guided clicks** (`difftest.mjs run --guided`, part of verify): prefers choices whose engine functions are rare in the
+  corpus. Random clicks alone ran 7 % of `discount.ts`.
+- **compat-save**, **own-play**, **studio** (`compat-save.mjs`, `compat-play.mjs`, `studio.mjs`): see `docs/compat.md` and
+  `docs/studio.md`. They run after the difftests with the machine to themselves, like the UI walk.
+- **Options** (`options.mjs`, 40 s): every checkbox and switch the editor shows (about 700, also those that appear only
+  after another one), switched on and off with real clicks in one small project. Compared: what it changes in the project
+  and what is shown then. Part of `--ui`.
+- **List dialogs** in the UI walk (`creator.mjs … --lists` runs only them): clone, rename, move, delete, create in every
+  list behind Features and Design, then the exports are compared.
+- A suite that failed on one game runs it again alone; a different second result counts as `flaky`, not as `DIFF`.
+- Pages are waited for (`quiet()`: no dialog moving, no DOM change for 100 ms), never slept on.
+- Known fixes: the UI walk accepts exactly the differences our fixes make (`exportDiff` in `creator.mjs`), nothing else.
+- An error inside a scripted step is a crash. Swallowed on both sides it looks like "same": that hid a broken selector once.
 
 ## Planned suites (owner B unless noted)
 - **3a Format round-trip:** load each corpus project into the creator, export/save, compare the

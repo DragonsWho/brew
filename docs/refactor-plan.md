@@ -65,12 +65,12 @@ Today `ICCPlus_Viewer/src/lib` is a copy of the editor's `lib` minus `creator/` 
       Editor's viewer archives built from our viewer (known-issues #4). `6cc264d`
 
 ## Phase 4 – the format as a contract
-- [ ] 4.1 (owner B) `docs/format.md`: the `project.json` format, generated from `format/schema.ts` + `types.ts`,
+- [x] 4.1 (owner B) `docs/format.md`: the `project.json` format, generated from `format/schema.ts` + `types.ts`,
       with the version each field appeared in (diff upstream release tags).
-- [ ] 4.1b Feature usage study (DW asked, 2026-12-20; owner B): rank every editor option by real use
+- [x] 4.1b Feature usage study (DW asked, 2026-12-20; owner B): rank every editor option by real use
       across the catalog, then adoption per version (field → release it appeared in, from 4.1).
       Old and still unused → hide in simple mode. Plan and results: `docs/map-ui.md`, `docs/map-ui-fields.md`.
-- [ ] 4.2 Version detector: from the json (`version`) and, for catalog games, from the viewer files
+- [x] 4.2 Version detector: from the json (`version`) and, for catalog games, from the viewer files
       next to it (hash of the viewer bundle → engine version). Feeds the cafe "compatibility mode".
 - [ ] 4.3 Our own fields: small namespace, to agree with wahaha303.
 
@@ -78,17 +78,24 @@ Today `ICCPlus_Viewer/src/lib` is a copy of the editor's `lib` minus `creator/` 
 Edit with our editor, play with the game's own engine (its viewer files), save without lossy upgrades.
 - [x] 4.4a Behaviour catalogue: `docs/compat-changelog.md` (142 upstream fixes that change play), design doc.
 - [x] 4.4b Detector (pure TS + tests, `$lib/compat/detect.ts`; results in compat.md): index.html → viewer bundle → embedded version; cafe link → game address.
-- [x] 4.4c Play proxy (`ICCPlus/public/play-sw.js`, `$lib/compat/play.ts`, `open-link.svelte.ts`) + lab flag
-      `open-from-cafe` (Save/Load): load by link, play on its engine. Checked live: Magician (2.7.6) and Digital
-      Afterlife Insurance (2.10.10) play on their own viewers with an edit made in our editor.
+- [x] 4.4c Play on the game's own engine: sandboxed frame (`ICCPlus/public/play.html`, `$lib/compat/play.ts`), gate `compat-play.mjs`.
 - [x] 4.4c2 Images in the editor: games keep relative paths (`images/x.webp`) that resolve against the editor,
       so the editor shows them blank (the play tab is fine). Resolve against the game's folder for display only;
       never rewrite the stored path.
       No site change needed: catalog API and hosted games send `Access-Control-Allow-Origin: *` (checked
       2026-12-21). Some games embed project.json in `js/app.*.js`: the loader handles both.
-- [ ] 4.4d Compatibility save (savediff 2026-12-21: our save rewrites requirements/groups of old games – needed): target version on the project, no lossy upgrades, warnings for newer fields (warning done: lab open-from-cafe lists used fields newer than the game's engine).
+- [x] 4.4d Compatibility save: original file + the author's edits (`compat/patch.ts`), gate `compat-save.mjs`; the package ships the game's own viewer.
 - [ ] 4.4e `quirk(id)` for our own fixes (known-issues #5–#8), after 2.3/2.4.
 - [ ] 4.4f Report the bugs to wahaha303 once each has a test (DW sends).
+
+### Order from 2026-12-22 (what still pays off)
+1. UI first: the next work is what authors see (phase 5), the engine is behind tests now.
+2. One place per operation instead of one state object (2.4): `store/editor/objects.ts` (rows and choices), `refs.ts` (ids),
+   `Features/SlotDialog.svelte` (lists). 2.4 steps 5–7 (passing the state through every function) wait until something
+   needs two projects at once.
+3. 2.3: `select.ts` / `activation.ts` still hold ~700 lines of near copies (select vs load vs auto-select paths). Only with
+   guided difftest on `--tier all`, one pair at a time.
+4. 1.6 only when `types.ts` gets in the way.
 
 ## Phase 5 – UI and cafe (author decides; not before phases 1–3)
 Simple mode (hide advanced options), save/load to the cafe hosting, publish button, agent hooks.

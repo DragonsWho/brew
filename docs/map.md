@@ -36,6 +36,8 @@ map `tools/refactor/maps/store.json`); importers import from the module directly
 | `engine/effects.ts` | side effects of a choice: activate/deactivate others, hide content, word/image dialogs, scroll |
 | `engine/points.ts` | point checks and changes, variables; shared `simulateModifiedSum` / `undoModifiedSum` helpers (former 3 copies each) |
 | `engine/discount.ts` | discounts (`calcStackDiscount`, select/deselect discount, shared helpers) |
+| `engine/play-state.ts` | values of the project that play overwrites (word texts, variables, allowed choices, hidden content): `playSet` remembers the start value, `undoPlay(copy)` puts it back for a save |
+| `engine/formula.ts` | author formulas (`==`, `{point}`), via `@antv/expr` |
 | `engine/requirements.ts` | requirement evaluation (`checkReq`, `checkRequirements`, expressions via `@antv/expr`) |
 | `engine/selection-queue.ts` | pending selections, delays, temp activation (`activateTempChoices`) |
 | `format/schema.ts` | zod schemas of `project.json` (`AppSchema`, …), `removeNulls`, data-URL helpers |
@@ -47,7 +49,7 @@ map `tools/refactor/maps/store.json`); importers import from the module directly
 | `media/bgm.svelte.ts`, `media/sfx.ts` | background music (YouTube / audio), sound effects |
 | `styling/styling.ts` | CSS generation from styling, theme, templates, custom CSS |
 | `text/labels.ts`, `text/words.ts` | ids, labels, word replacement |
-| `layout/width.ts` | choices-per-row width math |
+| `layout/width.ts`, `layout/columns.ts` | choices-per-row width math; responsive column class of a choice |
 | `export/image.ts` | "download build as image" |
 | `editing/rows.ts` | `duplicateRow` (editor op living in the shared store) |
 | `search/searchables.svelte.ts`, `util/async.ts` | small helpers |
@@ -58,8 +60,9 @@ Other files: `core/store/types.ts` (TS types of the format, ~1300 lines), `core/
 pickers), `labels.ts`, `autosave.ts` (project autosave/slots), `import-export.ts` (load from disk,
 export, import rows/choices from other projects), `clipboard.ts` (copy/paste of choices, scores,
 addons, requirements, groups), `ui-misc.ts` (shortcuts, dates, scrolling), `install.ts`
-(`installEditorHooks`, called by `src/main.ts`), `register.ts` (shared register helpers for paste/clone/import:
-new ids, score/group/design maps). `state/app-hooks.ts`: hooks the shared store calls
+(`installEditorHooks`, called by `src/main.ts`), `download.ts` (save to disk, exports), **`objects.ts`** (the only place that adds,
+moves, renames and removes rows, choices and addons: ids, lookup maps, group lists, indexes), **`refs.ts`** (references follow
+a changed id), `rows.ts` (row commands on top of it, page and backpack). `state/app-hooks.ts`: hooks the shared store calls
 (`restartAutoSave`, `shortcut`) so it never imports editor code. Other editor-only files:
 `Tiptap.svelte`, `PictureInput.svelte`, `ImageUpload.svelte`, `SanitizeExtensions.ts` (editor only).
 
@@ -74,12 +77,20 @@ Per app (`src/lib/viewer/`): `ViewerMain` (point bar, menu, music; the editor's 
 download image / load project) and `AppGlobalSettings` (the viewer's saves reader settings to localStorage).
 
 ## `ICCPlus/src/lib/creator/` – editor UI (editor only)
-`CreatorMain`, `EditRow`, `EditObject` (choice dialog: 82 checkboxes, 34 text fields), `Object/EditAddon`,
-`Features/*` (points, groups, variables, words, templates, …), `Design/*`.
+`CreatorMain`, `EditRow`, `EditObject` (choice form), `Object/*`, `Features/*` (points, groups, variables, words, templates, …),
+`Design/*`.
+- **`Toggle.svelte`** – one yes/no option of the project: `<Toggle of={choice} key="isNotResult" clear>Label</Toggle>`. `on` = fields
+  set with it, `clear` = fields that leave with it. Every checkbox of the editor goes through it (`tools/refactor/toggles.mjs`
+  made them); a new option is one line.
+- `Object/Functions.svelte` – the Functions of a choice **and** of a selectable addon: `FnThis`, `FnOther`, `FnEffects`, `FnMisc`.
+  What only one of them has is under `isAddon`.
+- `Design/DesignDialog.svelte` – the shell of the 12 design dialogs: title, own look of a row / choice / design group
+  (`flag`, `defaults`), preview, image picker. A dialog is its fields.
 - `Features/style-templates.ts` – the 8 style templates as `BASE` + `template()` overrides (byte-identical to the old literals, `tools/unit/defaults-snapshot.test.ts`).
 - `options.ts` – shared Select option lists (row templates, widths, …) for EditRow/EditObject/EditAddon/AppDefaults.
 - `design-io.ts` – shared import/export of design (styling) files and private-design menu entries.
-- `clone-choice.ts` – shared steps for cloning a choice into a row.
+- `Features/SlotDialog.svelte` – the shell of every list dialog (points, groups, words, variables, global requirements, design groups, sounds): cards, categories, create / clone / move / delete. A list adds its fields as a snippet; `IdField`, `CategorySelect`, `RequirementPanel` are the shared parts.
+- `AppRow`, `AppObject` wrap `core/viewer/AppRow`, `AppObject` and add the edit forms through snippets.
 - `PrivateDesignMenu.svelte` – Import/Export + design-dialog buttons of a private-styling block. Map of what each dialog edits: TODO (see plan).
 
 ## `ICCPlus/src/lib/creator/lab/` – UI lab (behind `?lab`, editor only)
@@ -92,10 +103,13 @@ download image / load project) and `AppGlobalSettings` (the viewer's saves reade
 
 ## `ICCPlus/src/lib/compat/` – compatibility mode (editor only, `docs/compat.md`)
 - `detect.ts` – parse a cafe/game link, find the game's address and the engine it ships with (pure, injected fetch).
-- `open-link.svelte.ts` – open a game by link, remember its engine (`compatSource`), `playOnOwnEngine`.
+- `session.svelte.ts` – the open compat project: original json, engine, what to save (`projectToSave`), the `cafeicc` mark.
+- `patch.ts` – original json + the author's edits (`patchProject`); which fields belong to play, not to the author.
+- `open-link.ts` – open a game by link, `playOnOwnEngine`.
+- `play.ts` + `ICCPlus/public/play.html` – the game's own page in a sandboxed frame with the editor's `project.json`.
+- `viewer-files.ts` – all files of the game's own viewer, for the web package.
 - `paths.ts` – image paths of a linked game made absolute for display, original text restored on save/export.
-- `play.ts` – editor side of the play proxy: writes the session into Cache Storage for `play-sw.js`.
-- `ICCPlus/public/play-sw.js` – service worker under `play/`: serves the game's own viewer same-origin with the editor's `project.json`.
+- `newer-fields.ts` – warning about fields the game's engine does not know.
 
 ## `core/custom/`, `ICCPlus/src/lib/custom/` – vendored third-party code
 Patched copies of SMUI parts. In `core/custom/`: textfield, select, autocomplete, tooltip. Editor only:

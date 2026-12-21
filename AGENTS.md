@@ -3,8 +3,8 @@
 Fork of ICC Plus 2 (Interactive CYOA Creator Plus, wahaha303, MIT), working name **cafeicc**.
 Goal: a clean, simple editor for new authors on cyoa.cafe, with code agents can work in.
 
-**Current phase: tidy the code without changing behaviour or UI.** Any change that makes a game
-play differently, or that changes what the user sees, is a bug in this phase.
+**How a game plays must not change** unless an upstream bug is fixed on purpose (test + `docs/known-issues.md`). The editor's
+UI is being rebuilt and simplified (`docs/studio.md`, plan phase 5); what the player sees is not.
 
 ## Read first
 1. `docs/map.md` – where things are.
@@ -14,8 +14,8 @@ play differently, or that changes what the user sees, is a bug in this phase.
 
 ## Layout
 - `ICCPlus/` – the editor app (also contains a viewer mode). Vite + Svelte 5 + TS.
-- `ICCPlus_Viewer/` – the standalone viewer that ships next to a game's `project.json`.
-  Today it is a near-copy of the editor's code (see plan, phase 3).
+- `core/` – engine, format, rendering: one copy for both apps (`$core`). Never imports from an app.
+- `ICCPlus_Viewer/` – the standalone viewer that ships next to a game's `project.json`: a thin shell over `core/`.
 - `tools/difftest/` – differential tests (reference build vs candidate build on real games).
 - `tools/refactor/` – mechanical code moves (`split.mjs` + maps).
 - `docs/` – durable knowledge. `.difftest/`, `.coord/` – local, not in git.
@@ -35,8 +35,11 @@ play differently, or that changes what the user sees, is a bug in this phase.
   `src/lib/custom/` (third-party code copied in); app code must stay at zero.
 
 ## Rules
+- Rows, choices, addons: add, move, rename, remove only through `store/editor/objects.ts`; never write to `choiceMap` /
+  `rowMap` or `index` in a component.
+- Unused code fails the type check (`noUnusedLocals`).
 - Format first: any `project.json` that loads today must load the same. Unknown fields are kept.
 - Moves before rewrites. A rewrite of logic needs difftest coverage of that logic first.
-- Do not fix upstream bugs silently during the tidy phase: log them in `docs/known-issues.md`.
+- Do not fix upstream bugs silently: test + a line in `docs/known-issues.md`.
 - Code comments: English, short, for agents. No game data or third-party projects in git
   (the corpus stays in `.difftest/`, which is ignored).

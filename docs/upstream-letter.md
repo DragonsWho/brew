@@ -42,3 +42,24 @@ In the `else` branch of `checkReq`, `case 'word'` returns `true` when a text mat
 - Choice: inside the addon loop, `const req = clone.requireds[j]` should be `addon.requireds[j]`.
 - Addon: `choiceMap.set(addon.id, {choice: choice.addons[i], …})` uses the index inside the imported file. When the choice
   already has addons, this points to a different one; it should be the addon that was just pushed.
+- Ids: when an imported id is taken, `idMaps.set(newId, oldId)` is read as `idMaps.get(oldId)`, so requirements and
+  functions inside the imported row or choice keep pointing at the originals. `remapIdList` also drops `/ON#`.
+
+**7. Opening a row for editing rewrites its texts.**
+Tiptap normalises the HTML and the result is written back without any edit: `<br>` and empty paragraphs change, a plain
+`Choice` becomes `<p>Choice</p>`. Open a row, close it, save, compare the files. *Fix:* write back only when the document
+differs from the one that was parsed.
+
+**8. A broken sound effect stops the whole project from loading.**
+`loadSfx` throws when `decodeAudioData` fails and `initializeApp` never finishes. *Fix:* catch it per sound.
+
+**9. "Change template / width / colour" effects keep the old start value.**
+After the effect ends, `defaultTemplate`, `defaultWidth`, `defaultBgColor` and the others stay. When the author later picks
+another template or colour, Clear Selected brings the old one back. *Fix:* delete them when the last effect ends.
+Next to it: the point bar's text colour is restored from the default ICON colour.
+
+**10. Copying and deleting rows and choices.**
+- Paste on a choice (right click): the new choice goes before it, but `choiceMap` gets `row.objects[num + 1]`, the old one.
+- Row settings, "copy choices to another row": the addons keep their ids, so each id exists twice.
+- Deleting a row leaves its selectable addons in `choiceMap`; cloning a multi-select choice keeps its counter.
+- Defaults, "Id to title": groups, requirements and functions keep the old ids, so the game breaks.
