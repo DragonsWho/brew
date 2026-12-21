@@ -11,6 +11,10 @@
                 <li><i class="mdi {s.icon}"></i><div><b>{s.title}</b> – {s.text}</div></li>
             {/each}
         </ol>
+        <div class="lab-start-looks">
+            <b>Pick a ready look</b> (you can change it later in Design):
+            <TemplatePreviews compact onpick={(i) => Object.assign(app.styling, styleTemplates()[i])} />
+        </div>
         <div class="lab-start-foot">This card shows while the project has no rows.</div>
     </div>
 {/if}
@@ -18,6 +22,8 @@
 <script lang="ts">
     import { app, currentComponent } from '$core/store/state/app.svelte';
     import { lab } from './flags.svelte';
+    import TemplatePreviews from './TemplatePreviews.svelte';
+    import { styleTemplates } from '../Features/style-templates';
 
     const KEY = 'cafeicc-start-card-hidden';
     let hidden = $state(typeof localStorage !== 'undefined' && localStorage.getItem(KEY) === '1');
@@ -27,7 +33,7 @@
     const STEPS = [
         { icon: 'mdi-folder-plus', title: 'Add a row', text: 'click the big + box (or "Create New Row" in the left menu). A row is a section: title, text, image and its choices.' },
         { icon: 'mdi-wrench', title: 'Add choices', text: 'the wrench on a row opens it for editing; there "New choice" adds a card. Type its title and text, add an image.' },
-        { icon: 'mdi-tools', title: 'Points', text: 'Features → Points creates a currency (most CYOAs have one). On a choice, "Score" sets what it costs or gives.' },
+        { icon: 'mdi-tools', title: 'Points', text: 'Features → Points creates a currency (most CYOAs have one). On a choice, the 9+ icon (Score) sets what it costs or gives.' },
         { icon: 'mdi-key-plus', title: 'Requirements', text: 'on a choice or a row: what must be picked first. Rows also limit how many choices can be taken ("Allowed Choices").' },
         { icon: 'mdi-pencil', title: 'Look', text: 'Design changes fonts, colours, borders; Features → Style templates gives a ready look to start from.' },
         { icon: 'mdi-play', title: 'Test', text: 'outside edit mode the rows work like in the game – click choices and watch the points bar.' },
@@ -43,5 +49,7 @@
     ol { list-style: none; padding: 0; margin: 8px 0 4px; }
     li { display: flex; gap: 10px; margin: 8px 0; }
     li i { font-size: 20px; opacity: .7; }
+    .lab-start-looks { margin: 4px 0 8px; }
+    .lab-start-looks :global(.lab-tpl-grid) { margin-top: 6px; }
     .lab-start-foot { opacity: .6; font-size: 12px; }
 </style>

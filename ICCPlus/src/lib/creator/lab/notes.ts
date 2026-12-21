@@ -56,7 +56,7 @@ export const NOTES: LabNote[] = [
         id: 'start-card',
         group: 'Newcomers',
         title: 'Getting started card on an empty project',
-        what: 'A new, empty project shows a small card bottom-left: 7 steps (row → choices → points → requirements → look → test → save/publish), each naming the real button. Can be hidden; shows only while there are no rows.',
+        what: 'A new, empty project shows a small card bottom-left: 7 steps (row → choices → points → requirements → look → test → save/publish), each naming the real button. Below: the 8 style templates as small previews – one click applies a look. Can be hidden; shows only while there are no rows.',
         why: 'An empty editor is a dashed box and a column of icons. Classic ICC had an in-app FAQ; ICC+ 2 has none. Points and requirements are in 93–94% of games, so a newcomer needs them on day one.',
     },
     {
