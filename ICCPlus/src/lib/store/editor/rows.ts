@@ -455,10 +455,9 @@ export function moveRowDown(num: number) {
     }
 }
 
-export function addChoice(row: Row) {
-    let id = generateId(0, app.objectIdLength, 'choice');
-    let idx = row.objects.length;
-    row.objects.push({
+export function addChoice(row: Row, idx = row.objects.length) {
+    const id = generateId(0, app.objectIdLength, 'choice');
+    row.objects.splice(idx, 0, {
         index: idx,
         id: id,
         title: app.defaultChoiceTitle,
@@ -487,5 +486,6 @@ export function addChoice(row: Row) {
             }
         }
     }
+    for (let i = idx + 1; i < row.objects.length; i++) row.objects[i].index = i;
     choiceMap.set(id, {choice: row.objects[idx], row: row});
 }

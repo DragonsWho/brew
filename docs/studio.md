@@ -28,6 +28,12 @@ build without the lab query ignores the preferences.
 8. Change Template, Choices per row and Allowed Choices above the text. Zero means
    unlimited selections. Use the buttons below the text to add or organise cards.
    The far-right button in the header folds the row without opening the side menu.
+9. Use + on a choice to insert after it. Clone still duplicates it. New choice
+   under the row text appends to the row and works when it has no choices.
+10. The Requirements count toggles the summary list. The adjacent + opens the
+    creation dialog, even when the list is closed. Only one rule editor opens at once.
+11. The row header and editing form are limited to 1280 px. The cards and player
+    preview keep the project's layout. Each experiment can be disabled in Lab.
 
 ## Design decisions
 

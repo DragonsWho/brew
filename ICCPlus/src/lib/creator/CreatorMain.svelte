@@ -143,7 +143,7 @@
                     <div class:row-folded={heading && folded.has(row)} class:studio-draft={studio && !preview && row.isEditModeOn} id={lab('first-row') || studio ? 'studio-row-' + i : undefined} class={rowWidthClass(row)} class:hidden={app.hideRowMenu && !checkRequirements(row.requireds)}>
                         {#if bCreatorMode && !preview}
                             <div class="p-2 col-12">
-                                <Card>
+                                <Card class="studio-row-head">
                                     <CardContent class="toolbar toolbar--row justify-space-between px-3 py-2">
                                         {#if heading}
                                             {#key row}

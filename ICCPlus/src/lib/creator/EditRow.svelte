@@ -1,4 +1,4 @@
-<Card class="mt-n3">
+<Card class="mt-n3 studio-row-form">
     <CardContent class="p-0 mb-4">
         {#if app.useChoiceEditBtn && !row.isEditModeOn && row.isSimpleEditMode}
             <div class="row-edit-button__edit-mode">
@@ -9,9 +9,12 @@
             <div class="row-options">
                 <RowLayout {row} {templates} update={fields => Object.assign(row, fields)} />
                 <div class="row-actions">
-                    {#each rowActions as item (item.text)}
-                        {@render actionButton(item)}
-                    {/each}
+                    {#if foldRequirements}
+                        {@render requirementActions()}
+                    {:else}
+                        {@render actionButton(rowActions[0])}
+                    {/if}
+                    {@render actionButton(rowActions[1])}
                     {#if canFold}
                         <button type="button" class="studio-advanced" aria-expanded={advanced} onclick={() => advanced = !advanced}>
                             Advanced <i aria-hidden="true" class="mdi {advanced ? 'mdi-chevron-up' : 'mdi-chevron-down'}"></i>
@@ -23,6 +26,9 @@
         <div class="toolbar">
             <div class="spacer"></div>
             {#each rowToolbarButtons as rowButton (rowButton.text)}
+                {#if foldRequirements && rowButton === rowActions[0]}
+                    <div class="row-actions">{@render requirementActions()}</div>
+                {:else}
                 <Wrapper text={rowButton.text}>
                     {#if lab('row-toolbar-labels')}
                         <Button onclickcapture={rowButton.action} oncontextmenu={rowButton.contextAction} class="lab-toolbar-btn"><i class={rowButton.icon}></i><Label>{labRowLabels[rowButton.icon] ?? ''}</Label></Button>
@@ -30,6 +36,7 @@
                     <IconButton onclickcapture={rowButton.action} oncontextmenu={rowButton.contextAction}><i class={rowButton.icon}></i></IconButton>  
                     {/if}
                 </Wrapper>
+                {/if}
             {/each}
         </div>
         {#if canFold}
@@ -314,18 +321,36 @@
                 </div>
             </div>
         {/if}
+        {#if foldRequirements}
+            {#if listOpen && row.requireds.length}
+                <div class="condition-list">
+                    {#each row.requireds as required, i (required)}
+                        {@const expanded = openRule === required}
+                        <div class="condition">
+                            <button class="summary" aria-expanded={expanded}
+                                onclick={() => openRule = expanded ? undefined : required}>
+                                <i class="mdi {expanded ? 'mdi-chevron-up' : 'mdi-chevron-down'}" aria-hidden="true"></i>
+                                <span>{i+1}</span>
+                                <span class="summary-text">{ruleLabel(required)}</span>
+                            </button>
+                            {#if expanded}
+                                <div class="condition-editor">
+                                    {@render ruleEditor(required, i)}
+                                </div>
+                            {/if}
+                        </div>
+                    {/each}
+                </div>
+            {/if}
+        {:else}
         <div class="row gx-0">
             {#each row.requireds as required, i (required)}
                 <div class="col p-2">
-                    <EditRequired required={required} data={row} index={i} isNotShown={true} />
-                    <div class="col-12 pt-1">
-                        <Button onclickcapture={() => row.requireds.splice(i, 1)} variant="raised">
-                            <Label>Delete</Label>
-                        </Button>
-                    </div>
+                    {@render ruleEditor(required, i)}
                 </div>
             {/each}
         </div>
+        {/if}
         {#if !lab('row-heading')}
         <div class="row px-4 pt-3">
             <div class="col-12">
@@ -358,6 +383,29 @@
     </CardContent>
 </Card>
 
+{#snippet requirementActions()}
+    <div class="req-actions">
+        <button aria-expanded={listOpen} disabled={!row.requireds.length}
+            onclick={() => { listOpen = !listOpen; openRule = undefined; }}>
+            Requirements ({row.requireds.length})
+            <i class="mdi {listOpen ? 'mdi-chevron-up' : 'mdi-chevron-down'}" aria-hidden="true"></i>
+        </button>
+        <button aria-label="Add requirement" title="Add requirement · Right-click for clipboard"
+            onclick={rowActions[0].action} oncontextmenu={reqContext}>
+            <i class="mdi mdi-plus" aria-hidden="true"></i>
+        </button>
+    </div>
+{/snippet}
+
+{#snippet ruleEditor(required: Requireds, i: number)}
+    <EditRequired required={required} data={row} index={i} isNotShown={true} />
+    <div class="col-12 pt-1">
+        <Button onclickcapture={() => row.requireds.splice(i, 1)} variant="raised">
+            <Label>Delete</Label>
+        </Button>
+    </div>
+{/snippet}
+
 {#snippet actionButton(item: (typeof rowToolbarButtons)[number])}
     <button type="button" class:primary={item.icon === 'mdi mdi-file-plus'}
         title={item.text.replace('<br>', '\n')} onclick={item.action} oncontextmenu={item.contextAction}>
@@ -387,7 +435,8 @@
     import { menuVariables } from '$lib/store/editor/state.svelte';
     import { removeAnchor } from '$lib/store/editor/ui-misc';
     import { exportData } from '$lib/store/editor/import-export';
-    import type { Row } from '$core/store/types';
+    import type { Row, Requireds } from '$core/store/types';
+    import { reqSentence } from './lab/req-sentence';
     import { lab } from './lab/flags.svelte';
 
     // Lab 'row-toolbar-labels': words next to the row toolbar icons (tooltips stay).
@@ -404,6 +453,32 @@
     const { row, width }: { row: Row, width: number } = $props();
     let advanced = $state(false);
     const compact = $derived(lab('row-controls'));
+    const foldRequirements = $derived(lab('row-conditions'));
+    let listOpen = $state(false);
+    let openRule = $state.raw<Requireds>();
+    function ruleLabel(rule: Requireds) {
+        if (rule.type === 'id' && !rule.reqId) return 'Choose a choice or variable';
+        if (rule.type === 'points' && !rule.reqId) return 'Choose a point type';
+        if (rule.type === 'or' && !rule.orRequireds?.length) return 'Add alternative conditions';
+        return reqSentence(rule);
+    }
+
+    let lastRow: Row | undefined;
+    let count = 0;
+
+    // Only a newly added rule needs an editor. Existing rules start folded.
+    $effect(() => {
+        const total = row.requireds.length;
+        if (row !== lastRow || !total) {
+            openRule = undefined;
+            listOpen = false;
+        } else if (foldRequirements && total > count) {
+            listOpen = true;
+            openRule = row.requireds[total - 1];
+        }
+        lastRow = row;
+        count = total;
+    });
     const canFold = $derived(lab('simple-fields') && !row.isButtonRow && !row.isResultRow && !row.isGroupRow);
     const simple = $derived(canFold && !advanced);
     const choiceActions = [{
@@ -575,6 +650,18 @@
         color:inherit; font:500 14px/1.25 system-ui; background:transparent;
     }
     .row-actions button:hover { border-color:currentColor; background:#7779881f; }
+    .req-actions { display:flex; }
+    .req-actions button:first-child { border-radius:7px 0 0 7px; }
+    .req-actions button:disabled { opacity:.75; }
+    .req-actions button:last-child { border-radius:0 7px 7px 0; padding:0 10px; margin-left:-1px; }
+    .condition-list { margin:10px 24px; border:1px solid #75788766; border-radius:7px; }
+    .condition + .condition { border-top:1px solid #75788766; }
+    .summary { width:100%; display:flex; align-items:center; text-align:left; gap:10px; padding:9px 12px; font:14px/1.4 system-ui; overflow-wrap:anywhere; color:inherit; }
+    .summary span:first-of-type { opacity:.65; }
+    .summary[aria-expanded=false] .summary-text { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .summary:hover { background:#8882; }
+    .condition-editor { padding:0 15px 12px; max-width:720px; margin:auto; }
+    .condition-editor > :global(div) > :global(.lab-req-sentence) { display:none; }
     .row-actions button.primary { background:var(--action); color:white; border-color:transparent; }
     .row-actions i { font-size:18px; }
     .choice-actions { margin:10px 24px 0; }
@@ -582,7 +669,9 @@
         .compact-text { padding-inline:16px !important; }
         .row-actions { gap:6px; width:100%; }
         .row-actions button { flex:1 0 auto; padding:5px 6px; font-size:13px; }
-        .row-actions button i { display:none; }
+        .row-actions > button i { display:none; }
+        .req-actions { width:100%; }
+        .req-actions button:last-child { flex:none; width:44px; }
         .row-options { padding:14px 16px 4px; }
         .choice-actions { width:auto; margin-inline:16px; }
     }

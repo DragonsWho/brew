@@ -11,6 +11,21 @@ export type LabNote = {
 
 export const NOTES: LabNote[] = [
     {
+        id: 'row-width', group: 'Row editor', title: 'Comfortable row width',
+        what: 'Center the editor header and form at up to 1280 px. Choice cards and player rows keep their own widths.',
+        why: 'Shorter lines are easier to follow on a wide monitor.',
+    },
+    {
+        id: 'row-conditions', group: 'Row editor', title: 'Fold row requirements',
+        what: 'The count opens the list. The adjacent plus creates a requirement. Open individual summaries to edit them.',
+        why: 'Review a rule without scrolling through every input in the row.',
+    },
+    {
+        id: 'insert-choice', group: 'Choice card', title: 'Insert after a choice',
+        what: 'Use + on any card to insert a blank choice after it. Clone stays separate. The oversized empty card disappears.',
+        why: 'A full line of choices should not create another line just to hold an add button.',
+    },
+    {
         id: 'row-controls', group: 'Row editor', title: 'Compact layout & choice actions',
         what: 'Image, Template, Choices per row and Allowed Choices stay together. Add and organise choices below the text. Right-click actions still work.',
         why: 'Separate the number of cards on a line from how many the player can pick. Keep choice actions next to the cards without a second header.',

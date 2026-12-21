@@ -125,3 +125,13 @@ body.lab-row-heading .inline-title .tiptap-wrapper:focus-within { background:var
 .row-fold:hover { background:#80808855; }
 body.lab-row-controls .mdc-card:has(.row-options) { container-type:inline-size; }
 body.lab-row-controls:not(.lab-studio):not(.lab-quiet-tools) { --input:#8882; --action:#454955; }
+
+body.lab-row-width :is(.studio-row-head,.studio-row-form) {
+    max-width:1280px; margin-inline:auto;
+}
+body.lab-insert-choice .toolbar:has(.insert-choice) { flex-wrap:wrap; height:auto; }
+.insert-choice {
+    display:grid; place-items:center; width:36px; height:34px; margin:3px;
+    color:inherit; border:1px solid #74758080; border-radius:7px; font-size:20px;
+}
+.insert-choice:hover { background:#8883; border-color:currentColor; }

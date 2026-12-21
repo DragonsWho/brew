@@ -21,6 +21,12 @@
                             <IconButton disabled={choice.isActive && (i === 1 || i === 3)} onclickcapture={choiceButton.action} oncontextmenu={choiceButton.contextAction}><i class={choiceButton.icon}></i></IconButton>
                         </Wrapper>
                     {/each}
+                    {#if lab('insert-choice') && row.isEditModeOn && !isSearch && !isBackpack}
+                        <button type="button" class="insert-choice" title="Insert choice after this card"
+                            aria-label="Insert choice after this card" onclick={() => addChoice(row, index + 1)}>
+                            <i class="mdi mdi-plus" aria-hidden="true"></i>
+                        </button>
+                    {/if}
                 </div>
                 {#if row.isWeightedRandom}
                     <div class="col-12">
@@ -364,6 +370,7 @@
 	import { dlgVariables, snackbarVariables, imgDialog } from '$core/store/state/ui.svelte';
 	import { deleteDiscount } from '$core/store/engine/discount';
 	import { selectObject, deselectObject, selectedOneMore, selectedOneLess } from '$core/store/engine/select';
+    import { addChoice } from '../store/editor/rows';
     import { choiceContext, scoreContext, addonContext, requiredContext, groupContext, dGroupContext } from '$lib/store/editor/clipboard';
     
     const { row, choice, index, bCreatorMode, isBackpack, mainDiv, isSearch = false }: { row: Row, choice: Choice, index: number, bCreatorMode: boolean, isBackpack?: boolean, mainDiv?: HTMLDivElement, isSearch?: boolean } = $props();
