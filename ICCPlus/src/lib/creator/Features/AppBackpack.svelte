@@ -83,12 +83,12 @@
     import Dialog, { Content, Actions } from '@smui/dialog';
     import IconButton from '@smui/icon-button';
     import { Wrapper } from '$core/custom/tooltip/index';
-    import { app, rowMap, choiceMap, activatedMap, tmpActivatedMap, scoreSet, groupMap, objectDesignMap, rowDesignMap } from '$core/store/state/app.svelte';
+    import { app, rowMap, choiceMap, activatedMap, tmpActivatedMap, groupMap, objectDesignMap, rowDesignMap } from '$core/store/state/app.svelte';
     import { generateId } from '$core/store/text/labels';
     import { dlgVariables } from '$core/store/state/ui.svelte';
-    import { deleteDiscount } from '$core/store/engine/discount';
     import type { Row, SelectableAddon } from '$core/store/types';
     import AppRow from '../AppRow.svelte';
+    import { resetClonedChoiceState, addCloneToGroups, resetClonedAddon } from '../clone-choice';
     
     let { open, onclose }: { open: boolean; onclose: () => void } = $props();
     let width = $state(0);
@@ -108,77 +108,14 @@
 
             cChoice.id = generateId(0, app.objectIdLength, 'choice');
             cChoice.index = i;
-            cChoice.isActive = false;
-            delete cChoice.forcedActivated;
-            delete cChoice.appliedDisChoices;
-
-            for (let j = 0; j < cChoice.scores.length; j++) {
-                const score = cChoice.scores[j];
-
-                score.idx = generateId(0, 5, 's');
-                scoreSet.add(score.idx);
-                delete score.isActive;
-                delete score.setValue;
-                deleteDiscount(score);
-            }
-
-            if (cChoice.backpackBtnRequirement) {
-                if (typeof app.hideBackpackBtn !== 'undefined') {
-                    app.hideBackpackBtn += 1;
-                } else {
-                    delete cChoice.backpackBtnRequirement;
-                }
-            }
-
-            if (cChoice.groups) {
-                for (let j = 0; j < cChoice.groups.length; j++) {
-                    let group = groupMap.get(cChoice.groups[j]);
-                    if (typeof group !== 'undefined') {
-                        let elementIndex = group.elements.indexOf(cChoice.id);
-                        if (elementIndex === -1) group.elements.push(cChoice.id);
-                    }
-                }
-            }
-
-            if (cChoice.objectDesignGroups) {
-                for (let j = 0; j < cChoice.objectDesignGroups.length; j++) {
-                    let dGroup = objectDesignMap.get(cChoice.objectDesignGroups[j]);
-                    if (typeof dGroup !== 'undefined') {
-                        let elementIndex = dGroup.elements.indexOf(cChoice.id);
-                        if (elementIndex === -1) dGroup.elements.push(cChoice.id);
-                    }
-                }
-            }
+            resetClonedChoiceState(cChoice);
+            addCloneToGroups(cChoice);
 
             choiceMap.set(cChoice.id, {choice: app.backpack[num + 1].objects[i], row: app.backpack[num + 1]});
             if (cChoice.addons) {
                 for (let j = 0; j < cChoice.addons.length; j++) {
-                    const addon = cChoice.addons[j];
-
-                    addon.parentId = cChoice.id;
-                    if (addon.isSelectable) {
-                        addon.isActive = false;
-                        delete addon.forcedActivated;
-                        delete addon.appliedDisChoices;
-                        addon.id = generateId(0, app.objectIdLength, 'addon');
-
-                        if (addon.scores) {
-                            for (let k = 0; k < addon.scores.length; k++) {
-                                const score = addon.scores[k];
-
-                                score.idx = generateId(0, 5, 's');
-                                scoreSet.add(score.idx);
-                                if (addon.isSelectableMultiple) {
-                                    delete score.isActiveMul;
-                                    delete score.isActiveMulMinus;
-                                } else {
-                                    delete score.isActive;
-                                }
-                                delete score.setValue;
-                                deleteDiscount(score);
-                            }
-                        }
-                        choiceMap.set(addon.id, {choice: app.backpack[num + 1].objects[i].addons[j] as SelectableAddon, row: app.backpack[num + 1]});
+                    if (resetClonedAddon(cChoice.addons[j], cChoice.id)) {
+                        choiceMap.set(cChoice.addons[j].id, {choice: app.backpack[num + 1].objects[i].addons[j] as SelectableAddon, row: app.backpack[num + 1]});
                     }
                 }
             }
@@ -209,70 +146,46 @@
         }
     }
 
+    function newBackpackRow(index: number, id: string): Row {
+        return {
+            index: index,
+            id: id,
+            isBackpack: true,
+            title: app.defaultRowTitle,
+            titleText: app.defaultRowText,
+            debugTitle: '',
+            objectWidth: 'col-md-3',
+            image: '',
+            template: 1,
+            isButtonRow: false,
+            buttonType: true,
+            buttonId: '',
+            buttonText: 'Click',
+            buttonRandom: false,
+            buttonRandomNumber: 1,
+            isResultRow: true,
+            resultGroupId: '',
+            isInfoRow: true,
+            defaultAspectWidth: 1,
+            defaultAspectHeight: 1,
+            allowedChoices: 0,
+            currentChoices: 0,
+            requireds: [],
+            isEditModeOn: false,
+            isRequirementOpen: false,
+            objects: [],
+            rowDesignGroups: []
+        };
+    }
+
     function createNewRow(index: number) {
         let id = generateId(0, app.rowIdLength, 'row');
         let idx = app.backpack.length;
         if (index === -1) {
-            app.backpack.push({
-                index: idx,
-                id: id,
-                isBackpack: true,
-                title: app.defaultRowTitle,
-                titleText: app.defaultRowText,
-                debugTitle: '',
-                objectWidth: 'col-md-3',
-                image: '',
-                template: 1,
-                isButtonRow: false,
-                buttonType: true,
-                buttonId: '',
-                buttonText: 'Click',
-                buttonRandom: false,
-                buttonRandomNumber: 1,
-                isResultRow: true,
-                resultGroupId: '',
-                isInfoRow: true,
-                defaultAspectWidth: 1,
-                defaultAspectHeight: 1,
-                allowedChoices: 0,
-                currentChoices: 0,
-                requireds: [],
-                isEditModeOn: false,
-                isRequirementOpen: false,
-                objects: [],
-                rowDesignGroups: []
-            });
+            app.backpack.push(newBackpackRow(idx, id));
             rowMap.set(id, app.backpack[idx]);
         } else {
-            app.backpack.splice(index, 0, {
-                index: index,
-                id: id,
-                isBackpack: true,
-                title: app.defaultRowTitle,
-                titleText: app.defaultRowText,
-                debugTitle: '',
-                objectWidth: 'col-md-3',
-                image: '',
-                template: 1,
-                isButtonRow: false,
-                buttonType: true,
-                buttonId: '',
-                buttonText: 'Click',
-                buttonRandom: false,
-                buttonRandomNumber: 1,
-                isResultRow: true,
-                resultGroupId: '',
-                isInfoRow: true,
-                defaultAspectWidth: 1,
-                defaultAspectHeight: 1,
-                allowedChoices: 0,
-                currentChoices: 0,
-                requireds: [],
-                isEditModeOn: false,
-                isRequirementOpen: false,
-                objects: [],
-                rowDesignGroups: []
-            });
+            app.backpack.splice(index, 0, newBackpackRow(index, id));
             for (let i = index + 1; i < app.backpack.length; i++) {
                 app.backpack[i].index = i;
             }

@@ -83,127 +83,27 @@
     import Dialog, { Title, Content, Actions } from '@smui/dialog';
     import Textfield from '$core/custom/textfield/index';
     import { Wrapper } from '$core/custom/tooltip/index';
-    import { appVersion } from '$core/store/state/app.svelte';
     import { backpackStyling, pointBarStyling, rowImageStyling, rowStyling, filterStyling, textStyling, objectImageStyling, addonImageStyling, backgroundStyling, objectStyling, addonStyling, multiChoiceStyling } from '$core/store/state/styling-defaults';
-    import { getTimestamp } from '$core/store/text/labels';
-    import { initStyling } from '$core/store/styling/styling';
-    import { snackbarVariables } from '$core/store/state/ui.svelte';
-    import { StylingSchema } from '$core/store/format/schema';
-    import type { RowDesignGroup, ObjectDesignGroup, Styling } from '$core/store/types';
+    import { privateDesignMenu, importDesignFile, exportDesignFile, stripStylingKeys } from '../design-io';
+    import type { RowDesignGroup, ObjectDesignGroup } from '$core/store/types';
     
     let { open, onclose, data, isRow }: { open: boolean; onclose: () => void; data: RowDesignGroup | ObjectDesignGroup; isRow: boolean } = $props();
-    const designMenuComponent = [{
-        action: () => { currentDialog = 'appRowDesign' },
-        name: 'Manage Row Design',
-        text: 'Here you can change the margin, padding, borders, and drop-shadow on rows.'
-    }, {
-        action: () => { currentDialog = 'appRowImage' },
-        name: 'Manage Row Image Design',
-        text: 'Here you can change the margin and padding of images on rows.'
-    }, {
-        action: () => { currentDialog = 'appChoiceDesign' },
-        name: 'Manage Choice Design',
-        text: 'Here you can change the margin, padding, borders, and drop-shadow on choices.'
-    }, {
-        action: () => { currentDialog = 'appChoiceImage' },
-        name: 'Manage Choices Image Design',
-        text: 'Here you can change the margin and padding of images on objects.'
-    }, {
-        action: () => { currentDialog = 'appAddonDesign' },
-        name: 'Manage Addon Design',
-        text: 'Here you can change the margin,padding, borders, and drop-shadow on Addon.'
-    }, {
-        action: () => { currentDialog = 'appAddonImage' },
-        name: 'Manage Addon Image Design',
-        text: 'Here you can change the margin and padding of images on Addon.'
-    }, {
-        action: () => { currentDialog = 'appFilter' },
-        name: 'Manage Filter Design',
-        text: 'Here you can change the filters for choices that are selectedand the one\'s you dont have the requirements for.'
-    }, {
-        action: () => { currentDialog = 'appBackground' },
-        name: 'Manage Background Design',
-        text: 'Here you can change the color and place images in the background of rows, choices and the whole project.'
-    }, {
-        action: () => { currentDialog = 'appText' },
-        name: 'Manage Text Design',
-        text: 'Here you can change the size, font andcolor of the text on titles and text.'
-    }, {
-        action: () => { currentDialog = 'appMultiChoice' },
-        name: 'Manage Multi Choice Design',
-        text: 'Here you can change the color, size and font of the  choices that can be selected multiple times.'
-    }];
+    const designMenuComponent = privateDesignMenu((d) => { currentDialog = d });
     let currentDialog = $state<'none' | 'appRowDesign' | 'appRowImage' | 'appChoiceDesign' | 'appChoiceImage' | 'appAddonDesign' | 'appAddonImage' | 'appFilter' | 'appBackground' | 'appText' | 'appMultiChoice'>('none');
     let valueTypeFiles: FileList | null = $state(null);
 
     $effect(() => {
-        if (valueTypeFiles !== null && valueTypeFiles.length === 1 && valueTypeFiles[0].type === "application/json") {
-            const file = new FileReader;
-            file.onload = () => {
-                try {
-                    const jData = JSON.parse(file.result as string);
-                    const oldVersion = (typeof jData.version === 'undefined' || jData.version === '2.0.0-beta');
-                    let parsed;
-
-                    if (typeof jData.styling === 'undefined') {
-                        parsed = StylingSchema.safeParse(jData);
-                    } else {
-                        parsed = StylingSchema.safeParse(jData.styling);
-                    }
-                    if (parsed.success) {
-                        initStyling(parsed.data, oldVersion);
-                        removeInvalidStyles(parsed.data);
-                        data.styling = parsed.data;
-                        checkPrivateDesign(parsed.data, isRow);
-                        snackbarVariables.labelText = 'Data loaded successfully.';
-                        snackbarVariables.isOpen = true;
-                    } else {
-                        snackbarVariables.labelText = 'Filed to load data.';
-                        snackbarVariables.isOpen = true;
-                        console.error(parsed.error);
-                    }
-                } catch (error) {
-                    console.log(error);
-                }
-            };
-            file.readAsText(valueTypeFiles[0]);
-        }
+        importDesignFile(valueTypeFiles, (styling) => {
+            removeInvalidStyles(styling);
+            data.styling = styling;
+            checkPrivateDesign(styling, isRow);
+        });
     });
 
     function removeInvalidStyles(style: any) {
         const bgKeys = isRow ? ['bgColorIsOn', 'backgroundColor', 'isBackgroundRepeat', 'isBackgroundFitIn', 'backgroundImage'] : ['bgColorIsOn', 'backgroundColor', 'rowBgColorIsOn', 'rowBgColor', 'isBackgroundRepeat', 'isBackgroundFitIn', 'backgroundImage', 'isRowBackgroundRepeat', 'isRowBackgroundFitIn', 'rowBackgroundImage'];
 
-        if (!isRow) {
-            for (const key of Object.keys(rowStyling)) {
-                if (key in style) {
-                    delete style[key];
-                }
-            }
-            for (const key of Object.keys(rowImageStyling)) {
-                if (key in style) {
-                    delete style[key];
-                }
-            }
-        }
-
-        for (const key of Object.keys(pointBarStyling)) {
-            if (key in style) {
-                delete style[key];
-            }
-        }
-        for (const key of Object.keys(backpackStyling)) {
-            if (key in style) {
-                delete style[key];
-            }
-        }
-
-        for (let i = 0; i < bgKeys.length; i++) {
-            const key = bgKeys[i];
-
-            if (key in style) {
-                delete style[key];
-            }
-        }
+        stripStylingKeys(style, isRow ? [pointBarStyling, backpackStyling] : [rowStyling, rowImageStyling, pointBarStyling, backpackStyling], bgKeys);
     }
 
     function checkPrivateDesign(styling: any, isRow: boolean) {
@@ -222,21 +122,6 @@
     }
 
     function exportDesign() {
-        if (data.styling) {
-            const design: {version: string, styling: Styling} = {version: appVersion, styling: {}};        
-            design.styling = data.styling;
-
-            const saveData = JSON.stringify(design);
-            const blob = new Blob([saveData], { type: 'application/json' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            const filename = `design_${getTimestamp()}.json`;
-            
-            a.href = url;
-            a.download = filename;
-            a.click();
-
-            URL.revokeObjectURL(url);
-        }
+        exportDesignFile(data.styling);
     }
 </script>

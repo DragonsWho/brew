@@ -122,12 +122,8 @@
     import Button, { Label } from '@smui/button';
     import { Wrapper } from '$core/custom/tooltip/index';
     import Textfield from '$core/custom/textfield/index';
-	import { app, appVersion } from '$core/store/state/app.svelte';
-	import { getTimestamp } from '$core/store/text/labels';
-	import { initStyling } from '$core/store/styling/styling';
-	import { snackbarVariables } from '$core/store/state/ui.svelte';
-	import { StylingSchema } from '$core/store/format/schema';
-    import type { Styling } from '$core/store/types';
+	import { app } from '$core/store/state/app.svelte';
+    import { importDesignFile, exportDesignFile } from './design-io';
     import { lab } from './lab/flags.svelte';
 
     let { open, onclose }: { open: boolean; onclose: () => void } = $props();
@@ -195,54 +191,13 @@
     });
 
     $effect(() => {
-        if (valueTypeFiles !== null && valueTypeFiles.length === 1 && valueTypeFiles[0].type === "application/json") {
-            const file = new FileReader;
-            file.onload = () => {
-                try {
-                    const data = JSON.parse(file.result as string);
-                    const oldVersion = (typeof data.version === 'undefined' || data.version === '2.0.0-beta');
-                    let parsed;
-
-                    if (typeof data.styling === 'undefined') {
-                        parsed = StylingSchema.safeParse(data);
-                    } else {
-                        parsed = StylingSchema.safeParse(data.styling);
-                    }
-                    if (parsed.success) {
-                        initStyling(parsed.data, oldVersion);
-                        app.styling = parsed.data;
-                        snackbarVariables.labelText = 'Data loaded successfully.';
-                        snackbarVariables.isOpen = true;
-                    } else {
-                        snackbarVariables.labelText = 'Filed to load data.';
-                        snackbarVariables.isOpen = true;
-                        console.error(parsed.error);
-                    }
-                } catch (error) {
-                    console.log(error);
-                }
-            };
-            file.readAsText(valueTypeFiles[0]);
-        }
+        importDesignFile(valueTypeFiles, (styling) => {
+            app.styling = styling;
+        });
     });
 
     function exportDesign() {
-        if (app.styling) {
-            const design: {version: string, styling: Styling} = {version: appVersion, styling: {}};        
-            design.styling = app.styling;
-
-            const saveData = JSON.stringify(design);
-            const blob = new Blob([saveData], { type: 'application/json' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            const filename = `design_${getTimestamp()}.json`;
-            
-            a.href = url;
-            a.download = filename;
-            a.click();
-
-            URL.revokeObjectURL(url);
-        }
+        exportDesignFile(app.styling);
     }
 </script>
 <style>

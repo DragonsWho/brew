@@ -68,29 +68,7 @@
                         {/snippet}
                     </FormField>
                     {#if curChoice.isPrivateStyling}
-                        <div class="row">
-                            <div class="col-12 py-2">
-                                <div class="hide-file-ui">
-                                    <Textfield bind:files={valueTypeFiles} label="Import Design" type="file" input$accept="application/json" class="w-100"/>
-                                </div>
-                            </div>
-                            <div class="col-12 py-3">
-                                <Wrapper text="Here you can export your design.">
-                                    <Button onclickcapture={exportDesign} variant="raised" >
-                                        <Label>Export Design</Label>
-                                    </Button>
-                                </Wrapper>
-                            </div>
-                            {#each designMenuComponent as _undefined, i}
-                                <div class="col-sm-6 col-12 pt-2 pb-3">
-                                    <Wrapper text={designMenuComponent[i].text}>
-                                        <Button onclickcapture={designMenuComponent[i].action} variant="raised" >
-                                            <Label class="line-default">{designMenuComponent[i].name}</Label>
-                                        </Button>
-                                    </Wrapper>
-                                </div>
-                            {/each}
-                        </div>
+                        <PrivateDesignMenu bind:files={valueTypeFiles} onexport={exportDesign} menu={designMenuComponent} />
                     {/if}
                 </div>
             </div>
@@ -135,53 +113,20 @@
     import FormField from '@smui/form-field';
     import Switch from '@smui/switch';
     import Textfield from '$core/custom/textfield/index';
-    import { Wrapper } from '$core/custom/tooltip/index';
-    import { app, choiceMap, appVersion, rowMap, scoreSet, objectDesignMap, groupMap } from '$core/store/state/app.svelte';
-    import { initStyling } from '$core/store/styling/styling';
-    import { getTimestamp, generateId } from '$core/store/text/labels';
+    import { app, choiceMap, rowMap } from '$core/store/state/app.svelte';
+    import { generateId } from '$core/store/text/labels';
     import { filterStyling, textStyling, objectImageStyling, addonImageStyling, objectStyling, addonStyling, backgroundStyling, multiChoiceStyling, rowStyling, rowImageStyling, backpackStyling, pointBarStyling } from '$core/store/state/styling-defaults';
-    import { StylingSchema } from '$core/store/format/schema';
-    import { snackbarVariables } from '$core/store/state/ui.svelte';
-    import { deleteDiscount } from '$core/store/engine/discount';
     import { getRows, getBackpackRows } from '$lib/store/editor/id-lists.svelte';
     import { getRowLabel } from '$lib/store/editor/labels';
-    import type { Choice, SelectableAddon, Styling } from '$core/store/types';
+    import PrivateDesignMenu from './PrivateDesignMenu.svelte';
+    import { privateDesignMenu, importDesignFile, exportDesignFile, stripStylingKeys } from './design-io';
+    import type { DesignDialog } from './design-io';
+    import { resetClonedChoiceState, addCloneToGroups, resetClonedAddon } from './clone-choice';
+    import type { Choice, SelectableAddon } from '$core/store/types';
     
     let { open, onclose, choice }: { open: boolean; onclose: () => void; choice: Choice } = $props();
-    const designMenuComponent = [{
-        action: () => { currentDialog = 'appChoiceDesign' },
-        name: 'Manage Choice Design',
-        text: 'Here you can change the margin, padding, borders, and drop-shadow on choices.'
-    }, {
-        action: () => { currentDialog = 'appChoiceImage' },
-        name: 'Manage Choices Image Design',
-        text: 'Here you can change the margin and padding of images on objects.'
-    }, {
-        action: () => { currentDialog = 'appAddonDesign' },
-        name: 'Manage Addon Design',
-        text: 'Here you can change the margin,padding, borders, and drop-shadow on Addon.'
-    }, {
-        action: () => { currentDialog = 'appAddonImage' },
-        name: 'Manage Addon Image Design',
-        text: 'Here you can change the margin and padding of images on Addon.'
-    }, {
-        action: () => { currentDialog = 'appFilter' },
-        name: 'Manage Filter Design',
-        text: 'Here you can change the filters for choices that are selectedand the one\'s you dont have the requirements for.'
-    }, {
-        action: () => { currentDialog = 'appBackground' },
-        name: 'Manage Background Design',
-        text: 'Here you can change the color and place images in the background of rows, choices and the whole project.'
-    }, {
-        action: () => { currentDialog = 'appText' },
-        name: 'Manage Text Design',
-        text: 'Here you can change the size, font andcolor of the text on titles and text.'
-    }, {
-        action: () => { currentDialog = 'appMultiChoice' },
-        name: 'Manage Multi Choice Design',
-        text: 'Here you can change the color, size and font of the  choices that can be selected multiple times.'
-    }];
-    let currentDialog = $state<'none' | 'appChoiceDesign' | 'appChoiceImage' | 'appAddonDesign' | 'appAddonImage' | 'appFilter' | 'appBackground' | 'appText' | 'appMultiChoice'>('none');
+    const designMenuComponent = privateDesignMenu((d) => { currentDialog = d }).slice(2);
+    let currentDialog = $state<'none' | DesignDialog>('none');
     let newRow = $state('');
 
     // svelte-ignore state_referenced_locally
@@ -199,70 +144,15 @@
     });
 
     $effect(() => {
-        if (valueTypeFiles !== null && valueTypeFiles.length === 1 && valueTypeFiles[0].type === "application/json") {
-            const file = new FileReader;
-            file.onload = () => {
-                try {
-                    const data = JSON.parse(file.result as string);
-                    const oldVersion = (typeof data.version === 'undefined' || data.version === '2.0.0-beta');
-                    let parsed;
-
-                    if (typeof data.styling === 'undefined') {
-                        parsed = StylingSchema.safeParse(data);
-                    } else {
-                        parsed = StylingSchema.safeParse(data.styling);
-                    }
-                    if (parsed.success) {
-                        initStyling(parsed.data, oldVersion);
-                        removeInvalidStyles(parsed.data);
-                        curChoice.styling = parsed.data;
-                        checkPrivateDesign(parsed.data);
-                        snackbarVariables.labelText = 'Data loaded successfully.';
-                        snackbarVariables.isOpen = true;
-                    } else {
-                        snackbarVariables.labelText = 'Filed to load data.';
-                        snackbarVariables.isOpen = true;
-                        console.error(parsed.error);
-                    }
-                } catch (error) {
-                    console.log(error);
-                }
-            };
-            file.readAsText(valueTypeFiles[0]);
-        }
+        importDesignFile(valueTypeFiles, (styling) => {
+            removeInvalidStyles(styling);
+            curChoice.styling = styling;
+            checkPrivateDesign(styling);
+        });
     });
 
     function removeInvalidStyles(data: any) {
-        const bgKeys = ['bgColorIsOn', 'backgroundColor', 'rowBgColorIsOn', 'rowBgColor', 'isBackgroundRepeat', 'isBackgroundFitIn', 'backgroundImage', 'isRowBackgroundRepeat', 'isRowBackgroundFitIn', 'rowBackgroundImage'];
-
-        for (const key of Object.keys(rowStyling)) {
-            if (key in data) {
-                delete data[key];
-            }
-        }
-        for (const key of Object.keys(rowImageStyling)) {
-            if (key in data) {
-                delete data[key];
-            }
-        }
-        for (const key of Object.keys(pointBarStyling)) {
-            if (key in data) {
-                delete data[key];
-            }
-        }
-        for (const key of Object.keys(backpackStyling)) {
-            if (key in data) {
-                delete data[key];
-            }
-        }
-
-        for (let i = 0; i < bgKeys.length; i++) {
-            const key = bgKeys[i];
-
-            if (key in data) {
-                delete data[key];
-            }
-        }
+        stripStylingKeys(data, [rowStyling, rowImageStyling, pointBarStyling, backpackStyling], ['bgColorIsOn', 'backgroundColor', 'rowBgColorIsOn', 'rowBgColor', 'isBackgroundRepeat', 'isBackgroundFitIn', 'backgroundImage', 'isRowBackgroundRepeat', 'isRowBackgroundFitIn', 'rowBackgroundImage']);
     }
 
     function checkPrivateDesign(data: any) {
@@ -277,22 +167,7 @@
     }
 
     function exportDesign() {
-        if (curChoice.styling) {
-            const design: {version: string, styling: Styling} = {version: appVersion, styling: {}};        
-            design.styling = curChoice.styling;
-
-            const saveData = JSON.stringify(design);
-            const blob = new Blob([saveData], { type: 'application/json' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            const filename = `design_${getTimestamp()}.json`;
-            
-            a.href = url;
-            a.download = filename;
-            a.click();
-
-            URL.revokeObjectURL(url);
-        }
+        exportDesignFile(curChoice.styling);
     }
 
     function copyToAnotherRow() {
@@ -304,80 +179,19 @@
 
                 clone.id = generateId(0, app.objectIdLength, 'choice');
                 clone.index = nRow.objects.length;
-                clone.isActive = false;
-                delete clone.forcedActivated;
-                delete clone.appliedDisChoices;
-
-                for (let i = 0; i < clone.scores.length; i++) {
-                    const score = clone.scores[i];
-
-                    score.idx = generateId(0, 5, 's');
-                    scoreSet.add(score.idx);
-                    delete score.isActive;
-                    delete score.setValue;
-                    deleteDiscount(score);
-                }
-
-                if (clone.backpackBtnRequirement) {
-                    if (typeof app.hideBackpackBtn !== 'undefined') {
-                        app.hideBackpackBtn += 1;
-                    } else {
-                        delete clone.backpackBtnRequirement;
-                    }
-                }
+                resetClonedChoiceState(clone);
 
                 nRow.objects.push(clone);
                 choiceMap.set(clone.id, {choice: clone, row: nRow});
 
                 if (clone.addons) {
                     for (let i = 0; i < clone.addons.length; i++) {
-                        const addon = clone.addons[i];
-
-                        addon.parentId = clone.id;
-                        if (addon.isSelectable) {
-                            addon.isActive = false;
-                            delete addon.forcedActivated;
-                            delete addon.appliedDisChoices;
-                            addon.id = generateId(0, app.objectIdLength, 'addon');
-
-                            if (addon.scores) {
-                                for (let j = 0; j < addon.scores.length; j++) {
-                                    const score = addon.scores[j];
-
-                                    score.idx = generateId(0, 5, 's');
-                                    scoreSet.add(score.idx);
-                                    if (addon.isSelectableMultiple) {
-                                        delete score.isActiveMul;
-                                        delete score.isActiveMulMinus;
-                                    } else {
-                                        delete score.isActive;
-                                    }
-                                    delete score.setValue;
-                                    deleteDiscount(score);
-                                }
-                            }
-                            choiceMap.set(addon.id, {choice: clone.addons[i] as SelectableAddon, row: nRow});
+                        if (resetClonedAddon(clone.addons[i], clone.id)) {
+                            choiceMap.set(clone.addons[i].id, {choice: clone.addons[i] as SelectableAddon, row: nRow});
                         }
                     }
                 }
-                if (clone.groups) {
-                    for (let i = 0; i < clone.groups.length; i++) {
-                        let group = groupMap.get(clone.groups[i]);
-                        if (typeof group !== 'undefined') {
-                            let elementIndex = group.elements.indexOf(clone.id);
-                            if (elementIndex === -1) group.elements.push(clone.id);
-                        }
-                    }
-                }
-                if (clone.objectDesignGroups) {
-                    for (let i = 0; i < clone.objectDesignGroups.length; i++) {
-                        let dGroup = objectDesignMap.get(clone.objectDesignGroups[i]);
-                        if (typeof dGroup !== 'undefined') {
-                            let elementIndex = dGroup.elements.indexOf(clone.id);
-                            if (elementIndex === -1) dGroup.elements.push(clone.id);
-                        }
-                    }
-                }
+                addCloneToGroups(clone);
             }
         }
     }
