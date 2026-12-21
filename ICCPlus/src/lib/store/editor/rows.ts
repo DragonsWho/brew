@@ -326,3 +326,39 @@ export function moveRowDown(num: number) {
         app.rows[num + 1].index += 1;
     }
 }
+
+// New single choice at the end of a row (was copied in AppRow and EditRow).
+export function createNewChoice(row: Row) {
+    let id = generateId(0, app.objectIdLength, 'choice');
+    let idx = row.objects.length;
+    row.objects.push({
+        index: idx,
+        id: id,
+        title: app.defaultChoiceTitle,
+        text: app.defaultChoiceText,
+        debugTitle: '',
+        image: '',
+        template: app.defaultChoiceTemplate,
+        objectWidth: app.defaultChoiceWidth,
+        isActive: false,
+        multipleUseVariable: 0,
+        initMultipleTimesMinus: 0,
+        selectedThisManyTimesProp: 0,
+        requireds: [],
+        addons: [],
+        scores: [],
+        groups: [],
+        objectDesignGroups: []
+    });
+    if (typeof row.groups !== 'undefined' && row.groups.length > 0) {
+        for (let i = 0; i < row.groups.length; i++) {
+            const group = groupMap.get(row.groups[i]);
+            if (typeof group !== 'undefined') {
+                row.objects[idx].groups.push(group.id);
+                let elementIndex = group.elements.indexOf(id);
+                if (elementIndex === -1) group.elements.push(id);
+            }
+        }
+    }
+    choiceMap.set(id, {choice: row.objects[idx], row: row});
+}

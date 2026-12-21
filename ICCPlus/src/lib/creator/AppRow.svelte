@@ -49,8 +49,8 @@
     import { app, groupMap, rowDesignMap, globalReqMap, choiceMap, activatedMap, winWidth } from '$core/store/state/app.svelte';
     import { getStyling, hexToRgba } from '$core/store/styling/styling';
     import { checkRequirements, checkActivated } from '$core/store/engine/requirements';
-    import { objectWidthToNum, fixedWidth } from '$core/store/layout/width';
-    import { generateId } from '$core/store/text/labels';
+    import { responsiveColClass } from '$lib/store/editor/layout';
+    import { createNewChoice } from '$lib/store/editor/rows';
     import { pasteObject } from '$lib/store/editor/clipboard';
     import type { Choice, SelectableAddon, Row } from '$core/store/types';
 
@@ -213,59 +213,11 @@
     });
 
     function createNewObject() {
-        let id = generateId(0, app.objectIdLength, 'choice');
-        let idx = row.objects.length;
-        row.objects.push({
-            index: idx,
-            id: id,
-            title: app.defaultChoiceTitle,
-            text: app.defaultChoiceText,
-            debugTitle: '',
-            image: '',
-            template: app.defaultChoiceTemplate,
-            objectWidth: app.defaultChoiceWidth,
-            isActive: false,
-            multipleUseVariable: 0,
-            initMultipleTimesMinus: 0,
-            selectedThisManyTimesProp: 0,
-            requireds: [],
-            addons: [],
-            scores: [],
-            groups: [],
-            objectDesignGroups: []
-        });
-        if (typeof row.groups !== 'undefined' && row.groups.length > 0) {
-            for (let i = 0; i < row.groups.length; i++) {
-                const group = groupMap.get(row.groups[i]);
-                if (typeof group !== 'undefined') {
-                    row.objects[idx].groups.push(group.id);
-                    let elementIndex = group.elements.indexOf(id);
-                    if (elementIndex === -1) group.elements.push(id);
-                }
-            }
-        }
-        choiceMap.set(id, {choice: row.objects[idx], row: row});
+        createNewChoice(row);
     }
 
     function objectWidthClass() {
-        let objectWidth = row.objectWidth;
-        let objectWidthNum = objectWidthToNum(objectWidth);
-        let objectsPerRowNum = app.objectsPerRow === 'col-6' ? 2 : app.objectsPerRow === 'col-4' ? 3 : 4;
-        if ($winWidth > 1280 || row.preserveWidth) {
-            return objectWidth;
-        } else if ($winWidth > app.smallerScreenPx) {
-            if (app.objectsPerRow === 'default') return fixedWidth(objectWidth);
-            switch(objectWidthNum) {
-                case 1: return 'col-12';
-                case 2: return 'col-6';
-                case 3: return objectsPerRowNum > 2 ? 'col-4' : app.objectsPerRow;
-                case 4: return objectsPerRowNum > 3 ? 'col-3' : app.objectsPerRow;
-                default: return app.objectsPerRow;
-            }
-        } else if ($winWidth > 480) {
-            return objectWidthNum === 1 ? 'col-12' : 'col-6';
-        } else {
-            return 'col-12';
-        }
+        const objectWidth = row.objectWidth;
+        return responsiveColClass(objectWidth, row.preserveWidth, $winWidth);
     }
 </script>

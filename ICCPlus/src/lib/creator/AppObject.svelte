@@ -17,7 +17,7 @@
     import IconButton from '@smui/icon-button';
 	import type { Choice, Row } from '$core/store/types';
 	import { app, winWidth } from '$core/store/state/app.svelte';
-	import { objectWidthToNum, fixedWidth } from '$core/store/layout/width';
+	import { responsiveColClass } from '$lib/store/editor/layout';
 	import { getStyling } from '$core/store/styling/styling';
 	import { checkRequirements } from '$core/store/engine/requirements';
     import ViewObject from '$core/shared/ViewObject.svelte';
@@ -45,23 +45,6 @@
     function objectWidthClass() {
         if (isSearch) return 'col-sm-6 col-12';
         const objectWidth = row.overrideWidth ? row.objectWidth : (choice.objectWidth || row.objectWidth);
-        const objectWidthNum = objectWidthToNum(objectWidth);
-        const objectsPerRowNum = app.objectsPerRow === 'col-6' ? 2 : app.objectsPerRow === 'col-4' ? 3 : 4;
-        if ($winWidth > 1280 || row.preserveWidth) {
-            return objectWidth;
-        } else if ($winWidth > app.smallerScreenPx) {
-            if (app.objectsPerRow === 'default') return fixedWidth(objectWidth);
-            switch(objectWidthNum) {
-                case 1: return 'col-12';
-                case 2: return 'col-6';
-                case 3: return objectsPerRowNum > 2 ? 'col-4' : app.objectsPerRow;
-                case 4: return objectsPerRowNum > 3 ? 'col-3' : app.objectsPerRow;
-                default: return app.objectsPerRow;
-            }
-        } else if ($winWidth > 480) {
-            return objectWidthNum === 1 ? 'col-12' : 'col-6';
-        } else {
-            return 'col-12';
-        }
+        return responsiveColClass(objectWidth, row.preserveWidth, $winWidth);
     }
 </script>

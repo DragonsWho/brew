@@ -322,7 +322,7 @@
     import { Wrapper } from '$core/custom/tooltip/index';
     import { app, groupMap, objectWidths, rowMap, rowDesignMap, choiceMap } from '$core/store/state/app.svelte';
     import { rowTemplates as templates, rowJustifies as justifies } from './options';
-    import { checkDupId, generateId } from '$core/store/text/labels';
+    import { checkDupId } from '$core/store/text/labels';
     import { dlgVariables, snackbarVariables, imgDialog } from '$core/store/state/ui.svelte';
     import { getGroups } from '$lib/store/editor/id-lists.svelte';
     import { getGroupLabel } from '$lib/store/editor/labels';
@@ -330,6 +330,7 @@
     import { menuVariables } from '$lib/store/editor/state.svelte';
     import { removeAnchor } from '$lib/store/editor/ui-misc';
     import { exportData } from '$lib/store/editor/import-export';
+    import { createNewChoice } from '$lib/store/editor/rows';
     import type { Row } from '$core/store/types';
     import { lab } from './lab/flags.svelte';
 
@@ -422,38 +423,7 @@
     }
 
     function createNewObject() {
-        let id = generateId(0, app.objectIdLength, 'choice');
-        let idx = row.objects.length;
-        row.objects.push({
-            index: idx,
-            id: id,
-            title: app.defaultChoiceTitle,
-            text: app.defaultChoiceText,
-            debugTitle: '',
-            image: '',
-            template: app.defaultChoiceTemplate,
-            objectWidth: app.defaultChoiceWidth,
-            isActive: false,
-            multipleUseVariable: 0,
-            initMultipleTimesMinus: 0,
-            selectedThisManyTimesProp: 0,
-            requireds: [],
-            addons: [],
-            scores: [],
-            groups: [],
-            objectDesignGroups: []
-        });
-        if (typeof row.groups !== 'undefined' && row.groups.length > 0) {
-            for (let i = 0; i < row.groups.length; i++) {
-                const group = groupMap.get(row.groups[i]);
-                if (typeof group !== 'undefined') {
-                    row.objects[idx].groups.push(group.id);
-                    let elementIndex = group.elements.indexOf(id);
-                    if (elementIndex === -1) group.elements.push(id);
-                }
-            }
-        }
-        choiceMap.set(id, {choice: row.objects[idx], row: row});
+        createNewChoice(row);
     }
 
     function createNewObjects(num: number) {
