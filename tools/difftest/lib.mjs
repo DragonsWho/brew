@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import * as P from './page.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const ROOT = path.resolve(HERE, '../..');
@@ -60,14 +61,16 @@ export function loadCorpus(o) {
 
 // New browser context serving buildDir at BASE; project.json is served from projectBytes.
 // All other network is blocked. Page errors go to the returned `errors` array.
-export async function openPage(browser, buildDir, projectBytes, seed, seedRandom) {
+// opts.anyProjectPath: serve projectBytes for every path ending in project.json (games run on their own
+// viewer, where pipeline rewrites can ask for js/project.json).
+export async function openPage(browser, buildDir, projectBytes, seed, seedRandom, opts = {}) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block', acceptDownloads: true });
   const errors = [];
   await ctx.route('**/*', async (route) => {
     const url = route.request().url();
     if (!url.startsWith(BASE)) return route.abort();
     const rel = decodeURIComponent(new URL(url).pathname.slice(1)) || 'index.html';
-    if (rel === 'project.json') return route.fulfill({ status: 200, contentType: 'application/json', body: projectBytes });
+    if (rel === 'project.json' || (opts.anyProjectPath && /(^|\/)project\.json$/.test(rel))) return route.fulfill({ status: 200, contentType: 'application/json', body: projectBytes });
     const file = path.join(buildDir, rel);
     if (!file.startsWith(buildDir) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) return route.fulfill({ status: 404, body: '' });
     return route.fulfill({ status: 200, contentType: MIME[path.extname(file)] || 'application/octet-stream', body: fs.readFileSync(file) });
@@ -123,4 +126,70 @@ export function firstValueDiff(a, b, p = '') {
     }
   }
   return { path: p || '.', ref: JSON.stringify(a)?.slice(0, 200), cand: JSON.stringify(b)?.slice(0, 200) };
+}
+
+// ---------- one seeded play + trace comparison (difftest.mjs run, roundtrip.mjs) ----------
+
+export async function play(browser, buildDir, game, o) {
+  const projectBytes = game.bytes || fs.readFileSync(game.path);
+  const { ctx, page, errors } = await openPage(browser, buildDir, projectBytes, o.seed, P.seedRandom, { anyProjectPath: o.anyProjectPath });
+  const trace = { steps: [], errors, status: 'ok' };
+  try {
+    await page.goto(BASE + 'index.html', { waitUntil: 'domcontentloaded', timeout: 30000 });
+    if (o.app === 'editor') {
+      await page.getByRole('button', { name: /open cyoa viewer/i }).click({ timeout: 30000 });
+      await page.locator('input[type=file][accept*=".json"]').first().setInputFiles({ name: 'project.json', mimeType: 'application/json', buffer: projectBytes });
+      await page.waitForFunction(P.loadedEditor, null, { timeout: o.loadTimeout, polling: 200 });
+    } else {
+      await page.waitForFunction(o.ready || P.loaded, null, { timeout: o.loadTimeout, polling: 200 });
+    }
+  } catch {
+    trace.status = 'noload';
+    await ctx.close();
+    return trace;
+  }
+  const rnd = prng(hashStr(game.id) ^ o.seed);
+  let snap = await settle(page, P.snapshot);
+  trace.steps.push({ action: 'load', snap });
+  for (let i = 0; i < o.steps; i++) {
+    let action;
+    if (snap.dialogs.length) {
+      action = 'dialog:' + (await page.evaluate(P.closeDialog));
+    } else {
+      const n = await page.evaluate(P.clickables);
+      if (!n) { action = 'stuck'; trace.steps.push({ action, snap }); break; }
+      const k = Math.floor(rnd() * n);
+      await page.evaluate(P.clickables, k);
+      action = `click ${k}/${n}`;
+    }
+    snap = await settle(page, P.snapshot);
+    trace.steps.push({ action, snap });
+  }
+  await ctx.close();
+  return trace;
+}
+
+export function firstDiff(a, b) {
+  if (a.status !== b.status) return { step: -1, what: `status ${a.status} vs ${b.status}` };
+  const n = Math.max(a.steps.length, b.steps.length);
+  for (let i = 0; i < n; i++) {
+    const x = a.steps[i], y = b.steps[i];
+    if (!x || !y) return { step: i, what: 'trace length differs' };
+    if (x.action !== y.action) return { step: i, what: `action ${x.action} vs ${y.action}` };
+    for (const k of ['choices', 'addons', 'pointBar', 'dialogs', 'text']) {
+      const s = JSON.stringify(x.snap[k]), t = JSON.stringify(y.snap[k]);
+      if (s !== t) {
+        let detail = '';
+        if (Array.isArray(x.snap[k])) {
+          const xs = new Set(x.snap[k]), ys = new Set(y.snap[k]);
+          const onlyRef = x.snap[k].filter((v) => !ys.has(v)).slice(0, 5);
+          const onlyCand = y.snap[k].filter((v) => !xs.has(v)).slice(0, 5);
+          detail = `ref-only ${JSON.stringify(onlyRef)} cand-only ${JSON.stringify(onlyCand)}`;
+        } else detail = `${s} vs ${t}`;
+        return { step: i, what: `${k} after "${x.action}"`, detail: detail.slice(0, 600) };
+      }
+    }
+  }
+  if (JSON.stringify(a.errors) !== JSON.stringify(b.errors)) return { step: -1, what: 'page errors differ', detail: JSON.stringify([a.errors.slice(0, 3), b.errors.slice(0, 3)]).slice(0, 600) };
+  return null;
 }

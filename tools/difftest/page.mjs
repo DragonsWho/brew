@@ -26,7 +26,8 @@ export function snapshot() {
     return '?';
   };
   const choices = [];
-  for (const el of document.querySelectorAll('.choice')) {
+  // .choice since 2.7; older viewers (2.6.x) only have the state classes choice-enabled / choice-disabled
+  for (const el of document.querySelectorAll('.choice, .choice-enabled, .choice-disabled')) {
     if (!visible(el)) continue;
     const cl = el.classList;
     choices.push(idOf(el, 'choice-') + (cl.contains('choice-selected') ? '+' : '-') + (cl.contains('choice-enabled') ? 'E' : 'D'));
@@ -59,7 +60,7 @@ export function clickables(index) {
   const list = [];
   const open = document.querySelector('.mdc-dialog--open');
   if (!open) {
-    for (const el of document.querySelectorAll('.choice.choice-enabled')) if (visible(el)) list.push(el);
+    for (const el of document.querySelectorAll('.choice-enabled')) if (visible(el) && (el.classList.contains('choice') || !el.closest('.choice'))) list.push(el);
     for (const el of document.querySelectorAll('.addon.addon-selectable.addon-enabled')) if (visible(el)) list.push(el);
     for (const el of document.querySelectorAll('button.counter-icons:not([disabled])')) if (visible(el)) list.push(el);
     for (const el of document.querySelectorAll('button.row-button:not([disabled])')) if (visible(el)) list.push(el);
@@ -85,6 +86,11 @@ export function loaded() {
   const lm = document.getElementById('lm');
   const done = lm && lm.style.height === '0px';
   return !!done && document.querySelectorAll('.choice, .row-header').length > 0;
+}
+
+// Any viewer version (roundtrip.mjs on a game's own viewer): choices rendered.
+export function loadedAny() {
+  return document.querySelectorAll('.choice, .choice-enabled, .choice-disabled, .row-header').length > 0;
 }
 
 // The editor has no loading box; its viewer mode is ready once rows or choices render.

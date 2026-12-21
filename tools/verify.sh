@@ -33,7 +33,7 @@ MAIN_ROOT=$(dirname "$(git -C "$ROOT" rev-parse --path-format=absolute --git-com
 WORK=${DIFFTEST_WORK:-$MAIN_ROOT/.difftest}
 BRANCH=$(git -C "$ROOT" rev-parse --abbrev-ref HEAD)
 SHA=$(git -C "$ROOT" rev-parse --short HEAD)
-[ -n "$(git -C "$ROOT" status --porcelain -- ICCPlus ICCPlus_Viewer tools)" ] && SHA="$SHA+dirty"
+[ -n "$(git -C "$ROOT" status --porcelain -- ICCPlus ICCPlus_Viewer core tools)" ] && SHA="$SHA+dirty"
 LOGS=$WORK/verify/$(date +%Y%m%d-%H%M%S)-$BRANCH
 mkdir -p "$LOGS"
 

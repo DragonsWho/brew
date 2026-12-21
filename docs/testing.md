@@ -68,3 +68,9 @@ By hand:
   (`removeNulls`, data URLs, unknown fields kept), `migrateReq` characterisation. Plan 2.1 adds the rest
   (owner A writes hooks/exports; `compareVersion` is exported from `format/migrate.ts`).
 - [x] **3f `tools/verify.sh`:** one command for all gates; prints a one-line verdict.
+
+## Compatibility round trip (`tools/difftest/roundtrip.mjs`, plan 4.4d)
+`node tools/difftest/roundtrip.mjs --editor ICCPlus/dist --jobs 3` (~15 min): every corpus game that ships an
+exact upstream viewer (`.difftest/engine-print.json`) is opened and saved by our editor, then played on its
+OWN viewer – original vs saved json, same seeded clicks. Not a commit gate; run it after changes to loading,
+saving or the format. 2026-12-21: 36/36 same (engines 2.0.8 … 2.10.13).
