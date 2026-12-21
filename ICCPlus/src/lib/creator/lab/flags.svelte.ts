@@ -23,7 +23,19 @@ function load(): Record<string, boolean> {
     }
 }
 
-export const labFlags = $state<Record<string, boolean>>(labEnabled ? load() : {});
+function recommended(id: string) {
+    return !['drawer-labels', 'start-card', 'settings-scope'].includes(id);
+}
+
+function initialFlags() {
+    if (!labEnabled) return {};
+    if (new URLSearchParams(location.search).get('lab') !== 'studio') return load();
+    const flags: Record<string, boolean> = {};
+    for (const note of NOTES) flags[note.id] = recommended(note.id);
+    return flags;
+}
+
+export const labFlags = $state<Record<string, boolean>>(initialFlags());
 
 export function setFlag(id: string, value: boolean) {
     labFlags[id] = value;
@@ -32,6 +44,10 @@ export function setFlag(id: string, value: boolean) {
 
 export function setAll(value: boolean) {
     for (const n of NOTES) setFlag(n.id, value && !n.startOff);
+}
+
+export function studioPreset() {
+    for (const note of NOTES) setFlag(note.id, recommended(note.id));
 }
 
 // True only when the lab is on AND the flag is set: use this in components.

@@ -1,6 +1,8 @@
 <div bind:clientWidth={width} class="ab-0{app.styling.isBackgroundOverlay ? ' bg-overlay' : ''}" style={background}>
     <div class="fadeOverlay" style={fadeStyle}></div>
-    {#if useAltMenu.value}
+    {#if studio}
+        <StudioNav primary={upperMenuCompoenet} secondary={lowerMenuCompoenet} />
+    {:else if useAltMenu.value}
         <TopAppBar style={creatorMenu} variant="fixed">
             <div bind:clientHeight={altMenuHeight}>
                 <AppBarRow class="py-0 h-auto align-items-center" style="flex-wrap: wrap;">
@@ -59,7 +61,7 @@
             </Content>
         </Drawer>
     {/if}
-    <div class="s-main" style={mainStyle}>
+    <div class="s-main" class:studio-main={studio} style={mainStyle}>
         {#if app.showMusicPlayer}
             <TopAppBar class="music-player" style={bgmBar} variant="fixed" >
                 <AppBarRow class="music-player--row">
@@ -122,29 +124,38 @@
         {/if}
         <div class="container-fluid p-0">
             <div bind:this={mainDiv}  class="row gx-0">
-                {#if bCreatorMode && !app.useToolbarBtn}
+                {#if bCreatorMode && lab('first-row') && !app.rows.length}
+                    <FirstRow start={(example) => insertRow(-1, example)} load={() => currentDialog = 'appSaveLoad'} />
+                {:else if bCreatorMode && !app.useToolbarBtn}
                     <div class="p-2 col-12">
                         <Wrapper text="L: Create New Row<br>R: Paste Row">
-                            <button type="button" class="create-box col-12" style="min-height: 100px; font-size: 40px;" onclickcapture={() => createNewRow(0)} oncontextmenu={(e: MouseEvent) => pasteAction(e, 0)} aria-label="Create New Row">
+                            <button type="button" class="create-box col-12" style="min-height: 100px; font-size: 40px;" onclickcapture={() => insertRow(0)} oncontextmenu={(e: MouseEvent) => pasteAction(e, 0)} aria-label="Create New Row">
                                 <i class="mdi mdi-plus-thick"></i>
                             </button>
                         </Wrapper>
                     </div>
                 {/if}
                 {#each app.rows as row, i}
-                    <div class={rowWidthClass(row)} class:hidden={app.hideRowMenu && !checkRequirements(row.requireds)}>
+                    <div id={lab('first-row') || studio ? 'studio-row-' + i : undefined} class={rowWidthClass(row)} class:hidden={app.hideRowMenu && !checkRequirements(row.requireds)}>
                         {#if bCreatorMode}
                             <div class="p-2 col-12">
                                 <Card>
                                     <CardContent class="toolbar toolbar--row justify-space-between px-3 py-2">
-                                        <div class="toolbar__title">{@html (typeof row.debugTitle !== 'undefined' ? row.debugTitle : '') + (row.title !== '' ? ' ' + row.title : '')}</div>
+                                        <div class="toolbar__title">{#if lab('quiet-tools')}<small>Row {i+1}</small> {/if}{@html (typeof row.debugTitle !== 'undefined' ? row.debugTitle : '') + (row.title !== '' ? ' ' + row.title : '')}</div>
                                         <div class="d-row">
+                                            {#if lab('quiet-tools')}
+                                                <button class="studio-edit" onclick={() => row.isEditModeOn = !row.isEditModeOn}>
+                                                    <i class="mdi {row.isEditModeOn ? 'mdi-play' : 'mdi-pencil'}"></i>
+                                                    {row.isEditModeOn ? 'Preview' : 'Edit row'}
+                                                </button>
+                                            {:else}
                                             <Wrapper text={row.isEditModeOn ? 'Preview' : 'Edit Row'}>
                                                 <IconButton class={row.isEditModeOn ? 'mdi mdi-arrow-left' : 'mdi mdi-wrench'} onclickcapture={() => {row.isEditModeOn = !row.isEditModeOn;}} />
                                             </Wrapper>
+                                            {/if}
                                             {#if app.useToolbarBtn}
                                                 <Wrapper text="L: Insert Row Above<br>R: Paste Row Above">
-                                                    <IconButton class="mdi mdi-folder-arrow-up" onclickcapture={() => createNewRow(i)} oncontextmenu={(e: MouseEvent) => {
+                                                    <IconButton class="mdi mdi-folder-arrow-up" onclickcapture={() => insertRow(i)} oncontextmenu={(e: MouseEvent) => {
                                                         pasteAction(e, i);
                                                     }} />
                                                 </Wrapper>
@@ -170,7 +181,7 @@
                         {#if bCreatorMode && !app.useToolbarBtn}
                             <div class="p-2 col-12">
                                 <Wrapper text="L: Create New Row<br>R: Paste Row">
-                                    <button type="button" class="create-box col-12" style="min-height: 100px; font-size: 40px;" onclickcapture={() => createNewRow(i + 1)} oncontextmenu={(e: MouseEvent) => pasteAction(e, i + 1)} aria-label="Create New Row">
+                                    <button type="button" class="create-box col-12" style="min-height: 100px; font-size: 40px;" onclickcapture={() => insertRow(i + 1)} oncontextmenu={(e: MouseEvent) => pasteAction(e, i + 1)} aria-label="Create New Row">
                                         <i class="mdi mdi-plus-thick"></i>
                                     </button>
                                 </Wrapper>
@@ -251,6 +262,33 @@
 <Tooltip />
 
 <script lang="ts">
+    import { lab } from './lab/flags.svelte';
+    import StudioNav from './lab/StudioNav.svelte';
+    import FirstRow from './lab/FirstRow.svelte';
+    import { addChoice } from '../store/editor/rows';
+    import { tick } from 'svelte';
+
+    const studio = $derived(lab('studio') && !useAltMenu.value);
+    async function insertRow(index: number, example = false) {
+        createNewRow(index);
+        if (!lab('first-row')) return;
+        const position = index < 0 ? app.rows.length - 1 : index;
+        const row = app.rows[position];
+        if (example) {
+            row.title = 'At the crossroads';
+            row.titleText = 'The lantern flickers. Which path will you take?';
+            row.allowedChoices = 1;
+            row.objectWidth = 'col-sm-6';
+            for (const [title, text] of [['The forest', 'Follow the fireflies into the pines.'], ['The river', 'Board the last ferry before dawn.']]) {
+                addChoice(row);
+                Object.assign(row.objects[row.objects.length - 1], { title, text, objectWidth: '' });
+            }
+        }
+        row.isEditModeOn = true;
+        await tick();
+        document.getElementById('studio-row-' + position)?.scrollIntoView();
+    }
+
     import { rowContext, cloneRow, createNewRow, pasteAction, deleteRow, moveRowUp, moveRowDown } from '$lib/store/editor/rows';
     import Card, { Content as CardContent } from '@smui/card';
     import Button, { Icon as BtnIcon } from '@smui/button';
@@ -296,7 +334,7 @@
 
     const upperMenuCompoenet = [{
         action: () => {
-            createNewRow(-1);
+            insertRow(-1);
         },
         text: 'Create New Row',
         icon: 'mdi mdi-folder-plus'

@@ -11,6 +11,26 @@ export type LabNote = {
 
 export const NOTES: LabNote[] = [
     {
+        id: 'studio', group: 'Workspace', title: 'Classic sidebar & quick download',
+        what: 'Search grouped Features by description. Keep the classic tool order, with visible names, a live outline and a one-click project.json download. Switch off Alternate Menu to use the sidebar.',
+        why: 'Authors can jump to a row by title without memorising icons or opening a dialog. A local copy stays within reach.',
+    },
+    {
+        id: 'first-row', group: 'Workspace', title: 'Start with a playable example',
+        what: 'Offer a two-choice row, a blank row or an existing project. Open new rows for editing.',
+        why: 'A small working scene teaches the difference between row, choice and selection limit. The example is only inserted on request.',
+    },
+    {
+        id: 'simple-fields', group: 'Workspace', title: 'Essentials first',
+        what: 'Fold IDs, templates, debug fields and special row behaviour under Advanced. Expand individual cards or show everything here.',
+        why: 'The first draft needs text, images and a choice limit. Folding controls keeps their values intact.',
+    },
+    {
+        id: 'quiet-tools', group: 'Workspace', title: 'Compact row controls',
+        what: 'Use slim insertion lines, named Edit and Preview buttons and quieter toolbars.',
+        why: 'Large empty drop zones separate each row from its neighbours and make long stories hard to scan.',
+    },
+    {
         id: 'drawer-labels',
         group: 'Menus',
         title: 'Side menu with labels (classic ICC)',

@@ -1,5 +1,25 @@
 <div id="bgm-player" style="display:none"></div>
 {#if currentComponent.value === "appMain"}
+    {#if lab('studio')}
+        <main class="studio-home">
+            <div>
+                <h1>Cafe ICC</h1>
+                <p>Interactive CYOA Creator</p>
+                {#each menuComponentButtons as item, i}
+                    <button onclick={() => { currentComponent.value = item.component; document.body.classList.remove('mdc-dialog-scroll-lock'); }}>
+                        {['Open CYOA Creator', 'Open CYOA Viewer', 'Help & changelog'][i]}
+                        <small>Alt + {i + 1}</small>
+                    </button>
+                {/each}
+                <footer>Based on ICC by MeanDelay and Wahaha303 · v{appVersion}<br/>
+                    <a href="https://github.com/wahaha303/ICCPlus/releases/latest">Viewer</a> ·
+                    <a href="https://github.com/wahaha303/ICCPlus-Desktop/releases/latest">Desktop</a> ·
+                    <a href="https://github.com/dragonswho/cafeicc">Source</a> ·
+                    <a href="https://ko-fi.com/wahaha303">Support Wahaha303</a>
+                </footer>
+            </div>
+        </main>
+    {:else}
     <Dialog
         bind:open
         escapeKeyAction=""
@@ -44,6 +64,7 @@
             </div>
         </Content>
     </Dialog>
+    {/if}
 {:else if currentComponent.value === 'appCyoaCreator'}
     <CreatorMain bCreatorMode={true} />
 {:else if currentComponent.value === 'appCyoaViewer'}
@@ -64,6 +85,7 @@
     import Snackbar, {Label as SnackbarLabel } from '@smui/snackbar';
     import ViewerMain from '$lib/viewer/ViewerMain.svelte';
     import InfoMain from '$lib/information/InfoMain.svelte';
+    import { lab } from '$lib/creator/lab/flags.svelte';
     import LabPanel from '$lib/creator/lab/LabPanel.svelte';
     import StartCard from '$lib/creator/lab/StartCard.svelte';
     import { app, currentComponent, currentTheme, appVersion, activatedMap, tmpActivatedMap } from '$core/store/state/app.svelte';

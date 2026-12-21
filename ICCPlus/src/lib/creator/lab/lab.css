@@ -33,3 +33,46 @@ body.lab-drawer-labels .s-main { margin-left: 230px !important; }
 
 /* Flags together: the start card sits right of the wider labelled drawer. */
 body.lab-drawer-labels .lab-start { left: 246px; }
+
+body.lab-studio .s-main.studio-main { margin-left:214px !important; }
+.studio-main :is(.pointBar,.music-player) { max-width:calc(100% - 214px) !important; }
+@media(max-width:760px) {
+    body.lab-studio .s-main.studio-main { margin-left:0 !important; margin-top:48px; }
+    .studio-main .music-player { top:48px; }
+    .studio-main :is(.pointBar,.music-player) { max-width:100% !important; }
+    [id^=studio-row-] { scroll-margin-top:82px; }
+}
+.studio-limits { display:grid; grid-template-columns:repeat(auto-fit,minmax(165px,1fr)); gap:14px; }
+.studio-basic { align-items:center; }
+.studio-advanced, .studio-edit { background:transparent; color:inherit; border:0; padding:8px 14px; border-radius:7px; font:500 14px system-ui; }
+.studio-advanced { margin:6px; font-size:13px; }
+.studio-advanced:hover { background:#73988d20; }
+.studio-edit { background:#176858; color:white; align-self:center; white-space:nowrap; }
+.studio-edit:hover { background:#125247; }
+body.lab-quiet-tools .s-main button.create-box[aria-label="Create New Row"] {
+    min-height:34px !important; font:500 13px system-ui !important; background:#719e900d;
+    color:#467469; border:1px dashed #85aa9f; border-radius:8px;
+}
+body.lab-quiet-tools .s-main button.create-box[aria-label="Create New Row"]:hover { background:#dcefe9; }
+body.lab-quiet-tools .create-box[aria-label="Create New Row"]::after { content:' Add row'; }
+body.lab-quiet-tools .s-main .toolbar { flex-wrap:wrap; height:auto; background:#78988e16; color:inherit; }
+body.lab-quiet-tools .s-main .toolbar__title small { font:600 12px system-ui; opacity:.7; margin-right:12px; }
+body.lab-quiet-tools .s-main .mdc-card { border-radius:10px; box-shadow:0 0 0 1px #758f882e,0 3px 9px #183a3309; }
+body.lab-quiet-tools .s-main .mdc-button { text-transform:none; letter-spacing:normal; }
+body.lab-quiet-tools .s-main .mdc-button--raised { background:#176858; border-radius:7px; box-shadow:none; }
+.studio-home { min-height:100vh; display:grid; place-items:center; background:#f4f7f5; color:#1b3b34; font:15px system-ui; padding:20px; text-align:center; }
+.studio-home > div { width:min(380px,100%); }
+.studio-home h1 { font: bold 56px Georgia; letter-spacing:-3px; margin-bottom:4px; }
+.studio-home p { margin-bottom:32px; }
+.studio-home button { width:100%; padding:16px 20px; border-radius:10px; border:1px solid #d0dcd8; background:white; color:inherit; display:flex; justify-content:space-between; margin-bottom:10px; font-weight:600; }
+.studio-home button:first-of-type { background:#176858; color:white; }
+.studio-home button:hover { box-shadow:0 3px 9px #183a331c; }
+.studio-home small { font-weight:400; opacity:.8; }
+.studio-home footer { margin-top:30px; font:12px/2 system-ui; color:#506560; }
+.studio-home a { color:inherit; }
+body.lab-quiet-tools .s-main .tiptap-wrapper[style*="min-height: 155px"] { height:100px !important; min-height:85px !important; }
+.studio-label { font:600 13px system-ui; text-align:left; margin:8px 0; }
+body.lab-quiet-tools button.create-box[aria-label="Create New Row"] { flex-direction:row; align-items:center; justify-content:center; gap:6px; }
+body.lab-studio .mdc-dialog .mdc-button { text-transform:none; letter-spacing:normal; border-radius:7px; }
+body.lab-studio .mdc-dialog .mdc-button--raised:not(:disabled) { background:#176858; box-shadow:none; }
+body.lab-studio .mdc-dialog .mdc-dialog__surface { border-radius:14px; }

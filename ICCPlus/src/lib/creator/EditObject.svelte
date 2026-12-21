@@ -40,6 +40,7 @@
                 <div class="row g-1 px-2 py-2">
                     <div class="col-12">
                         {#if app.useTextEditor}
+                            {#if lab('quiet-tools')}<div class="studio-label">Choice Title</div>{/if}
                             <Tiptap data={choice} dataProp="title" label="Choice Title" />
                         {:else}
                             <Textfield bind:value={choice.title} label="Choice Title" variant="filled" />
@@ -49,12 +50,20 @@
                 <div class="row gx-1 px-2 pb-3">
                     <div class="col-12">
                         {#if app.useTextEditor}
+                            {#if lab('quiet-tools')}<div class="studio-label">Choice Text</div>{/if}
                             <Tiptap data={choice} dataProp="text" textarea={true} label="Choice Text" />
                         {:else}
                             <Textfield textarea bind:value={choice.text} label="Choice Text" variant="filled" input$rows={5} />
                         {/if}
                     </div>
                 </div>
+                {#if lab('simple-fields')}
+                <button type="button" class="studio-advanced" aria-expanded={advanced} onclick={() => advanced = !advanced}>
+                    <i class="mdi {advanced ? 'mdi-chevron-up' : 'mdi-chevron-down'}"></i>
+                    Advanced · choice ID & layout
+                </button>
+            {/if}
+                {#if !simple}
                 <div class="row g-1 px-2 pb-2">
                     <div class={app.hideChoiceDT ? 'col-12' : col6}>
                         <Textfield bind:value={choice.id} onfocus={() => choiceId = choice.id} onchange={() => changeObjectId()} label="Choice Id" variant="filled" disabled={choice.isActive} />
@@ -81,6 +90,7 @@
                         </Select>
                     </div>
                 </div>
+                {/if}
                 <div class="toolbar justify-space-around">
                     {#each choiceBottomToolbarButtons as choiceButton}
                         {#if lab('choice-toolbar-labels')}
@@ -238,7 +248,7 @@
                         {#if lab('functions-filter') || lab('functions-common-first')}
                             <div class="lab-fn-bar" bind:this={labFnBar}>
                                 {#if lab('functions-filter')}
-                                    <input class="lab-fn-filter" placeholder="Find an option (e.g. deselect, hide, random)" bind:value={labFnQuery} oninput={() => { if (labFnQuery) { panel01 = true; panel02 = true; panel03 = true; panel04 = true; } }} />
+                                    <input class="lab-fn-filter" placeholder="Find an option (e.g. deselect, hide, random)" bind:value={labFnQuery} oninput={(event) => { if (event.currentTarget.value) { panel01 = true; panel02 = true; panel03 = true; panel04 = true; } }} />
                                 {/if}
                                 {#if lab('functions-common-first')}
                                     <button type="button" class="lab-fn-more" onclick={() => (labFnShowAll = !labFnShowAll)}>
@@ -322,6 +332,8 @@
 </div>
 
 <script lang="ts">
+    let advanced = $state(false);
+    const simple = $derived(lab('simple-fields') && !advanced);
     import { lab } from './lab/flags.svelte';
     import { COMMON_CHOICE_OPTIONS } from './lab/common-options';
     import { watchFnVisibility } from './lab/fn-visibility';

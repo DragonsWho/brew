@@ -9,7 +9,10 @@
     </Title>
     <Content>
         {#if lab('features-grouped')}
-            {#each featureGroups as g (g.title)}
+            {#if lab('studio')}
+                <input class="lab-fn-filter" type="search" aria-label="Search features" placeholder="Find a feature, e.g. points, style or sound" bind:value={query} />
+            {/if}
+            {#each visibleGroups as g (g.title)}
                 <h6 class="lab-feature-group">{g.title}</h6>
                 <div class="row p-2 pt-0">
                     {#each g.items as it (it.name)}
@@ -24,6 +27,8 @@
                         {/if}
                     {/each}
                 </div>
+            {:else}
+                <p>No features found. Try a different name or description.</p>
             {/each}
         {:else}
         <div class="row p-2">
@@ -106,6 +111,17 @@
             { name: 'Symbols and Image Compression', label: 'Symbols, image compression', hint: 'Special characters; shrink all images.' },
         ] },
     ];
+
+    let query = $state('');
+    const visibleGroups = $derived.by(() => {
+        const term = query.trim().toLowerCase();
+        if (!lab('studio') || !term) return featureGroups;
+        return featureGroups.map(group => ({
+            ...group,
+            items: group.items.filter(item =>
+                [group.title, item.name, item.label, item.hint].join(' ').toLowerCase().includes(term))
+        })).filter(group => group.items.length);
+    });
 
     let { open, onclose }: { open: boolean; onclose: () => void } = $props();
     const featureMenuComponent = [{

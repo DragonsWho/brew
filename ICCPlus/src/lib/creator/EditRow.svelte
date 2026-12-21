@@ -17,7 +17,13 @@
                 </Wrapper>
             {/each}
         </div>
-        <div class="row gy-4 p-4">
+        {#if lab('simple-fields') && !row.isButtonRow && !row.isResultRow && !row.isGroupRow}
+                <button type="button" class="studio-advanced" aria-expanded={advanced} onclick={() => advanced = !advanced}>
+                    <i class="mdi {advanced ? 'mdi-chevron-up' : 'mdi-chevron-down'}"></i>
+                    Advanced · row ID, layout & behaviour
+                </button>
+            {/if}
+        <div class="row gy-4 p-4" class:studio-basic={simple}>
             <div class={col2}>
                 {#if row.isButtonRow}
                     <Button onclickcapture={() => {dlgVariables.currentDialog = 'appButtonSettings'; dlgVariables.row = row;}} variant="raised">
@@ -35,6 +41,7 @@
                 {/if}
                 
             </div>
+            {#if !simple}
             <div class={col2}>
                 <div class="d-column">
                     <FormField class="ml-4 mb-3">
@@ -115,22 +122,26 @@
                     {/if}
                 </div>
             </div>
-            <div class={col2}>
-                <div class="d-column">
+            {/if}
+            <div class={simple ? "col-md-8" : col2}>
+                <div class={simple ? "studio-limits" : "d-column"}>
                     <Select bind:value={row.objectWidth} label="Choices per row" variant="filled" alwaysFloat={true}>
                         {#each objectWidths as objectWidth (objectWidth.text)}
                             <Option value={objectWidth.value}>{objectWidth.text}</Option>
                         {/each}
                     </Select>
+                    {#if !simple}
                     <Select bind:value={row.rowJustify} label="Choices Justify" variant="filled">
                         {#each justifies as justify (justify.value)}
                             <Option value={justify.value}>{justify.value}</Option>
                         {/each}
                     </Select>
+                    {/if}
                     <Textfield bind:value={row.allowedChoices} onchange={() => row.allowedChoices = Math.max(row.allowedChoices, 0)} input$min={0} label="Allowed Choices" variant="filled" type="number" />
-                    <Textfield bind:value={row.currentChoices} onchange={() => row.currentChoices = Math.max(row.currentChoices, 0)} input$min={0} label="Selected Choices" variant="filled" type="number" />
+                    {#if !simple}<Textfield bind:value={row.currentChoices} onchange={() => row.currentChoices = Math.max(row.currentChoices, 0)} input$min={0} label="Selected Choices" variant="filled" type="number" />{/if}
                 </div>
             </div>
+            {#if !simple}
             <div class={col4}>
                 <div class="d-column">
                     <FormField class="ml-4 mb-3">
@@ -191,6 +202,7 @@
                     {/if}
                 </div>
             </div>
+            {/if}
         </div>
         {#if (row.isResultRow || row.isGroupRow) && row.textIsRemoved}
             <div class="row px-4">
@@ -291,6 +303,7 @@
         <div class="row px-4 pt-3">
             <div class="col-12">
                 {#if app.useTextEditor}
+                    {#if lab('quiet-tools')}<div class="studio-label">Row Title</div>{/if}
                     <Tiptap data={row} dataProp="title" label="Row Title" />
                 {:else}
                     <Textfield bind:value={row.title} label="Row Title" variant="filled" />
@@ -300,6 +313,7 @@
         <div class="row px-4 py-2">
             <div class="col-12">
                 {#if app.useTextEditor}
+                    {#if lab('quiet-tools')}<div class="studio-label">Row Text</div>{/if}
                     <Tiptap data={row} dataProp="titleText" textarea={true} label="Row Text" rows={8} />
                 {:else}
                     <Textfield textarea bind:value={row.titleText} label="Row Text" variant="filled" input$rows={8} />
@@ -320,8 +334,9 @@
 	import IconButton from '@smui/icon-button';
     import Textfield from '$core/custom/textfield/index';
     import { Wrapper } from '$core/custom/tooltip/index';
-    import { app, groupMap, objectWidths, rowMap, rowDesignMap, choiceMap } from '$core/store/state/app.svelte';
-    import { checkDupId, generateId } from '$core/store/text/labels';
+    import { app, groupMap, objectWidths, rowMap, rowDesignMap } from '$core/store/state/app.svelte';
+    import { addChoice } from '../store/editor/rows';
+    import { checkDupId } from '$core/store/text/labels';
     import { dlgVariables, snackbarVariables, imgDialog } from '$core/store/state/ui.svelte';
     import { getGroups } from '$lib/store/editor/id-lists.svelte';
     import { getGroupLabel } from '$lib/store/editor/labels';
@@ -344,8 +359,10 @@
     import Tiptap from '$lib/store/Tiptap.svelte';
 
     const { row, width }: { row: Row, width: number } = $props();
+    let advanced = $state(false);
+    const simple = $derived(lab('simple-fields') && !advanced && !row.isButtonRow && !row.isResultRow && !row.isGroupRow);
     const rowToolbarButtons = [{
-        action: () => { createNewObject() },
+        action: () => { addChoice(row) },
         contextAction: (e: MouseEvent) => { e.preventDefault(); pasteObject(row, -1); (e.currentTarget as HTMLElement)?.blur(); },
         text: 'L: Create New Single Choice<br>R: Paste Choice',
         icon: 'mdi mdi-file-plus'
@@ -447,44 +464,9 @@
         }
     }
 
-    function createNewObject() {
-        let id = generateId(0, app.objectIdLength, 'choice');
-        let idx = row.objects.length;
-        row.objects.push({
-            index: idx,
-            id: id,
-            title: app.defaultChoiceTitle,
-            text: app.defaultChoiceText,
-            debugTitle: '',
-            image: '',
-            template: app.defaultChoiceTemplate,
-            objectWidth: app.defaultChoiceWidth,
-            isActive: false,
-            multipleUseVariable: 0,
-            initMultipleTimesMinus: 0,
-            selectedThisManyTimesProp: 0,
-            requireds: [],
-            addons: [],
-            scores: [],
-            groups: [],
-            objectDesignGroups: []
-        });
-        if (typeof row.groups !== 'undefined' && row.groups.length > 0) {
-            for (let i = 0; i < row.groups.length; i++) {
-                const group = groupMap.get(row.groups[i]);
-                if (typeof group !== 'undefined') {
-                    row.objects[idx].groups.push(group.id);
-                    let elementIndex = group.elements.indexOf(id);
-                    if (elementIndex === -1) group.elements.push(id);
-                }
-            }
-        }
-        choiceMap.set(id, {choice: row.objects[idx], row: row});
-    }
-
     function createNewObjects(num: number) {
         for(let i = 0; i < num; i++) {
-            createNewObject();
+            addChoice(row);
         }
     }
 
