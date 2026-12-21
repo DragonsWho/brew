@@ -51,6 +51,14 @@ const SCENES = {
     await openRowEdit(page);
     await page.evaluate(() => { const e = document.querySelector('.lab-icon-cap'); e?.scrollIntoView({ block: 'center' }); });
   },
+  'functions-common-first': async (page) => {
+    await openRowEdit(page);
+    await page.evaluate(C.clickHeader, ['^Functions:']);
+    await page.waitForTimeout(400);
+    await page.evaluate(C.clickHeader, ['^-? ?This Choice']);
+    await page.waitForTimeout(800);
+    await page.evaluate(() => document.querySelector('.lab-fn-bar')?.scrollIntoView({ block: 'start' }));
+  },
   'functions-filter': async (page) => {
     await openRowEdit(page);
     await page.evaluate(C.clickHeader, ['^Functions:']);

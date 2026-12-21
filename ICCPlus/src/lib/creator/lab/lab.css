@@ -19,3 +19,5 @@ body.lab-drawer-labels .s-main { margin-left: 230px !important; }
 
 /* functions-filter */
 .lab-fn-filter { width: calc(100% - 16px); margin: 8px; padding: 6px 8px; border: 1px solid rgba(0, 0, 0, .3); border-radius: 4px; font-size: 14px; background: transparent; color: inherit; }
+.lab-fn-bar { padding: 0 0 4px; }
+.lab-fn-more { margin: 0 8px 4px; border: 0; background: none; color: #6b2fb3; font-size: 13px; cursor: pointer; text-decoration: underline; padding: 0; }

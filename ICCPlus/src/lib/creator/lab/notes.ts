@@ -80,4 +80,11 @@ export const NOTES: LabNote[] = [
         what: 'A text box on top of a choice\'s Functions. Typing opens the four sub-panels and hides every option whose text does not contain the words ("deselect", "hide", "random"). Display only; nothing is changed.',
         why: 'Functions are ~130 options in four collapsed panels; 103 of them are used by almost nobody, so finding the one you need means opening and scanning all four.',
     },
+    {
+        id: 'functions-common-first',
+        group: 'Choice card',
+        title: 'Functions: common options first',
+        what: 'In a choice\'s Functions only the 29 options used by at least 10% of real games are shown; the rest hide behind "show all (N more)". An option that is ticked on this choice is always shown. List generated from corpus usage (tools/uimap/common_options.py), not hand-picked.',
+        why: 'About 130 options, 85 of them used by fewer than 1 game in 10. A newcomer scanning four panels of checkboxes cannot tell the everyday ones from the rare ones.',
+    },
 ];
