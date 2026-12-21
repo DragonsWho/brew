@@ -1,5 +1,5 @@
 import { get } from 'svelte/store';
-import { type Choice, type SelectableAddon, type Row, type ChoiceOptions, type TempScore, type ActivatedMap } from '../types';
+import { type Choice, type SelectableAddon, type Row, type ChoiceOptions, type TempScore, type Score, type ActivatedMap } from '../types';
 import { DISABLED, ACTIVE, FULL, INACTIVE } from '../constants';
 import { SvelteMap } from 'svelte/reactivity';
 import { wordMap, activatedMap, tmpActivatedMap, choiceMap, variableMap, rowMap, app, mdObjects, groupMap, pointTypeMap } from '../state/app.svelte';
@@ -12,6 +12,85 @@ import { setVariables, setScoreValue } from './points';
 import { cancelDelayProc, activateTempChoices, cancelPendingForcedDeselect, cancelPendingDeselect } from './selection-queue';
 import { deselectHideContent, deactivateSelf } from './effects';
 import { deselectQue, activateProc, selectedOneMore, selectedOneLess, selectObject, deselectObject } from './select';
+
+// Adds to addSet every choice behind an active, enabled discount of this score.
+function addDiscountChoices(aScore: Score, addSet: Set<Choice | SelectableAddon>) {
+    if (aScore.appliedDiscount && typeof aScore.discounts !== 'undefined') {
+        for (let k = 0; k < aScore.discounts.length; k++) {
+            const dc = aScore.discounts[k];
+
+            if (dc.state === ACTIVE && dc.count !== DISABLED) {
+                const cMap = choiceMap.get(dc.id);
+
+                if (typeof cMap !== 'undefined') {
+                    const dChoice = cMap.choice;
+
+                    addSet.add(dChoice);
+                }
+            }
+        }
+    }
+}
+
+// Deselects a single-select choice; a forced one is first moved back to tmpActivatedMap.
+async function deselectForced(aChoice: Choice | SelectableAddon, aRow: Row, newOptions: ChoiceOptions) {
+    if (aChoice.forcedActivated) {
+        delete aChoice.forcedActivated;
+        tmpActivatedMap.set(aChoice.id, {multiple: aChoice.multipleUseVariable, activatedFrom: aChoice.activatedFrom});
+    }
+    await deselectObject(aChoice, aRow, newOptions);
+}
+// Recounts discounts of choices in removeSet (unless also added), then adds counts for addSet.
+async function applyDiscountSets(aChoice: Choice | SelectableAddon, addSet: Set<Choice | SelectableAddon>, removeSet: Set<Choice | SelectableAddon>) {
+    if (removeSet.size > 0) {
+        const arr = Array.from(removeSet);
+
+        for (let i = 0; i < arr.length; i++) {
+            const dChoice = arr[i];
+
+            if (!addSet.has(dChoice)) await updateCount(aChoice, dChoice);
+        }
+    }
+    if (addSet.size > 0) {
+        const arr = Array.from(addSet);
+
+        for (let i = 0; i < arr.length; i++) {
+            const dChoice = arr[i];
+
+            await addCount(aChoice, dChoice);
+        }
+    }
+}
+// At the top recursion level shows the "Scores Updated On" snackbar and clears the list.
+function showScoresUpdated(count: number, scoreUpdate: string[]) {
+    if (count === 0) {
+        if (scoreUpdate.length > 0 && !app.hideScoresUpdated) {
+            const tempDiv = document.createElement('div');
+    
+            tempDiv.innerHTML = scoreUpdate.join('');
+            snackbarVariables.labelText = tempDiv.textContent || '';
+            snackbarVariables.isOpen = true;
+        }
+        scoreUpdate.splice(0);
+    }
+}
+
+// One step less of a multi-select choice; a forced one also returns the step to tmpActivatedMap.
+async function lessForced(aChoice: Choice | SelectableAddon, aRow: Row, newOptions: ChoiceOptions) {
+    if (aChoice.forcedActivated) {
+        aChoice.numMultipleTimesMinus!--; // callers checked it is defined
+        await selectedOneLess(aChoice, aRow, newOptions);
+
+        const tmpAct = tmpActivatedMap.get(aChoice.id);
+        if (typeof tmpAct !== 'undefined') {
+            tmpAct.multiple += 1;
+        } else {
+            tmpActivatedMap.set(aChoice.id, {multiple: 1, activatedFrom: aChoice.activatedFrom});
+        }
+    } else {
+        await selectedOneLess(aChoice, aRow, newOptions);
+    }
+}
 
 export async function cleanActivated(isReset: boolean = true) {
     const autoActiveSet = new Set<string>();
@@ -860,19 +939,7 @@ export async function deselectUpdateScore(localChoice: Choice | SelectableAddon,
                         if (!aScore.isActiveMul[k]) continue;
                         let tmpScore = aScore.multiplyByTimes ? aScore.tmpDisScore * (k + 1) : aScore.tmpDisScore;
                         if (point.belowZeroNotAllowed && point.startingSum + tmpScore < 0) {
-                            if (aChoice.forcedActivated) {
-                                aChoice.numMultipleTimesMinus--;
-                                await selectedOneLess(aChoice, aRow, newOptions);
-
-                                const tmpAct = tmpActivatedMap.get(aChoice.id);
-                                if (typeof tmpAct !== 'undefined') {
-                                    tmpAct.multiple += 1;
-                                } else {
-                                    tmpActivatedMap.set(aChoice.id, {multiple: 1, activatedFrom: aChoice.activatedFrom});
-                                }
-                            } else {
-                                await selectedOneLess(aChoice, aRow, newOptions);
-                            }
+                            await lessForced(aChoice, aRow, newOptions);
                             isChangedMul = true;
                             break;
                         } else {
@@ -894,11 +961,7 @@ export async function deselectUpdateScore(localChoice: Choice | SelectableAddon,
                     }
                 } else if (!aChoice.isSelectableMultiple) {
                     if (point.belowZeroNotAllowed && point.startingSum + aScore.tmpDisScore < 0) {
-                        if (aChoice.forcedActivated) {
-                            delete aChoice.forcedActivated;
-                            tmpActivatedMap.set(aChoice.id, {multiple: aChoice.multipleUseVariable, activatedFrom: aChoice.activatedFrom});
-                        }
-                        await deselectObject(aChoice, aRow, newOptions);
+                        await deselectForced(aChoice, aRow, newOptions);
                     } else {
                         point.startingSum += aScore.tmpDisScore;
                         thisTmpScores.set(aScore.id, aScore.tmpDisScore);
@@ -1009,19 +1072,7 @@ export async function deselectUpdateScore(localChoice: Choice | SelectableAddon,
 
                                 const sValue = aScore.multiplyByTimes ? scoreVal * (l + 1) : scoreVal;
                                 if (point.belowZeroNotAllowed && point.startingSum + sValue < 0) {
-                                    if (aChoice.forcedActivated) {
-                                        aChoice.numMultipleTimesMinus--;
-                                        await selectedOneLess(aChoice, aRow, newOptions);
-
-                                        const tmpAct = tmpActivatedMap.get(aChoice.id);
-                                        if (typeof tmpAct !== 'undefined') {
-                                            tmpAct.multiple += 1;
-                                        } else {
-                                            tmpActivatedMap.set(aChoice.id, {multiple: 1, activatedFrom: aChoice.activatedFrom});
-                                        }
-                                    } else {
-                                        await selectedOneLess(aChoice, aRow, newOptions);
-                                    }
+                                    await lessForced(aChoice, aRow, newOptions);
                                     break;
                                 } else {
                                     point.startingSum += sValue;
@@ -1068,19 +1119,7 @@ export async function deselectUpdateScore(localChoice: Choice | SelectableAddon,
 
                                 const sValue = aScore.multiplyByTimes ? scoreVal * (l + 1) : scoreVal;
                                 if (point.belowZeroNotAllowed && point.startingSum + sValue < 0) {
-                                    if (aChoice.forcedActivated) {
-                                        aChoice.numMultipleTimesMinus--;
-                                        await selectedOneLess(aChoice, aRow, newOptions);
-
-                                        const tmpAct = tmpActivatedMap.get(aChoice.id);
-                                        if (typeof tmpAct !== 'undefined') {
-                                            tmpAct.multiple += 1;
-                                        } else {
-                                            tmpActivatedMap.set(aChoice.id, {multiple: 1, activatedFrom: aChoice.activatedFrom});
-                                        }
-                                    } else {
-                                        await selectedOneLess(aChoice, aRow, newOptions);
-                                    }
+                                    await lessForced(aChoice, aRow, newOptions);
                                     break;
                                 } else {
                                     point.startingSum -= sValue;
@@ -1091,11 +1130,7 @@ export async function deselectUpdateScore(localChoice: Choice | SelectableAddon,
                         } else if (!aChoice.isSelectableMultiple) {
                             if (!aScore.isActive) {
                                 if (point.belowZeroNotAllowed && point.startingSum - scoreVal < 0) {
-                                    if (aChoice.forcedActivated) {
-                                        delete aChoice.forcedActivated;
-                                        tmpActivatedMap.set(aChoice.id, {multiple: aChoice.multipleUseVariable, activatedFrom: aChoice.activatedFrom});
-                                    }
-                                    await deselectObject(aChoice, aRow, newOptions);
+                                    await deselectForced(aChoice, aRow, newOptions);
                                 } else {
                                     point.startingSum -= scoreVal;
                                     thisTmpScores.set(aScore.id, scoreVal);
@@ -1103,21 +1138,7 @@ export async function deselectUpdateScore(localChoice: Choice | SelectableAddon,
                                 }
                             }
                         }
-                        if (aScore.appliedDiscount && typeof aScore.discounts !== 'undefined') {
-                            for (let k = 0; k < aScore.discounts.length; k++) {
-                                const dc = aScore.discounts[k];
-
-                                if (dc.state === ACTIVE && dc.count !== DISABLED) {
-                                    const cMap = choiceMap.get(dc.id);
-
-                                    if (typeof cMap !== 'undefined') {
-                                        const dChoice = cMap.choice;
-
-                                        addSet.add(dChoice);
-                                    }
-                                }
-                            }
-                        }
+                        addDiscountChoices(aScore, addSet);
                     }
                     if (!isChanged) {
                         isChanged = true;
@@ -1140,19 +1161,7 @@ export async function deselectUpdateScore(localChoice: Choice | SelectableAddon,
                                 if (typeof aScore.isActiveMul !== 'undefined' && aScore.isActiveMul[l]) {
                                     const sValue = aScore.multiplyByTimes ? expVal * (l + 1) : expVal;
                                     if (point.belowZeroNotAllowed && point.startingSum + sValue < 0) {
-                                        if (aChoice.forcedActivated) {
-                                            aChoice.numMultipleTimesMinus--;
-                                            await selectedOneLess(aChoice, aRow, newOptions);
-
-                                            const tmpAct = tmpActivatedMap.get(aChoice.id);
-                                            if (typeof tmpAct !== 'undefined') {
-                                                tmpAct.multiple += 1;
-                                            } else {
-                                                tmpActivatedMap.set(aChoice.id, {multiple: 1, activatedFrom: aChoice.activatedFrom});
-                                            }
-                                        } else {
-                                            await selectedOneLess(aChoice, aRow, newOptions);
-                                        }
+                                        await lessForced(aChoice, aRow, newOptions);
                                         isChanged = true;
                                         changedScores.add(aScore.idx);
                                         break;
@@ -1167,11 +1176,7 @@ export async function deselectUpdateScore(localChoice: Choice | SelectableAddon,
                         } else if (!aChoice.isSelectableMultiple) {
                             if (aScore.isActive) {
                                 if (point.belowZeroNotAllowed && point.startingSum + expVal < 0) {
-                                    if (aChoice.forcedActivated) {
-                                        delete aChoice.forcedActivated;
-                                        tmpActivatedMap.set(aChoice.id, {multiple: aChoice.multipleUseVariable, activatedFrom: aChoice.activatedFrom});
-                                    }
-                                    await deselectObject(aChoice, aRow, newOptions);
+                                    await deselectForced(aChoice, aRow, newOptions);
                                 } else {
                                     point.startingSum += expVal;
                                     thisTmpScores.set(aScore.id, expVal);
@@ -1185,24 +1190,7 @@ export async function deselectUpdateScore(localChoice: Choice | SelectableAddon,
             }
             if (aScore.discounts && aScore.discounts.length === 0) deleteDiscount(aScore);
         }
-        if (removeSet.size > 0) {
-            const arr = Array.from(removeSet);
-
-            for (let i = 0; i < arr.length; i++) {
-                const dChoice = arr[i];
-
-                if (!addSet.has(dChoice)) await updateCount(aChoice, dChoice);
-            }
-        }
-        if (addSet.size > 0) {
-            const arr = Array.from(addSet);
-
-            for (let i = 0; i < arr.length; i++) {
-                const dChoice = arr[i];
-
-                await addCount(aChoice, dChoice);
-            }
-        }
+        await applyDiscountSets(aChoice, addSet, removeSet);
         if (isChanged) {
             if (!aChoice.hideScoreUpdate && aChoice.title !== '') {
                 scoreUpdate.length === 0 ? scoreUpdate.push(`Scores Updated On: ${aChoice.title}`) : scoreUpdate.push(`, ${aChoice.title}`);
@@ -1210,16 +1198,7 @@ export async function deselectUpdateScore(localChoice: Choice | SelectableAddon,
             await deselectUpdateScore(aChoice, aRow, thisTmpScores, count + 1, changedScores, scoreUpdate, options);
         }
     }
-    if (count === 0) {
-        if (scoreUpdate.length > 0 && !app.hideScoresUpdated) {
-            const tempDiv = document.createElement('div');
-    
-            tempDiv.innerHTML = scoreUpdate.join('');
-            snackbarVariables.labelText = tempDiv.textContent || '';
-            snackbarVariables.isOpen = true;
-        }
-        scoreUpdate.splice(0);
-    }
+    showScoresUpdated(count, scoreUpdate);
 }
 export async function selectUpdateScore(localChoice: Choice | SelectableAddon | null, localRow: Row, tmpScores: TempScore, count: number, changedScores = new Set<string>(), scoreUpdate: string[] = [], options: ChoiceOptions) {
     const activated = Array.from(activatedMap.keys());
@@ -1284,19 +1263,7 @@ export async function selectUpdateScore(localChoice: Choice | SelectableAddon | 
                         if (aChoice.isActive && aScore.isActiveMul && aScore.isActiveMul[k]) {
                             let tmpScore = aScore.multiplyByTimes ? aScore.tmpDisScore * (k + 1) : aScore.tmpDisScore;
                             if (point.belowZeroNotAllowed && point.startingSum + tmpScore < 0) {
-                                if (aChoice.forcedActivated) {
-                                    aChoice.numMultipleTimesMinus--;
-                                    await selectedOneLess(aChoice, aRow, newOptions);
-
-                                    const tmpAct = tmpActivatedMap.get(aChoice.id);
-                                    if (typeof tmpAct !== 'undefined') {
-                                        tmpAct.multiple += 1;
-                                    } else {
-                                        tmpActivatedMap.set(aChoice.id, {multiple: 1, activatedFrom: aChoice.activatedFrom});
-                                    }
-                                } else {
-                                    await selectedOneLess(aChoice, aRow, newOptions);
-                                }
+                                await lessForced(aChoice, aRow, newOptions);
                                 isChangedMul = true;
                                 break;
                             } else {
@@ -1328,21 +1295,7 @@ export async function selectUpdateScore(localChoice: Choice | SelectableAddon | 
                 }
 
                 if (isChanged) {
-                    if (aScore.appliedDiscount && typeof aScore.discounts !== 'undefined') {
-                        for (let k = 0; k < aScore.discounts.length; k++) {
-                            const dc = aScore.discounts[k];
-
-                            if (dc.state === ACTIVE && dc.count !== DISABLED) {
-                                const cMap = choiceMap.get(dc.id);
-
-                                if (typeof cMap !== 'undefined') {
-                                    const dChoice = cMap.choice;
-
-                                    addSet.add(dChoice);
-                                }
-                            }
-                        }
-                    }
+                    addDiscountChoices(aScore, addSet);
                 }
             }
             delete aScore.isChangeDiscount;
@@ -1454,19 +1407,7 @@ export async function selectUpdateScore(localChoice: Choice | SelectableAddon | 
 
                                 const sValue = aScore.multiplyByTimes ? scoreVal * (l + 1) : scoreVal;
                                 if (point.belowZeroNotAllowed && point.startingSum + sValue < 0) {
-                                    if (aChoice.forcedActivated) {
-                                        aChoice.numMultipleTimesMinus--;
-                                        await selectedOneLess(aChoice, aRow, newOptions);
-
-                                        const tmpAct = tmpActivatedMap.get(aChoice.id);
-                                        if (typeof tmpAct !== 'undefined') {
-                                            tmpAct.multiple += 1;
-                                        } else {
-                                            tmpActivatedMap.set(aChoice.id, {multiple: 1, activatedFrom: aChoice.activatedFrom});
-                                        }
-                                    } else {
-                                        await selectedOneLess(aChoice, aRow, newOptions);
-                                    }
+                                    await lessForced(aChoice, aRow, newOptions);
                                     break;
                                 } else {
                                     point.startingSum += sValue;
@@ -1477,11 +1418,7 @@ export async function selectUpdateScore(localChoice: Choice | SelectableAddon | 
                         } else if (!aChoice.isSelectableMultiple) {
                             if (aScore.isActive) {
                                 if (point.belowZeroNotAllowed && point.startingSum + scoreVal < 0) {
-                                    if (aChoice.forcedActivated) {
-                                        delete aChoice.forcedActivated;
-                                        tmpActivatedMap.set(aChoice.id, {multiple: aChoice.multipleUseVariable, activatedFrom: aChoice.activatedFrom});
-                                    }
-                                    await deselectObject(aChoice, aRow, newOptions);
+                                    await deselectForced(aChoice, aRow, newOptions);
                                 } else {
                                     point.startingSum += scoreVal;
                                     thisTmpScores.set(aScore.id, scoreVal);
@@ -1535,19 +1472,7 @@ export async function selectUpdateScore(localChoice: Choice | SelectableAddon | 
                                 }
                                 const sValue = aScore.multiplyByTimes ? scoreVal * (l + 1) : scoreVal;
                                 if (point.belowZeroNotAllowed && point.startingSum + sValue < 0) {
-                                    if (aChoice.forcedActivated) {
-                                        aChoice.numMultipleTimesMinus--;
-                                        await selectedOneLess(aChoice, aRow, newOptions);
-
-                                        const tmpAct = tmpActivatedMap.get(aChoice.id);
-                                        if (typeof tmpAct !== 'undefined') {
-                                            tmpAct.multiple += 1;
-                                        } else {
-                                            tmpActivatedMap.set(aChoice.id, {multiple: 1, activatedFrom: aChoice.activatedFrom});
-                                        }
-                                    } else {
-                                        await selectedOneLess(aChoice, aRow, newOptions);
-                                    }
+                                    await lessForced(aChoice, aRow, newOptions);
                                     break;
                                 } else {
                                     point.startingSum -= sValue;
@@ -1558,11 +1483,7 @@ export async function selectUpdateScore(localChoice: Choice | SelectableAddon | 
                         } else if (!aChoice.isSelectableMultiple) {
                             if (!aScore.isActive) {
                                 if (point.belowZeroNotAllowed && point.startingSum - scoreVal < 0) {
-                                    if (aChoice.forcedActivated) {
-                                        delete aChoice.forcedActivated;
-                                        tmpActivatedMap.set(aChoice.id, {multiple: aChoice.multipleUseVariable, activatedFrom: aChoice.activatedFrom});
-                                    }
-                                    await deselectObject(aChoice, aRow, newOptions);
+                                    await deselectForced(aChoice, aRow, newOptions);
                                 } else {
                                     point.startingSum -= scoreVal;
                                     thisTmpScores.set(aScore.id, scoreVal);
@@ -1570,21 +1491,7 @@ export async function selectUpdateScore(localChoice: Choice | SelectableAddon | 
                                 }
                             }
                         }
-                        if (aScore.appliedDiscount && typeof aScore.discounts !== 'undefined') {
-                            for (let k = 0; k < aScore.discounts.length; k++) {
-                                const dc = aScore.discounts[k];
-
-                                if (dc.state === ACTIVE && dc.count !== DISABLED) {
-                                    const cMap = choiceMap.get(dc.id);
-
-                                    if (typeof cMap !== 'undefined') {
-                                        const dChoice = cMap.choice;
-
-                                        addSet.add(dChoice);
-                                    }
-                                }
-                            }
-                        }
+                        addDiscountChoices(aScore, addSet);
                     }
                     if (!isChanged) {
                         isChanged = true;
@@ -1604,19 +1511,7 @@ export async function selectUpdateScore(localChoice: Choice | SelectableAddon | 
                         isChanged = true;
                         changedScores.add(aScore.idx);
                         if (point.belowZeroNotAllowed && point.startingSum + sValue < 0) {
-                            if (aChoice.forcedActivated) {
-                                aChoice.numMultipleTimesMinus--;
-                                await selectedOneLess(aChoice, aRow, newOptions);
-
-                                const tmpAct = tmpActivatedMap.get(aChoice.id);
-                                if (typeof tmpAct !== 'undefined') {
-                                    tmpAct.multiple += 1;
-                                } else {
-                                    tmpActivatedMap.set(aChoice.id, {multiple: 1, activatedFrom: aChoice.activatedFrom});
-                                }
-                            } else {
-                                await selectedOneLess(aChoice, aRow, newOptions);
-                            }
+                            await lessForced(aChoice, aRow, newOptions);
                             break;
                         } else {
                             point.startingSum += sValue;
@@ -1626,11 +1521,7 @@ export async function selectUpdateScore(localChoice: Choice | SelectableAddon | 
                 } else if (!aChoice.isSelectableMultiple) {
                     if (aScore.isActive) {
                         if (point.belowZeroNotAllowed && point.startingSum + expVal < 0) {
-                            if (aChoice.forcedActivated) {
-                                delete aChoice.forcedActivated;
-                                tmpActivatedMap.set(aChoice.id, {multiple: aChoice.multipleUseVariable, activatedFrom: aChoice.activatedFrom});
-                            }
-                            await deselectObject(aChoice, aRow, newOptions);
+                            await deselectForced(aChoice, aRow, newOptions);
                         } else {
                             point.startingSum += expVal;
                             thisTmpScores.set(aScore.id, expVal);
@@ -1641,24 +1532,7 @@ export async function selectUpdateScore(localChoice: Choice | SelectableAddon | 
                 }
             }
         }
-        if (removeSet.size > 0) {
-            const arr = Array.from(removeSet);
-
-            for (let i = 0; i < arr.length; i++) {
-                const dChoice = arr[i];
-
-                if (!addSet.has(dChoice)) await updateCount(aChoice, dChoice);
-            }
-        }
-        if (addSet.size > 0) {
-            const arr = Array.from(addSet);
-
-            for (let i = 0; i < arr.length; i++) {
-                const dChoice = arr[i];
-
-                await addCount(aChoice, dChoice);
-            }
-        }
+        await applyDiscountSets(aChoice, addSet, removeSet);
         if (isChanged) {
             if (!aChoice.hideScoreUpdate && aChoice.title !== '') {
                 scoreUpdate.length === 0 ? scoreUpdate.push(`Scores Updated On: ${aChoice.title}`) : scoreUpdate.push(`, ${aChoice.title}`);
@@ -1666,14 +1540,5 @@ export async function selectUpdateScore(localChoice: Choice | SelectableAddon | 
             await selectUpdateScore(aChoice, aRow, thisTmpScores, count + 1, changedScores, scoreUpdate, options);
         }
     }
-    if (count === 0) {
-        if (scoreUpdate.length > 0 && !app.hideScoresUpdated) {
-            const tempDiv = document.createElement('div');
-    
-            tempDiv.innerHTML = scoreUpdate.join('');
-            snackbarVariables.labelText = tempDiv.textContent || '';
-            snackbarVariables.isOpen = true;
-        }
-        scoreUpdate.splice(0);
-    }
+    showScoresUpdated(count, scoreUpdate);
 }
