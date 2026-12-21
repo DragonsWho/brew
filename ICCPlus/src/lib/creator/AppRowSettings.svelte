@@ -1,3 +1,6 @@
+{#if inline}
+    <div class="settings-grid">{@render fields()}</div>
+{:else}
 <Dialog
     bind:open
     escapeKeyAction={currentDialog === 'none' ? 'close' : ''}
@@ -9,6 +12,16 @@
         Row Settings
     </Title>
     <Content>
+        {@render fields()}
+    </Content>
+    <Actions>
+        <Button action="close">
+            <Label class="dialog-actions--btn">Close</Label>
+        </Button>
+    </Actions>
+</Dialog>
+{/if}
+{#snippet fields()}
         <div class="container-fluid">
             <div class="row">
                 <div class="col-12 gy-2 pb-4">
@@ -65,7 +78,7 @@
                     <Autocomplete
                         options={getGroups()}
                         bind:value={row.resultGroupId}
-                        label="All choices In Row Are Members Of This Group In Result Row"
+                        label={inline ? 'Group for all choices in Result Row' : 'All choices In Row Are Members Of This Group In Result Row'}
                         toggle={true}
                         showMenuWithNoInput={true}
                         textfield$variant="filled"
@@ -103,13 +116,7 @@
                 </div>
             </div>
         </div>
-    </Content>
-    <Actions>
-        <Button action="close">
-            <Label class="dialog-actions--btn">Close</Label>
-        </Button>
-    </Actions>
-</Dialog>
+{/snippet}
 {#if currentDialog === 'appRowDesign'}
     <AppRowDesign open={currentDialog === 'appRowDesign'} onclose={() => (currentDialog = 'none')} data={row} />
 {:else if currentDialog === 'appRowImage'}
@@ -160,7 +167,7 @@
     import { resetClonedChoiceState, addCloneToGroups, resetClonedAddon } from './clone-choice';
     import type { Row } from '$core/store/types';
     
-    let { open, onclose, row }: { open: boolean; onclose: () => void; row: Row } = $props();
+    let { open, onclose, row, inline = false }: { inline?: boolean; open: boolean; onclose: () => void; row: Row } = $props();
     const sorts = [{
         text: 'Object Width - Biggest to smallest.',
         value: '1'
@@ -299,3 +306,9 @@
         }
     }
 </script>
+<style>
+    .settings-grid { padding:0 24px 16px; text-align:left; font:14px/1.4 system-ui; }
+    .settings-grid > div > .row { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr)); gap:12px; }
+    .settings-grid > div > .row > div { min-width:0; padding:12px !important; background:#80838b14; border-radius:7px; }
+    .settings-grid > div > .row > div:last-child { grid-column:1/-1; }
+</style>

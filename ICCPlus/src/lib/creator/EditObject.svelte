@@ -1,5 +1,5 @@
 
-<div class={objectWidthClass()}>
+<div data-place-choice={lab('floating-tools') ? index : undefined} class={objectWidthClass()}>
     <div bind:clientWidth={width} class="container-fluid gx-0 position-relative">
         {#if row.isEditModeOn || choice.isEditModeOn}
             <div class="choice-active-button">
@@ -16,11 +16,23 @@
         <Card class="mx-1 my-2">
             <CardContent class="p-0">
                 <div class="toolbar justify-space-around">
+                    {#if lab('floating-tools') && row.isEditModeOn && !isSearch && !isBackpack}
+                        <MoveHandle kind="choice" number={index + 1} />
+                    {/if}
                     {#each choiceToolbarButtons as choiceButton, i (choiceButton.text)}
-                        <Wrapper text={choiceButton.text}>
+                        <Wrapper text={choiceButton.text} innerClass={i === 0 || i === 4 ? 'choice-arrow' : ''}>
                             <IconButton disabled={choice.isActive && (i === 1 || i === 3)} onclickcapture={choiceButton.action} oncontextmenu={choiceButton.contextAction}><i class={choiceButton.icon}></i></IconButton>
                         </Wrapper>
                     {/each}
+                    {#if lab('insert-choice') && row.isEditModeOn && !isSearch && !isBackpack}
+                        <button type="button" class="insert-choice" title="Insert choice after this card"
+                            aria-label="Insert choice after this card" onclick={() => {
+                                addChoice(row, index + 1);
+                                if (lab('floating-tools')) showPlacement(app.rows.indexOf(row), index + 1);
+                            }}>
+                            <i class="mdi mdi-plus" aria-hidden="true"></i>
+                        </button>
+                    {/if}
                 </div>
                 {#if row.isWeightedRandom}
                     <div class="col-12">
@@ -40,6 +52,7 @@
                 <div class="row g-1 px-2 py-2">
                     <div class="col-12">
                         {#if app.useTextEditor}
+                            {#if lab('quiet-tools')}<div class="studio-label">Choice Title</div>{/if}
                             <Tiptap data={choice} dataProp="title" label="Choice Title" />
                         {:else}
                             <Textfield bind:value={choice.title} label="Choice Title" variant="filled" />
@@ -49,12 +62,20 @@
                 <div class="row gx-1 px-2 pb-3">
                     <div class="col-12">
                         {#if app.useTextEditor}
+                            {#if lab('quiet-tools')}<div class="studio-label">Choice Text</div>{/if}
                             <Tiptap data={choice} dataProp="text" textarea={true} label="Choice Text" />
                         {:else}
                             <Textfield textarea bind:value={choice.text} label="Choice Text" variant="filled" input$rows={5} />
                         {/if}
                     </div>
                 </div>
+                {#if lab('simple-fields')}
+                <button type="button" class="studio-advanced" aria-expanded={advanced} onclick={() => advanced = !advanced}>
+                    <i class="mdi {advanced ? 'mdi-chevron-up' : 'mdi-chevron-down'}"></i>
+                    Advanced · choice ID & layout
+                </button>
+            {/if}
+                {#if !simple}
                 <div class="row g-1 px-2 pb-2">
                     <div class={app.hideChoiceDT ? 'col-12' : col6}>
                         <Textfield bind:value={choice.id} onfocus={() => choiceId = choice.id} onchange={() => changeObjectId()} label="Choice Id" variant="filled" disabled={choice.isActive} />
@@ -81,6 +102,7 @@
                         </Select>
                     </div>
                 </div>
+                {/if}
                 <div class="toolbar justify-space-around">
                     {#each choiceBottomToolbarButtons as choiceButton}
                         {#if lab('choice-toolbar-labels')}
@@ -238,7 +260,7 @@
                         {#if lab('functions-filter') || lab('functions-common-first')}
                             <div class="lab-fn-bar" bind:this={labFnBar}>
                                 {#if lab('functions-filter')}
-                                    <input class="lab-fn-filter" placeholder="Find an option (e.g. deselect, hide, random)" bind:value={labFnQuery} oninput={() => { if (labFnQuery) { panel01 = true; panel02 = true; panel03 = true; panel04 = true; } }} />
+                                    <input class="lab-fn-filter" placeholder="Find an option (e.g. deselect, hide, random)" bind:value={labFnQuery} oninput={(event) => { if (event.currentTarget.value) { panel01 = true; panel02 = true; panel03 = true; panel04 = true; } }} />
                                 {/if}
                                 {#if lab('functions-common-first')}
                                     <button type="button" class="lab-fn-more" onclick={() => (labFnShowAll = !labFnShowAll)}>
@@ -322,6 +344,9 @@
 </div>
 
 <script lang="ts">
+    import { showPlacement } from './lab/placement-motion';
+    let advanced = $state(false);
+    const simple = $derived(lab('simple-fields') && !advanced);
     import { lab } from './lab/flags.svelte';
     import { COMMON_CHOICE_OPTIONS } from './lab/common-options';
     import { watchFnVisibility } from './lab/fn-visibility';
@@ -353,6 +378,8 @@
 	import { dlgVariables, snackbarVariables, imgDialog } from '$core/store/state/ui.svelte';
 	import { deleteDiscount } from '$core/store/engine/discount';
 	import { selectObject, deselectObject, selectedOneMore, selectedOneLess } from '$core/store/engine/select';
+    import MoveHandle from './lab/MoveHandle.svelte';
+    import { addChoice } from '../store/editor/rows';
     import { choiceContext, scoreContext, addonContext, requiredContext, groupContext, dGroupContext } from '$lib/store/editor/clipboard';
     
     const { row, choice, index, bCreatorMode, isBackpack, mainDiv, isSearch = false }: { row: Row, choice: Choice, index: number, bCreatorMode: boolean, isBackpack?: boolean, mainDiv?: HTMLDivElement, isSearch?: boolean } = $props();
@@ -369,7 +396,10 @@
         text: 'Choice Settings',
         icon: 'mdi mdi-cog'
     }, {
-        action: () => { cloneObject() },
+        action: () => {
+            cloneObject();
+            if (lab('floating-tools') && !isSearch && !isBackpack) showPlacement(app.rows.indexOf(row), index + 1);
+        },
         contextAction: (e: MouseEvent) => { choiceContext(e, row, choice) },
         text: 'L: Clone Choice<br>R: Context Menu',
         icon: 'mdi mdi-content-copy'

@@ -311,6 +311,16 @@ export function deleteRow(row: Row, num: number) {
     }
 }
 
+export function moveRow(from: number, gap: number) {
+    const rows = app.rows;
+    const index = gap > from ? gap - 1 : gap;
+    if (!rows[from] || index === from || index < 0 || index >= rows.length) return;
+    const [row] = rows.splice(from, 1);
+    rows.splice(index, 0, row);
+    for (let i = Math.min(index, from); i <= Math.max(index, from); i++) rows[i].index = i;
+    return index;
+}
+
 export function moveRowUp(num: number) {
     if (num > 0) {
         [app.rows[num - 1], app.rows[num]] = [app.rows[num], app.rows[num - 1]];
@@ -327,11 +337,10 @@ export function moveRowDown(num: number) {
     }
 }
 
-// New single choice at the end of a row (was copied in AppRow and EditRow).
-export function createNewChoice(row: Row) {
-    let id = generateId(0, app.objectIdLength, 'choice');
-    let idx = row.objects.length;
-    row.objects.push({
+// New single choice at `idx` (default: the end of the row).
+export function addChoice(row: Row, idx = row.objects.length) {
+    const id = generateId(0, app.objectIdLength, 'choice');
+    row.objects.splice(idx, 0, {
         index: idx,
         id: id,
         title: app.defaultChoiceTitle,
@@ -360,5 +369,26 @@ export function createNewChoice(row: Row) {
             }
         }
     }
+    for (let i = idx + 1; i < row.objects.length; i++) row.objects[i].index = i;
     choiceMap.set(id, {choice: row.objects[idx], row: row});
+}
+
+// The target is a gap in the original ordering, before removing the source.
+export function moveChoice(source: Row, from: number, target: Row, gap: number) {
+    const choice = source.objects[from];
+    if (!choice || gap < 0 || gap > target.objects.length || target.isGroupRow || target.isResultRow) return;
+    if (source !== target && (choice.isActive || choice.addons.some(a => a.isSelectable && a.isActive))) return;
+    const index = source === target && gap > from ? gap - 1 : gap;
+    if (source === target && index === from) return;
+    source.objects.splice(from, 1);
+    target.objects.splice(index, 0, choice);
+    source.objects.forEach((item, i) => item.index = i);
+    if (source !== target) {
+        target.objects.forEach((item, i) => item.index = i);
+        choiceMap.set(choice.id, { choice, row: target });
+        for (const addon of choice.addons) {
+            if (addon.isSelectable) choiceMap.set(addon.id, { choice: addon as SelectableAddon, row: target });
+        }
+    }
+    return index;
 }

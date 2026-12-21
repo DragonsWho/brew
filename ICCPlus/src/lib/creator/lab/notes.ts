@@ -11,6 +11,71 @@ export type LabNote = {
 
 export const NOTES: LabNote[] = [
     {
+        id: 'inline-settings', group: 'Row editor', title: 'Inline row settings',
+        what: 'Use one Row settings button to expand advanced fields, sorting, copying, grouping and private styling.',
+        why: 'Stay in the row while adjusting its layout and behaviour.',
+    },
+    {
+        id: 'floating-tools', group: 'Row editor', title: 'Floating insert tools',
+        what: 'Click or drag a tool to insert a row or choice. Use the six-dot handle to move a card. Escape cancels. Apply copied requirements from the clipboard.',
+        why: 'Reach any insertion point without permanent gaps between rows.',
+    },
+    {
+        id: 'compact-rules', group: 'Row editor', title: 'Compact requirement fields',
+        what: 'In the folding list, put related fields side by side and keep actions in the summary.',
+        why: 'Read comparisons in one line while keeping the full editor available.',
+    },
+    {
+        id: 'row-width', group: 'Row editor', title: 'Comfortable row width',
+        what: 'Center the editor header and form at up to 1280 px. Choice cards and player rows keep their own widths.',
+        why: 'Shorter lines are easier to follow on a wide monitor.',
+    },
+    {
+        id: 'row-conditions', group: 'Row editor', title: 'Fold row requirements',
+        what: 'The count opens the list. The adjacent plus creates a requirement. Open individual summaries to edit them.',
+        why: 'Review a rule without scrolling through every input in the row.',
+    },
+    {
+        id: 'insert-choice', group: 'Choice card', title: 'Insert after a choice',
+        what: 'Use + on any card to insert a blank choice after it. Clone stays separate. The oversized empty card disappears.',
+        why: 'A full line of choices should not create another line just to hold an add button.',
+    },
+    {
+        id: 'row-controls', group: 'Row editor', title: 'Compact layout & choice actions',
+        what: 'Image, Template, Choices per row and Allowed Choices stay together. Add and organise choices below the text. Right-click actions still work.',
+        why: 'Separate the number of cards on a line from how many the player can pick. Keep choice actions next to the cards without a second header.',
+    },
+    {
+        id: 'row-heading', group: 'Row editor', title: 'Edit titles in the row header',
+        what: 'Click the title to edit it. Add a note in the middle or fold the row with the arrow. Notes are saved in the project file.',
+        why: 'Keep the title in sight and the row ID stable so renaming a scene does not break references. Notes stay separate from Debug Title, which some games display.',
+    },
+    {
+        id: 'compact-format', group: 'Row editor', title: 'Formatting on demand',
+        what: 'Use Aa to show formatting for a single field. HTML and keyboard shortcuts remain available.',
+        why: 'Repeated toolbars take space from the story. Turn this off to keep every toolbar visible.',
+    },
+    {
+        id: 'studio', group: 'Workspace', title: 'Welcome screen & overlay menu',
+        what: 'Move to the left edge or tap the tab. Preview game shows all rows as a player. Focus mode hides row tools while writing. Escape returns to editing. Turn off Alternate Menu to use the sidebar.',
+        why: 'The canvas keeps its full width so opening the menu never changes the number of choices per line.',
+    },
+    {
+        id: 'first-row', group: 'Workspace', title: 'Offer a playable demo',
+        what: 'Offer a playable two-choice scene on the welcome screen. Open blank rows for editing.',
+        why: 'A small working scene teaches the difference between row, choice and selection limit. The example is only inserted on request.',
+    },
+    {
+        id: 'simple-fields', group: 'Workspace', title: 'Essentials first',
+        what: 'Fold IDs, templates, debug fields and special row behaviour under Advanced. Expand individual cards or show everything here.',
+        why: 'The first draft needs text, images and a choice limit. Folding controls keeps their values intact.',
+    },
+    {
+        id: 'quiet-tools', group: 'Workspace', title: 'Compact row controls',
+        what: 'Use slim insertion lines, named Edit and Preview buttons and quieter toolbars.',
+        why: 'Large empty drop zones separate each row from its neighbours and make long stories hard to scan.',
+    },
+    {
         id: 'drawer-labels',
         group: 'Menus',
         title: 'Side menu with labels (classic ICC)',

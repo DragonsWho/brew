@@ -1,5 +1,7 @@
 <div id="bgm-player" style="display:none"></div>
-{#if currentComponent.value === "appMain"}
+{#if currentComponent.value === 'appCyoaCreator' || (lab('studio') && currentComponent.value === 'appMain')}
+    <CreatorMain bCreatorMode={true} />
+{:else if currentComponent.value === "appMain"}
     <Dialog
         bind:open
         escapeKeyAction=""
@@ -44,8 +46,6 @@
             </div>
         </Content>
     </Dialog>
-{:else if currentComponent.value === 'appCyoaCreator'}
-    <CreatorMain bCreatorMode={true} />
 {:else if currentComponent.value === 'appCyoaViewer'}
     <ViewerMain />
 {:else if currentComponent.value === 'appInformation'}
@@ -64,6 +64,7 @@
     import Snackbar, {Label as SnackbarLabel } from '@smui/snackbar';
     import ViewerMain from '$lib/viewer/ViewerMain.svelte';
     import InfoMain from '$lib/information/InfoMain.svelte';
+    import { lab } from '$lib/creator/lab/flags.svelte';
     import LabPanel from '$lib/creator/lab/LabPanel.svelte';
     import StartCard from '$lib/creator/lab/StartCard.svelte';
     import { app, currentComponent, currentTheme, activatedMap, tmpActivatedMap } from '$core/store/state/app.svelte';
@@ -127,6 +128,22 @@
             useAltMenu.value = false;
         }
 	}
+
+    // Studio offers explicit light/dark choices independent of the system palette.
+    $effect(() => {
+        if (!lab('studio')) return;
+        const dark = currentTheme.value === 'dark';
+        document.body.classList.toggle('studio-dark', dark);
+        const links = document.querySelectorAll<HTMLLinkElement>('#theme-light, #theme-dark');
+        for (const link of links) link.media = (link.id === 'theme-dark') === dark ? 'all' : 'not all';
+        return () => {
+            document.body.classList.remove('studio-dark');
+            for (const link of links) {
+                const matchDark = (link.id === 'theme-dark') !== dark;
+                link.media = 'screen and (prefers-color-scheme: ' + (matchDark ? 'dark' : 'light') + ')';
+            }
+        };
+    });
 
     function handleWheel(e: MouseEvent) {
         const target = e.target;

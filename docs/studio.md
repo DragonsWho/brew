@@ -1,0 +1,76 @@
+# Studio lab
+
+Open the editor with `?lab=studio` for a fresh Studio preview. Use `?lab` for the last
+combination saved with the Lab buttons. Original turns off every experiment. A production
+build without the lab query ignores the preferences.
+
+## What to try
+
+1. Choose Try the demo, take the forest path, then download JSON from the left tab.
+   The example uses ordinary rows and choices. A blank row never adds sample text.
+2. Edit the row. Change Allowed Choices, add a third choice, then open Advanced on just
+   that choice. Lab → Show advanced settings reveals row fields, choice fields and uncommon
+   functions across the project. Special row types keep their full controls.
+3. Search Features for “sound”. Find a choice function by searching its label even when
+   the common filter is on. Switch between Original and Studio without reloading.
+4. Compare a long project using the outline and the full Row list. Alternate Menu keeps
+   the existing top toolbar instead of the new sidebar.
+5. Move the pointer to the left edge or tap the tab. Focus mode reduces controls while you write. Preview game
+   renders player rows without changing which rows are open for editing. Press Escape
+   to return. Choices made during preview remain selected until cleared.
+6. Switch theme from home or the menu. Light uses a grey desk and cool grey headers.
+   Dark uses charcoal surfaces and a red accent. New Studio projects start with a grey background.
+   Switching editor themes leaves the game colours alone.
+7. Rename a row in its header. Aa toggles formatting for one field. The arrow folds
+   the row locally. Row IDs stay stable across title changes. The middle note is saved
+   as `editorNote` in JSON, visible to anyone with the file. Debug Title stays in
+   Row settings because the player can use it as a fallback for an empty title.
+8. Change Template, Choices per row and Allowed Choices above the text. Zero means
+   unlimited selections. Use the buttons below the text to add or organise cards.
+   The far-right button in the header folds the row without opening the side menu.
+9. Use + on a choice to insert after it. Clone still duplicates it. New choice
+   under the row text appends to the row and works when it has no choices.
+10. The Requirements count toggles the summary list. The adjacent + opens the
+    creation dialog, even when the list is closed. Only one rule editor opens at once.
+11. The row header and editing form are limited to 1280 px. The cards and player
+    preview keep the project's layout. Each experiment can be disabled in Lab.
+
+12. The right palette replaces the permanent row insertion strips. Choose Insert row
+    to reveal broad targets above, between and below rows. Click Insert choice to reveal wide insertion areas, or drag
+    the tool to a card. An empty row in edit mode accepts the first choice anywhere.
+    Escape cancels. Focus mode and game preview hide the palette.
+13. Copy a requirement, open Clipboard and drag the entry to a card or row in edit mode.
+    Clicking the entry and then the destination also works. Each paste makes an independent
+    copy. The palette shares the existing clipboard, including its copied row slot.
+    Future work: keep several named requirement sets for reuse across cards.
+14. Row settings expands layout, behaviour, sorting, copying, groups and private styling
+    in place. In the requirements list, expand a comparison to see its fields side by side.
+
+15. Drag a card by the six dots or click the handle and then a destination.
+    A selected choice or one with a selected addon stays in its row until deselected.
+    Moving keeps the existing IDs, groups, scores and requirements. While holding a
+    card or tool, use the wheel or pause near the top or bottom to scroll. The small
+    labels mark the destination while the whole gap remains clickable.
+
+16. Use the same six-dot handle on a row header to move the entire section.
+    Folded rows stay folded. A brief arrival animation marks the new position.
+    System reduced-motion preferences disable the motion and highlight.
+
+## Design decisions
+
+- Keep the classic sequence of add, list, features, design and save. Labels remove the
+  need to hover. The outline uses debug titles first so authors can distinguish similar
+  rows without changing player-facing text.
+- Start with one decision the author can test immediately. A sample is opt-in because
+  importing a project and starting from scratch should both leave the author's data alone.
+- Put advanced controls next to their object. Frequency guides the existing Functions
+  filter, not removal. Keep enabled functions discoverable and retain hidden values.
+- Download JSON uses the same serializer as Save to Disk. Browser slots stay in Save / Load.
+  A future cafe account integration should distinguish private drafts from publishing,
+  show the saved revision and handle conflicting edits before replacing a draft.
+
+## Local regression test
+
+Run the editor locally, then run
+`DIFFTEST_CHROME=/usr/bin/chromium node tools/difftest/studio.mjs http://localhost:8192/`.
+The test uses a fresh browser context and a generated example. It needs no catalog data.

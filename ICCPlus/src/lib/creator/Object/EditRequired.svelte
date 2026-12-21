@@ -8,7 +8,7 @@
                 <IconButton onclickcapture={() => {dlgVariables.data = required; dlgVariables.currentDialog = 'appRequirement'; dlgVariables.isWord = false;}} size="mini"><i class="mdi mdi-key-plus"></i></IconButton>
             </Wrapper>
             <Wrapper text="Copy Requirement">
-                <IconButton onclickcapture={copyRequirement} size="mini"><i class="mdi mdi-clipboard-outline"></i></IconButton>
+                <IconButton aria-label="Copy requirement" onclickcapture={copyRequirement} size="mini"><i class="mdi mdi-clipboard-outline"></i></IconButton>
             </Wrapper>
         </div>
         <Wrapper text="Move Right">
@@ -64,7 +64,7 @@
                     {/if}
                 {/if}
             {/if}
-            <div>
+            <div class="rule-fields" class:boolean-rule={['id', 'gid', 'word'].includes(required.type)}>
                 <EditInnerReq required={required} />
             </div>
         </div>

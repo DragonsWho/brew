@@ -24,7 +24,7 @@
                     <AppObject row={row} choice={choice} index={i} windowWidth={windowWidth} bCreatorMode={bCreatorMode} preloadImages={preloadImages} isBackpack={isBackpack} mainDiv={mainDiv} />
                 {/each}
             {/if}
-            {#if row.isEditModeOn && !row.isResultRow && !row.isGroupRow}
+            {#if !lab('insert-choice') && row.isEditModeOn && !row.isResultRow && !row.isGroupRow}
                 <div class="p-2 {objectWidthClass()}">
                     <Wrapper text="L: Create New Single Choice<br>R: Paste Choice">
                         <button type="button" class="create-box col-12" style="min-height: 651px; font-size: 40px;" onclickcapture={createNewObject} oncontextmenu={(e: MouseEvent) => {
@@ -41,6 +41,7 @@
     {/if}
 </div>
 <script lang="ts">
+    import { lab } from './lab/flags.svelte';
     import AppObject from './AppObject.svelte';
     import EditRow from './EditRow.svelte';
 	import IconButton from '@smui/icon-button';
@@ -50,7 +51,7 @@
     import { getStyling, hexToRgba } from '$core/store/styling/styling';
     import { checkRequirements, checkActivated } from '$core/store/engine/requirements';
     import { responsiveColClass } from '$lib/store/editor/layout';
-    import { createNewChoice } from '$lib/store/editor/rows';
+    import { addChoice } from '$lib/store/editor/rows';
     import { pasteObject } from '$lib/store/editor/clipboard';
     import type { Choice, SelectableAddon, Row } from '$core/store/types';
 
@@ -213,7 +214,7 @@
     });
 
     function createNewObject() {
-        createNewChoice(row);
+        addChoice(row);
     }
 
     function objectWidthClass() {

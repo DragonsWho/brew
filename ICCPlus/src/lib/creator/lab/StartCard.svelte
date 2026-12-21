@@ -27,7 +27,7 @@
 
     const KEY = 'cafeicc-start-card-hidden';
     let hidden = $state(typeof localStorage !== 'undefined' && localStorage.getItem(KEY) === '1');
-    const show = $derived(lab('start-card') && !hidden && currentComponent.value === 'appCyoaCreator' && (app.rows?.length ?? 0) === 0);
+    const show = $derived(lab('start-card') && !lab('first-row') && !hidden && currentComponent.value === 'appCyoaCreator' && (app.rows?.length ?? 0) === 0);
     function dismiss() { hidden = true; localStorage.setItem(KEY, '1'); }
 
     const STEPS = [

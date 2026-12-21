@@ -1,13 +1,40 @@
-<Card class="mt-n3">
+<Card class="mt-n3 studio-row-form">
     <CardContent class="p-0 mb-4">
         {#if app.useChoiceEditBtn && !row.isEditModeOn && row.isSimpleEditMode}
             <div class="row-edit-button__edit-mode">
                 <IconButton onclickcapture={() => delete row.isSimpleEditMode} size="button"><i class="mdi mdi-wrench"></i></IconButton>
             </div>
         {/if}
+        {#if compact}
+            <div class="row-options">
+                <RowLayout {row} {templates} update={fields => Object.assign(row, fields)} />
+                <div class="row-actions">
+                    {#if foldRequirements}
+                        {@render requirementActions()}
+                    {:else}
+                        {@render actionButton(rowActions[0])}
+                    {/if}
+                    {#if inlineSettings}
+                        <button type="button" class="studio-advanced" aria-expanded={advanced} onclick={() => advanced = !advanced}>
+                            <i class="mdi mdi-cog"></i> Row settings <i class="mdi {advanced ? 'mdi-chevron-up' : 'mdi-chevron-down'}"></i>
+                        </button>
+                    {:else}
+                        {@render actionButton(rowActions[1])}
+                    {/if}
+                    {#if canFold && !inlineSettings}
+                        <button type="button" class="studio-advanced" aria-expanded={advanced} onclick={() => advanced = !advanced}>
+                            Advanced <i aria-hidden="true" class="mdi {advanced ? 'mdi-chevron-up' : 'mdi-chevron-down'}"></i>
+                        </button>
+                    {/if}
+                </div>
+            </div>
+        {:else}
         <div class="toolbar">
             <div class="spacer"></div>
             {#each rowToolbarButtons as rowButton (rowButton.text)}
+                {#if foldRequirements && rowButton === rowActions[0]}
+                    <div class="row-actions">{@render requirementActions()}</div>
+                {:else}
                 <Wrapper text={rowButton.text}>
                     {#if lab('row-toolbar-labels')}
                         <Button onclickcapture={rowButton.action} oncontextmenu={rowButton.contextAction} class="lab-toolbar-btn"><i class={rowButton.icon}></i><Label>{labRowLabels[rowButton.icon] ?? ''}</Label></Button>
@@ -15,9 +42,19 @@
                     <IconButton onclickcapture={rowButton.action} oncontextmenu={rowButton.contextAction}><i class={rowButton.icon}></i></IconButton>  
                     {/if}
                 </Wrapper>
+                {/if}
             {/each}
         </div>
-        <div class="row gy-4 p-4">
+        {#if canFold}
+                <button type="button" class="studio-advanced" aria-expanded={advanced} onclick={() => advanced = !advanced}>
+                    <i class="mdi {advanced ? 'mdi-chevron-up' : 'mdi-chevron-down'}"></i>
+                    Advanced · row ID, layout & behaviour
+                </button>
+            {/if}
+        {/if}
+        {#if !compact || !simple}
+        <div class="row gy-4 p-4" class:studio-basic={simple}>
+            {#if !compact}
             <div class={col2}>
                 {#if row.isButtonRow}
                     <Button onclickcapture={() => {dlgVariables.currentDialog = 'appButtonSettings'; dlgVariables.row = row;}} variant="raised">
@@ -35,6 +72,8 @@
                 {/if}
                 
             </div>
+            {/if}
+            {#if !simple}
             <div class={col2}>
                 <div class="d-column">
                     <FormField class="ml-4 mb-3">
@@ -94,11 +133,13 @@
             </div>
             <div class={col2}>
                 <div class="d-column">
+                    {#if !compact}
                     <Select bind:value={row.template} label="Template" variant="filled" alwaysFloat={true}>
                         {#each templates as template (template.text)}
                             <Option value={template.value}>{template.text}</Option>
                         {/each}
                     </Select>
+                    {/if}
                     <Textfield bind:value={row.id} label="Row Id" onchange={changeRowId} variant="filled" />
                     <Textfield bind:value={() => row.debugTitle ?? '', (e) => row.debugTitle = e} label="Debug Title" variant="filled" />
                     {#if row.isResultRow || row.isGroupRow}
@@ -115,22 +156,30 @@
                     {/if}
                 </div>
             </div>
-            <div class={col2}>
-                <div class="d-column">
+            {/if}
+            <div class={simple ? "col-md-8" : col2}>
+                <div class={simple ? "studio-limits" : "d-column"}>
+                    {#if !compact}
                     <Select bind:value={row.objectWidth} label="Choices per row" variant="filled" alwaysFloat={true}>
                         {#each objectWidths as objectWidth (objectWidth.text)}
                             <Option value={objectWidth.value}>{objectWidth.text}</Option>
                         {/each}
                     </Select>
+                    {/if}
+                    {#if !simple}
                     <Select bind:value={row.rowJustify} label="Choices Justify" variant="filled">
                         {#each justifies as justify (justify.value)}
                             <Option value={justify.value}>{justify.value}</Option>
                         {/each}
                     </Select>
+                    {/if}
+                    {#if !compact}
                     <Textfield bind:value={row.allowedChoices} onchange={() => row.allowedChoices = Math.max(row.allowedChoices, 0)} input$min={0} label="Allowed Choices" variant="filled" type="number" />
-                    <Textfield bind:value={row.currentChoices} onchange={() => row.currentChoices = Math.max(row.currentChoices, 0)} input$min={0} label="Selected Choices" variant="filled" type="number" />
+                    {/if}
+                    {#if !simple}<Textfield bind:value={row.currentChoices} onchange={() => row.currentChoices = Math.max(row.currentChoices, 0)} input$min={0} label="Selected Choices" variant="filled" type="number" />{/if}
                 </div>
             </div>
+            {#if !simple}
             <div class={col4}>
                 <div class="d-column">
                     <FormField class="ml-4 mb-3">
@@ -191,7 +240,9 @@
                     {/if}
                 </div>
             </div>
+            {/if}
         </div>
+        {/if}
         {#if (row.isResultRow || row.isGroupRow) && row.textIsRemoved}
             <div class="row px-4">
                 <div class={col3}>
@@ -276,40 +327,115 @@
                 </div>
             </div>
         {/if}
+        {#if inlineSettings && advanced}
+            {#key row}
+                <AppRowSettings inline {row} open={true} onclose={() => advanced = false} />
+            {/key}
+        {/if}
+        {#if foldRequirements}
+            {#if listOpen && row.requireds.length}
+                <div class="condition-list">
+                    {#each row.requireds as required, i (required)}
+                        {@const expanded = openRule === required}
+                        <div class="condition" class:dense={expanded && lab('compact-rules')}>
+                            <button class="summary" aria-expanded={expanded}
+                                onclick={() => openRule = expanded ? undefined : required}>
+                                <i class="mdi {expanded ? 'mdi-chevron-up' : 'mdi-chevron-down'}" aria-hidden="true"></i>
+                                <span>{i+1}</span>
+                                <span class="summary-text">{ruleLabel(required)}</span>
+                            </button>
+                            {#if expanded}
+                                <div class="condition-editor">
+                                    {@render ruleEditor(required, i)}
+                                </div>
+                            {/if}
+                        </div>
+                    {/each}
+                </div>
+            {/if}
+        {:else}
         <div class="row gx-0">
             {#each row.requireds as required, i (required)}
                 <div class="col p-2">
-                    <EditRequired required={required} data={row} index={i} isNotShown={true} />
-                    <div class="col-12 pt-1">
-                        <Button onclickcapture={() => row.requireds.splice(i, 1)} variant="raised">
-                            <Label>Delete</Label>
-                        </Button>
-                    </div>
+                    {@render ruleEditor(required, i)}
                 </div>
             {/each}
         </div>
+        {/if}
+        {#if !lab('row-heading')}
         <div class="row px-4 pt-3">
             <div class="col-12">
                 {#if app.useTextEditor}
+                    {#if lab('quiet-tools')}<div class="studio-label">Row Title</div>{/if}
                     <Tiptap data={row} dataProp="title" label="Row Title" />
                 {:else}
                     <Textfield bind:value={row.title} label="Row Title" variant="filled" />
                 {/if}
             </div>
         </div>
-        <div class="row px-4 py-2">
+        {/if}
+        <div class="row px-4 py-2" class:compact-text={compact}>
             <div class="col-12">
                 {#if app.useTextEditor}
-                    <Tiptap data={row} dataProp="titleText" textarea={true} label="Row Text" rows={8} />
+                    {#if lab('quiet-tools')}<div class="studio-label">Row Text</div>{/if}
+                    <Tiptap data={row} dataProp="titleText" textarea={true} label="Row Text" rows={compact ? 4 : 8} />
                 {:else}
-                    <Textfield textarea bind:value={row.titleText} label="Row Text" variant="filled" input$rows={8} />
+                    <Textfield textarea bind:value={row.titleText} label="Row Text" variant="filled" input$rows={compact ? 4 : 8} />
                 {/if}
             </div>
         </div>
+        {#if compact}
+            <div class="row-actions choice-actions">
+                {#each choiceActions as item (item.text)}
+                    {@render actionButton(item)}
+                {/each}
+            </div>
+        {/if}
     </CardContent>
 </Card>
 
+{#snippet requirementActions()}
+    <div class="req-actions">
+        <button aria-expanded={listOpen} disabled={!row.requireds.length}
+            onclick={() => { listOpen = !listOpen; openRule = undefined; }}>
+            Requirements ({row.requireds.length})
+            <i class="mdi {listOpen ? 'mdi-chevron-up' : 'mdi-chevron-down'}" aria-hidden="true"></i>
+        </button>
+        <button aria-label="Add requirement" title="Add requirement · Right-click for clipboard"
+            onclick={rowActions[0].action} oncontextmenu={reqContext}>
+            <i class="mdi mdi-plus" aria-hidden="true"></i>
+        </button>
+    </div>
+{/snippet}
+
+{#snippet ruleEditor(required: Requireds, i: number)}
+    <EditRequired required={required} data={row} index={i} isNotShown={true} />
+    {#if foldRequirements && lab('compact-rules')}
+        <button class="remove-rule" title="Delete requirement" aria-label="Delete requirement" onclick={() => row.requireds.splice(i, 1)}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                <path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/>
+            </svg>
+        </button>
+    {:else}
+        <div class="col-12 pt-1">
+            <Button onclickcapture={() => row.requireds.splice(i, 1)} variant="raised">
+                <Label>Delete</Label>
+            </Button>
+        </div>
+    {/if}
+{/snippet}
+
+{#snippet actionButton(item: (typeof rowToolbarButtons)[number])}
+    <button type="button" class:primary={item.icon === 'mdi mdi-file-plus'}
+        title={item.text.replace('<br>', '\n')} onclick={item.action} oncontextmenu={item.contextAction}>
+        <i class={item.icon} aria-hidden="true"></i>{labRowLabels[item.icon]}
+    </button>
+{/snippet}
+
 <script lang="ts">
+    import { showPlacement } from './lab/placement-motion';
+    import AppRowSettings from './AppRowSettings.svelte';
+    import RowLayout from './lab/RowLayout.svelte';
     import Autocomplete from '$core/custom/autocomplete/index';
     import Button, { Label } from '@smui/button';
     import Card, { Content as CardContent } from '@smui/card';
@@ -320,7 +446,7 @@
 	import IconButton from '@smui/icon-button';
     import Textfield from '$core/custom/textfield/index';
     import { Wrapper } from '$core/custom/tooltip/index';
-    import { app, groupMap, objectWidths, rowMap, rowDesignMap, choiceMap } from '$core/store/state/app.svelte';
+    import { app, groupMap, objectWidths, rowMap, rowDesignMap } from '$core/store/state/app.svelte';
     import { rowTemplates as templates, rowJustifies as justifies } from './options';
     import { checkDupId } from '$core/store/text/labels';
     import { dlgVariables, snackbarVariables, imgDialog } from '$core/store/state/ui.svelte';
@@ -330,8 +456,9 @@
     import { menuVariables } from '$lib/store/editor/state.svelte';
     import { removeAnchor } from '$lib/store/editor/ui-misc';
     import { exportData } from '$lib/store/editor/import-export';
-    import { createNewChoice } from '$lib/store/editor/rows';
-    import type { Row } from '$core/store/types';
+    import { addChoice } from '$lib/store/editor/rows';
+    import type { Row, Requireds } from '$core/store/types';
+    import { reqSentence } from './lab/req-sentence';
     import { lab } from './lab/flags.svelte';
 
     // Lab 'row-toolbar-labels': words next to the row toolbar icons (tooltips stay).
@@ -346,8 +473,42 @@
     import Tiptap from '$lib/store/Tiptap.svelte';
 
     const { row, width }: { row: Row, width: number } = $props();
-    const rowToolbarButtons = [{
-        action: () => { createNewObject() },
+    let advanced = $state(false);
+    const compact = $derived(lab('row-controls'));
+    const foldRequirements = $derived(lab('row-conditions'));
+    let listOpen = $state(false);
+    let openRule = $state.raw<Requireds>();
+    function ruleLabel(rule: Requireds) {
+        if (rule.type === 'id' && !rule.reqId) return 'Choose a choice or variable';
+        if (rule.type === 'points' && !rule.reqId) return 'Choose a point type';
+        if (rule.type === 'or' && !rule.orRequireds?.length) return 'Add alternative conditions';
+        return reqSentence(rule);
+    }
+
+    let lastRow: Row | undefined;
+    let count = 0;
+
+    // Only a newly added rule needs an editor. Existing rules start folded.
+    $effect(() => {
+        const total = row.requireds.length;
+        if (row !== lastRow || !total) {
+            openRule = undefined;
+            listOpen = false;
+        } else if (foldRequirements && total > count) {
+            listOpen = true;
+            openRule = row.requireds[total - 1];
+        }
+        lastRow = row;
+        count = total;
+    });
+    const canFold = $derived(lab('simple-fields') && !row.isButtonRow && !row.isResultRow && !row.isGroupRow);
+    const inlineSettings = $derived(compact && lab('inline-settings'));
+    const simple = $derived(canFold && !advanced);
+    const choiceActions = [{
+        action: () => {
+            addChoice(row);
+            if (lab('floating-tools')) showPlacement(app.rows.indexOf(row), row.objects.length - 1);
+        },
         contextAction: (e: MouseEvent) => { e.preventDefault(); pasteObject(row, -1); (e.currentTarget as HTMLElement)?.blur(); },
         text: 'L: Create New Single Choice<br>R: Paste Choice',
         icon: 'mdi mdi-file-plus'
@@ -359,7 +520,8 @@
         action: () => { dlgVariables.currentDialog = 'appObjectList'; dlgVariables.row = row },
         text: 'List of Choices',
         icon: 'mdi mdi-format-list-bulleted'
-    }, {
+    }];
+    const rowActions = [{
         action: () => { dlgVariables.currentDialog = 'appRequirement'; dlgVariables.data = row; dlgVariables.isWord = false; },
         contextAction: (e: MouseEvent) => { reqContext(e) },
         text: 'L: Create Requirement<br>R: Context Menu',
@@ -369,6 +531,7 @@
         text: 'Open Row Settings',
         icon: 'mdi mdi-cog'
     }];
+    const rowToolbarButtons = [...choiceActions, ...rowActions];
 
     // svelte-ignore state_referenced_locally
     let rowId = row.id;
@@ -422,13 +585,9 @@
         }
     }
 
-    function createNewObject() {
-        createNewChoice(row);
-    }
-
     function createNewObjects(num: number) {
         for(let i = 0; i < num; i++) {
-            createNewObject();
+            addChoice(row);
         }
     }
 
@@ -480,3 +639,54 @@
         }
     }
 </script>
+<style>
+    .compact-text { --bs-gutter-x:0; margin-inline:0; }
+    .row-options, .row-actions { display:flex; align-items:flex-end; flex-wrap:wrap; gap:10px; }
+    .row-options { justify-content:space-between; padding:18px 24px 6px; gap:16px; container-type:inline-size; }
+    .row-actions button {
+        display:inline-flex; align-items:center; justify-content:center; gap:7px; margin:0;
+        min-height:38px; border:1px solid #75788780; border-radius:7px; padding:6px 13px;
+        color:inherit; font:500 14px/1.25 system-ui; background:transparent;
+    }
+    .row-actions button:hover { border-color:currentColor; background:#7779881f; }
+    .req-actions { display:flex; }
+    .req-actions button:first-child { border-radius:7px 0 0 7px; }
+    .req-actions button:disabled { opacity:.75; }
+    .req-actions button:last-child { border-radius:0 7px 7px 0; padding:0 10px; margin-left:-1px; }
+    .condition-list { margin:10px 24px; border:1px solid #75788766; border-radius:7px; }
+    .condition + .condition { border-top:1px solid #75788766; }
+    .summary { width:100%; display:flex; align-items:center; text-align:left; gap:10px; padding:9px 12px; font:14px/1.4 system-ui; overflow-wrap:anywhere; color:inherit; }
+    .summary span:first-of-type { opacity:.65; }
+    .summary[aria-expanded=false] .summary-text { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .summary:hover { background:#8882; }
+    .dense { position:relative; }
+    .dense .condition-editor { max-width:none; padding:0 12px 12px; }
+    .dense .summary { padding-right:218px; min-height:44px; }
+    .dense .condition-editor > :global(div:first-child > .title--text) {
+        position:absolute; right:48px; top:2px; width:160px; height:40px;
+    }
+    .dense .condition-editor > :global(div:first-child > .row:last-child:empty) { display:none; }
+    .remove-rule { position:absolute; top:2px; right:6px; width:40px; height:40px; font-size:20px; color:inherit; }
+    .remove-rule:hover { color:var(--accent); }
+    @container (max-width:620px) {
+        .dense .summary { padding-right:12px; }
+        .dense .condition-editor > :global(div:first-child > .title--text) { position:static; }
+        .dense .condition-editor { position:relative; }
+        .dense .remove-rule { top:0; }
+    }
+    .condition-editor { padding:0 15px 12px; max-width:720px; margin:auto; }
+    .condition-editor > :global(div) > :global(.lab-req-sentence) { display:none; }
+    .row-actions button.primary { background:var(--action); color:white; border-color:transparent; }
+    .row-actions i { font-size:18px; }
+    .choice-actions { margin:10px 24px 0; }
+    @container (max-width:440px) {
+        .compact-text { padding-inline:16px !important; }
+        .row-actions { gap:6px; width:100%; }
+        .row-actions button { flex:1 0 auto; padding:5px 6px; font-size:13px; }
+        .row-actions > button i { display:none; }
+        .req-actions { width:100%; }
+        .req-actions button:last-child { flex:none; width:44px; }
+        .row-options { padding:14px 16px 4px; }
+        .choice-actions { width:auto; margin-inline:16px; }
+    }
+</style>
