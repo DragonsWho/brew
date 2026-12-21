@@ -123,3 +123,12 @@ describe('checkReq – custom formula (@antv/expr)', () => {
     });
 });
 
+describe('lab req-sentence', async () => {
+    const { reqSentence } = await import('../../ICCPlus/src/lib/creator/lab/req-sentence');
+    it('names things and warns about == in formulas', () => {
+        expect(reqSentence(req({ type: 'points', reqId: 'gold', cmpType: NUMBER, operator: '2', reqPoints: 10 }))).toBe('Points “Gold” ≥ 10');
+        expect(reqSentence(req({ type: 'custom', reqId: '{point:gold} == 1' }))).toContain('===');
+        expect(reqSentence(req({ type: 'custom', reqId: '{point:gold} === 1' }))).not.toContain('⚠');
+    });
+});
+

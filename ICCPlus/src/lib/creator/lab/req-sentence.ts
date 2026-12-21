@@ -51,7 +51,12 @@ export function reqSentence(r: Requireds): string {
             s = `Word ${q(wordMap.get(r.reqId)?.id || r.reqId)} is one of ${opts || '(none)'}`;
             break;
         }
-        case 'custom': s = `Formula: ${r.reqId || '(empty)'}`; break;
+        case 'custom': {
+            s = `Formula: ${r.reqId || '(empty)'}`;
+            // known-issues #8: @antv/expr has no '==', such a formula is always false.
+            if (/(^|[^=!<>])==($|[^=])/.test(r.reqId || '')) s += ' – ⚠ write === instead of ==, otherwise this is never true';
+            break;
+        }
         default: s = `(${r.type})`;
     }
     const nested = r.requireds?.length ? ` – and ${r.requireds.length} nested condition${r.requireds.length > 1 ? 's' : ''}` : '';
