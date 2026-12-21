@@ -1,0 +1,44 @@
+# Compatibility mode
+
+DW, 2026-12-21: open an old game (for example to make a mod of it), edit it, save it, and it still plays
+exactly as before, bugs included. Earlier decision (wiki `decisions.md`, 2026-12-20): old games need
+their own engines; the version comes from the viewer files next to the game, not only from the json.
+
+## Why not emulate old bugs in our engine
+
+`docs/compat-changelog.md` lists 142 upstream fixes between 2.0 and 2.11.4 that can change how a finished
+game plays (64 of them in 2.9.x alone): discounts, forced/deactivated choices, multi-select, score
+recalculation, requirements. Re-creating each as a switch in one engine would mean 142 branches through
+the hottest code, each needing a test against the old build – and still miss what the changelog never
+mentioned. The exact old behaviour already exists: the old viewer itself.
+
+## Design: edit with ours, play with theirs
+
+| layer | what | how |
+|---|---|---|
+| detect | which engine the game was made for | the viewer bundle next to the game embeds its version (`="2.9.16",x={selFilterBlurIsOn`, every v2 tag); vue-cli bundle (`app.<hex8>.js`) = 1.x; no viewer = project `version` stamp (less reliable, see `engine-versions.md`) |
+| play | preview / test the edited game | the game's own viewer files, run on our origin: a service worker under `play/` serves `project.json` from the editor and fetches every other file from the game's address (cyoa.cafe hosting and the catalog API send `Access-Control-Allow-Origin: *`) |
+| save | a project.json the old viewer still reads | no lossy upgrades on save in compatibility mode (today's load-time migrations are listed in `refactor-plan.md` 2.2: `migrateReq` < 2.11, `isNotRecalculateSelf` < 2.10, old styling init); fields newer than the target version → warning, from `format-versions.md` (field → first release) |
+| publish | the game keeps its engine | "save with viewer" ships the same viewer version (from the game's own files), not ours |
+| ours | our own fixes | `quirk(id)` in our engine only for changes made by us (known-issues #5–#8 first): projects targeting an upstream version keep upstream behaviour, new cafeicc projects get the fix |
+
+Result: bug-for-bug behaviour for any game whose viewer we can reach (1226 cards on our hosting + local
+copies), no old-engine code in our tree, and our engine is free to be fixed.
+
+## Open questions
+
+- Games without a reachable viewer (bare json): ask the user for the source link (decision 2026-12-20),
+  else offer the closest upstream build of the stamped version (built repo `wahaha303/ICCPlus`, per tag).
+- 1.x (vue-cli) games: same play path works (the proxy is engine-agnostic); saving must keep the 1.x
+  shape – our loader upgrades 1.x on load, so a 1.x round trip needs its own check.
+- Pipeline-rewritten viewers (12 games, `engine-versions.md`): a broken XHR loader string; the proxy
+  can serve `project.json` under the rewritten path too.
+
+## Steps (plan 4.4)
+
+- 4.4a `docs/compat-changelog.md` (done, generated) + this design.
+- 4.4b detector (pure TS, unit tests): index.html → viewer bundle → version; cafe link → game address.
+- 4.4c play proxy (service worker) + lab flag "open from cafe": load a game by link, play it on its engine.
+- 4.4d compatibility save: target version on the project, no lossy upgrades, newer-field warnings.
+- 4.4e `quirk(id)` for our own fixes (#5–#8), after plan 2.3/2.4.
+- 4.4f bugs to wahaha303 once each has a test (DW sends).

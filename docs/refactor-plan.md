@@ -69,25 +69,15 @@ Today `ICCPlus_Viewer/src/lib` is a copy of the editor's `lib` minus `creator/` 
       next to it (hash of the viewer bundle → engine version). Feeds the cafe "compatibility mode".
 - [ ] 4.3 Our own fields: small namespace, to agree with wahaha303.
 
-### 4.4 Compatibility mode (DW, 2026-12-21; owner B, engine hooks after A's 2.3/2.4)
-Goal: open an old game, edit it (e.g. a mod), save it, and it still plays exactly as it did, bugs included.
-A game's behaviour is set by its **engine version**, not by our latest code.
-- [ ] 4.4a Behaviour catalogue `docs/compat.md`: every engine-logic change between upstream releases
-      (source: changelog-list.ts fixes + diffs of the 138 cached tags), plus our known-issues #5–#8.
-      Each entry: id, what differs, first version with the new behaviour, how a game can hit it,
-      corpus games that hit it (if any).
-- [ ] 4.4b `core/compat.ts`: a project's target version (`compat` field, default = stamped `version`;
-      new projects = current) → `quirk(id)` true/false. Unit tests per quirk: old and new behaviour.
-      Upstream's own load-time gates (`appVersion` < 2.10 / 2.11, see 2.2) become quirks too.
-- [ ] 4.4c Engine reads `quirk(id)` where behaviour differs (after 2.3/2.4 so the switch sits in one place,
-      not in select/deselect twins). Fixes of #5–#8 land as quirks: old projects keep the bug.
-- [ ] 4.4d Detector in the browser: the bundle fingerprints of `engine_print.py` as a small JSON table +
-      TS matcher; input = project.json + the viewer files next to it.
-- [ ] 4.4e Cafe flow (phase 5 UI): "open from a cyoa.cafe link" → fetch project.json + viewer files →
-      detect version → offer compatibility mode. No site change needed (checked 2026-12-21): the catalog API
-      (`/api/collections/games/records`, `iframe_url`) and hosted games (`https://<author>.cyoa.cafe/<slug>/`,
-      1226 cards) both send `Access-Control-Allow-Origin: *`. External `iframe_url` hosts: their own CORS.
-      Some games embed project.json in `js/app.*.js` (no separate file): the loader must handle both.
+### 4.4 Compatibility mode (DW, 2026-12-21; owner B) – design in `docs/compat.md`
+Edit with our editor, play with the game's own engine (its viewer files), save without lossy upgrades.
+- [x] 4.4a Behaviour catalogue: `docs/compat-changelog.md` (142 upstream fixes that change play), design doc.
+- [ ] 4.4b Detector (pure TS + tests): index.html → viewer bundle → embedded version; cafe link → game address.
+- [ ] 4.4c Play proxy (service worker under `play/`) + lab flag "open from cafe": load by link, play on its engine.
+      No site change needed: catalog API and hosted games send `Access-Control-Allow-Origin: *` (checked
+      2026-12-21). Some games embed project.json in `js/app.*.js`: the loader handles both.
+- [ ] 4.4d Compatibility save: target version on the project, no lossy upgrades, warnings for newer fields.
+- [ ] 4.4e `quirk(id)` for our own fixes (known-issues #5–#8), after 2.3/2.4.
 - [ ] 4.4f Report the bugs to wahaha303 once each has a test (DW sends).
 
 ## Phase 5 – UI and cafe (author decides; not before phases 1–3)
