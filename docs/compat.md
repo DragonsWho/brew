@@ -42,8 +42,8 @@ copies), no old-engine code in our tree, and our engine is free to be fixed.
 - 36 games, engines 2.0.8 … 2.10.13: identical in all three. Our load + save does not break old viewers.
 - 6 were `js/project.json` copies without a viewer (now skipped), 1 does not load even as original,
   3 projects over 50 MB crash the headless browser in the editor step even one at a time – check those by hand.
-- So a compatibility save does not need format downgrades for these engines today; what it needs is the
-  game's own viewer for play/publish (4.4c) and warnings when new-version fields are used (4.4d).
+- This only shows the 25 random clicks did not hit a difference; it does NOT prove the saved file plays the
+  same (see savediff below: our save does rewrite requirements and groups).
 
 ## What our save changes in a project (`tools/difftest/savediff.mjs`, no clicks, 2026-12-21)
 The click round trip above is weak evidence (25 random clicks rarely reach rare mechanics). savediff compares the
