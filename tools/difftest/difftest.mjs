@@ -16,7 +16,7 @@ import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import * as P from './page.mjs';
-import { ROOT, WORK, BASE, CHROME, CHROME_ARGS, args, resolveBuild, loadCorpus, openPage, play, firstDiff, projectFlags, loadFlagCounts } from './lib.mjs';
+import { ROOT, WORK, BASE, CHROME, CHROME_ARGS, args, resolveBuild, loadCorpus, openPage, play, firstDiff, projectFlags, loadFlagCounts, runSuite, finishSuite } from './lib.mjs';
 
 // ---------- corpus ----------
 
@@ -208,35 +208,14 @@ async function cmdRun(o) {
   fs.mkdirSync(runDir, { recursive: true });
   console.log(`run [${app}${o.corpus ? ' corpus ' + o.corpus : ''}]: ${games.length} games, ${opt.steps} ${opt.guided ? 'guided' : 'random'} steps, seed ${opt.seed}, ${jobs} jobs\n  ref  ${ref}\n  cand ${cand}`);
   const browser = await chromium.launch({ executablePath: CHROME, args: CHROME_ARGS });
-  const results = [];
-  let next = 0, done = 0;
-  async function worker() {
-    while (next < games.length) {
-      const g = games[next++];
-      const t0 = Date.now();
-      let res;
-      try {
-        const [a, b] = await Promise.all([play(browser, ref, g, opt), play(browser, cand, g, opt)]);
-        const d = firstDiff(a, b);
-        const clicks = a.steps.filter((s) => s.action.startsWith('click')).length;
-        res = { id: g.id, version: g.version, family: g.family, status: d ? 'DIFF' : a.status === 'noload' ? 'noload' : 'same', clicks, steps: a.steps.length - 1, errors: a.errors.length, diff: d, ms: Date.now() - t0 };
-        if (d || o.keep) fs.writeFileSync(path.join(runDir, `${g.id}.json`), JSON.stringify({ game: g, diff: d, ref: a, cand: b }));
-      } catch (e) {
-        res = { id: g.id, version: g.version, status: 'crash', error: String(e).slice(0, 300), ms: Date.now() - t0 };
-      }
-      results.push(res);
-      done++;
-      const mark = { same: '.', DIFF: 'X', noload: 'n', crash: '!' }[res.status];
-      process.stdout.write(`[${done}/${games.length}] ${mark} ${g.id} (${g.version}) ${res.status}${res.diff ? ' – ' + res.diff.what : ''} ${Math.round(res.ms / 1000)}s\n`);
-    }
-  }
-  await Promise.all(Array.from({ length: jobs }, worker));
+  const r = await runSuite({ games, jobs, runDir, keep: !!o.keep, one: async (g) => {
+    const [a, b] = await Promise.all([play(browser, ref, g, opt), play(browser, cand, g, opt)]);
+    const diff = firstDiff(a, b);
+    const clicks = a.steps.filter((s) => s.action.startsWith('click')).length;
+    return { res: { family: g.family, status: diff ? 'DIFF' : a.status === 'noload' ? 'noload' : 'same', clicks, steps: a.steps.length - 1, errors: a.errors.length, diff }, dump: { ref: a, cand: b } };
+  } });
   await browser.close();
-  const count = (s) => results.filter((r) => r.status === s).length;
-  const summary = { ref, cand, opt, tier, total: results.length, same: count('same'), diff: count('DIFF'), noload: count('noload'), crash: count('crash'), clicks: results.reduce((s, r) => s + (r.clicks || 0), 0), results };
-  fs.writeFileSync(path.join(runDir, 'report.json'), JSON.stringify(summary, null, 1));
-  console.log(`\nsame ${summary.same}, DIFF ${summary.diff}, noload ${summary.noload}, crash ${summary.crash}; ${summary.clicks} clicks compared\nreport: ${path.relative(ROOT, runDir)}/report.json`);
-  process.exitCode = summary.diff || summary.crash ? 1 : 0;
+  finishSuite(runDir, { ref, cand, opt, tier }, r, `${r.results.reduce((s, x) => s + (x.clicks || 0), 0)} clicks compared`);
 }
 
 const o = args(process.argv.slice(2));

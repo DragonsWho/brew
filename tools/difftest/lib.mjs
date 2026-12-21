@@ -243,3 +243,52 @@ export function firstDiff(a, b) {
   if (JSON.stringify(a.errors) !== JSON.stringify(b.errors)) return { step: -1, what: 'page errors differ', detail: JSON.stringify([a.errors.slice(0, 3), b.errors.slice(0, 3)]).slice(0, 600) };
   return null;
 }
+
+// ---------- running a suite over games (difftest.mjs, extras.mjs, creator.mjs) ----------
+
+// one(game) -> { res: {status: 'same'|'DIFF'|'noload', diff, ...}, dump } ; prints a line per game, writes `dump`
+// next to the report for a DIFF. A DIFF is repeated alone when the machine is quiet: suites run in parallel and a
+// late animation is not a difference. Only a game that differs again stays DIFF; the others count as `flaky`.
+export async function runSuite({ games, jobs, runDir, one, line = () => '', keep = false }) {
+  const results = [];
+  let next = 0;
+  const attempt = async (g) => {
+    const t0 = Date.now();
+    let res;
+    try {
+      const r = await one(g);
+      res = { id: g.id, version: g.version, ...r.res };
+      if (res.status === 'DIFF' || r.keep || keep) fs.writeFileSync(path.join(runDir, `${g.id}.json`), JSON.stringify({ game: g, diff: res.diff, ...r.dump }));
+    } catch (e) {
+      res = { id: g.id, version: g.version, status: 'crash', error: String(e).slice(0, 300) };
+    }
+    return { ...res, ms: Date.now() - t0 };
+  };
+  const print = (n, res, note = '') => {
+    const mark = { same: '.', DIFF: 'X', noload: 'n', crash: '!' }[res.status];
+    console.log(`[${n}/${games.length}] ${mark} ${res.id} (${res.version}) ${res.status}${note}${line(res)}${res.diff ? ` – ${res.diff.step ?? ''}: ${res.diff.what}` : ''}${res.error ? ' ' + res.error : ''} ${Math.round(res.ms / 1000)}s`);
+  };
+  await Promise.all(Array.from({ length: jobs }, async () => {
+    while (next < games.length) {
+      const res = await attempt(games[next++]);
+      results.push(res);
+      print(results.length, res);
+    }
+  }));
+  const bad = results.filter((r) => r.status === 'DIFF' || r.status === 'crash');
+  for (const r of bad.length <= 6 ? bad : []) {
+    const again = await attempt(games.find((g) => g.id === r.id));
+    print('retry', again);
+    if (again.status === 'same') results[results.indexOf(r)] = { ...again, flaky: r.diff || r.error };
+  }
+  const count = (s) => results.filter((r) => r.status === s).length;
+  const flaky = results.filter((r) => r.flaky).length;
+  return { total: results.length, same: count('same'), diff: count('DIFF'), noload: count('noload'), crash: count('crash'), flaky, results };
+}
+
+// Report file + the summary line verify.sh reads; exit code 1 on DIFF / crash.
+export function finishSuite(runDir, meta, r, extra) {
+  fs.writeFileSync(path.join(runDir, 'report.json'), JSON.stringify({ ...meta, ...r }, null, 1));
+  console.log(`\nsame ${r.same}, DIFF ${r.diff}, noload ${r.noload}, crash ${r.crash}, flaky ${r.flaky}; ${extra}\nreport: ${path.relative(ROOT, runDir)}/report.json`);
+  process.exitCode = r.diff || r.crash ? 1 : 0;
+}

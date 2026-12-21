@@ -14,7 +14,7 @@ import path from 'node:path';
 import { chromium } from 'playwright-core';
 import * as P from './page.mjs';
 import * as C from './creator-page.mjs';
-import { ROOT, WORK, BASE, CHROME, CHROME_ARGS, args, resolveBuild, loadCorpus, openPage, settle, prng, hashStr, firstValueDiff } from './lib.mjs';
+import { ROOT, WORK, BASE, CHROME, CHROME_ARGS, args, resolveBuild, loadCorpus, openPage, settle, prng, hashStr, firstValueDiff, runSuite, finishSuite } from './lib.mjs';
 
 const MENU_BTN = 'button.pointbar-icons:has(.mdi-format-list-checks)';
 const item = (icon) => `.mdc-drawer .mdc-deprecated-list-item:has(.${icon})`;
@@ -33,8 +33,9 @@ async function closeAll(page) {
     await page.waitForTimeout(250);
     if (await page.evaluate(C.openDialogs)) { await page.evaluate(C.closeTopDialog); await page.waitForTimeout(250); }
   }
-  await page.keyboard.press('Escape'); // side menu
-  await page.waitForTimeout(250);
+  await page.keyboard.press('Escape'); // side menu; its text stays in the page until the closing animation ends
+  await page.waitForFunction(() => ![...document.querySelectorAll('.mdc-drawer--modal')].some((d) => d.getClientRects().length), null, { timeout: 5000 }).catch(() => {});
+  await page.waitForTimeout(100);
 }
 
 const click = (page, sel, n = 0, scope, text) => page.evaluate(C.clickNth, [sel, n, scope, text]);
@@ -160,34 +161,14 @@ async function cmdRun(o) {
   const opt = { seed: Number(o.seed || 1), loadTimeout: Number(o['load-timeout'] || 45000), clicks: Number(o.clicks || 8) };
   console.log(`extras [${tier}]: ${games.length} games, ${jobs} jobs\n  ref  ${ref}\n  cand ${cand}`);
   const browser = await chromium.launch({ executablePath: CHROME, args: CHROME_ARGS });
-  const results = [];
-  let next = 0, done = 0;
-  async function worker() {
-    while (next < games.length) {
-      const g = games[next++];
-      const t0 = Date.now();
-      let res;
-      try {
-        const [a, b] = await Promise.all([walkGame(browser, ref, g, opt), walkGame(browser, cand, g, opt)]);
-        const d = compare(a, b);
-        res = { id: g.id, version: g.version, status: d ? 'DIFF' : a.status === 'noload' ? 'noload' : 'same', roundtrip: a.roundtrip === 'same' ? 'same' : a.roundtrip === 'n/a' ? 'n/a' : 'changed', steps: a.steps.filter((s) => s.snap !== 'absent').length, diff: d, ms: Date.now() - t0 };
-        if (d || o.keep || res.roundtrip === 'changed') fs.writeFileSync(path.join(runDir, `${g.id}.json`), JSON.stringify({ game: g, diff: d, ref: a, cand: b }));
-      } catch (e) {
-        res = { id: g.id, version: g.version, status: 'crash', error: String(e).slice(0, 300), ms: Date.now() - t0 };
-      }
-      results.push(res);
-      done++;
-      const mark = { same: '.', DIFF: 'X', noload: 'n', crash: '!' }[res.status];
-      process.stdout.write(`[${done}/${games.length}] ${mark} ${g.id} (${g.version}) ${res.status} roundtrip ${res.roundtrip}${res.diff ? ` – ${res.diff.step}: ${res.diff.what}` : ''} ${Math.round(res.ms / 1000)}s\n`);
-    }
-  }
-  await Promise.all(Array.from({ length: jobs }, worker));
+  const r = await runSuite({ games, jobs, runDir, keep: !!o.keep, line: (x) => ` roundtrip ${x.roundtrip}`, one: async (g) => {
+    const [a, b] = await Promise.all([walkGame(browser, ref, g, opt), walkGame(browser, cand, g, opt)]);
+    const diff = compare(a, b);
+    const roundtrip = a.roundtrip === 'same' || a.roundtrip === 'n/a' ? a.roundtrip : 'changed';
+    return { keep: roundtrip === 'changed', res: { status: diff ? 'DIFF' : a.status === 'noload' ? 'noload' : 'same', roundtrip, steps: a.steps.filter((s) => s.snap !== 'absent').length, diff }, dump: { ref: a, cand: b } };
+  } });
   await browser.close();
-  const count = (s) => results.filter((r) => r.status === s).length;
-  const summary = { ref, cand, tier, total: results.length, same: count('same'), diff: count('DIFF'), noload: count('noload'), crash: count('crash'), roundtripChanged: results.filter((r) => r.roundtrip === 'changed').length, results };
-  fs.writeFileSync(path.join(runDir, 'report.json'), JSON.stringify(summary, null, 1));
-  console.log(`\nsame ${summary.same}, DIFF ${summary.diff}, noload ${summary.noload}, crash ${summary.crash}; roundtrip changed in ref ${summary.roundtripChanged}\nreport: ${path.relative(ROOT, runDir)}/report.json`);
-  process.exitCode = summary.diff || summary.crash ? 1 : 0;
+  finishSuite(runDir, { ref, cand, tier }, r, `roundtrip changed in ref ${r.results.filter((x) => x.roundtrip === 'changed').length}`);
 }
 
 process.on('unhandledRejection', (e) => console.error('unhandled rejection:', String(e).slice(0, 200)));

@@ -18,7 +18,7 @@ import { createHash } from 'node:crypto';
 import { chromium } from 'playwright-core';
 import * as P from './page.mjs';
 import * as C from './creator-page.mjs';
-import { ROOT, WORK, BASE, CHROME, CHROME_ARGS, args, resolveBuild, loadCorpus, openPage, settle, firstValueDiff } from './lib.mjs';
+import { ROOT, WORK, BASE, CHROME, CHROME_ARGS, args, resolveBuild, loadCorpus, openPage, settle, firstValueDiff, runSuite, finishSuite } from './lib.mjs';
 
 const TOOLBAR = '.mdc-drawer, .mdc-top-app-bar';
 // Toolbar entry by its icon: a list item in the side drawer (default) or a button in the top bar.
@@ -380,35 +380,13 @@ async function cmdRun(o) {
   const opt = { seed: Number(o.seed || 1), loadTimeout: Number(o['load-timeout'] || 45000), shots: !!o.shots, shotDir: runDir };
   console.log(`creator [${tier}]: ${games.length} games, ${jobs} jobs\n  ref  ${ref}\n  cand ${cand}`);
   const browser = await chromium.launch({ executablePath: CHROME, args: CHROME_ARGS });
-  const results = [];
-  let next = 0, done = 0;
-  async function worker() {
-    while (next < games.length) {
-      const g = games[next++];
-      const t0 = Date.now();
-      let res;
-      try {
-        const [a, b] = await Promise.all([walkGame(browser, ref, g, { ...opt, side: 'ref' }), walkGame(browser, cand, g, { ...opt, side: 'cand' })]);
-        const d = compare(a, b);
-        const steps = a.steps.filter((s) => s.snap !== 'absent').length;
-        res = { id: g.id, version: g.version, status: d ? 'DIFF' : a.status === 'noload' ? 'noload' : 'same', steps, errors: a.errors.length, diff: d, ms: Date.now() - t0 };
-        if (d || o.keep) fs.writeFileSync(path.join(runDir, `${g.id}.json`), JSON.stringify({ game: g, diff: d, ref: a, cand: b }));
-      } catch (e) {
-        res = { id: g.id, version: g.version, status: 'crash', error: String(e).slice(0, 300), ms: Date.now() - t0 };
-      }
-      results.push(res);
-      done++;
-      const mark = { same: '.', DIFF: 'X', noload: 'n', crash: '!' }[res.status];
-      process.stdout.write(`[${done}/${games.length}] ${mark} ${g.id} (${g.version}) ${res.status}${res.diff ? ` – ${res.diff.step}: ${res.diff.what}` : ''} ${Math.round(res.ms / 1000)}s\n`);
-    }
-  }
-  await Promise.all(Array.from({ length: jobs }, worker));
+  const r = await runSuite({ games, jobs, runDir, keep: !!o.keep, one: async (g) => {
+    const [a, b] = await Promise.all([walkGame(browser, ref, g, { ...opt, side: 'ref' }), walkGame(browser, cand, g, { ...opt, side: 'cand' })]);
+    const diff = compare(a, b);
+    return { res: { status: diff ? 'DIFF' : a.status === 'noload' ? 'noload' : 'same', steps: a.steps.filter((s) => s.snap !== 'absent').length, errors: a.errors.length, diff }, dump: { ref: a, cand: b } };
+  } });
   await browser.close();
-  const count = (s) => results.filter((r) => r.status === s).length;
-  const summary = { ref, cand, tier, total: results.length, same: count('same'), diff: count('DIFF'), noload: count('noload'), crash: count('crash'), steps: results.reduce((s, r) => s + (r.steps || 0), 0), results };
-  fs.writeFileSync(path.join(runDir, 'report.json'), JSON.stringify(summary, null, 1));
-  console.log(`\nsame ${summary.same}, DIFF ${summary.diff}, noload ${summary.noload}, crash ${summary.crash}; ${summary.steps} UI steps compared\nreport: ${path.relative(ROOT, runDir)}/report.json`);
-  process.exitCode = summary.diff || summary.crash ? 1 : 0;
+  finishSuite(runDir, { ref, cand, tier }, r, `${r.results.reduce((s, x) => s + (x.steps || 0), 0)} UI steps compared`);
 }
 
 // A stray rejection in one game must not kill the whole run: log it, the game still reports.
