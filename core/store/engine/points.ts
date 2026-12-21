@@ -8,6 +8,96 @@ import { expDiscount } from './discount';
 import { removeCount, addCount } from './activation';
 import { selectedOneLess, selectedOneMore, deselectObject } from './select';
 
+// checkPoints: value point would have after localChoice's multiply/divide/set is undone and later ones replayed; also returns idx of localChoice in mdObjects (unchanged if absent).
+function simulateModifiedSum(point: PointType, i: number, localChoice: Choice | SelectableAddon, idx: number): [number, number] {
+    let pointVal = point.startingSum;
+    for (let j = mdObjects.length - 1; j >= 0; j--) {
+        let mdChoice = mdObjects[j];
+
+        if (mdChoice.multiplyPointtypeIsOnCheck && typeof mdChoice.startingSumAtMultiply !== 'undefined') {
+            let val = mdChoice.startingSumAtMultiply[i].value * mdChoice.startingSumAtMultiply[i].calcVal;
+            val = point.allowFloat ? val : Math.floor(val);
+            pointVal -= val;
+            pointVal += mdChoice.startingSumAtMultiply[i].value;
+        }
+        if (mdChoice.dividePointtypeIsOnCheck && typeof mdChoice.startingSumAtDivide !== 'undefined') {
+            let val = mdChoice.startingSumAtDivide[i].value / mdChoice.startingSumAtDivide[i].calcVal;
+            val = point.allowFloat ? val : Math.floor(val);
+            pointVal -= val;
+            pointVal += mdChoice.startingSumAtDivide[i].value;
+        }
+        if (mdChoice.setPointtypeIsOnCheck && typeof mdChoice.startingSumAtSet !== 'undefined') {
+            pointVal = mdChoice.startingSumAtSet[i].value;
+        }
+        if (mdChoice.id === localChoice.id) {
+            idx = j;
+            break;
+        }
+    }
+    for (let j = idx + 1;  j < mdObjects.length; j++) {
+        let mdChoice = mdObjects[j];
+
+        if (mdChoice.multiplyPointtypeIsOnCheck && typeof mdChoice.startingSumAtMultiply !== 'undefined') {
+            pointVal *= mdChoice.startingSumAtMultiply[i].calcVal;
+            pointVal = point.allowFloat ? pointVal : Math.floor(pointVal);
+        } 
+        if (mdChoice.dividePointtypeIsOnCheck && typeof mdChoice.startingSumAtDivide !== 'undefined') {
+            pointVal /= mdChoice.startingSumAtDivide[i].calcVal;
+            pointVal = point.allowFloat ? pointVal : Math.floor(pointVal);
+        }
+        if (mdChoice.setPointtypeIsOnCheck && typeof mdChoice.startingSumAtSet !== 'undefined') {
+            pointVal = mdChoice.startingSumAtSet[i].calcVal;
+            pointVal = point.allowFloat ? pointVal : Math.floor(pointVal);
+        }
+    }
+    return [pointVal, idx];
+}
+// Undoes localChoice's multiply/divide/set on point and replays the later modifiers; returns idx of localChoice in mdObjects (unchanged if absent).
+function undoModifiedSum(point: PointType, i: number, localChoice: Choice | SelectableAddon, idx: number) {
+    for (let j = mdObjects.length - 1; j >= 0; j--) {
+        let mdChoice = mdObjects[j];
+
+        if (mdChoice.multiplyPointtypeIsOnCheck && typeof mdChoice.startingSumAtMultiply !== 'undefined') {
+            let val = mdChoice.startingSumAtMultiply[i].value * mdChoice.startingSumAtMultiply[i].calcVal;
+            val = point.allowFloat ? val : Math.floor(val);
+            point.startingSum -= val;
+            point.startingSum += mdChoice.startingSumAtMultiply[i].value;
+        }
+        if (mdChoice.dividePointtypeIsOnCheck && typeof mdChoice.startingSumAtDivide !== 'undefined') {
+            let val = mdChoice.startingSumAtDivide[i].value / mdChoice.startingSumAtDivide[i].calcVal;
+            val = point.allowFloat ? val : Math.floor(val);
+            point.startingSum -= val;
+            point.startingSum += mdChoice.startingSumAtDivide[i].value;
+        }
+        if (mdChoice.setPointtypeIsOnCheck && typeof mdChoice.startingSumAtSet !== 'undefined') {
+            point.startingSum = mdChoice.startingSumAtSet[i].value;
+        }
+        if (mdChoice.id === localChoice.id) {
+            idx = j;
+            break;
+        }
+    }
+    for (let j = idx + 1;  j < mdObjects.length; j++) {
+        let mdChoice = mdObjects[j];
+
+        if (mdChoice.multiplyPointtypeIsOnCheck && typeof mdChoice.startingSumAtMultiply !== 'undefined') {
+            mdChoice.startingSumAtMultiply[i].value = point.startingSum;
+            point.startingSum *= mdChoice.startingSumAtMultiply[i].calcVal;
+            point.startingSum = point.allowFloat ? point.startingSum : Math.floor(point.startingSum);
+        } 
+        if (mdChoice.dividePointtypeIsOnCheck && typeof mdChoice.startingSumAtDivide !== 'undefined') {
+            mdChoice.startingSumAtDivide[i].value = point.startingSum;
+            point.startingSum /= mdChoice.startingSumAtDivide[i].calcVal;
+            point.startingSum = point.allowFloat ? point.startingSum : Math.floor(point.startingSum);
+        }
+        if (mdChoice.setPointtypeIsOnCheck && typeof mdChoice.startingSumAtSet !== 'undefined') {
+            mdChoice.startingSumAtSet[i].value = point.startingSum;
+            point.startingSum = mdChoice.startingSumAtSet[i].calcVal;
+            point.startingSum = point.allowFloat ? point.startingSum : Math.floor(point.startingSum);
+        }
+    }
+    return idx;
+}
 export function checkPoints(localChoice: Choice | SelectableAddon, isSel: boolean) {
     let isPositive = true;
     const scoreMap = new Map<string, number>();
@@ -175,46 +265,8 @@ export function checkPoints(localChoice: Choice | SelectableAddon, isSel: boolea
             let point = pointTypeMap.get(localChoice.pointTypeToMultiply[i]);
 
             if (typeof point !== 'undefined' && point.belowZeroNotAllowed) {
-                let pointVal = point.startingSum;
-                for (let j = mdObjects.length - 1; j >= 0; j--) {
-                    let mdChoice = mdObjects[j];
-
-                    if (mdChoice.multiplyPointtypeIsOnCheck && typeof mdChoice.startingSumAtMultiply !== 'undefined') {
-                        let val = mdChoice.startingSumAtMultiply[i].value * mdChoice.startingSumAtMultiply[i].calcVal;
-                        val = point.allowFloat ? val : Math.floor(val);
-                        pointVal -= val;
-                        pointVal += mdChoice.startingSumAtMultiply[i].value;
-                    }
-                    if (mdChoice.dividePointtypeIsOnCheck && typeof mdChoice.startingSumAtDivide !== 'undefined') {
-                        let val = mdChoice.startingSumAtDivide[i].value / mdChoice.startingSumAtDivide[i].calcVal;
-                        val = point.allowFloat ? val : Math.floor(val);
-                        pointVal -= val;
-                        pointVal += mdChoice.startingSumAtDivide[i].value;
-                    }
-                    if (mdChoice.setPointtypeIsOnCheck && typeof mdChoice.startingSumAtSet !== 'undefined') {
-                        pointVal = mdChoice.startingSumAtSet[i].value;
-                    }
-                    if (mdChoice.id === localChoice.id) {
-                        idx = j;
-                        break;
-                    }
-                }
-                for (let j = idx + 1;  j < mdObjects.length; j++) {
-                    let mdChoice = mdObjects[j];
-
-                    if (mdChoice.multiplyPointtypeIsOnCheck && typeof mdChoice.startingSumAtMultiply !== 'undefined') {
-                        pointVal *= mdChoice.startingSumAtMultiply[i].calcVal;
-                        pointVal = point.allowFloat ? pointVal : Math.floor(pointVal);
-                    } 
-                    if (mdChoice.dividePointtypeIsOnCheck && typeof mdChoice.startingSumAtDivide !== 'undefined') {
-                        pointVal /= mdChoice.startingSumAtDivide[i].calcVal;
-                        pointVal = point.allowFloat ? pointVal : Math.floor(pointVal);
-                    }
-                    if (mdChoice.setPointtypeIsOnCheck && typeof mdChoice.startingSumAtSet !== 'undefined') {
-                        pointVal = mdChoice.startingSumAtSet[i].calcVal;
-                        pointVal = point.allowFloat ? pointVal : Math.floor(pointVal);
-                    }
-                }
+                const [pointVal, nextIdx] = simulateModifiedSum(point, i, localChoice, idx);
+                idx = nextIdx;
 
                 isPositive = isPositive && pointVal >= 0;
             }
@@ -227,46 +279,8 @@ export function checkPoints(localChoice: Choice | SelectableAddon, isSel: boolea
             let point = pointTypeMap.get(localChoice.pointTypeToDivide[i]);
 
             if (typeof point !== 'undefined' && point.belowZeroNotAllowed) {
-                let pointVal = point.startingSum;
-                for (let j = mdObjects.length - 1; j >= 0; j--) {
-                    let mdChoice = mdObjects[j];
-
-                    if (mdChoice.multiplyPointtypeIsOnCheck && typeof mdChoice.startingSumAtMultiply !== 'undefined') {
-                        let val = mdChoice.startingSumAtMultiply[i].value * mdChoice.startingSumAtMultiply[i].calcVal;
-                        val = point.allowFloat ? val : Math.floor(val);
-                        pointVal -= val;
-                        pointVal += mdChoice.startingSumAtMultiply[i].value;
-                    }
-                    if (mdChoice.dividePointtypeIsOnCheck && typeof mdChoice.startingSumAtDivide !== 'undefined') {
-                        let val = mdChoice.startingSumAtDivide[i].value / mdChoice.startingSumAtDivide[i].calcVal;
-                        val = point.allowFloat ? val : Math.floor(val);
-                        pointVal -= val;
-                        pointVal += mdChoice.startingSumAtDivide[i].value;
-                    }
-                    if (mdChoice.setPointtypeIsOnCheck && typeof mdChoice.startingSumAtSet !== 'undefined') {
-                        pointVal = mdChoice.startingSumAtSet[i].value;
-                    }
-                    if (mdChoice.id === localChoice.id) {
-                        idx = j;
-                        break;
-                    }
-                }
-                for (let j = idx + 1;  j < mdObjects.length; j++) {
-                    let mdChoice = mdObjects[j];
-
-                    if (mdChoice.multiplyPointtypeIsOnCheck && typeof mdChoice.startingSumAtMultiply !== 'undefined') {
-                        pointVal *= mdChoice.startingSumAtMultiply[i].calcVal;
-                        pointVal = point.allowFloat ? pointVal : Math.floor(pointVal);
-                    }
-                    if (mdChoice.dividePointtypeIsOnCheck && typeof mdChoice.startingSumAtDivide !== 'undefined') {
-                        pointVal /= mdChoice.startingSumAtDivide[i].calcVal;
-                        pointVal = point.allowFloat ? pointVal : Math.floor(pointVal);
-                    }
-                    if (mdChoice.setPointtypeIsOnCheck && typeof mdChoice.startingSumAtSet !== 'undefined') {
-                        pointVal = mdChoice.startingSumAtSet[i].calcVal;
-                        pointVal = point.allowFloat ? pointVal : Math.floor(pointVal);
-                    }
-                }
+                const [pointVal, nextIdx] = simulateModifiedSum(point, i, localChoice, idx);
+                idx = nextIdx;
 
                 isPositive = isPositive && pointVal >= 0;
             }
@@ -279,46 +293,8 @@ export function checkPoints(localChoice: Choice | SelectableAddon, isSel: boolea
             let point = pointTypeMap.get(localChoice.pointTypeToSet[i]);
 
             if (typeof point !== 'undefined' && point.belowZeroNotAllowed) {
-                let pointVal = point.startingSum;
-                for (let j = mdObjects.length - 1; j >= 0; j--) {
-                    let mdChoice = mdObjects[j];
-
-                    if (mdChoice.multiplyPointtypeIsOnCheck && typeof mdChoice.startingSumAtMultiply !== 'undefined') {
-                        let val = mdChoice.startingSumAtMultiply[i].value * mdChoice.startingSumAtMultiply[i].calcVal;
-                        val = point.allowFloat ? val : Math.floor(val);
-                        pointVal -= val;
-                        pointVal += mdChoice.startingSumAtMultiply[i].value;
-                    }
-                    if (mdChoice.dividePointtypeIsOnCheck && typeof mdChoice.startingSumAtDivide !== 'undefined') {
-                        let val = mdChoice.startingSumAtDivide[i].value / mdChoice.startingSumAtDivide[i].calcVal;
-                        val = point.allowFloat ? val : Math.floor(val);
-                        pointVal -= val;
-                        pointVal += mdChoice.startingSumAtDivide[i].value;
-                    }
-                    if (mdChoice.setPointtypeIsOnCheck && typeof mdChoice.startingSumAtSet !== 'undefined') {
-                        pointVal = mdChoice.startingSumAtSet[i].value;
-                    }
-                    if (mdChoice.id === localChoice.id) {
-                        idx = j;
-                        break;
-                    }
-                }
-                for (let j = idx + 1;  j < mdObjects.length; j++) {
-                    let mdChoice = mdObjects[j];
-
-                    if (mdChoice.multiplyPointtypeIsOnCheck && typeof mdChoice.startingSumAtMultiply !== 'undefined') {
-                        pointVal *= mdChoice.startingSumAtMultiply[i].calcVal;
-                        pointVal = point.allowFloat ? pointVal : Math.floor(pointVal);
-                    }
-                    if (mdChoice.dividePointtypeIsOnCheck && typeof mdChoice.startingSumAtDivide !== 'undefined') {
-                        pointVal /= mdChoice.startingSumAtDivide[i].calcVal;
-                        pointVal = point.allowFloat ? pointVal : Math.floor(pointVal);
-                    }
-                    if (mdChoice.setPointtypeIsOnCheck && typeof mdChoice.startingSumAtSet !== 'undefined') {
-                        pointVal = mdChoice.startingSumAtSet[i].calcVal;
-                        pointVal = point.allowFloat ? pointVal : Math.floor(pointVal);
-                    }
-                }
+                const [pointVal, nextIdx] = simulateModifiedSum(point, i, localChoice, idx);
+                idx = nextIdx;
 
                 isPositive = isPositive && pointVal >= 0;
             }
@@ -597,48 +573,7 @@ export function deselectModifyPoint(localChoice: Choice | SelectableAddon) {
             let point = pointTypeMap.get(localChoice.pointTypeToMultiply[i]);
 
             if (typeof point !== 'undefined') {
-                for (let j = mdObjects.length - 1; j >= 0; j--) {
-                    let mdChoice = mdObjects[j];
-
-                    if (mdChoice.multiplyPointtypeIsOnCheck && typeof mdChoice.startingSumAtMultiply !== 'undefined') {
-                        let val = mdChoice.startingSumAtMultiply[i].value * mdChoice.startingSumAtMultiply[i].calcVal;
-                        val = point.allowFloat ? val : Math.floor(val);
-                        point.startingSum -= val;
-                        point.startingSum += mdChoice.startingSumAtMultiply[i].value;
-                    }
-                    if (mdChoice.dividePointtypeIsOnCheck && typeof mdChoice.startingSumAtDivide !== 'undefined') {
-                        let val = mdChoice.startingSumAtDivide[i].value / mdChoice.startingSumAtDivide[i].calcVal;
-                        val = point.allowFloat ? val : Math.floor(val);
-                        point.startingSum -= val;
-                        point.startingSum += mdChoice.startingSumAtDivide[i].value;
-                    }
-                    if (mdChoice.setPointtypeIsOnCheck && typeof mdChoice.startingSumAtSet !== 'undefined') {
-                        point.startingSum = mdChoice.startingSumAtSet[i].value;
-                    }
-                    if (mdChoice.id === localChoice.id) {
-                        idx = j;
-                        break;
-                    }
-                }
-                for (let j = idx + 1;  j < mdObjects.length; j++) {
-                    let mdChoice = mdObjects[j];
-
-                    if (mdChoice.multiplyPointtypeIsOnCheck && typeof mdChoice.startingSumAtMultiply !== 'undefined') {
-                        mdChoice.startingSumAtMultiply[i].value = point.startingSum;
-                        point.startingSum *= mdChoice.startingSumAtMultiply[i].calcVal;
-                        point.startingSum = point.allowFloat ? point.startingSum : Math.floor(point.startingSum);
-                    } 
-                    if (mdChoice.dividePointtypeIsOnCheck && typeof mdChoice.startingSumAtDivide !== 'undefined') {
-                        mdChoice.startingSumAtDivide[i].value = point.startingSum;
-                        point.startingSum /= mdChoice.startingSumAtDivide[i].calcVal;
-                        point.startingSum = point.allowFloat ? point.startingSum : Math.floor(point.startingSum);
-                    }
-                    if (mdChoice.setPointtypeIsOnCheck && typeof mdChoice.startingSumAtSet !== 'undefined') {
-                        mdChoice.startingSumAtSet[i].value = point.startingSum;
-                        point.startingSum = mdChoice.startingSumAtSet[i].calcVal;
-                        point.startingSum = point.allowFloat ? point.startingSum : Math.floor(point.startingSum);
-                    }
-                }
+                idx = undoModifiedSum(point, i, localChoice, idx);
             }
         }
 
@@ -653,48 +588,7 @@ export function deselectModifyPoint(localChoice: Choice | SelectableAddon) {
             let point = pointTypeMap.get(localChoice.pointTypeToDivide[i]);
 
             if (typeof point !== 'undefined') {
-                for (let j = mdObjects.length - 1; j >= 0; j--) {
-                    let mdChoice = mdObjects[j];
-
-                    if (mdChoice.multiplyPointtypeIsOnCheck && typeof mdChoice.startingSumAtMultiply !== 'undefined') {
-                        let val = mdChoice.startingSumAtMultiply[i].value * mdChoice.startingSumAtMultiply[i].calcVal;
-                        val = point.allowFloat ? val : Math.floor(val);
-                        point.startingSum -= val;
-                        point.startingSum += mdChoice.startingSumAtMultiply[i].value;
-                    }
-                    if (mdChoice.dividePointtypeIsOnCheck && typeof mdChoice.startingSumAtDivide !== 'undefined') {
-                        let val = mdChoice.startingSumAtDivide[i].value / mdChoice.startingSumAtDivide[i].calcVal;
-                        val = point.allowFloat ? val : Math.floor(val);
-                        point.startingSum -= val;
-                        point.startingSum += mdChoice.startingSumAtDivide[i].value;
-                    }
-                    if (mdChoice.setPointtypeIsOnCheck && typeof mdChoice.startingSumAtSet !== 'undefined') {
-                        point.startingSum = mdChoice.startingSumAtSet[i].value;
-                    }
-                    if (mdChoice.id === localChoice.id) {
-                        idx = j;
-                        break;
-                    }
-                }
-                for (let j = idx + 1;  j < mdObjects.length; j++) {
-                    let mdChoice = mdObjects[j];
-
-                    if (mdChoice.multiplyPointtypeIsOnCheck && typeof mdChoice.startingSumAtMultiply !== 'undefined') {
-                        mdChoice.startingSumAtMultiply[i].value = point.startingSum;
-                        point.startingSum *= mdChoice.startingSumAtMultiply[i].calcVal;
-                        point.startingSum = point.allowFloat ? point.startingSum : Math.floor(point.startingSum);
-                    }
-                    if (mdChoice.dividePointtypeIsOnCheck && typeof mdChoice.startingSumAtDivide !== 'undefined') {
-                        mdChoice.startingSumAtDivide[i].value = point.startingSum;
-                        point.startingSum /= mdChoice.startingSumAtDivide[i].calcVal;
-                        point.startingSum = point.allowFloat ? point.startingSum : Math.floor(point.startingSum);
-                    }
-                    if (mdChoice.setPointtypeIsOnCheck && typeof mdChoice.startingSumAtSet !== 'undefined') {
-                        mdChoice.startingSumAtSet[i].value = point.startingSum;
-                        point.startingSum = mdChoice.startingSumAtSet[i].calcVal;
-                        point.startingSum = point.allowFloat ? point.startingSum : Math.floor(point.startingSum);
-                    }
-                }
+                idx = undoModifiedSum(point, i, localChoice, idx);
             }
         }
 
@@ -709,48 +603,7 @@ export function deselectModifyPoint(localChoice: Choice | SelectableAddon) {
             let point = pointTypeMap.get(localChoice.pointTypeToSet[i]);
 
             if (typeof point !== 'undefined') {
-                for (let j = mdObjects.length - 1; j >= 0; j--) {
-                    let mdChoice = mdObjects[j];
-
-                    if (mdChoice.multiplyPointtypeIsOnCheck && typeof mdChoice.startingSumAtMultiply !== 'undefined') {
-                        let val = mdChoice.startingSumAtMultiply[i].value * mdChoice.startingSumAtMultiply[i].calcVal;
-                        val = point.allowFloat ? val : Math.floor(val);
-                        point.startingSum -= val;
-                        point.startingSum += mdChoice.startingSumAtMultiply[i].value;
-                    }
-                    if (mdChoice.dividePointtypeIsOnCheck && typeof mdChoice.startingSumAtDivide !== 'undefined') {
-                        let val = mdChoice.startingSumAtDivide[i].value / mdChoice.startingSumAtDivide[i].calcVal;
-                        val = point.allowFloat ? val : Math.floor(val);
-                        point.startingSum -= val;
-                        point.startingSum += mdChoice.startingSumAtDivide[i].value;
-                    }
-                    if (mdChoice.setPointtypeIsOnCheck && typeof mdChoice.startingSumAtSet !== 'undefined') {
-                        point.startingSum = mdChoice.startingSumAtSet[i].value;
-                    }
-                    if (mdChoice.id === localChoice.id) {
-                        idx = j;
-                        break;
-                    }
-                }
-                for (let j = idx + 1;  j < mdObjects.length; j++) {
-                    let mdChoice = mdObjects[j];
-
-                    if (mdChoice.multiplyPointtypeIsOnCheck && typeof mdChoice.startingSumAtMultiply !== 'undefined') {
-                        mdChoice.startingSumAtMultiply[i].value = point.startingSum;
-                        point.startingSum *= mdChoice.startingSumAtMultiply[i].calcVal;
-                        point.startingSum = point.allowFloat ? point.startingSum : Math.floor(point.startingSum);
-                    }
-                    if (mdChoice.dividePointtypeIsOnCheck && typeof mdChoice.startingSumAtDivide !== 'undefined') {
-                        mdChoice.startingSumAtDivide[i].value = point.startingSum;
-                        point.startingSum /= mdChoice.startingSumAtDivide[i].calcVal;
-                        point.startingSum = point.allowFloat ? point.startingSum : Math.floor(point.startingSum);
-                    }
-                    if (mdChoice.setPointtypeIsOnCheck && typeof mdChoice.startingSumAtSet !== 'undefined') {
-                        mdChoice.startingSumAtSet[i].value = point.startingSum;
-                        point.startingSum = mdChoice.startingSumAtSet[i].calcVal;
-                        point.startingSum = point.allowFloat ? point.startingSum : Math.floor(point.startingSum);
-                    }
-                }
+                idx = undoModifiedSum(point, i, localChoice, idx);
             }
         }
 
