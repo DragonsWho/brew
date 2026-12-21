@@ -86,7 +86,7 @@ Edit with our editor, play with the game's own engine (its viewer files), save w
       never rewrite the stored path.
       No site change needed: catalog API and hosted games send `Access-Control-Allow-Origin: *` (checked
       2026-12-21). Some games embed project.json in `js/app.*.js`: the loader handles both.
-- [ ] 4.4d Compatibility save: target version on the project, no lossy upgrades, warnings for newer fields (warning done: lab open-from-cafe lists used fields newer than the game's engine).
+- [ ] 4.4d Compatibility save (savediff 2026-12-21: our save rewrites requirements/groups of old games – needed): target version on the project, no lossy upgrades, warnings for newer fields (warning done: lab open-from-cafe lists used fields newer than the game's engine).
 - [ ] 4.4e `quirk(id)` for our own fixes (known-issues #5–#8), after 2.3/2.4.
 - [ ] 4.4f Report the bugs to wahaha303 once each has a test (DW sends).
 
