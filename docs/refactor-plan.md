@@ -72,7 +72,7 @@ Today `ICCPlus_Viewer/src/lib` is a copy of the editor's `lib` minus `creator/` 
 ### 4.4 Compatibility mode (DW, 2026-12-21; owner B) – design in `docs/compat.md`
 Edit with our editor, play with the game's own engine (its viewer files), save without lossy upgrades.
 - [x] 4.4a Behaviour catalogue: `docs/compat-changelog.md` (142 upstream fixes that change play), design doc.
-- [ ] 4.4b Detector (pure TS + tests): index.html → viewer bundle → embedded version; cafe link → game address.
+- [x] 4.4b Detector (pure TS + tests, `$lib/compat/detect.ts`; results in compat.md): index.html → viewer bundle → embedded version; cafe link → game address.
 - [ ] 4.4c Play proxy (service worker under `play/`) + lab flag "open from cafe": load by link, play on its engine.
       No site change needed: catalog API and hosted games send `Access-Control-Allow-Origin: *` (checked
       2026-12-21). Some games embed project.json in `js/app.*.js`: the loader handles both.

@@ -25,6 +25,15 @@ mentioned. The exact old behaviour already exists: the old viewer itself.
 Result: bug-for-bug behaviour for any game whose viewer we can reach (1226 cards on our hosting + local
 copies), no old-engine code in our tree, and our engine is free to be fixed.
 
+## Detector results (2026-12-21, `ICCPlus/src/lib/compat/detect.ts`)
+
+- All 138 upstream v2 tags (betas included) are read correctly from their bundle.
+- 40 newest games on cafe hosting: 29 ICC Plus 2.x with an exact version (2.4.0 … 2.11.4), 7 classic
+  ICC / ICC Plus 1.x (vue-cli bundle, no version marker), 4 without a recognisable viewer.
+- The project stamp differs from the shipped engine in 9 of the 29 (e.g. saved by the 2.11.4 editor,
+  played on a 2.10.11 viewer): the viewer, not the stamp, decides how the game plays.
+- 2.9+ viewers load the app through `js/core.js`; the detector follows it.
+
 ## Open questions
 
 - Games without a reachable viewer (bare json): ask the user for the source link (decision 2026-12-20),
@@ -37,7 +46,7 @@ copies), no old-engine code in our tree, and our engine is free to be fixed.
 ## Steps (plan 4.4)
 
 - 4.4a `docs/compat-changelog.md` (done, generated) + this design.
-- 4.4b detector (pure TS, unit tests): index.html → viewer bundle → version; cafe link → game address.
+- 4.4b detector (pure TS, unit tests): index.html → viewer bundle → version; cafe link → game address. Done.
 - 4.4c play proxy (service worker) + lab flag "open from cafe": load a game by link, play it on its engine.
 - 4.4d compatibility save: target version on the project, no lossy upgrades, newer-field warnings.
 - 4.4e `quirk(id)` for our own fixes (#5–#8), after plan 2.3/2.4.
