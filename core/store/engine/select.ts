@@ -146,6 +146,41 @@ function checkSelectable(localChoice: Choice | SelectableAddon, localRow: Row, a
     return checkPoints(localChoice, true);
 }
 export const deselectQue = new Set<string>();
+// Row full: deselect this row's other free choices (not forced, not select-once, not the parent, not
+// linked) until one slot opens. Shared by selectObject and selectedOneMore.
+async function freeRowSlot(localChoice: Choice | SelectableAddon, origRow: Row, options: ChoiceOptions) {
+    const newOptions = {...options};
+    newOptions.isOverDlg = true;
+    newOptions.isOverImg = true;
+
+    for (const [id] of activatedMap) {
+        const cMap = choiceMap.get(id);
+
+        if (typeof cMap !== 'undefined') {
+            const aRow = cMap.row;
+            if (aRow.id !== origRow.id) continue;
+
+            const aChoice = cMap.choice;
+
+            if (typeof aChoice.parentId === 'undefined' ? !aChoice.isCountDisabled : aChoice.countAsChoice) {
+                if (!aChoice.forcedActivated && !aChoice.selectOnce && !aChoice.notDeselectedByReq && aChoice.id !== localChoice.parentId && options.linkedObjects.indexOf(aChoice.id) === -1) {
+                    if (aChoice.isSelectableMultiple) {
+                        let counter = aChoice.multipleUseVariable;
+                        for (let i = 0; i < counter; i++) {
+                            await selectedOneLess(aChoice, origRow, newOptions);
+                        }
+                    } else {
+                        await deselectObject(aChoice, origRow, newOptions);
+                    }
+                    if (!aChoice.isActive) {
+                        break;
+                    }
+                }
+            }
+        }
+    }
+}
+
 export async function deselectObject(localChoice: Choice | SelectableAddon, localRow: Row, options: ChoiceOptions) {
     if (deselectQue.has(localChoice.id)) {
         cancelPendingDeselect(localChoice.id);
@@ -428,36 +463,7 @@ export async function selectObject(localChoice: Choice | SelectableAddon, localR
         }
 
         if (countCheck && allowedNum > 0 && origRow.currentChoices >= allowedNum) {
-            const newOptions = {...options};
-            newOptions.isOverDlg = true;
-            newOptions.isOverImg = true;
-
-            for (const [id] of activatedMap) {
-                const cMap = choiceMap.get(id);
-
-                if (typeof cMap !== 'undefined') {
-                    const aRow = cMap.row;
-                    if (aRow.id !== origRow.id) continue;
-
-                    const aChoice = cMap.choice;
-
-                    if (typeof aChoice.parentId === 'undefined' ? !aChoice.isCountDisabled : aChoice.countAsChoice) {
-                        if (!aChoice.forcedActivated && !aChoice.selectOnce && !aChoice.notDeselectedByReq && aChoice.id !== localChoice.parentId && options.linkedObjects.indexOf(aChoice.id) === -1) {
-                            if (aChoice.isSelectableMultiple) {
-                                let counter = aChoice.multipleUseVariable;
-                                for (let i = 0; i < counter; i++) {
-                                    await selectedOneLess(aChoice, origRow, newOptions);
-                                }
-                            } else {
-                                await deselectObject(aChoice, origRow, newOptions);
-                            }
-                            if (!aChoice.isActive) {
-                                break;
-                            }
-                        }
-                    }
-                }
-            }
+            await freeRowSlot(localChoice, origRow, options);
         }
 
         if (selectable) {
@@ -689,36 +695,7 @@ export async function selectedOneMore(localChoice: Choice | SelectableAddon, loc
         }
 
         if (!localChoice.isActive && countCheck && allowedNum > 0 && origRow.currentChoices >= allowedNum) {
-            const newOptions = {...options};
-            newOptions.isOverDlg = true;
-            newOptions.isOverImg = true;
-
-            for (const [id] of activatedMap) {
-                const cMap = choiceMap.get(id);
-
-                if (typeof cMap !== 'undefined') {
-                    const aRow = cMap.row;
-                    if (aRow.id !== origRow.id) continue;
-
-                    const aChoice = cMap.choice;
-
-                    if (typeof aChoice.parentId === 'undefined' ? !aChoice.isCountDisabled : aChoice.countAsChoice) {
-                        if (!aChoice.forcedActivated && !aChoice.selectOnce && !aChoice.notDeselectedByReq && aChoice.id !== localChoice.parentId && options.linkedObjects.indexOf(aChoice.id) === -1) {
-                            if (aChoice.isSelectableMultiple) {
-                                let counter = aChoice.multipleUseVariable;
-                                for (let i = 0; i < counter; i++) {
-                                    await selectedOneLess(aChoice, origRow, newOptions);
-                                }
-                            } else {
-                                await deselectObject(aChoice, origRow, newOptions);
-                            }
-                            if (!aChoice.isActive) {
-                                break;
-                            }
-                        }
-                    }
-                }
-            }
+            await freeRowSlot(localChoice, origRow, options);
         }
 
         if (selectable) {
@@ -1460,6 +1437,76 @@ async function updateScores(localChoice: Choice | SelectableAddon, localRow: Row
         if (isChanged) await updateScores(aChoice, aRow, thisTmpScores, ++count, changedScores);
     }
 }
+// Build-code load (the *L functions): a forcing choice re-applies its "/ON#n" count to the forced target
+// `reps` times (once per own use when the forcing choice is multi-use), then counts the activation.
+// `force` false = "allow deselect": only the activation is counted.
+function loadForced(target: Choice | SelectableAddon, force: boolean, n: number, reps: number = 1) {
+    if (force) {
+        if (target.isSelectableMultiple && target.isMultipleUseVariable) {
+            for (let r = 0; r < reps; r++) {
+                for (let j = 0; j < Math.abs(n); j++) {
+                    if (n > 0 && typeof target.numMultipleTimesMinus !== 'undefined') {
+                        target.numMultipleTimesMinus++;
+                    } else if (n < 0 && typeof target.numMultipleTimesPluss !== 'undefined') {
+                        target.numMultipleTimesPluss--;
+                    }
+                }
+            }
+        }
+        target.forcedActivated = true;
+    }
+    if (typeof target.activatedFrom === 'undefined') target.activatedFrom = 0;
+    target.activatedFrom += 1;
+}
+
+// Build-code load: "activate other choices" of a loaded choice. Targets already in the build are forced now
+// (loadForced); the rest wait in tmpActivatedMap until they load.
+function loadActivateOthers(localChoice: Choice | SelectableAddon, activateThisChoice: string, activatedIds: Set<string>) {
+    const list = activateThisChoice.split(',');
+    const aList = list.filter(item => activatedIds.has(item.split('/ON#')[0]));
+    const nList = list.filter(item => !activatedIds.has(item.split('/ON#')[0]));
+    for (let i = 0; i < aList.length; i++) {
+        const item = aList[i].split('/ON#');
+        const forceNum = item.length > 1 ? parseInt(item[1]) : 0;
+        const cMap = choiceMap.get(item[0]);
+        if (typeof cMap !== 'undefined') {
+            const fChoice = cMap.choice;
+            loadForced(fChoice, !localChoice.isAllowDeselect, forceNum, localChoice.isSelectableMultiple && localChoice.isMultipleUseVariable ? Math.abs(localChoice.multipleUseVariable) : 1);
+        } else {
+            const groupData = groupMap.get(item[0]);
+            if (typeof groupData !== 'undefined') {
+                const groupEle = groupData.elements;
+                for (let j = 0; j < groupEle.length; j++) {
+                    const cMap = choiceMap.get(groupEle[j]);
+                    if (typeof cMap !== 'undefined') {
+                        const fChoice = cMap.choice;
+
+                        loadForced(fChoice, !localChoice.isAllowDeselect, forceNum, localChoice.isSelectableMultiple && localChoice.isMultipleUseVariable ? Math.abs(localChoice.multipleUseVariable) : 1);
+                    }
+                }
+            }
+        }
+    }
+
+    if (!localChoice.isAllowDeselect) {
+        for (let i = 0; i < nList.length; i++) {
+            const item = nList[i].split('/ON#');
+            const forceNum = item.length > 1 ? parseInt(item[1]) : 0;
+            const cMap = choiceMap.get(item[0]);
+            if (typeof cMap !== 'undefined') {
+                const fChoice = cMap.choice;
+                const tmpAct = tmpActivatedMap.get(fChoice.id);
+
+                if (typeof tmpAct !== 'undefined' && typeof tmpAct.activatedFrom !== 'undefined') {
+                    tmpAct.activatedFrom += 1;
+                } else {
+                    tmpActivatedMap.set(fChoice.id, {multiple: forceNum, isAllowDeselect: localChoice.isAllowDeselect || false, activatedFrom: 1});
+                }
+            }
+        }
+    }
+}
+
 async function selectObjectL(str: string, activatedIds: Set<string>) {
     let cStr = str.split('/IMG#');
     const strImg = cStr.length > 1 ? cStr[1].replace(/\/CHAR#/g, ',') : '';
@@ -1560,21 +1607,7 @@ async function selectObjectL(str: string, activatedIds: Set<string>) {
                     if (typeof cMap !== 'undefined') {
                         const rChoice = cMap.choice;
 
-                        if (!localChoice.isAllowDeselect) {
-                            if (rChoice.isSelectableMultiple && rChoice.isMultipleUseVariable) {
-                                const tmpNum = parseInt(rId[1]);
-                                for (let j = 0; j < Math.abs(tmpNum); j++) {
-                                    if (tmpNum > 0 && typeof rChoice.numMultipleTimesMinus !== 'undefined') {
-                                        rChoice.numMultipleTimesMinus++;
-                                    } else if (tmpNum < 0 && typeof rChoice.numMultipleTimesPluss !== 'undefined') {
-                                        rChoice.numMultipleTimesPluss--;
-                                    }
-                                }
-                            }
-                            rChoice.forcedActivated = true;
-                        }
-                        if (typeof rChoice.activatedFrom === 'undefined') rChoice.activatedFrom = 0;
-                        rChoice.activatedFrom += 1;
+                        loadForced(rChoice, !localChoice.isAllowDeselect, parseInt(rId[1]));
                     }
                 }
             } else {
@@ -1589,118 +1622,12 @@ async function selectObjectL(str: string, activatedIds: Set<string>) {
                     if (typeof cMap !== 'undefined') {
                         const rChoice = cMap.choice;
 
-                        if (!localChoice.isAllowDeselect) {
-                            if (rChoice.isSelectableMultiple && rChoice.isMultipleUseVariable) {
-                                const tmpNum = parseInt(rId[1]);
-                                for (let j = 0; j < Math.abs(tmpNum); j++) {
-                                    if (tmpNum > 0 && typeof rChoice.numMultipleTimesMinus !== 'undefined') {
-                                        rChoice.numMultipleTimesMinus++;
-                                    } else if (tmpNum < 0 && typeof rChoice.numMultipleTimesPluss !== 'undefined') {
-                                        rChoice.numMultipleTimesPluss--;
-                                    }
-                                }
-                            }
-                            rChoice.forcedActivated = true;
-                        }
-                        if (typeof rChoice.activatedFrom === 'undefined') rChoice.activatedFrom = 0;
-                        rChoice.activatedFrom += 1;
+                        loadForced(rChoice, !localChoice.isAllowDeselect, parseInt(rId[1]));
                     }
                 }
             }
         } else {
-            const list = localChoice.activateThisChoice.split(',');
-            const aList = list.filter(item => activatedIds.has(item.split('/ON#')[0]));
-            const nList = list.filter(item => !activatedIds.has(item.split('/ON#')[0]));
-            for (let i = 0; i < aList.length; i++) {
-                const item = aList[i].split('/ON#');
-                const forceNum = item.length > 1 ? parseInt(item[1]) : 0;
-                const cMap = choiceMap.get(item[0]);
-                if (typeof cMap !== 'undefined') {
-                    const fChoice = cMap.choice;
-                    if (!localChoice.isAllowDeselect) {
-                        if (fChoice.isSelectableMultiple && fChoice.isMultipleUseVariable) {
-                            if (localChoice.isSelectableMultiple && localChoice.isMultipleUseVariable) {
-                                for (let j = 0; j < Math.abs(localChoice.multipleUseVariable); j++) {
-                                    for (let k = 0; k < Math.abs(forceNum); k++) {
-                                        if (forceNum > 0 && typeof fChoice.numMultipleTimesMinus !== 'undefined') {
-                                            fChoice.numMultipleTimesMinus++;
-                                        } else if (forceNum < 0 && typeof fChoice.numMultipleTimesPluss !== 'undefined') {
-                                            fChoice.numMultipleTimesPluss--;
-                                        }
-                                    }
-                                }
-                            } else {
-                                for (let j = 0; j < Math.abs(forceNum); j++) {
-                                    if (forceNum > 0 && typeof fChoice.numMultipleTimesMinus !== 'undefined') {
-                                        fChoice.numMultipleTimesMinus++;
-                                    } else if (forceNum < 0 && typeof fChoice.numMultipleTimesPluss !== 'undefined') {
-                                        fChoice.numMultipleTimesPluss--;
-                                    }
-                                }
-                            }
-                        }
-                        fChoice.forcedActivated = true;
-                    }
-                    if (typeof fChoice.activatedFrom === 'undefined') fChoice.activatedFrom = 0;
-                    fChoice.activatedFrom += 1;
-                } else {
-                    const groupData = groupMap.get(item[0]);
-                    if (typeof groupData !== 'undefined') {
-                        const groupEle = groupData.elements;
-                        for (let j = 0; j < groupEle.length; j++) {
-                            const cMap = choiceMap.get(groupEle[j]);
-                            if (typeof cMap !== 'undefined') {
-                                const fChoice = cMap.choice;
-                                
-                                if (!localChoice.isAllowDeselect) {
-                                    if (fChoice.isSelectableMultiple && fChoice.isMultipleUseVariable) {
-                                        if (localChoice.isSelectableMultiple && localChoice.isMultipleUseVariable) {
-                                            for (let k = 0; k < Math.abs(localChoice.multipleUseVariable); k++) {
-                                                for (let l = 0; l < Math.abs(forceNum); l++) {
-                                                    if (forceNum > 0 && typeof fChoice.numMultipleTimesMinus !== 'undefined') {
-                                                        fChoice.numMultipleTimesMinus++;
-                                                    } else if (forceNum < 0 && typeof fChoice.numMultipleTimesPluss !== 'undefined') {
-                                                        fChoice.numMultipleTimesPluss--;
-                                                    }
-                                                }
-                                            }
-                                        } else {
-                                            for (let k = 0; k < Math.abs(forceNum); k++) {
-                                                if (forceNum > 0 && typeof fChoice.numMultipleTimesMinus !== 'undefined') {
-                                                    fChoice.numMultipleTimesMinus++;
-                                                } else if (forceNum < 0 && typeof fChoice.numMultipleTimesPluss !== 'undefined') {
-                                                    fChoice.numMultipleTimesPluss--;
-                                                }
-                                            }
-                                        }
-                                    }
-                                    fChoice.forcedActivated = true;
-                                }
-                                if (typeof fChoice.activatedFrom === 'undefined') fChoice.activatedFrom = 0;
-                                fChoice.activatedFrom += 1;
-                            }
-                        }
-                    }
-                }
-            }
-
-            if (!localChoice.isAllowDeselect) {
-                for (let i = 0; i < nList.length; i++) {
-                    const item = nList[i].split('/ON#');
-                    const forceNum = item.length > 1 ? parseInt(item[1]) : 0;
-                    const cMap = choiceMap.get(item[0]);
-                    if (typeof cMap !== 'undefined') {
-                        const fChoice = cMap.choice;
-                        const tmpAct = tmpActivatedMap.get(fChoice.id);
-
-                        if (typeof tmpAct !== 'undefined' && typeof tmpAct.activatedFrom !== 'undefined') {
-                            tmpAct.activatedFrom += 1;
-                        } else {
-                            tmpActivatedMap.set(fChoice.id, {multiple: forceNum, isAllowDeselect: localChoice.isAllowDeselect || false, activatedFrom: 1});
-                        }
-                    }
-                }
-            }
+            loadActivateOthers(localChoice, localChoice.activateThisChoice, activatedIds);
         }
     }
 
@@ -1864,20 +1791,7 @@ async function selectedOneMoreL(str: string, activatedIds: Set<string>) {
                                 if (typeof cMap !== 'undefined') {
                                     const rChoice = cMap.choice;
 
-                                    if (!localChoice.isAllowDeselect) {
-                                        if (rChoice.isSelectableMultiple && rChoice.isMultipleUseVariable) {
-                                            for (let k = 0; k < Math.abs(tNum); k++) {
-                                                if (tNum > 0 && typeof rChoice.numMultipleTimesMinus !== 'undefined') {
-                                                    rChoice.numMultipleTimesMinus++;
-                                                } else if (tNum < 0 && typeof rChoice.numMultipleTimesPluss !== 'undefined') {
-                                                    rChoice.numMultipleTimesPluss--;
-                                                }
-                                            }
-                                        }
-                                        rChoice.forcedActivated = true;
-                                    }
-                                    if (typeof rChoice.activatedFrom === 'undefined') rChoice.activatedFrom = 0;
-                                    rChoice.activatedFrom += 1;
+                                    loadForced(rChoice, !localChoice.isAllowDeselect, tNum);
                                 }
                             }
                             tmpNum += nList[i];
@@ -1897,118 +1811,12 @@ async function selectedOneMoreL(str: string, activatedIds: Set<string>) {
                         if (typeof cMap !== 'undefined') {
                             const rChoice = cMap.choice;
 
-                            if (!localChoice.isAllowDeselect && activatedIds.has(rChoice.id)) {
-                                if (rChoice.isSelectableMultiple && rChoice.isMultipleUseVariable) {
-                                    for (let j = 0; j < Math.abs(tNum); j++) {
-                                        if (tNum > 0 && typeof rChoice.numMultipleTimesMinus !== 'undefined') {
-                                            rChoice.numMultipleTimesMinus++;
-                                        } else if (tNum < 0 && typeof rChoice.numMultipleTimesPluss !== 'undefined') {
-                                            rChoice.numMultipleTimesPluss--;
-                                        }
-                                    }
-                                }
-                                rChoice.forcedActivated = true;
-                            }
-                            if (typeof rChoice.activatedFrom === 'undefined') rChoice.activatedFrom = 0;
-                            rChoice.activatedFrom += 1;
+                            loadForced(rChoice, !localChoice.isAllowDeselect && activatedIds.has(rChoice.id), tNum);
                         }
                     }
                 }
             } else {
-                const list = localChoice.activateThisChoice.split(',');
-                const aList = list.filter(item => activatedIds.has(item.split('/ON#')[0]));
-                const nList = list.filter(item => !activatedIds.has(item.split('/ON#')[0]));
-                for (let i = 0; i < aList.length; i++) {
-                    const item = aList[i].split('/ON#');
-                    const forceNum = item.length > 1 ? parseInt(item[1]) : 0;
-                    const cMap = choiceMap.get(item[0]);
-                    if (typeof cMap !== 'undefined') {
-                        const fChoice = cMap.choice;
-                        
-                        if (!localChoice.isAllowDeselect) {
-                            if (fChoice.isSelectableMultiple && fChoice.isMultipleUseVariable) {
-                                if (localChoice.isSelectableMultiple && localChoice.isMultipleUseVariable) {
-                                    for (let j = 0; j < Math.abs(localChoice.multipleUseVariable); j++) {
-                                        for (let k = 0; k < Math.abs(forceNum); k++) {
-                                            if (forceNum > 0 && typeof fChoice.numMultipleTimesMinus !== 'undefined') {
-                                                fChoice.numMultipleTimesMinus++;
-                                            } else if (forceNum < 0 && typeof fChoice.numMultipleTimesPluss !== 'undefined') {
-                                                fChoice.numMultipleTimesPluss--;
-                                            }
-                                        }
-                                    }
-                                } else {
-                                    for (let j = 0; j < Math.abs(forceNum); j++) {
-                                        if (forceNum > 0 && typeof fChoice.numMultipleTimesMinus !== 'undefined') {
-                                            fChoice.numMultipleTimesMinus++;
-                                        } else if (forceNum < 0 && typeof fChoice.numMultipleTimesPluss !== 'undefined') {
-                                            fChoice.numMultipleTimesPluss--;
-                                        }
-                                    }
-                                }
-                            }
-                            fChoice.forcedActivated = true;
-                        }
-                        if (typeof fChoice.activatedFrom === 'undefined') fChoice.activatedFrom = 0;
-                        fChoice.activatedFrom += 1;
-                    } else {
-                        const groupData = groupMap.get(item[0]);
-                        if (typeof groupData !== 'undefined') {
-                            const groupEle = groupData.elements;
-                            for (let j = 0; j < groupEle.length; j++) {
-                                const cMap = choiceMap.get(groupEle[j]);
-                                if (typeof cMap !== 'undefined') {
-                                    const fChoice = cMap.choice;
-                                    
-                                    if (!localChoice.isAllowDeselect) {
-                                        if (fChoice.isSelectableMultiple && fChoice.isMultipleUseVariable) {
-                                            if (localChoice.isSelectableMultiple && localChoice.isMultipleUseVariable) {
-                                                for (let k = 0; k < Math.abs(localChoice.multipleUseVariable); k++) {
-                                                    for (let l = 0; l < Math.abs(forceNum); l++) {
-                                                        if (forceNum > 0 && typeof fChoice.numMultipleTimesMinus !== 'undefined') {
-                                                            fChoice.numMultipleTimesMinus++;
-                                                        } else if (forceNum < 0 && typeof fChoice.numMultipleTimesPluss !== 'undefined') {
-                                                            fChoice.numMultipleTimesPluss--;
-                                                        }
-                                                    }
-                                                }
-                                            } else {
-                                                for (let k = 0; k < Math.abs(forceNum); k++) {
-                                                    if (forceNum > 0 && typeof fChoice.numMultipleTimesMinus !== 'undefined') {
-                                                        fChoice.numMultipleTimesMinus++;
-                                                    } else if (forceNum < 0 && typeof fChoice.numMultipleTimesPluss !== 'undefined') {
-                                                        fChoice.numMultipleTimesPluss--;
-                                                    }
-                                                }
-                                            }
-                                        }
-                                        fChoice.forcedActivated = true;
-                                    }
-                                    if (typeof fChoice.activatedFrom === 'undefined') fChoice.activatedFrom = 0;
-                                    fChoice.activatedFrom += 1;
-                                }
-                            }
-                        }
-                    }
-                }
-
-                if (!localChoice.isAllowDeselect) {
-                    for (let i = 0; i < nList.length; i++) {
-                        const item = nList[i].split('/ON#');
-                        const forceNum = item.length > 1 ? parseInt(item[1]) : 0;
-                        const cMap = choiceMap.get(item[0]);
-                        if (typeof cMap !== 'undefined') {
-                            const fChoice = cMap.choice;
-                            const tmpAct = tmpActivatedMap.get(fChoice.id);
-
-                            if (typeof tmpAct !== 'undefined' && typeof tmpAct.activatedFrom !== 'undefined') {
-                                tmpAct.activatedFrom += 1;
-                            } else {
-                                tmpActivatedMap.set(fChoice.id, {multiple: forceNum, isAllowDeselect: localChoice.isAllowDeselect || false, activatedFrom: 1});
-                            }
-                        }
-                    }
-                }
+                loadActivateOthers(localChoice, localChoice.activateThisChoice, activatedIds);
             }
         }
     }
