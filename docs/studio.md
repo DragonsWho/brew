@@ -36,8 +36,9 @@ build without the lab query ignores the preferences.
     preview keep the project's layout. Each experiment can be disabled in Lab.
 
 12. The right palette replaces the permanent row insertion strips. Choose Insert row
-    or Insert choice, point at the desired side and click. Escape cancels. For a first
-    choice, click the empty row in edit mode. Focus mode and game preview hide the palette.
+    to pick a row edge. Click Insert choice to reveal wide insertion areas, or drag
+    the tool to a card. An empty row in edit mode accepts the first choice anywhere.
+    Escape cancels. Focus mode and game preview hide the palette.
 13. Copy a requirement, open Clipboard and drag the entry to a card or row in edit mode.
     Clicking the entry and then the destination also works. Each paste makes an independent
     copy. The palette shares the existing clipboard, including its copied row slot.

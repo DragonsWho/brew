@@ -1,7 +1,7 @@
 <script lang="ts">
-    import { tick } from 'svelte';
+    import ChoiceTargets from './ChoiceTargets.svelte';
     import { app } from '$core/store/state/app.svelte';
-    import { addChoice, pasteRow } from '$lib/store/editor/rows';
+    import { pasteRow } from '$lib/store/editor/rows';
     import { reqSentence } from './req-sentence';
 
     let { canvas, insertRow }: { canvas: HTMLDivElement; insertRow: (index: number) => void } = $props();
@@ -39,21 +39,8 @@
         if (!data.isEditModeOn || section.classList.contains('row-folded')) return;
         const card = elements.find(el => el.hasAttribute('data-place-choice'));
         const index = card ? Number(card.getAttribute('data-place-choice')) : undefined;
-        if (mode === 'paste') {
-            return { row, choice: index, label: index === undefined ? 'Apply to row ' + (row + 1) : 'Apply to choice ' + (index + 1),
-                rect: (card ?? section.querySelector('.studio-row-form') ?? section).getBoundingClientRect() };
-        }
-        if (data.isGroupRow || data.isResultRow) return;
-        if (!data.objects.length) {
-            return { row, choice: 0, label: 'First choice in row ' + (row + 1), rect: new DOMRect(box.left, box.bottom - 3, box.width, 4) };
-        }
-        if (!card || index === undefined) return;
-        const r = card.getBoundingClientRect();
-        const stacked = r.width > box.width * .9;
-        const after = stacked ? y > r.top + r.height / 2 : x > r.left + r.width / 2;
-        return { row, choice: index + Number(after), label: (after ? 'After' : 'Before') + ' choice ' + (index + 1),
-            rect: stacked ? new DOMRect(r.left, (after ? r.bottom : r.top) - 2, r.width, 4)
-                : new DOMRect((after ? r.right : r.left) - 2, r.top, 4, r.height) };
+        return { row, choice: index, label: index === undefined ? 'Apply to row ' + (row + 1) : 'Apply to choice ' + (index + 1),
+            rect: (card ?? section.querySelector('.studio-row-form') ?? section).getBoundingClientRect() };
     }
 
     function aim(e: MouseEvent) {
@@ -65,7 +52,7 @@
         if (mode && pointer) target = locate(pointer.x, pointer.y);
     }
 
-    async function place(e: MouseEvent) {
+    function place(e: MouseEvent) {
         const hit = locate(e.clientX, e.clientY);
         if (!hit) return;
         const action = mode;
@@ -76,10 +63,6 @@
         if (action === 'paste') {
             const dest = hit.choice === undefined ? row : row.objects[hit.choice];
             dest.requireds.push(...JSON.parse(JSON.stringify(app.tmpRequired ?? [])));
-        } else if (action === 'choice' && hit.choice !== undefined) {
-            addChoice(row, hit.choice);
-            await tick();
-            canvas.querySelector(`[data-place-row="${hit.row}"] [data-place-choice="${hit.choice}"]`)?.scrollIntoView({block: 'nearest'});
         }
     }
 </script>
@@ -88,7 +71,9 @@
     onscrollcapture={refresh}
     onresize={refresh} />
 
-{#if mode}
+{#if mode === 'choice'}
+    <ChoiceTargets {canvas} close={() => select()} />
+{:else if mode}
     <button class="aim" aria-label="Place item" onpointermove={aim} onclick={place}
         ondragover={e => { e.preventDefault(); aim(e); }} ondrop={e => { e.preventDefault(); place(e); }}></button>
     {#if target}
@@ -97,7 +82,7 @@
             style:width={r.width+'px'} style:height={r.height+'px'}></div>
     {/if}
     <div class="hint">
-        {target?.label ?? (mode === 'row' || mode === 'pasteRow' ? 'Choose a row edge' : mode === 'choice' ? 'Point at a card or an empty row in edit mode' : 'Choose a row or card in edit mode')}
+        {target?.label ?? (mode === 'row' || mode === 'pasteRow' ? 'Choose a row edge' : 'Choose a row or card in edit mode')}
         <button aria-label="Cancel placement" onclick={() => select()}>Esc ×</button>
     </div>
 {/if}
@@ -105,7 +90,8 @@
     <button title="Insert row" aria-label="Insert row" aria-pressed={mode === 'row'} onclick={() => select('row')}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18v8H3zM3 17h9m5-4v8m-4-4h8"/></svg>
     </button>
-    <button title="Insert choice" aria-label="Insert choice" aria-pressed={mode === 'choice'} onclick={() => select('choice')}>
+    <button draggable="true" ondragstart={e => { e.dataTransfer?.setData('text/plain','Choice'); mode = 'choice'; clipboard = false; }}
+        ondragend={() => select()} title="Insert choice" aria-label="Insert choice" aria-pressed={mode === 'choice'} onclick={() => select('choice')}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20H3V4h18v8M7 8h10M7 12h5m5 1v8m-4-4h8"/></svg>
     </button>
     <button title="Clipboard" aria-label="Clipboard" aria-expanded={clipboard} onclick={() => { const open = !clipboard; select(); clipboard = open; }}>

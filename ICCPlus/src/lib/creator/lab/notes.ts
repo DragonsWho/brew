@@ -17,7 +17,7 @@ export const NOTES: LabNote[] = [
     },
     {
         id: 'floating-tools', group: 'Row editor', title: 'Floating insert tools',
-        what: 'In Studio, choose Row or Choice and click the insertion line. Escape cancels. Apply copied requirements from the clipboard.',
+        what: 'In Studio, choose a row edge or drop a choice into a highlighted area. Escape cancels. Apply copied requirements from the clipboard.',
         why: 'Reach any insertion point without permanent gaps between rows.',
     },
     {
