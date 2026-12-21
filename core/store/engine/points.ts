@@ -1,5 +1,5 @@
+import { evalFormula, fillFormula, randomBetween } from './formula';
 import { type Choice, type SelectableAddon, type ActivatedMap, type Row, type ChoiceOptions, type PointType, type Score } from '../types';
-import { evaluate } from '@antv/expr';
 import { FULL, ACTIVE } from '../constants';
 import { SvelteMap } from 'svelte/reactivity';
 import { activatedMap, pointTypeMap, choiceMap, mdObjects, variableMap } from '../state/app.svelte';
@@ -148,33 +148,7 @@ export function checkPoints(localChoice: Choice | SelectableAddon, isSel: boolea
             if (score.useExpression) {
                 if (score.isRandom && score.expMinValue && score.expMaxValue) {
                     try {
-                        const minReplaced = score.expMinValue.replace(/\{([^{}]+)\}/g, (_, vStr) => {
-                            const vScore = scoreMap.get(vStr);
-                            if (typeof vScore !== 'undefined') {
-                                return `${vScore}`;
-                            } else {
-                                const vPoint = pointTypeMap.get(vStr);
-                                if (typeof vPoint !== 'undefined') {
-                                    return `${vPoint.startingSum}`;
-                                }
-                            }
-                            throw new Error(`Undefined variable: "${vStr}"`);
-                        });
-                        const maxReplaced = score.expMaxValue.replace(/\{([^{}]+)\}/g, (_, vStr) => {
-                            const vScore = scoreMap.get(vStr);
-                            if (typeof vScore !== 'undefined') {
-                                return `${vScore}`;
-                            } else {
-                                const vPoint = pointTypeMap.get(vStr);
-                                if (typeof vPoint !== 'undefined') {
-                                    return `${vPoint.startingSum}`;
-                                }
-                            }
-                            throw new Error(`Undefined variable: "${vStr}"`);
-                        });
-                        const minValue = evaluate(minReplaced);
-                        const maxValue = evaluate(maxReplaced);
-                        score.value = Math.floor(Math.random() * (maxValue - minValue + 1)) + minValue;
+                        score.value = randomBetween(score.expMinValue, score.expMaxValue, scoreMap);
                         score.value = point.allowFloat ? score.value : Math.floor(score.value);
                         score.setValue = true;
                         if (localChoice.isSelectableMultiple && localChoice.isMultipleUseVariable) {
@@ -186,19 +160,7 @@ export function checkPoints(localChoice: Choice | SelectableAddon, isSel: boolea
                     }
                 } else if (score.expValue) {
                     try {
-                        const replaced = score.expValue.replace(/\{([^{}]+)\}/g, (_, vStr) => {
-                            const vScore = scoreMap.get(vStr);
-                            if (typeof vScore !== 'undefined') {
-                                return `${vScore}`;
-                            } else {
-                                const vPoint = pointTypeMap.get(vStr);
-                                if (typeof vPoint !== 'undefined') {
-                                    return `${vPoint.startingSum}`;
-                                }
-                            }
-                            throw new Error(`Undefined variable: "${vStr}"`);
-                        });
-                        score.value = evaluate(replaced);
+                        score.value = evalFormula(fillFormula(score.expValue, scoreMap));
                         score.value = point.allowFloat ? score.value : Math.floor(score.value);
                         score.setValue = true;
                         if (localChoice.isSelectableMultiple && localChoice.isMultipleUseVariable) {
@@ -352,23 +314,7 @@ export function setScoreValue(point: PointType, score: Score, isMul: boolean = f
     if (score.isRandom) {
         if (score.useExpression && score.expMinValue && score.expMaxValue) {
             try {
-                const minReplaced = score.expMinValue.replace(/\{([^{}]+)\}/g, (_, vStr) => {
-                    const vPoint = pointTypeMap.get(vStr);
-                    if (typeof vPoint !== 'undefined') {
-                        return `${vPoint.startingSum}`;
-                    }
-                    throw new Error(`Undefined variable: "${vStr}"`);
-                });
-                const maxReplaced = score.expMaxValue.replace(/\{([^{}]+)\}/g, (_, vStr) => {
-                    const vPoint = pointTypeMap.get(vStr);
-                    if (typeof vPoint !== 'undefined') {
-                        return `${vPoint.startingSum}`;
-                    }
-                    throw new Error(`Undefined variable: "${vStr}"`);
-                });
-                const minValue = evaluate(minReplaced);
-                const maxValue = evaluate(maxReplaced);
-                score.value = Math.floor(Math.random() * (maxValue - minValue + 1)) + minValue;
+                score.value = randomBetween(score.expMinValue, score.expMaxValue);
                 score.value = point.allowFloat ? score.value : Math.floor(score.value);
                 score.setValue = true;
                 if (isMul) {
@@ -385,14 +331,7 @@ export function setScoreValue(point: PointType, score: Score, isMul: boolean = f
         }
     } else if (score.useExpression && score.expValue) {
         try {
-            const replaced = score.expValue.replace(/\{([^{}]+)\}/g, (_, vStr) => {
-                const vPoint = pointTypeMap.get(vStr);
-                if (typeof vPoint !== 'undefined') {
-                    return `${vPoint.startingSum}`;
-                }
-                throw new Error(`Undefined variable: "${vStr}"`);
-            });
-            score.value = evaluate(replaced);
+            score.value = evalFormula(fillFormula(score.expValue));
             score.value = point.allowFloat ? score.value : Math.floor(score.value);
             score.setValue = true;
             if (isMul) {
@@ -677,14 +616,7 @@ export function selectModifyPoint(localChoice: Choice | SelectableAddon) {
             if (typeof point !== 'undefined') {
                 let val = 0;
                 try {
-                    const replaced = localChoice.setWithThis.replace(/\{([^{}]+)\}/g, (_, vStr) => {
-                        const vPoint = pointTypeMap.get(vStr);
-                        if (typeof vPoint !== 'undefined') {
-                            return `${vPoint.startingSum}`;
-                        }
-                        throw new Error(`Undefined variable: "${vStr}"`);
-                    });
-                    val = evaluate(replaced);
+                    val = evalFormula(fillFormula(localChoice.setWithThis));
                     val = point.allowFloat ? val : Math.floor(val);
                 } catch (e) {
                     console.error(e);

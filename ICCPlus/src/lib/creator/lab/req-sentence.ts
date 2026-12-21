@@ -53,8 +53,6 @@ export function reqSentence(r: Requireds): string {
         }
         case 'custom': {
             s = `Formula: ${r.reqId || '(empty)'}`;
-            // known-issues #8: @antv/expr has no '==', such a formula is always false.
-            if (/(^|[^=!<>])==($|[^=])/.test(r.reqId || '')) s += ' – ⚠ write === instead of ==, otherwise this is never true';
             break;
         }
         default: s = `(${r.type})`;

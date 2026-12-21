@@ -9,7 +9,7 @@ export function calcStackDiscount(scoreVal: number, operator: string = '', value
         case '1': return scoreVal - value;
         case '2': return scoreVal + value;
         case '3': return scoreVal * value;
-        case '4': return scoreVal / value;
+        case '4': return value === 0 ? scoreVal : scoreVal / value;
         case '5': return value;
         default: return scoreVal;
     }
@@ -527,13 +527,11 @@ export function expDiscount(point: PointType, score: Score) {
     if (typeof score.discounts === 'undefined') return;
 
     let disVal = score.value;
-    let disCal = score.value;
     for (let i = 0; i < score.discounts.length; i++) {
         const discount = score.discounts[i];
 
         if (discount.state === ACTIVE) {
-            disCal = calcStackDiscount(disCal, discount.operator, discount.value);
-            disVal = disCal;
+            disVal = calcStackDiscount(disVal, discount.operator, discount.value);
             if (discount.useLowLimit) disVal = Math.max(disVal, discount.lowLimit);
         }
     }

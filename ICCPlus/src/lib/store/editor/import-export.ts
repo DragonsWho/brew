@@ -270,7 +270,7 @@ export async function importData(valueTypeFiles: FileList | null, num: number, t
 
                             choiceMap.set(cChoice.id, {choice: app.rows[num].objects[i], row: app.rows[num]});
 
-                            resetScores(cChoice.scores, clone.isSelectableMultiple);
+                            resetScores(cChoice.scores, cChoice.isSelectableMultiple);
 
                             if (typeof cChoice.requireds !== 'undefined') {
                                 for (let j = 0; j < cChoice.requireds.length; j++) {
@@ -376,7 +376,7 @@ export async function importData(valueTypeFiles: FileList | null, num: number, t
 
                                 if (typeof addon.requireds !== 'undefined') {
                                     for (let j = 0; j < addon.requireds.length; j++) {
-                                        const req = clone.requireds[j];
+                                        const req = addon.requireds[j];
                                         migrateReq(req, version);
                                     }
                                 }
@@ -443,7 +443,7 @@ export async function importData(valueTypeFiles: FileList | null, num: number, t
                                     }
 
                                     choice.addons.push(addon);
-                                    if (addon.isSelectable) choiceMap.set(addon.id, {choice: choice.addons[i] as SelectableAddon, row: row});
+                                    if (addon.isSelectable) choiceMap.set(addon.id, {choice: choice.addons[choice.addons.length - 1] as SelectableAddon, row: row});
                                 }
 
                                 for (let i = num; i < choice.addons.length; i++) {

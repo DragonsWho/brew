@@ -87,8 +87,12 @@ describe('checkReq – not required (unticked)', () => {
     it('gid is negated', () => {
         expect(checkReq(req({ required: false, type: 'gid', reqId: 'gr' }))).toBe(false);
     });
-    it('known-issues #6: word is NOT negated, numeric types are always false (today)', () => {
-        expect(checkReq(req({ required: false, type: 'word', reqId: 'w', orRequired: [{ req: 'elf' }] }))).toBe(true);
+    it('word is negated (known-issues #6)', () => {
+        expect(checkReq(req({ required: false, type: 'word', reqId: 'w', orRequired: [{ req: 'dwarf' }, { req: 'elf' }] }))).toBe(false);
+        expect(checkReq(req({ required: false, type: 'word', reqId: 'w', orRequired: [{ req: 'dwarf' }] }))).toBe(true);
+    });
+    it('or without a list is not met; numeric types have no negation: never met', () => {
+        expect(checkReq(req({ required: false, type: 'or', orRequireds: undefined, orNum: 1 }))).toBe(false);
         expect(checkReq(req({ required: false, type: 'points', reqId: 'gold', cmpType: NUMBER, operator: '5', reqPoints: 100 }))).toBe(false);
     });
 });
@@ -117,18 +121,19 @@ describe('checkReq – custom formula (@antv/expr)', () => {
         expect(c('{point:gold} >')).toBe(false);
         expect(c('')).toBe(false);
     });
-    it('known-issues #8: "==" is not an operator in @antv/expr – the formula is silently false', () => {
-        expect(c('{point:gold} == 10')).toBe(false);
-        expect(c('{point:gold} === 10')).toBe(true);
+    it('== and != work like === and !== (known-issues #8), quoted text stays as written', () => {
+        expect(['{point:gold} == 10', '{point:gold} === 10', '{point:gold}==9', '{point:gold} != 9', '{point:gold} !== 10', '{point:gold} >= 10', '{word:w} != "dwarf"'].map(c))
+            .toEqual([true, true, false, true, false, true, true]);
+        wordMap.set('w', { id: 'w', replaceText: 'a "b" == c' } as any);
+        expect(c('{word:w} == {word:w}')).toBe(true);
+        expect(c('{word:w} == "x"')).toBe(false);
     });
 });
 
 describe('lab req-sentence', async () => {
     const { reqSentence } = await import('../../ICCPlus/src/lib/creator/lab/req-sentence');
-    it('names things and warns about == in formulas', () => {
+    it('names things', () => {
         expect(reqSentence(req({ type: 'points', reqId: 'gold', cmpType: NUMBER, operator: '2', reqPoints: 10 }))).toBe('Points “Gold” ≥ 10');
-        expect(reqSentence(req({ type: 'custom', reqId: '{point:gold} == 1' }))).toContain('===');
-        expect(reqSentence(req({ type: 'custom', reqId: '{point:gold} === 1' }))).not.toContain('⚠');
     });
 });
 

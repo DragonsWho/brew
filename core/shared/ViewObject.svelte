@@ -23,7 +23,7 @@
                 {#if choice.template === 5 && (!app.minimizeTemplate || windowWidth > app.smallerScreenPx) && choice.image && !row.objectImageRemoved}
                     {@render choiceImage()}
                 {/if}
-                {@render choiceText(choiceTextKey)}
+                {@render choiceText()}
                 {@render counter(3)}
                 {#if choice.template === 4 && (!app.minimizeTemplate || windowWidth > app.smallerScreenPx) && choice.image && !row.objectImageRemoved}
                     {@render choiceImage()}
@@ -43,7 +43,7 @@
                 {@render oriTitle()}
                 <div class="row g-0 p-0{choice.useSeperateAddon ? '' : ' flex-grow-1'}">
                     {@render imageColumn()}
-                    {@render infoColumn(replaceText(choice.text))}
+                    {@render infoColumn()}
                 </div>
                 {@render separateAddons()}
             </div>
@@ -52,7 +52,7 @@
             <div class="d-column{sAddons ? '' : ' flex-fill'} g-0 align-items-start" style={sAddons ? objectFilter : undefined}>
                 {@render oriTitle()}
                 <div class="row g-0 p-0{choice.useSeperateAddon ? '' : ' flex-grow-1'}">
-                    {@render infoColumn(choiceTextKey)}
+                    {@render infoColumn()}
                     {@render imageColumn()}
                 </div>
                 {@render separateAddons()}
@@ -103,12 +103,11 @@
     {/if}
 {/snippet}
 
-<!-- textHtml: template 2 renders replaceText(choice.text) directly, the others use choiceTextKey (upstream quirk, kept). -->
-{#snippet choiceText(textHtml: string)}
+{#snippet choiceText()}
     {#if choice.text !== '' && !row.objectTextRemoved}
         {#key choiceTextKey}
             <p class="mb-0" style={objectText}>
-                {@html DOMPurify.sanitize(textHtml, sanitizeArg)}
+                {@html DOMPurify.sanitize(choiceTextKey, sanitizeArg)}
             </p>
         {/key}
     {/if}
@@ -145,7 +144,7 @@
     </div>
 {/snippet}
 
-{#snippet infoColumn(textHtml: string)}
+{#snippet infoColumn()}
     <div class="d-column p-0 text-center" style="max-width: {100 - choiceImageBoxWidth}%">
         {#if choice.title !== '' && !row.objectTitleRemoved}
             {#key choiceTitleKey}<h2 class="mb-0" style={objectTitle}>{@html DOMPurify.sanitize(choiceTitleKey, sanitizeArg)}</h2>{/key}
@@ -155,7 +154,7 @@
         {@render counter(1)}
         {@render requireds()}
         {@render counter(2)}
-        {@render choiceText(textHtml)}
+        {@render choiceText()}
         {@render counter(3)}
         {#if !choice.useSeperateAddon}
             {#if nAddons}

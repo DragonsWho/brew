@@ -1,5 +1,5 @@
 import { type PointType, type ActivatedMap, type ExprNode, type MoreReq, type Requireds } from '../types';
-import { evaluate } from '@antv/expr';
+import { evalFormula } from './formula';
 import { NUMBER, POINT, CHOICE, GROUP, ROW } from '../constants';
 import { type SvelteMap } from 'svelte/reactivity';
 import { globalReqMap, variableMap, activatedMap, pointTypeMap, choiceMap, groupMap, rowMap, app, wordMap } from '../state/app.svelte';
@@ -255,7 +255,7 @@ export function checkReq(req: Requireds, aMap: SvelteMap<string, ActivatedMap> =
                         }
                         case 'word': {
                             const word = wordMap.get(vStr);
-                            if (typeof word !== 'undefined') return `"${word.replaceText}"`;
+                            if (typeof word !== 'undefined') return JSON.stringify(word.replaceText);
                             break;
                         }
                         case 'variable': {
@@ -272,7 +272,7 @@ export function checkReq(req: Requireds, aMap: SvelteMap<string, ActivatedMap> =
                     return '0';
                 });
                 try {
-                    return !!evaluate(expression);
+                    return !!evalFormula(expression);
                 } catch (err) {
                     console.warn(err);
                     return false;
@@ -285,13 +285,11 @@ export function checkReq(req: Requireds, aMap: SvelteMap<string, ActivatedMap> =
             case 'or':
                 let orNum = typeof req.orNum === 'undefined' ? 1 : req.orNum;
                 let orCount = 0;
-                if (req.orRequireds) {
-                    for (let i = 0; i < req.orRequireds.length; i++) {
-                        let orReq = req.orRequireds[i];
-                        if (checkReq(orReq, aMap)) orCount++;
-                    }
-                    return orCount < req.orRequireds.length - orNum + 1;
+                const orReqs = req.orRequireds || [];
+                for (let i = 0; i < orReqs.length; i++) {
+                    if (checkReq(orReqs[i], aMap)) orCount++;
                 }
+                return orCount < orReqs.length - orNum + 1;
             case 'gid':
                 const globalReq = globalReqMap.get(req.reqId);
                 if (typeof globalReq !== 'undefined' && typeof app.globalRequirements !== 'undefined') {
@@ -303,8 +301,9 @@ export function checkReq(req: Requireds, aMap: SvelteMap<string, ActivatedMap> =
                 if (typeof word !== 'undefined') {
                     for (let i = 0; i < req.orRequired.length; i++) {
                         let orReq = req.orRequired[i].req;
-                        if (typeof orReq !== 'undefined' && word.replaceText === orReq) return true;
+                        if (typeof orReq !== 'undefined' && word.replaceText === orReq) return false;
                     }
+                    return true;
                 }
                 return false;
         }
