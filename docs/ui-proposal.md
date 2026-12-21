@@ -68,7 +68,8 @@ Status: ✅ in the lab · 🔜 next · ✗ dropped. Also in the lab: `design-hin
 ### Newcomers
 - ✅ `start-card` (read-only guide, 7 steps) – an empty project shows a "Getting started" card: create a row → add choices →
   points → requirements → preview → export, each step a button that does it. Classic had an FAQ.
-- 🔜 `style-on-start` – a new project offers the 8 style templates once.
+- ✅ `templates-preview` – Style templates as mini previews (page, choice card, point bar) + a note that applying replaces the look.
+- 🔜 `style-on-start` – a new project offers the 8 style templates once (could reuse the previews).
 
 ## Questions for the author (answer by toggling, not in words)
 - Keep "Choice" or classic "Object" wording? (2.x says Choice; flag later if wanted.)
