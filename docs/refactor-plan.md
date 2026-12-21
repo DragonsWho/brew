@@ -20,9 +20,13 @@ Mark steps `[x]` with commit hash when done. Owners: A = refactor agent, B = tes
       `editor/install.ts` from `src/main.ts`. Left: `format/load.ts` reads `categoryMap`/`textFonts` from
       `editor/state.svelte.ts` (plain data, imports nothing back) – resolve in phase 3. Shortcut on/off checked by
       hand in a browser ref vs cand (difftest does not see it). `b2cfd65`
-- [ ] 1.5 Big components into subcomponents, markup moved verbatim: `EditObject` (2.2k),
+- [x] 1.5 Big components into subcomponents, markup moved verbatim: `EditObject` (2.2k),
       `EditAddon` (1.7k), `InfoMain` (2k), `AppTemplates` (1.7k), `CreatorMain` (1k).
-      **Blocked on** B's editor UI test (testing.md 3b) – without it a UI move is unproven.
+      Done 2026-12-21 (A; B committed the last four): EditObject → Object/ChoiceFn*.svelte (d3d0d81),
+      EditAddon → Object/AddonFn*.svelte (c594d8c), InfoMain/AppTemplates data → .ts modules (e6d3562),
+      CreatorMain row ops → lib/store/editor/rows.ts (99040de). Proof: verify --ui 28/28 with new addon
+      sub-panel + row-script steps; creator test on all 17 corpus games with selectable addons: same 17,
+      965 steps; Help page (25 pages, every panel open) byte-identical to baseline.
 - [ ] 1.6 `types.ts` (1.3k): split by domain (styling / requirements / choice-row / app) if it helps; low priority.
 
 ## Phase 2 – pin and untangle the logic (A, tests by B)
