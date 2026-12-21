@@ -155,6 +155,7 @@
 {/if}
 
 <script lang="ts">
+    import { exportCopy } from '$lib/compat/paths';
     import { lab } from './lab/flags.svelte';
     import AppProjectStats from './AppProjectStats.svelte';
     import beautify from 'js-beautify';
@@ -539,7 +540,7 @@
         try {
             const zip = new JsZip();
             app.activated = getSelectedObjectId().split(',');
-            const tempApp: App = removeNulls(JSON.parse(JSON.stringify(app)));
+            const tempApp: App = removeNulls(exportCopy(app));
 
             imageSeparation(zip, tempApp);
 
@@ -590,7 +591,7 @@
             const sizeEl = doc.getElementById('projectSize');
 
             app.activated = getSelectedObjectId().split(',');
-            const tempApp: App = removeNulls(JSON.parse(JSON.stringify(app)));
+            const tempApp: App = removeNulls(exportCopy(app));
             const title = tempApp.viewerConfig.title;
             
             if (tempApp.viewerConfig.useSeparateImages) {
@@ -742,7 +743,7 @@
     function saveToDisk() {
         try {
             app.activated = getSelectedObjectId().split(',');
-            const tempApp = JSON.parse(JSON.stringify(app));
+            const tempApp = exportCopy(app);
             tempApp.version = appVersion;
 
             const saveData = JSON.stringify(tempApp);
@@ -767,7 +768,7 @@
 
     function saveApp(index: number) {
         app.activated = getSelectedObjectId().split(',');
-        const tempApp = JSON.parse(JSON.stringify(app));
+        const tempApp = exportCopy(app);
         tempApp.version = appVersion;
 
         const key = `${location.pathname.replace(/\/index\.html$/, '/')}slot-${index}`;

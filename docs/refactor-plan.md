@@ -81,7 +81,7 @@ Edit with our editor, play with the game's own engine (its viewer files), save w
 - [x] 4.4c Play proxy (`ICCPlus/public/play-sw.js`, `$lib/compat/play.ts`, `open-link.svelte.ts`) + lab flag
       `open-from-cafe` (Save/Load): load by link, play on its engine. Checked live: Magician (2.7.6) and Digital
       Afterlife Insurance (2.10.10) play on their own viewers with an edit made in our editor.
-- [ ] 4.4c2 Images in the editor: games keep relative paths (`images/x.webp`) that resolve against the editor,
+- [x] 4.4c2 Images in the editor: games keep relative paths (`images/x.webp`) that resolve against the editor,
       so the editor shows them blank (the play tab is fine). Resolve against the game's folder for display only;
       never rewrite the stored path.
       No site change needed: catalog API and hosted games send `Access-Control-Allow-Origin: *` (checked

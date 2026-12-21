@@ -5,6 +5,7 @@ import { initializeApp } from '$core/store/format/load';
 import { app } from '$core/store/state/app.svelte';
 import { parseLink, cardQuery, detect, type Detected } from './detect';
 import { preparePlay } from './play';
+import { absolutizePaths, exportCopy, compatPaths } from './paths';
 
 export interface CompatSource extends Detected { title: string; link: string }
 
@@ -34,6 +35,7 @@ export async function openFromLink(link: string): Promise<CompatSource> {
     const parsedApp = AppSchema.safeParse(removeNulls(await (await fetch(found.projectUrl)).json()));
     if (!parsedApp.success) throw new Error('The project.json of this game could not be read.');
     await initializeApp(parsedApp.data);
+    compatPaths.value = absolutizePaths(app, found.base); // display only, see paths.ts
     compatSource.value = { ...found, title, link };
     return compatSource.value;
 }
@@ -41,7 +43,7 @@ export async function openFromLink(link: string): Promise<CompatSource> {
 /** Plays the project as it is now in the editor on the game's own viewer, in a new tab. */
 export async function playOnOwnEngine(src: CompatSource): Promise<void> {
     const tab = window.open('about:blank', '_blank'); // open now: popup blockers allow only direct clicks
-    const data = JSON.parse(JSON.stringify(app));
+    const data = exportCopy(app);
     if (src.stamp) data.version = src.stamp; // keep the game's own stamp
     const id = Math.abs([...src.base].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7)).toString(36);
     const url = await preparePlay(id, src.base, JSON.stringify(data));
