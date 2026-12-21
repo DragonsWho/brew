@@ -71,7 +71,7 @@ try {
     assert.equal(project.rows[0].allowedChoices, 1);
     assert.deepEqual(project.rows[0].objects.map(o => o.isActive), [true, false]);
     await click('Edit row');
-    await click('New choice');
+    await page.getByRole('button', { name: 'New choice', exact: true }).click();
     await advanced.nth(3).waitFor();
     await page.setViewportSize({ width: 390, height: 844 });
     await menu.hover();
@@ -91,6 +91,14 @@ try {
     const title = page.locator('.inline-title [contenteditable=true]');
     await title.waitFor();
     await title.fill('A story');
+    await page.getByLabel('Template', { exact: true }).selectOption({ label: 'Image Left' });
+    await page.getByLabel('Choices per row', { exact: true }).selectOption({ label: '3 per row' });
+    const limit = page.getByLabel('Allowed Choices', { exact: true });
+    await limit.fill('2');
+    await limit.press('Tab');
+    assert.equal(await page.locator('.row-layout').getByText('No limit').count(), 0);
+    const fold = await page.getByRole('button', { name: 'Collapse row' }).boundingBox();
+    assert.ok(fold.x > page.viewportSize().width * 0.75);
     await page.getByLabel('Row note').fill('Revise later');
     const format = page.locator('.inline-title .format-toggle');
     const bold = page.locator('.inline-title [aria-label=bold]');
@@ -122,6 +130,9 @@ try {
     await menu.hover();
     await click('Download JSON');
     const edited = JSON.parse(await readFile(await (await editedSave).path(), 'utf8'));
+    assert.equal(edited.rows[0].template, 3);
+    assert.equal(edited.rows[0].objectWidth, 'col-md-4');
+    assert.equal(edited.rows[0].allowedChoices, 2);
     assert.equal(edited.rows[0].editorNote, 'Revise later');
     assert.match(edited.rows[0].title, /<(strong|b)>A story/);
     await page.reload();

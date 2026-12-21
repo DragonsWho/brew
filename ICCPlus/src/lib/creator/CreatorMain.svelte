@@ -147,8 +147,7 @@
                                     <CardContent class="toolbar toolbar--row justify-space-between px-3 py-2">
                                         {#if heading}
                                             {#key row}
-                                                <RowHeading {row} number={i+1} collapsed={folded.has(row)}
-                                                    toggle={() => folded.has(row) ? folded.delete(row) : folded.add(row)} />
+                                                <RowHeading {row} number={i+1} />
                                             {/key}
                                         {:else}
                                         <div class="toolbar__title">{#if lab('quiet-tools')}<small>Row {i+1}</small> {/if}{@html (typeof row.debugTitle !== 'undefined' ? row.debugTitle : '') + (row.title !== '' ? ' ' + row.title : '')}</div>
@@ -161,7 +160,7 @@
                                                 </button>
                                             {:else}
                                             <Wrapper text={row.isEditModeOn ? 'Preview' : 'Edit Row'}>
-                                                <IconButton class={row.isEditModeOn ? 'mdi mdi-arrow-left' : 'mdi mdi-wrench'} onclickcapture={() => {row.isEditModeOn = !row.isEditModeOn;}} />
+                                                <IconButton class={row.isEditModeOn ? 'mdi mdi-arrow-left' : 'mdi mdi-wrench'} onclickcapture={() => {folded.delete(row); row.isEditModeOn = !row.isEditModeOn;}} />
                                             </Wrapper>
                                             {/if}
                                             {#if app.useToolbarBtn}
@@ -183,6 +182,17 @@
                                             <Wrapper text="Move Row Down">
                                                 <IconButton class="mdi mdi-chevron-down" onclickcapture={() => moveRowDown(i)} />
                                             </Wrapper>
+                                            {#if heading}
+                                                {@const collapsed = folded.has(row)}
+                                                <button class="row-fold" aria-expanded={!collapsed}
+                                                    aria-label={collapsed ? 'Expand row' : 'Collapse row'}
+                                                    title={collapsed ? 'Expand row' : 'Collapse row'}
+                                                    onclick={() => collapsed ? folded.delete(row) : folded.add(row)}>
+                                                    <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                                                        <path d={collapsed ? 'M3 3h14M5 8l5 5 5-5M3 17h14' : 'M5 2l5 4 5-4M3 10h14M5 18l5-4 5 4'}/>
+                                                    </svg>
+                                                </button>
+                                            {/if}
                                         </div>
                                     </CardContent>
                                 </Card>

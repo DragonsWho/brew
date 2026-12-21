@@ -4,8 +4,8 @@
     import type { Row } from '$core/store/types';
     import Tiptap from '../../store/Tiptap.svelte';
 
-    const { row, number, collapsed, toggle }: {
-        row: Row; number: number; collapsed: boolean; toggle: () => void;
+    const { row, number }: {
+        row: Row; number: number;
     } = $props();
 
     // Avoid mounting hundreds of rich editors when opening a large project.
@@ -19,11 +19,7 @@
 </script>
 
 <div class="row-heading">
-    <button class="fold" aria-expanded={!collapsed} aria-label={collapsed ? 'Expand row' : 'Collapse row'}
-        title={collapsed ? 'Expand row' : 'Collapse row'} onclick={toggle}>
-        <i class="mdi {collapsed ? 'mdi-chevron-right' : 'mdi-chevron-down'}"></i>
-        Row {number}
-    </button>
+    <span class="row-number">Row {number}</span>
     <div class="inline-title" bind:this={title}>
         {#if !app.useTextEditor}
             <input aria-label="Row Title" placeholder="Untitled row" bind:value={row.title}/>
@@ -48,8 +44,7 @@
     button:hover, input:hover { background:#80808d26; }
     input:focus { background:var(--input); outline:1px solid currentColor; }
     input::placeholder { color:inherit; opacity:.72; }
-    .fold { display:flex; align-items:center; gap:6px; white-space:nowrap; padding:7px; font:500 13px system-ui; }
-    .fold i { font-size:19px; }
+    .row-number { white-space:nowrap; font:500 13px system-ui; opacity:.8; }
     .inline-title { flex:1; min-width:0; display:flex; align-items:center; flex-wrap:wrap; }
     .inline-title input, .read-title { font:500 19px/1.35 system-ui; padding:6px 8px; text-align:left; width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     .row-note { justify-self:center; font:14px system-ui; width:min(100%,360px); padding:8px 12px; text-align:center; }

@@ -5,6 +5,21 @@
                 <IconButton onclickcapture={() => delete row.isSimpleEditMode} size="button"><i class="mdi mdi-wrench"></i></IconButton>
             </div>
         {/if}
+        {#if compact}
+            <div class="row-options">
+                <RowLayout {row} {templates} update={fields => Object.assign(row, fields)} />
+                <div class="row-actions">
+                    {#each rowActions as item (item.text)}
+                        {@render actionButton(item)}
+                    {/each}
+                    {#if canFold}
+                        <button type="button" class="studio-advanced" aria-expanded={advanced} onclick={() => advanced = !advanced}>
+                            Advanced <i aria-hidden="true" class="mdi {advanced ? 'mdi-chevron-up' : 'mdi-chevron-down'}"></i>
+                        </button>
+                    {/if}
+                </div>
+            </div>
+        {:else}
         <div class="toolbar">
             <div class="spacer"></div>
             {#each rowToolbarButtons as rowButton (rowButton.text)}
@@ -17,13 +32,16 @@
                 </Wrapper>
             {/each}
         </div>
-        {#if lab('simple-fields') && !row.isButtonRow && !row.isResultRow && !row.isGroupRow}
+        {#if canFold}
                 <button type="button" class="studio-advanced" aria-expanded={advanced} onclick={() => advanced = !advanced}>
                     <i class="mdi {advanced ? 'mdi-chevron-up' : 'mdi-chevron-down'}"></i>
                     Advanced · row ID, layout & behaviour
                 </button>
             {/if}
+        {/if}
+        {#if !compact || !simple}
         <div class="row gy-4 p-4" class:studio-basic={simple}>
+            {#if !compact}
             <div class={col2}>
                 {#if row.isButtonRow}
                     <Button onclickcapture={() => {dlgVariables.currentDialog = 'appButtonSettings'; dlgVariables.row = row;}} variant="raised">
@@ -41,6 +59,7 @@
                 {/if}
                 
             </div>
+            {/if}
             {#if !simple}
             <div class={col2}>
                 <div class="d-column">
@@ -101,11 +120,13 @@
             </div>
             <div class={col2}>
                 <div class="d-column">
+                    {#if !compact}
                     <Select bind:value={row.template} label="Template" variant="filled" alwaysFloat={true}>
                         {#each templates as template (template.text)}
                             <Option value={template.value}>{template.text}</Option>
                         {/each}
                     </Select>
+                    {/if}
                     <Textfield bind:value={row.id} label="Row Id" onchange={changeRowId} variant="filled" />
                     <Textfield bind:value={() => row.debugTitle ?? '', (e) => row.debugTitle = e} label="Debug Title" variant="filled" />
                     {#if row.isResultRow || row.isGroupRow}
@@ -125,11 +146,13 @@
             {/if}
             <div class={simple ? "col-md-8" : col2}>
                 <div class={simple ? "studio-limits" : "d-column"}>
+                    {#if !compact}
                     <Select bind:value={row.objectWidth} label="Choices per row" variant="filled" alwaysFloat={true}>
                         {#each objectWidths as objectWidth (objectWidth.text)}
                             <Option value={objectWidth.value}>{objectWidth.text}</Option>
                         {/each}
                     </Select>
+                    {/if}
                     {#if !simple}
                     <Select bind:value={row.rowJustify} label="Choices Justify" variant="filled">
                         {#each justifies as justify (justify.value)}
@@ -137,7 +160,9 @@
                         {/each}
                     </Select>
                     {/if}
+                    {#if !compact}
                     <Textfield bind:value={row.allowedChoices} onchange={() => row.allowedChoices = Math.max(row.allowedChoices, 0)} input$min={0} label="Allowed Choices" variant="filled" type="number" />
+                    {/if}
                     {#if !simple}<Textfield bind:value={row.currentChoices} onchange={() => row.currentChoices = Math.max(row.currentChoices, 0)} input$min={0} label="Selected Choices" variant="filled" type="number" />{/if}
                 </div>
             </div>
@@ -204,6 +229,7 @@
             </div>
             {/if}
         </div>
+        {/if}
         {#if (row.isResultRow || row.isGroupRow) && row.textIsRemoved}
             <div class="row px-4">
                 <div class={col3}>
@@ -312,7 +338,7 @@
             </div>
         </div>
         {/if}
-        <div class="row px-4 py-2">
+        <div class="row px-4 py-2" class:compact-text={compact}>
             <div class="col-12">
                 {#if app.useTextEditor}
                     {#if lab('quiet-tools')}<div class="studio-label">Row Text</div>{/if}
@@ -322,10 +348,25 @@
                 {/if}
             </div>
         </div>
+        {#if compact}
+            <div class="row-actions choice-actions">
+                {#each choiceActions as item (item.text)}
+                    {@render actionButton(item)}
+                {/each}
+            </div>
+        {/if}
     </CardContent>
 </Card>
 
+{#snippet actionButton(item: (typeof rowToolbarButtons)[number])}
+    <button type="button" class:primary={item.icon === 'mdi mdi-file-plus'}
+        title={item.text.replace('<br>', '\n')} onclick={item.action} oncontextmenu={item.contextAction}>
+        <i class={item.icon} aria-hidden="true"></i>{labRowLabels[item.icon]}
+    </button>
+{/snippet}
+
 <script lang="ts">
+    import RowLayout from './lab/RowLayout.svelte';
     import Autocomplete from '$core/custom/autocomplete/index';
     import Button, { Label } from '@smui/button';
     import Card, { Content as CardContent } from '@smui/card';
@@ -362,8 +403,10 @@
 
     const { row, width }: { row: Row, width: number } = $props();
     let advanced = $state(false);
-    const simple = $derived(lab('simple-fields') && !advanced && !row.isButtonRow && !row.isResultRow && !row.isGroupRow);
-    const rowToolbarButtons = [{
+    const compact = $derived(lab('row-controls'));
+    const canFold = $derived(lab('simple-fields') && !row.isButtonRow && !row.isResultRow && !row.isGroupRow);
+    const simple = $derived(canFold && !advanced);
+    const choiceActions = [{
         action: () => { addChoice(row) },
         contextAction: (e: MouseEvent) => { e.preventDefault(); pasteObject(row, -1); (e.currentTarget as HTMLElement)?.blur(); },
         text: 'L: Create New Single Choice<br>R: Paste Choice',
@@ -376,7 +419,8 @@
         action: () => { dlgVariables.currentDialog = 'appObjectList'; dlgVariables.row = row },
         text: 'List of Choices',
         icon: 'mdi mdi-format-list-bulleted'
-    }, {
+    }];
+    const rowActions = [{
         action: () => { dlgVariables.currentDialog = 'appRequirement'; dlgVariables.data = row; dlgVariables.isWord = false; },
         contextAction: (e: MouseEvent) => { reqContext(e) },
         text: 'L: Create Requirement<br>R: Context Menu',
@@ -386,6 +430,7 @@
         text: 'Open Row Settings',
         icon: 'mdi mdi-cog'
     }];
+    const rowToolbarButtons = [...choiceActions, ...rowActions];
     const templates = [{
         text: 'Image Top',
         value: 1
@@ -520,3 +565,25 @@
         }
     }
 </script>
+<style>
+    .compact-text { --bs-gutter-x:0; margin-inline:0; }
+    .row-options, .row-actions { display:flex; align-items:flex-end; flex-wrap:wrap; gap:10px; }
+    .row-options { justify-content:space-between; padding:18px 24px 6px; gap:16px; container-type:inline-size; }
+    .row-actions button {
+        display:inline-flex; align-items:center; justify-content:center; gap:7px; margin:0;
+        min-height:38px; border:1px solid #75788780; border-radius:7px; padding:6px 13px;
+        color:inherit; font:500 14px/1.25 system-ui; background:transparent;
+    }
+    .row-actions button:hover { border-color:currentColor; background:#7779881f; }
+    .row-actions button.primary { background:var(--action); color:white; border-color:transparent; }
+    .row-actions i { font-size:18px; }
+    .choice-actions { margin:10px 24px 0; }
+    @container (max-width:440px) {
+        .compact-text { padding-inline:16px !important; }
+        .row-actions { gap:6px; width:100%; }
+        .row-actions button { flex:1 0 auto; padding:5px 6px; font-size:13px; }
+        .row-actions button i { display:none; }
+        .row-options { padding:14px 16px 4px; }
+        .choice-actions { width:auto; margin-inline:16px; }
+    }
+</style>

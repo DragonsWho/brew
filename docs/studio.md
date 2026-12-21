@@ -25,6 +25,9 @@ build without the lab query ignores the preferences.
    the row locally. Row IDs stay stable across title changes. The middle note is saved
    as `editorNote` in JSON, visible to anyone with the file. Debug Title stays in
    Advanced because the player can use it as a fallback for an empty title.
+8. Change Template, Choices per row and Allowed Choices above the text. Zero means
+   unlimited selections. Use the buttons below the text to add or organise cards.
+   The far-right button in the header folds the row without opening the side menu.
 
 ## Design decisions
 

@@ -11,6 +11,11 @@ export type LabNote = {
 
 export const NOTES: LabNote[] = [
     {
+        id: 'row-controls', group: 'Row editor', title: 'Compact layout & choice actions',
+        what: 'Image, Template, Choices per row and Allowed Choices stay together. Add and organise choices below the text. Right-click actions still work.',
+        why: 'Separate the number of cards on a line from how many the player can pick. Keep choice actions next to the cards without a second header.',
+    },
+    {
         id: 'row-heading', group: 'Row editor', title: 'Edit titles in the row header',
         what: 'Click the title to edit it. Add a note in the middle or fold the row with the arrow. Notes are saved in the project file.',
         why: 'Keep the title in sight and the row ID stable so renaming a scene does not break references. Notes stay separate from Debug Title, which some games display.',
