@@ -69,6 +69,30 @@ export function clickables(index) {
   return list.length;
 }
 
+// Same elements and order as clickables(), with the choice / addon id each belongs to (guided play).
+// inert: a multi-select card, where only its counter buttons do something.
+export function clickableList() {
+  const STATE = new Set(['selected', 'unselected', 'enabled', 'disabled', 'selectable']);
+  const visible = (el) => el.getClientRects().length > 0;
+  const idOf = (el) => {
+    const own = el.closest('.addon.addon-selectable') || el.closest('.choice');
+    if (!own) return '';
+    for (const c of own.classList) {
+      const m = c.match(/^(?:choice|addon)-(.+)$/);
+      if (m && !STATE.has(m[1])) return m[1];
+    }
+    return '';
+  };
+  const list = [];
+  const push = (el, inert) => list.push({ id: idOf(el), inert: !!inert });
+  if (document.querySelector('.mdc-dialog--open')) return list;
+  for (const el of document.querySelectorAll('.choice-enabled')) if (visible(el) && (el.classList.contains('choice') || !el.closest('.choice'))) push(el, el.querySelector('button.counter-icons'));
+  for (const el of document.querySelectorAll('.addon.addon-selectable.addon-enabled')) if (visible(el)) push(el);
+  for (const el of document.querySelectorAll('button.counter-icons:not([disabled])')) if (visible(el)) push(el);
+  for (const el of document.querySelectorAll('button.row-button:not([disabled])')) if (visible(el)) push(el);
+  return list;
+}
+
 // Closes an open dialog deterministically: last action button, else Escape. Returns what it did.
 export function closeDialog() {
   const d = document.querySelector('.mdc-dialog--open');

@@ -3,7 +3,7 @@
 //
 //   node difftest.mjs corpus --from <dir> [--from <dir>] [--max-mb 5]
 //   node difftest.mjs build <git-ref> [--name <name>]
-//   node difftest.mjs run --ref <build> --cand <build|dir> [--app viewer|editor] [--tier quick|all] [--steps 25] [--jobs 6] [--seed 1] [--only <substr>] [--keep] [--corpus old]
+//   node difftest.mjs run --ref <build> --cand <build|dir> [--app viewer|editor] [--tier quick|all] [--steps 25] [--jobs 6] [--seed 1] [--only <substr>] [--guided] [--keep] [--corpus old]
 //   node difftest.mjs corpus-old --from <dir> [--max-mb 15]   (old formats: no version / not 2.x)
 //
 // A <build> is a name under .difftest/builds/ (holding viewer/ and editor/) or a path to a built dist/ of the chosen app.
@@ -16,7 +16,7 @@ import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import * as P from './page.mjs';
-import { ROOT, WORK, BASE, CHROME, CHROME_ARGS, args, resolveBuild, loadCorpus, openPage, settle as settleFn, prng, hashStr, play, firstDiff } from './lib.mjs';
+import { ROOT, WORK, BASE, CHROME, CHROME_ARGS, args, resolveBuild, loadCorpus, openPage, play, firstDiff, projectFlags, loadFlagCounts } from './lib.mjs';
 
 // ---------- corpus ----------
 
@@ -40,6 +40,8 @@ function walk(dir, depth, out) {
   }
 }
 
+const TINY_IMAGE = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+
 function cmdCorpus(o) {
   const dirs = [].concat(o.from || []);
   if (!dirs.length) throw new Error('corpus: --from <dir> required');
@@ -50,23 +52,56 @@ function cmdCorpus(o) {
   for (const f of files) {
     const v = readVersion(f);
     if (!v || !v.startsWith('2.')) continue;
-    const size = fs.statSync(f).size;
-    if (size > maxBytes) continue;
-    games.push({ id: path.relative(path.resolve(dirs[0]), path.dirname(f)).replace(/[\/]/g, '__') || path.basename(path.dirname(f)), path: f, version: v, size });
+    const root = dirs.map((d) => path.resolve(d)).find((d) => f.startsWith(d + path.sep));
+    const id = path.relative(root, path.dirname(f)).replace(/[\/]/g, '__') || path.basename(path.dirname(f));
+    let file = f, size = fs.statSync(f).size;
+    if (size > maxBytes) {
+      // Big projects are big because of embedded images, which the tests never compare: keep a copy without them.
+      if (size > 200e6) continue;
+      let text;
+      try { text = JSON.stringify(JSON.parse(fs.readFileSync(f, 'utf8'), (k, x) => (typeof x === 'string' && x.length > 2000 && x.startsWith('data:') ? TINY_IMAGE : x))); } catch { continue; }
+      size = Buffer.byteLength(text);
+      if (size > maxBytes) continue;
+      file = path.join(WORK, 'stripped', id, 'project.json');
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, text);
+    }
+    games.push({ id, path: file, version: v, size });
   }
-  games.sort((a, b) => a.id.localeCompare(b.id));
-  // quick tier: per minor version, small / median / large
+  // One entry per game: copies (optimized/, re-downloads) have the same row + choice ids; the newest version wins.
+  const byKey = new Map();
+  for (const g of games) {
+    let project;
+    try { project = JSON.parse(fs.readFileSync(g.path, 'utf8')); } catch { continue; }
+    const key = createHash('sha1').update(JSON.stringify((project.rows || []).map((r) => [r.id, (r.objects || []).map((c) => c.id)]))).digest('hex');
+    g.flags = [...new Set(Object.values(projectFlags(project)).flat())];
+    const old = byKey.get(key);
+    const newer = (a, b) => a.localeCompare(b, 'en', { numeric: true }) > 0;
+    const isCopy = (x) => /optimized$/.test(x.id);
+    if (!old || newer(g.version, old.version) || (g.version === old.version && isCopy(old) && !isCopy(g))) byKey.set(key, g);
+  }
+  const uniq = [...byKey.values()].sort((a, b) => a.id.localeCompare(b.id));
+  const counts = {};
+  for (const g of uniq) for (const f of g.flags) counts[f] = (counts[f] || 0) + 1;
+  // Quick tier: the median game of every minor version, then greedily the games that add the rarest
+  // engine functions until each one is covered twice.
   const byMinor = {};
-  for (const g of games) (byMinor[g.version.split('.').slice(0, 2).join('.')] ||= []).push(g);
+  for (const g of uniq) (byMinor[g.version.split('.').slice(0, 2).join('.')] ||= []).push(g);
   const quick = new Set();
-  for (const list of Object.values(byMinor)) {
-    const s = [...list].sort((a, b) => a.size - b.size);
-    for (const q of [0.1, 0.5, 0.9]) quick.add(s[Math.min(s.length - 1, Math.floor(q * s.length))].id);
+  const need = Object.fromEntries(Object.entries(counts).map(([f, n]) => [f, Math.min(2, n)]));
+  const take = (g) => { quick.add(g.id); for (const f of g.flags) need[f]--; };
+  for (const list of Object.values(byMinor)) take([...list].sort((a, b) => a.size - b.size)[Math.floor(list.length / 2)]);
+  while (quick.size < 28) {
+    const score = (g) => g.flags.reduce((s, f) => s + (need[f] > 0 ? 1 / counts[f] : 0), 0);
+    const best = uniq.filter((g) => !quick.has(g.id)).sort((a, b) => score(b) - score(a))[0];
+    if (!best || score(best) === 0) break;
+    take(best);
   }
-  for (const g of games) g.quick = quick.has(g.id);
+  for (const g of uniq) g.quick = quick.has(g.id);
   fs.mkdirSync(WORK, { recursive: true });
-  fs.writeFileSync(path.join(WORK, 'corpus.json'), JSON.stringify(games, null, 1));
-  console.log(`corpus: ${games.length} games (ICC+ 2.x, <= ${maxBytes / 1e6} MB), quick tier ${quick.size} -> .difftest/corpus.json`);
+  fs.writeFileSync(path.join(WORK, 'corpus.json'), JSON.stringify(uniq, null, 1));
+  fs.writeFileSync(path.join(WORK, 'corpus-flags.json'), JSON.stringify(counts, null, 1));
+  console.log(`corpus: ${uniq.length} different games of ${games.length} files (ICC+ 2.x, <= ${maxBytes / 1e6} MB), quick tier ${quick.size}, ${Object.keys(counts).length} engine functions in use (${Object.keys(need).filter((f) => need[f] > 0).length} not covered twice) -> .difftest/corpus.json`);
 }
 
 // Old formats (testing.md 3d): version missing or not 2.x. Version is also looked for at the file end.
@@ -167,11 +202,11 @@ async function cmdRun(o) {
   const ref = resolveBuild(o.ref, app);
   const cand = resolveBuild(o.cand, app);
   const { games, tier } = loadCorpus(o);
-  const opt = { app, steps: Number(o.steps || 25), seed: Number(o.seed || 1), loadTimeout: Number(o['load-timeout'] || 45000) };
+  const opt = { app, steps: Number(o.steps || 25), seed: Number(o.seed || 1), loadTimeout: Number(o['load-timeout'] || 45000), guided: !!o.guided, flagCounts: loadFlagCounts() };
   const jobs = Number(o.jobs || 4);
   const runDir = path.join(WORK, 'runs', new Date().toISOString().replace(/[:.]/g, '-'));
   fs.mkdirSync(runDir, { recursive: true });
-  console.log(`run [${app}${o.corpus ? ' corpus ' + o.corpus : ''}]: ${games.length} games, ${opt.steps} steps, seed ${opt.seed}, ${jobs} jobs\n  ref  ${ref}\n  cand ${cand}`);
+  console.log(`run [${app}${o.corpus ? ' corpus ' + o.corpus : ''}]: ${games.length} games, ${opt.steps} ${opt.guided ? 'guided' : 'random'} steps, seed ${opt.seed}, ${jobs} jobs\n  ref  ${ref}\n  cand ${cand}`);
   const browser = await chromium.launch({ executablePath: CHROME, args: CHROME_ARGS });
   const results = [];
   let next = 0, done = 0;

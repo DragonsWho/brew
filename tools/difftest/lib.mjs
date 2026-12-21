@@ -128,6 +128,54 @@ export function firstValueDiff(a, b, p = '') {
   return { path: p || '.', ref: JSON.stringify(a)?.slice(0, 200), cand: JSON.stringify(b)?.slice(0, 200) };
 }
 
+// ---------- guided clicks ----------
+// Purely random clicks rarely reach rare mechanics (2026-12-22: 7 % of discount.ts executed). Guided play prefers
+// choices whose engine functions (boolean fields read by core/store/engine) are rare in the corpus and not used yet.
+
+let engineFlags = null;
+export function engineFlagNames() {
+  if (engineFlags) return engineFlags;
+  const dir = path.join(ROOT, 'core/store/engine');
+  const src = fs.readdirSync(dir).filter((f) => f.endsWith('.ts')).map((f) => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n');
+  const names = new Set([...src.matchAll(/[cC]hoice\.(\w+)/g)].map((m) => m[1]));
+  for (const k of ['isActive', 'isSelectableMultiple', 'forcedActivated', 'isImageUpload']) names.delete(k);
+  return (engineFlags = names);
+}
+
+// { choice or addon id: [engine functions switched on] } of a parsed project.
+export function projectFlags(project) {
+  const names = engineFlagNames(), out = {};
+  const add = (o) => {
+    const f = Object.keys(o).filter((k) => o[k] === true && names.has(k));
+    if (f.length && o.id) out[o.id] = f;
+  };
+  for (const r of project.rows || []) for (const c of r.objects || []) {
+    add(c);
+    for (const a of c.addons || []) if (a.isSelectable) add(a);
+  }
+  return out;
+}
+
+// Picks the next click: every 5th step undo the last guided click, every 3rd a random one, else the rarest function.
+function guidedPick(list, i, rnd, st) {
+  if (i % 5 === 4 && st.last) {
+    const k = list.findIndex((e) => e.id === st.last);
+    if (k >= 0) { st.last = null; return k; }
+  }
+  const w = list.map((e) => (e.inert ? 0 : (st.flags[e.id] || []).reduce((s, f) => s + 1 / (st.counts[f] || 1) / (1 + (st.used[f] || 0)) ** 2, 0)));
+  const max = Math.max(...w);
+  if (i % 3 === 2 || !(max > 0)) return Math.floor(rnd() * list.length);
+  const k = w.indexOf(max);
+  st.last = list[k].id;
+  for (const f of st.flags[st.last]) st.used[f] = (st.used[f] || 0) + 1;
+  return k;
+}
+
+export function loadFlagCounts() {
+  const f = path.join(WORK, 'corpus-flags.json');
+  return fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : {};
+}
+
 // ---------- one seeded play + trace comparison (difftest.mjs run, roundtrip.mjs) ----------
 
 export async function play(browser, buildDir, game, o) {
@@ -151,14 +199,16 @@ export async function play(browser, buildDir, game, o) {
   const rnd = prng(hashStr(game.id) ^ o.seed);
   let snap = await settle(page, P.snapshot);
   trace.steps.push({ action: 'load', snap });
+  const guide = o.guided ? { flags: projectFlags(JSON.parse(projectBytes.toString('utf8'))), counts: o.flagCounts || {}, used: {}, last: null } : null;
   for (let i = 0; i < o.steps; i++) {
     let action;
     if (snap.dialogs.length) {
       action = 'dialog:' + (await page.evaluate(P.closeDialog));
     } else {
-      const n = await page.evaluate(P.clickables);
+      const list = guide && (await page.evaluate(P.clickableList));
+      const n = list ? list.length : await page.evaluate(P.clickables);
       if (!n) { action = 'stuck'; trace.steps.push({ action, snap }); break; }
-      const k = Math.floor(rnd() * n);
+      const k = list ? guidedPick(list, i, rnd, guide) : Math.floor(rnd() * n);
       await page.evaluate(P.clickables, k);
       action = `click ${k}/${n}`;
     }
