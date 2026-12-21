@@ -4,7 +4,8 @@ import { removeNulls, AppSchema, RowSchema, ChoiceSchema, AddonSchema, ScoreSche
 import { appVersion, rowMap, app, choiceMap, scoreSet, groupMap, objectDesignMap, rowDesignMap } from '$core/store/state/app.svelte';
 import { getTimestamp, checkDupId, generateId } from '$core/store/text/labels';
 import { deleteDiscount } from '$core/store/engine/discount';
-import { initializeApp, migrateReq } from '$core/store/format/load';
+import { initializeApp } from '$core/store/format/load';
+import { migrateReq } from '$core/store/format/migrate';
 import { snackbarVariables } from '$core/store/state/ui.svelte';
 import { type Row, type Choice, type Addon, type Score, type Requireds, type SelectableAddon } from '$core/store/types';
 import { menuVariables } from './state.svelte';

@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 // The store reads window at import time (plan 2.4 removes that); until then these tests need a DOM.
 import { describe, expect, it } from 'vitest';
-import { migrateReq } from '$core/store/format/load';
+import { migrateReq } from '$core/store/format/migrate';
 import { POINT, NUMBER } from '$core/store/constants';
 
 // Characterisation of the requirement migration that initializeApp runs on projects from older
