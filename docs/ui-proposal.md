@@ -40,6 +40,7 @@ Status: ✅ in the lab · 🔜 next · ✗ dropped. Also in the lab: `design-hin
   tools), ordered by use, one-line hints.
 - ✅ `design-grouped` – Design: Rows/Choices/Addons × Box/Images table + "Whole project" with
   visible hints + import/export at the bottom.
+- ✅ `settings-scope` – Global Settings: a "game" / "editor" tag on each option (what players see vs. author habits).
 - 🔜 `settings-split` (after 1.5: needs the settings markup split into blocks first, else ~300 lines duplicated) – Global Settings: "This project" vs "My editor preferences" (shortcut keys,
   text editor, edit buttons, cropper position are editor habits stored in the project today).
 - ✅ `saveload-sections` (was publish-section) – Save/Load: a "Publish" block (viewer config with the tab title, export
