@@ -14,6 +14,35 @@ export function calcStackDiscount(scoreVal: number, operator: string = '', value
         default: return scoreVal;
     }
 }
+// Activates the better of the stacked discounts and the best single one (ties: lower index); returns the discounted value.
+function activateBestDiscount(discounts: Discount[], stackNum: number[], stackVal: number, nonStackNum: number, nonStackVal: number) {
+    let disVal: number;
+    if (stackNum.length > 0) {
+        if (nonStackVal > stackVal) {
+            for (let j = 0; j < stackNum.length; j++) {
+                discounts[stackNum[j]].state = ACTIVE;
+            }
+            disVal = stackVal;
+        } else if (stackVal > nonStackVal) {
+            discounts[nonStackNum].state = ACTIVE;
+            disVal = nonStackVal;
+        } else {
+            if (stackNum[0] > nonStackNum) {
+                discounts[nonStackNum].state = ACTIVE;
+                disVal = nonStackVal;
+            } else {
+                for (let j = 0; j < stackNum.length; j++) {
+                    discounts[stackNum[j]].state = ACTIVE;
+                }
+                disVal = stackVal;
+            }
+        }
+    } else {
+        discounts[nonStackNum].state = ACTIVE;
+        disVal = nonStackVal;
+    }
+    return disVal;
+}
 export function deleteDiscount(score: Score) {
     delete score.tmpDiscount;
     delete score.discountTextA;
@@ -89,30 +118,7 @@ export async function emptyDiscount(localChoice: Choice | SelectableAddon, targe
         }
 
         if (nonStackNum !== DISABLED) {
-            if (stackNum.length > 0) {
-                if (nonStackVal > stackVal) {
-                    for (let j = 0; j < stackNum.length; j++) {
-                        score.discounts[stackNum[j]].state = ACTIVE;
-                    }
-                    disVal = stackVal;
-                } else if (stackVal > nonStackVal) {
-                    score.discounts[nonStackNum].state = ACTIVE;
-                    disVal = nonStackVal;
-                } else {
-                    if (stackNum[0] > nonStackNum) {
-                        score.discounts[nonStackNum].state = ACTIVE;
-                        disVal = nonStackVal;
-                    } else {
-                        for (let j = 0; j < stackNum.length; j++) {
-                            score.discounts[stackNum[j]].state = ACTIVE;
-                        }
-                        disVal = stackVal;
-                    }
-                }
-            } else {
-                score.discounts[nonStackNum].state = ACTIVE;
-                disVal = nonStackVal;
-            }
+            disVal = activateBestDiscount(score.discounts, stackNum, stackVal, nonStackNum, nonStackVal);
             isDiscounted = true;
         } else if (stackNum.length > 0) {
             for (let j = 0; j < stackNum.length; j++) {
@@ -217,30 +223,7 @@ export async function fillDiscount(localChoice: Choice | SelectableAddon, target
             }
         } else {
             if (nonStackNum !== DISABLED) {
-                if (stackNum.length > 0) {
-                    if (nonStackVal > stackVal) {
-                        for (let j = 0; j < stackNum.length; j++) {
-                            score.discounts[stackNum[j]].state = ACTIVE;
-                        }
-                        disVal = stackVal;
-                    } else if (stackVal > nonStackVal) {
-                        score.discounts[nonStackNum].state = ACTIVE;
-                        disVal = nonStackVal;
-                    } else {
-                        if (stackNum[0] > nonStackNum) {
-                            score.discounts[nonStackNum].state = ACTIVE;
-                            disVal = nonStackVal;
-                        } else {
-                            for (let j = 0; j < stackNum.length; j++) {
-                                score.discounts[stackNum[j]].state = ACTIVE;
-                            }
-                            disVal = stackVal;
-                        }
-                    }
-                } else {
-                    score.discounts[nonStackNum].state = ACTIVE;
-                    disVal = nonStackVal;
-                }
+                disVal = activateBestDiscount(score.discounts, stackNum, stackVal, nonStackNum, nonStackVal);
                 isDiscounted = true;
             } else if (stackNum.length > 0) {
                 for (let j = 0; j < stackNum.length; j++) {
@@ -374,30 +357,7 @@ export function deselectDiscount(localChoice: Choice | SelectableAddon, targetCh
             }
         } else {
             if (nonStackNum !== DISABLED) {
-                if (stackNum.length > 0) {
-                    if (nonStackVal > stackVal) {
-                        for (let j = 0; j < stackNum.length; j++) {
-                            score.discounts[stackNum[j]].state = ACTIVE;
-                        }
-                        disVal = stackVal;
-                    } else if (stackVal > nonStackVal) {
-                        score.discounts[nonStackNum].state = ACTIVE;
-                        disVal = nonStackVal;
-                    } else {
-                        if (stackNum[0] > nonStackNum) {
-                            score.discounts[nonStackNum].state = ACTIVE;
-                            disVal = nonStackVal;
-                        } else {
-                            for (let j = 0; j < stackNum.length; j++) {
-                                score.discounts[stackNum[j]].state = ACTIVE;
-                            }
-                            disVal = stackVal;
-                        }
-                    }
-                } else {
-                    score.discounts[nonStackNum].state = ACTIVE;
-                    disVal = nonStackVal;
-                }
+                disVal = activateBestDiscount(score.discounts, stackNum, stackVal, nonStackNum, nonStackVal);
             } else if (stackNum.length > 0) {
                 for (let j = 0; j < stackNum.length; j++) {
                     score.discounts[stackNum[j]].state = ACTIVE;
@@ -580,7 +540,8 @@ export function expDiscount(point: PointType, score: Score) {
     disVal = point.allowFloat ? disVal : Math.floor(disVal);
     score.discountScore = disVal;
 }
-export function deselectDiscountOther(localChoice: Choice | SelectableAddon) {
+// Runs apply (select/deselect discount) on every choice this choice discounts: rows+choices, or groups.
+function applyDiscountOther(localChoice: Choice | SelectableAddon, apply: (localChoice: Choice | SelectableAddon, targetChoice: Choice | SelectableAddon) => void) {
     if (!localChoice.discountOther) return;
     if (typeof localChoice.discountOperator === 'undefined' || typeof localChoice.discountValue === 'undefined') return;
 
@@ -592,7 +553,7 @@ export function deselectDiscountOther(localChoice: Choice | SelectableAddon) {
                 if (typeof dRow !== 'undefined') {
                     for (let j = 0; j < dRow.objects.length; j++) {
                         const dChoice = dRow.objects[j];
-                        deselectDiscount(localChoice, dChoice);
+                        apply(localChoice, dChoice);
                         dList.add(dChoice.id);
                     }
                 }
@@ -603,7 +564,7 @@ export function deselectDiscountOther(localChoice: Choice | SelectableAddon) {
                 if (!dList.has(localChoice.discountChoices[i])) {
                     const cMap = choiceMap.get(localChoice.discountChoices[i]);
                     if (typeof cMap !== 'undefined') {
-                        deselectDiscount(localChoice, cMap.choice);
+                        apply(localChoice, cMap.choice);
                     }
                 }
             }
@@ -616,7 +577,7 @@ export function deselectDiscountOther(localChoice: Choice | SelectableAddon) {
                     for (let j = 0; j < groupData.elements.length; j++) {
                         const cMap = choiceMap.get(groupData.elements[j]);
                         if (typeof cMap !== 'undefined') {
-                            deselectDiscount(localChoice, cMap.choice);
+                            apply(localChoice, cMap.choice);
                         }
                     }
                 }
@@ -624,47 +585,9 @@ export function deselectDiscountOther(localChoice: Choice | SelectableAddon) {
         }
     }
 }
+export function deselectDiscountOther(localChoice: Choice | SelectableAddon) {
+    applyDiscountOther(localChoice, deselectDiscount);
+}
 export function selectDiscountOther(localChoice: Choice | SelectableAddon) {
-    if (!localChoice.discountOther) return;
-    if (typeof localChoice.discountOperator === 'undefined' || typeof localChoice.discountValue === 'undefined') return;
-
-    if (localChoice.isDisChoices) {
-        const dList = new Set<string>();
-        if (typeof localChoice.discountRows !== 'undefined') {
-            for (let i = 0; i < localChoice.discountRows.length; i++) {
-                const dRow = rowMap.get(localChoice.discountRows[i]);
-                if (typeof dRow !== 'undefined') {
-                    for (let j = 0; j < dRow.objects.length; j++) {
-                        const dChoice = dRow.objects[j];
-                        selectDiscount(localChoice, dChoice);
-                        dList.add(dChoice.id);
-                    }
-                }
-            }
-        }
-        if (typeof localChoice.discountChoices !== 'undefined') {
-            for (let i = 0; i < localChoice.discountChoices.length; i++) {
-                if (!dList.has(localChoice.discountChoices[i])) {
-                    const cMap = choiceMap.get(localChoice.discountChoices[i]);
-                    if (typeof cMap !== 'undefined') {
-                        selectDiscount(localChoice, cMap.choice);
-                    }
-                }
-            }
-        }
-    } else {
-        if (typeof localChoice.discountGroups !== 'undefined') {
-            for (let i = 0; i < localChoice.discountGroups.length; i++) {
-                const groupData = groupMap.get(localChoice.discountGroups[i]);
-                if (typeof groupData !== 'undefined') {
-                    for (let j = 0; j < groupData.elements.length; j++) {
-                        const cMap = choiceMap.get(groupData.elements[j]);
-                        if (typeof cMap !== 'undefined') {
-                            selectDiscount(localChoice, cMap.choice);
-                        }
-                    }
-                }
-            }
-        }
-    }
+    applyDiscountOther(localChoice, selectDiscount);
 }
