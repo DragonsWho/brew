@@ -61,7 +61,7 @@
                     </Button>
                 </Wrapper>
             </div>
-            {#each designMenuComponent as menu, i}
+            {#each designMenuComponent as menu}
                 <div class="col-sm-6 col-12 pt-2 pb-3">
                     <Wrapper text={menu.text}>
                         <Button onclickcapture={menu.action} variant="raised" >

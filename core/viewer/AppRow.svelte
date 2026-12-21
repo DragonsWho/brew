@@ -1,4 +1,4 @@
-<div class="row-bg row-{row.id}-bg row-bg-{row.id} text-center{rowBodyBgColor && rowBodyBgColor.isBackgroundOverlay ? ' bg-overlay' : ''}{!isEnabled ? ' hidden' : ''}" style={rowBody} bind:clientWidth={width}>
+<div class="row-bg row-{row.id}-bg row-bg-{row.id} text-center{rowBodyBgColor && rowBodyBgColor.isBackgroundOverlay ? ' bg-overlay' : ''}{!isEnabled ? ' hidden' : ''}" style={rowBody}>
     <ViewRow row={row} windowWidth={windowWidth} preloadImages={preloadImages} />
     {#if isEnabled}
         <div class="row gx-0 m-0 p-0{rowJustify}">
@@ -24,13 +24,11 @@
     import { app, groupMap, rowDesignMap, globalReqMap, choiceMap, activatedMap } from '../store/state/app.svelte';
     import { getStyling, hexToRgba } from '../store/styling/styling';
     import { checkRequirements, checkActivated } from '../store/engine/requirements';
-    import { generateId } from '../store/text/labels';
     import type { Choice, SelectableAddon, Row } from '../store/types';
 
     const { row, windowWidth, preloadImages = false, isBackpack = false, mainDiv }: { row: Row, windowWidth: number, preloadImages?: boolean, isBackpack?: boolean, mainDiv?: HTMLDivElement } = $props();
 
     let rowStyle = $derived(getStyling('privateRowIsOn', row));
-    let width = $state(0);
 
     let isEnabled = $derived(checkRequirements(row.requireds));
     let rowJustify = $derived(row.rowJustify ? ` justify-${row.rowJustify}` : '');

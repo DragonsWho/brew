@@ -1,16 +1,17 @@
 import { z } from 'zod';
 import JSZip from 'jszip';
 import { removeNulls, AppSchema, RowSchema, ChoiceSchema, AddonSchema, ScoreSchema, RequiredSchema } from '$core/store/format/schema';
-import { rowMap, app, choiceMap, scoreSet } from '$core/store/state/app.svelte';
+import { rowMap, app, choiceMap } from '$core/store/state/app.svelte';
 import { appVersion } from '$core/store/constants';
 import { getTimestamp, checkDupId, generateId } from '$core/store/text/labels';
-import { deleteDiscount } from '$core/store/engine/discount';
 import { initializeApp } from '$core/store/format/load';
 import { migrateReq } from '$core/store/format/migrate';
-import { type Row, type Choice, type Addon, type Score, type Requireds, type SelectableAddon } from '$core/store/types';
+import { type Row, type Choice, type Addon, type Score, type Requireds } from '$core/store/types';
 import { compatMark, engineName, openCompat } from '$lib/compat/session.svelte';
 import { menuVariables } from './state.svelte';
-import { showSnack, resetScores, countBackpackReq, linkChoiceGroups, linkRowGroups } from './register';
+import { insertAddons, insertChoice, insertRow, resetScores, type NewId } from './objects';
+import { noRenames, renameRefs } from './refs';
+import { showSnack } from './ui-misc';
 
 export async function loadFromDisk(valueTypeFiles: FileList | null) {
     if (valueTypeFiles) {
@@ -125,415 +126,68 @@ export function exportData(data: Row | Choice | Addon[] | Score[] | Requireds[],
 
     showSnack(`The exported ${type} has been downloaded.`);
 }
-const idMaps = new Map<string, string>();
-function importRequirement(req: Requireds) {
-    if (req.reqId !== '') {
-        const newId = idMaps.get(req.reqId);
-        if (typeof newId !== 'undefined') {
-            req.reqId = newId;
-        }
+// Requirements of an imported element (its own, its scores', addons' and choices') in today's format.
+function migrateReqs(node: any, version: string | undefined) {
+    for (const req of node.requireds ?? []) migrateReq(req, version);
+    for (const key of ['objects', 'addons', 'scores']) for (const child of node[key] ?? []) migrateReqs(child, version);
+}
+
+const IMPORTS = {
+    row: ['Row', RowSchema], choice: ['Choice', ChoiceSchema], addon: ['Addon', z.array(AddonSchema)],
+    score: ['Score', z.array(ScoreSchema)], req: ['Requirement', z.array(RequiredSchema)],
+} as const;
+
+/** Adds the content of an exported file: a row at `num`, a choice at `num` of the row `parent`, the rest at the end of `parent`. */
+export function importElement(type: keyof typeof IMPORTS, content: any, num: number, parent: Row | Choice | Addon | null) {
+    const { version } = content;
+    delete content.version;
+    const data = IMPORTS[type][1].parse(content) as any;
+    for (const item of Array.isArray(data) ? data : [data]) {
+        if (type === 'req') migrateReq(item, version);
+        else migrateReqs(item, version);
     }
-    if (req.orRequireds) {
-        for (let i = 0; i < req.orRequireds.length; i++) {
-            const orReq = req.orRequireds[i];
-            const newId = idMaps.get(orReq.reqId);
-            if (typeof newId !== 'undefined') {
-                orReq.reqId = newId;
-            }
-        }
-    }
-    if (req.requireds) {
-        for (let i = 0; i < req.requireds.length; i++) {
-            const innerReq = req.requireds[i];
-            const newId = idMaps.get(innerReq.reqId);
-            if (typeof newId !== 'undefined') {
-                innerReq.reqId = newId;
-            }
-        }
+
+    const renamed = noRenames();
+    const keepId: NewId = (old, kind) => {
+        const id = old ? checkDupId(old, kind === 'row' ? rowMap : choiceMap) : generateId(0, kind === 'row' ? app.rowIdLength : app.objectIdLength, kind);
+        if (old && id !== old) renamed[kind === 'row' ? 'row' : 'choice'].set(old, id);
+        return id;
+    };
+    if (type === 'row') {
+        renameRefs(insertRow(app.rows, data, num, keepId), renamed);
+    } else if (type === 'choice') {
+        renameRefs(insertChoice(parent as Row, data, num, keepId), renamed);
+    } else if (type === 'addon') {
+        const choice = parent as Choice;
+        renameRefs(insertAddons(choiceMap.get(choice.id)!.row, choice, data, keepId), renamed);
+    } else if (type === 'score') {
+        resetScores(data);
+        ((parent as Choice).scores ??= []).push(...data);
+    } else {
+        parent!.requireds.push(...data);
     }
 }
-// Maps imported ids in a comma list (with optional '/ON#' suffix) to their new ids.
-function remapIdList(list: string) {
-    const actList = list.split(',');
-    const newList: string[] = [];
 
-    for (let i = 0; i < actList.length; i++) {
-        const val = actList[i].split('/ON#');
-        let newId = idMaps.get(val[0]);
-
-        if (typeof newId !== 'undefined') {
-            if (val.length > 1) newId = newId + val[1];
-            newList.push(newId);
-        } else {
-            newList.push(actList[i]);
-        }
-    }
-
-    return newList.join(',');
-}
-function importChoice(localChoice: Choice | SelectableAddon) {
-    if (typeof localChoice.activateThisChoice !== 'undefined') {
-        localChoice.activateThisChoice = remapIdList(localChoice.activateThisChoice);
-    }
-
-    if (typeof localChoice.deactivateThisChoice !== 'undefined') {
-        localChoice.deactivateThisChoice = remapIdList(localChoice.deactivateThisChoice);
-    }
-
-    if (typeof localChoice.discountChoices !== 'undefined') {
-        for (let i = 0; i < localChoice.discountChoices.length; i++) {
-            const newId = idMaps.get(localChoice.discountChoices[i]);
-
-            if (typeof newId !== 'undefined') {
-                localChoice.discountChoices[i] = newId;
-            }
-        }
-    }
-
-    if (typeof localChoice.requireds !== 'undefined') {
-        for (let i = 0; i < localChoice.requireds.length; i++) {
-            const req = localChoice.requireds[i];
-
-            importRequirement(req);
-        }
-    }
-
-    if (typeof localChoice.scores !== 'undefined') {
-        for (let i = 0; i < localChoice.scores.length; i++) {
-            const score = localChoice.scores[i];
-            
-            for (let j = 0; j < score.requireds.length; j++) {
-                const req = score.requireds[j];
-
-                importRequirement(req);
-            }
-        }
-    }
-
-    if (typeof localChoice.addons !== 'undefined') {
-        for (let i = 0; i < localChoice.addons.length; i++) {
-            const addon = localChoice.addons[i] as Addon;
-
-            for (let j = 0; j < addon.requireds.length; j++) {
-                const req = addon.requireds[j];
-
-                importRequirement(req);
-            }
-
-            if (addon.isSelectable) {
-                importChoice(addon);
-            }
-        }
-    }
-}
 export async function importData(valueTypeFiles: FileList | null, num: number, type: string, parent: Row | Choice | Addon | null = null) {
-    if (valueTypeFiles) {
-        const file = valueTypeFiles[0];
-        const ext = file.name.endsWith(`.${type}`) ? type : 'error';
-        const reader = new FileReader;
-        
-        showSnack('Loading data...');
-        reader.onload = async () => {
-            try {
-                if (!reader.result) return;
-
-                const cleanedData = removeNulls(JSON.parse(reader.result as string));
-                const version = cleanedData.version;
-
-                delete cleanedData.version;
-
-                if (ext === 'row') {
-                    const parsed = RowSchema.safeParse(cleanedData);
-
-                    if (parsed.success) {
-                        const clone = parsed.data as Row;
-                        const rowId = clone.id;
-
-                        clone.id = checkDupId(rowId, rowMap);
-                        app.rows.splice(num, 0, clone);
-                        app.rows[num].index = num;
-
-                        rowMap.set(clone.id, app.rows[num]);
-
-                        if (rowId !== clone.id) idMaps.set(clone.id, rowId);
-
-                        if (typeof clone.requireds !== 'undefined') {
-                            for (let i = 0; i < clone.requireds.length; i++) {
-                                const req = clone.requireds[i];
-                                migrateReq(req, version);
-                            }
-                        }
-                        
-                        for (let i = 0; i < app.rows[num].objects.length; i++) {
-                            const cChoice = app.rows[num].objects[i];
-                            const choiceId = cChoice.id;
-
-                            cChoice.id = checkDupId(choiceId, choiceMap);
-                            cChoice.index = i;
-                            cChoice.isActive = false;
-                            delete cChoice.forcedActivated;
-                            delete cChoice.appliedDisChoices;
-
-                            if (choiceId !== cChoice.id) idMaps.set(cChoice.id, choiceId);
-
-                            choiceMap.set(cChoice.id, {choice: app.rows[num].objects[i], row: app.rows[num]});
-
-                            resetScores(cChoice.scores, cChoice.isSelectableMultiple);
-
-                            if (typeof cChoice.requireds !== 'undefined') {
-                                for (let j = 0; j < cChoice.requireds.length; j++) {
-                                    const req = cChoice.requireds[j];
-                                    migrateReq(req, version);
-                                }
-                            }
-
-                            for (let j = 0; j < cChoice.addons.length; j++) {
-                                const addon = cChoice.addons[j];
-                                const addonId = addon.id;
-
-                                addon.parentId = cChoice.id;
-                                if (addon.isSelectable) {
-                                    addon.id = checkDupId(addonId, choiceMap);
-                                    addon.isActive = false;
-                                    delete addon.forcedActivated;
-                                    delete addon.appliedDisChoices;
-
-                                    if (addonId !== addon.id) idMaps.set(addon.id, addonId);
-
-                                    countBackpackReq(addon);
-
-                                    if (typeof addon.scores !== 'undefined') {
-                                        resetScores(addon.scores, addon.isSelectableMultiple);
-                                    }
-                                    choiceMap.set(addon.id, {choice: app.rows[num].objects[i].addons[j] as SelectableAddon, row: app.rows[num]});
-                                }
-
-                                if (typeof addon.requireds !== 'undefined') {
-                                    for (let k = 0; k < addon.requireds.length; k++) {
-                                        const req = addon.requireds[k];
-                                        migrateReq(req, version);
-                                    }
-                                }
-                            }
-
-                            countBackpackReq(cChoice);
-
-                            linkChoiceGroups(cChoice);
-                        }
-
-                        linkRowGroups(app.rows[num]);
-
-                        for (let i = num + 1; i < app.rows.length; i++) {
-                            app.rows[i].index = i;
-                        }
-
-                        for (let i = 0; i < app.rows[num].objects.length; i++) {
-                            const cChoice = app.rows[num].objects[i];
-
-                            importChoice(cChoice);
-                        }
-
-                        showSnack('Row Imported successfully.');
-                    } else {
-                        throw parsed.error;
-                    }
-                } else if (parent) {
-                    if (ext === 'choice') {
-                        const parsed = ChoiceSchema.safeParse(cleanedData);
-
-                        if (parsed.success) {
-                            const row = parent as Row;
-                            const clone = parsed.data as Choice;
-                            const choiceId = clone.id;
-                            
-                            clone.isActive = false;
-                            clone.id = checkDupId(choiceId, choiceMap);
-                            delete clone.forcedActivated;
-                            delete clone.appliedDisChoices;
-
-                            if (choiceId !== clone.id) idMaps.set(clone.id, choiceId);
-
-                            resetScores(clone.scores, clone.isSelectableMultiple);
-
-                            if (typeof clone.requireds !== 'undefined') {
-                                for (let i = 0; i < clone.requireds.length; i++) {
-                                    const req = clone.requireds[i];
-                                    migrateReq(req, version);
-                                }
-                            }
-
-                            for (let i = 0; i < clone.addons.length; i++) {
-                                const addon = clone.addons[i];
-                                const addonId = addon.id;
-
-                                addon.parentId = clone.id;
-                                if (addon.isSelectable) {
-                                    addon.id = checkDupId(addonId, choiceMap);
-                                    addon.isActive = false;
-                                    delete addon.forcedActivated;
-                                    delete addon.appliedDisChoices;
-
-                                    if (addonId !== addon.id) idMaps.set(addon.id, addonId);
-
-                                    countBackpackReq(addon);
-
-                                    if (typeof addon.scores !== 'undefined') {
-                                        resetScores(addon.scores, addon.isSelectableMultiple);
-                                    }
-                                }
-
-                                if (typeof addon.requireds !== 'undefined') {
-                                    for (let j = 0; j < addon.requireds.length; j++) {
-                                        const req = addon.requireds[j];
-                                        migrateReq(req, version);
-                                    }
-                                }
-                            }
-
-                            countBackpackReq(clone);
-
-                            row.objects.splice(num, 0, clone);
-                            choiceMap.set(clone.id, {choice: row.objects[num], row: row});
-                            for (let i = 0; i < clone.addons.length; i++) {
-                                const addon = clone.addons[i];
-
-                                if (addon.isSelectable) choiceMap.set(addon.id, {choice: row.objects[num].addons[i] as SelectableAddon, row: row});
-                            }
-
-                            linkChoiceGroups(clone);
-
-                            for (let i = num; i < row.objects.length; i++) {
-                                row.objects[i].index = i;
-                            }
-
-                            importChoice(row.objects[num]);
-
-                            showSnack('Choice Imported successfully.');
-                        } else {
-                            throw parsed.error;
-                        }
-                    } else if (ext === 'addon') {
-                        const parsed = z.array(AddonSchema).safeParse(cleanedData);
-
-                        if (parsed.success) {
-                            const clone = parsed.data as Addon[];
-                            const choice = parent as Choice;
-                            const cMap = choiceMap.get(choice.id);
-                            if (typeof cMap !== 'undefined') {
-                                const row = cMap.row;
-
-                                for (let i = 0; i < clone.length; i++) {
-                                    const addon = clone[i];
-                                    const addonId = addon.id;
-
-                                    clone[i].parentId = parent.id;
-
-                                    if (addon.isSelectable) {
-                                        addon.id = checkDupId(addonId, choiceMap);
-                                        addon.isActive = false;
-                                        delete addon.forcedActivated;
-                                        delete addon.appliedDisChoices;
-
-                                        if (addonId !== addon.id) idMaps.set(addon.id, addonId);
-
-                                        countBackpackReq(addon);
-
-                                        if (typeof addon.scores !== 'undefined') {
-                                            resetScores(addon.scores, addon.isSelectableMultiple);
-                                        }
-                                    }
-
-                                    if (typeof addon.requireds !== 'undefined') {
-                                        for (let j = 0; j < addon.requireds.length; j++) {
-                                            const req = addon.requireds[j];
-                                            migrateReq(req, version);
-                                        }
-                                    }
-
-                                    choice.addons.push(addon);
-                                    if (addon.isSelectable) choiceMap.set(addon.id, {choice: choice.addons[choice.addons.length - 1] as SelectableAddon, row: row});
-                                }
-
-                                for (let i = num; i < choice.addons.length; i++) {
-                                    const addon = choice.addons[i];
-
-                                    if (addon.isSelectable) {
-                                        importChoice(addon);
-                                    }
-                                }
-
-                                showSnack('Addon Imported successfully.');
-                            } else {
-                                showSnack('Failed Import Addon.');
-                            }
-                        } else {
-                            throw parsed.error;
-                        }
-                    } else if (ext === 'score') {
-                        const parsed = z.array(ScoreSchema).safeParse(cleanedData);
-
-                        if (parsed.success) {
-                            const clone = parsed.data as Score[];
-                            const choice = parent as Choice;
-
-                            for (let i = 0; i < clone.length; i++) {
-                                const score = clone[i];
-
-                                score.idx = generateId(0, 5, 's');
-                                scoreSet.add(score.idx);
-                                if (choice.isSelectableMultiple) {
-                                    delete score.isActiveMul;
-                                    delete score.isActiveMulMinus;
-                                } else {
-                                    delete score.isActive;
-                                }
-                                delete score.setValue;
-                                deleteDiscount(score);
-
-                                choice.scores.push(score);
-
-                                if (typeof score.requireds !== 'undefined') {
-                                    for (let j = 0; j < score.requireds.length; j++) {
-                                        const req = score.requireds[j];
-                                        migrateReq(req, version);
-                                    }
-                                }
-                            }
-                            showSnack('Score Imported successfully.');
-                        } else {
-                            throw parsed.error;
-                        }
-                    } else if (ext === 'req') {
-                        const parsed = z.array(RequiredSchema).safeParse(cleanedData);
-
-                        if (parsed.success) {
-                            const clone = parsed.data as Requireds[];
-
-                            for (let i = 0; i < clone.length; i++) {
-                                migrateReq(clone[i], version);
-                            }
-                            parent.requireds.push(...clone);
-                            showSnack('Requirement Imported successfully.');
-                        } else {
-                            throw parsed.error;
-                        }
-                    }
-                }
-            } catch (error) {
-                showSnack('Failed to import data.');
-                console.error(error);
-            } finally {
-                menuVariables.importType = '';
-                menuVariables.parent = null;
-                idMaps.clear();
-            }
-        }
-        
-        if (ext === 'row' || ext === 'choice' || ext === 'addon' || ext === 'score' || ext === 'req') {
-            reader.readAsText(file);
-        } else {
-            showSnack('Invalid file type.');
-        }
+    if (!valueTypeFiles) return;
+    const file = valueTypeFiles[0];
+    if (!(type in IMPORTS) || !file.name.endsWith(`.${type}`)) {
+        showSnack('Invalid file type.');
+        return;
+    }
+    const kind = type as keyof typeof IMPORTS;
+    showSnack('Loading data...');
+    try {
+        const content = removeNulls(JSON.parse(await file.text()));
+        if (kind !== 'row' && !parent) return;
+        importElement(kind, content, num, parent);
+        showSnack(`${IMPORTS[kind][0]} Imported successfully.`);
+    } catch (error) {
+        showSnack('Failed to import data.');
+        console.error(error);
+    } finally {
+        menuVariables.importType = '';
+        menuVariables.parent = null;
     }
 }
 function getMimeFromBlob(str: string) {

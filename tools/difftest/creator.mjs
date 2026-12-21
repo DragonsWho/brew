@@ -312,11 +312,34 @@ async function walkGame(browser, buildDir, game, o) {
   return trace;
 }
 
-// Save timestamps / volatile fields that differ run to run even within one build.
-function normExport(j) {
-  if (!j || typeof j !== 'object') return j;
-  const x = JSON.parse(JSON.stringify(j));
-  return x;
+// An exported project in comparable form: ids made during the walk are numbered in order of appearance (the two builds
+// draw a different count of random ones), `known` holds the ids of the project as it was loaded.
+const idsOf = (json) => { const ids = new Set(); JSON.stringify(json, (k, v) => { if ((k === 'id' || k === 'idx') && v) ids.add(v); return v; }); return ids; };
+function numbered(json, known) {
+  const made = new Map();
+  for (const id of idsOf(json)) if (!known.has(id)) made.set(id, `new#${made.size}`);
+  return JSON.parse(JSON.stringify(json), (_, v) => made.get(v) ?? v);
+}
+const plain = (html) => html.replace(/<[^>]*>|&nbsp;|\s/g, '');
+
+// First difference of two exports that is not one of our fixes (docs/known-issues.md): the baseline rewrites texts when
+// a row editor opens (ours keeps the string of the file) and turns "nothing selected" into "at least 0" (#5).
+function exportDiff(a, b) {
+  const kept = new Set();
+  JSON.stringify(b.loaded, (_, v) => { if (typeof v === 'string') kept.add(v); return v; });
+  const ref = numbered(a.json, idsOf(a.loaded)), cand = numbered(b.json, idsOf(b.loaded));
+  const accept = (r, c) => {
+    if (!r || !c || typeof r !== 'object' || typeof c !== 'object') return;
+    for (const k of Object.keys(c)) {
+      if (typeof c[k] === 'string' && typeof r[k] === 'string') {
+        const text = c[k] !== r[k] && kept.has(c[k]) && plain(c[k]) === plain(r[k]);
+        const none = /^selFrom/.test(c.type) && !Number(c.reqPoints) && { operator: '2>4', selFromOperators: '1>3' }[k] === `${r[k]}>${c[k]}`;
+        if (text || none) r[k] = c[k];
+      } else accept(r[k], c[k]);
+    }
+  };
+  accept(ref, cand);
+  return firstValueDiff(ref, cand);
 }
 
 function compare(a, b) {
@@ -330,15 +353,17 @@ function compare(a, b) {
     const e = firstValueDiff(x.errors, y.errors);
     if (e) return { step: x.step, what: 'page errors differ', detail: e };
   }
-  const dw = firstValueDiff(a.webPackage, b.webPackage);
+  const { project: pa, ...wa } = a.webPackage, { project: pb, ...wb } = b.webPackage;
+  const diff = (key, x = a[key], y = b[key]) => exportDiff({ json: x, loaded: a.exportAfterLoad }, { json: y, loaded: b.exportAfterLoad });
+  const dw = firstValueDiff(wa, wb) || diff('', pa, pb);
   if (dw) return { step: 'export web package', what: `package ${dw.path}`, detail: dw };
   const ds = firstValueDiff(a.separateImages, b.separateImages);
   if (ds) return { step: 'export separate images', what: `zip ${ds.path}`, detail: ds };
-  const d1 = firstValueDiff(normExport(a.exportAfterLoad), normExport(b.exportAfterLoad));
+  const d1 = diff('exportAfterLoad');
   if (d1) return { step: 'export after load', what: `json ${d1.path}`, detail: d1 };
-  const d2 = firstValueDiff(a.editLog, b.editLog) || firstValueDiff(normExport(a.exportAfterEdit), normExport(b.exportAfterEdit));
+  const d2 = firstValueDiff(a.editLog, b.editLog) || diff('exportAfterEdit');
   if (d2) return { step: 'export after edit', what: `json ${d2.path}`, detail: d2 };
-  const d3 = firstValueDiff(a.rowLog, b.rowLog) || firstValueDiff(normExport(a.exportAfterRows), normExport(b.exportAfterRows));
+  const d3 = firstValueDiff(a.rowLog, b.rowLog) || diff('exportAfterRows');
   if (d3) return { step: 'export after row ops', what: `json ${d3.path}`, detail: d3 };
   return null;
 }
@@ -372,6 +397,15 @@ async function cmdProbe(o) {
   if (o.verbose) fs.writeFileSync(path.join(WORK, 'creator-probe.json'), JSON.stringify(t, null, 1));
 }
 
+// Compares the saved traces of a run again (after a change of compare()): creator.mjs again --run <dir>
+function cmdAgain(o) {
+  for (const f of fs.readdirSync(o.run).filter((f) => f.endsWith('.json') && f !== 'report.json')) {
+    const t = JSON.parse(fs.readFileSync(path.join(o.run, f), 'utf8'));
+    const d = t.ref && compare(t.ref, t.cand);
+    console.log(f, d ? `DIFF ${d.step}: ${d.what} ${JSON.stringify(d.detail)?.slice(0, 300)}` : 'same');
+  }
+}
+
 async function cmdRun(o) {
   const ref = resolveBuild(o.ref, 'editor');
   const cand = resolveBuild(o.cand, 'editor');
@@ -395,7 +429,7 @@ async function cmdRun(o) {
 process.on('unhandledRejection', (e) => console.error('unhandled rejection:', String(e).slice(0, 200)));
 
 const o = args(process.argv.slice(2));
-const table = { run: cmdRun, probe: cmdProbe };
+const table = { run: cmdRun, probe: cmdProbe, again: cmdAgain };
 if (!table[o._[0]]) {
   console.log(fs.readFileSync(new URL(import.meta.url), 'utf8').split('\n').slice(1, 6).join('\n'));
   process.exit(2);

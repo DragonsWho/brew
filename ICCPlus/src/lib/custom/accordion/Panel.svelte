@@ -28,7 +28,7 @@
 
 <script lang="ts">
   import type { ComponentProps, Snippet } from 'svelte';
-  import { onMount, setContext, getContext, tick } from 'svelte';
+  import { onMount, setContext, getContext } from 'svelte';
   import { on } from 'svelte/events';
   import { writable } from 'svelte/store';
   import type { ActionArray } from '@smui/common/internal';

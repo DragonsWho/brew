@@ -524,7 +524,7 @@
     import { getChoiceLabel } from '$core/store/text/labels';
     import { getPointTypes, getGroups, getBackpackRows, getRows, getBackpackSelectables, getSelectables } from '$lib/store/editor/id-lists.svelte';
     import { getPointTypeLabel, getRowLabel, getGroupLabel } from '$lib/store/editor/labels';
-    import type { Choice, Addon, SelectableAddon } from '$core/store/types';
+    import type { Addon, SelectableAddon } from '$core/store/types';
 
     // Extracted verbatim from EditAddon.svelte by tools/refactor/extract-component.mjs.
     let { addon, col6, isBackpack, templates }: { addon: Addon | SelectableAddon; col6: string; isBackpack: boolean; templates: { text: string, value: number }[] } = $props();

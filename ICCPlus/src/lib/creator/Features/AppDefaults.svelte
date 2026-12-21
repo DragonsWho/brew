@@ -225,8 +225,9 @@
     import Select, { Option } from '$core/custom/select/index';
 	import { app, rowMap, choiceMap, objectWidths } from '$core/store/state/app.svelte';
 	import { checkDupId } from '$core/store/text/labels';
+	import { setChoiceId, setRowId } from '$lib/store/editor/objects';
+	import { noRenames, renameRefs } from '$lib/store/editor/refs';
 	import { rowTemplates, choiceTemplates, rowJustifies as justifies, addonWidths } from '../options';
-	import type { Row } from '$core/store/types';
     
     let { open, onclose }: { open: boolean; onclose: () => void } = $props();
     let panel01 = $state(false);
@@ -258,36 +259,18 @@
     }
 
     function idToTitle() {
-        renameIds(app.rows);
-        renameIds(app.backpack);
-    }
-
-    function renameIds(rows: Row[]) {
-        for (let i = 0; i < rows.length; i++) {
-            let appRow = rows[i];
-            if (appRow.id.length > 2 && appRow.title !== app.defaultRowTitle) {
-                let rowTitle = getTextContent(appRow.title.replace(/[ ,]/g, '_'));
-                let id = checkDupId(rowTitle, rowMap);
-                let data = rowMap.get(appRow.id);
-                if (typeof data !== 'undefined') {
-                    rowMap.set(id, data);
-                    rowMap.delete(appRow.id);
-                    appRow.id = id;
-                }
+        const renamed = noRenames();
+        const idFrom = (title: string) => getTextContent(title.replace(/[ ,]/g, '_'));
+        for (const row of [...app.rows, ...app.backpack]) {
+            if (row.id.length > 2 && row.title !== app.defaultRowTitle && rowMap.has(row.id) && idFrom(row.title)) {
+                setRowId(row, row.id, checkDupId(idFrom(row.title), rowMap), renamed);
             }
-            for (let j = 0; j < appRow.objects.length; j++) {
-                let appChoice = appRow.objects[j];
-                if (appChoice.id.length > 2 && appChoice.title !== app.defaultChoiceTitle) {
-                    let choiceTitle = getTextContent(appChoice.title.replace(/[ ,]/g, '_'));
-                    let id = checkDupId(choiceTitle, choiceMap);
-                    let data = choiceMap.get(appChoice.id);
-                    if (typeof data !== 'undefined') {
-                        choiceMap.set(id, data);
-                        choiceMap.delete(appChoice.id);
-                        appChoice.id = id;
-                    }
+            for (const choice of row.objects) {
+                if (choice.id.length > 2 && choice.title !== app.defaultChoiceTitle && choiceMap.has(choice.id) && idFrom(choice.title)) {
+                    setChoiceId(choice, row, choice.id, checkDupId(idFrom(choice.title), choiceMap), renamed);
                 }
             }
         }
+        renameRefs(app, renamed);
     }
 </script>

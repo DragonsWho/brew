@@ -83,7 +83,7 @@
             <div class="row g-1">
                 {#if addon.isSelectable}
                     <div class="col-12">
-                        <Textfield bind:value={addon.id} onfocus={() => addonId = addon.id} onchange={() => changeAddonId()} label="Addon Id" variant="filled" disabled={addon.isActive} />
+                        <Textfield bind:value={addon.id} onfocus={() => addonId = addon.id} onchange={() => { commitChoiceId(addon as SelectableAddon, row, addonId); addonId = addon.id; }} label="Addon Id" variant="filled" disabled={addon.isActive} />
                     </div>
                 {/if}
                 <div class={col6}>
@@ -288,11 +288,12 @@
     import Select, { Option } from '$core/custom/select/index';
     import Textfield from '$core/custom/textfield/Textfield.svelte';
     import { Wrapper } from '$core/custom/tooltip/index';
-    import { app, scoreSet, objectWidths, choiceMap, tmpActivatedMap, groupMap } from '$core/store/state/app.svelte';
+    import { app, scoreSet, choiceMap, groupMap } from '$core/store/state/app.svelte';
     import { addonWidths } from '../options';
     import { dlgVariables, snackbarVariables, imgDialog } from '$core/store/state/ui.svelte';
-    import { generateId, getChoiceLabel, checkDupId } from '$core/store/text/labels';
+    import { generateId } from '$core/store/text/labels';
     import { selectableAddonItems } from '$core/store/state/styling-defaults';
+    import { commitChoiceId, forget } from '$lib/store/editor/objects';
     import { scoreContext, requiredContext, groupContext } from '$lib/store/editor/clipboard';
     import type { Choice, Row, Addon, SelectableAddon } from '$core/store/types';
     import Tiptap from '$lib/store/Tiptap.svelte';
@@ -373,22 +374,14 @@
             
             choiceMap.set(addon.id, {choice: choice.addons[idx] as SelectableAddon, row: row});
         } else {
+            forget(addon as Addon as SelectableAddon);
             for (let i = 0; i < selectableAddonItems.length; i++) {
                 const item = selectableAddonItems[i];
                 delete addon[item];
             }
 
-            choiceMap.delete(addon.id);
             addon.id = '';
-            
-            let count = 0;
-            for (let i = 0; i < choice.addons.length; i++) {
-                if (choice.addons[i].isSelectable) count++;
-            }
-
-            if (count === 0) {
-                delete choice.deselectWhenNoAddon;
-            }
+            if (!choice.addons.some((a) => a.isSelectable)) delete choice.deselectWhenNoAddon;
         }
     }
 
@@ -404,19 +397,6 @@
             afterText: app.defaultAfterPoint,
             showScore: app.defaultUseShowScore
         });
-    }
-
-    function changeAddonId() {
-        if (addon.id === '') {
-            addon.id = addonId
-        } else {
-            if (addon.id !== addonId) {
-                addon.id = checkDupId(addon.id, choiceMap);
-                choiceMap.set(addon.id, {choice: addon as SelectableAddon, row: row});
-                choiceMap.delete(addonId);
-                addonId = addon.id;
-            }
-        }
     }
 
     function deleteGroup(num: number) {

@@ -1,64 +1,16 @@
 import { tick } from 'svelte';
-import { app, choiceMap, groupMap, objectDesignMap } from '$core/store/state/app.svelte';
-import { generateId } from '$core/store/text/labels';
+import { app, groupMap, objectDesignMap } from '$core/store/state/app.svelte';
 import { deleteDiscount } from '$core/store/engine/discount';
 import { snackbarVariables } from '$core/store/state/ui.svelte';
 import { type Row, type Choice, type SelectableAddon, type Addon } from '$core/store/types';
 import { menuVariables } from './state.svelte';
 import { exportData } from './import-export';
-import { removeAnchor } from './ui-misc';
-import { showSnack, resetScores, countBackpackReq, linkChoiceGroups } from './register';
+import { removeAnchor, showSnack } from './ui-misc';
+import { copyOf, insertAddons, insertChoice, resetScores } from './objects';
 
 export function pasteObject(row: Row, num: number) {
-    if (typeof app.tmpChoice === 'undefined' || app.tmpChoice.length === 0) {
-        showSnack('The clipboard is empty.');
-    } else {
-        const id = generateId(0, app.objectIdLength, 'choice');
-        const clone: Choice = JSON.parse(JSON.stringify(app.tmpChoice[0]));
-        const index = num === -1 ? row.objects.length : num + 1;
-        
-        clone.id = id;
-        clone.index = index;
-        clone.isActive = false;
-        delete clone.forcedActivated;
-
-        resetScores(clone.scores, clone.isSelectableMultiple);
-
-        countBackpackReq(clone);
-
-        if (num === -1) {
-            row.objects.push(clone);
-        } else {
-            row.objects.splice(num, 0, clone);
-        }
-        choiceMap.set(id, {choice: row.objects[index], row: row});
-        if (clone.addons) {
-            for (let i = 0; i < clone.addons.length; i++) {
-                const addon = clone.addons[i];
-
-                addon.parentId = clone.id;
-                if (addon.isSelectable) {
-                    addon.isActive = false;
-                    delete addon.forcedActivated;
-                    delete addon.appliedDisChoices;
-                    addon.id = generateId(0, 4, 'addon');
-
-                    if (addon.scores) {
-                        resetScores(addon.scores, addon.isSelectableMultiple);
-                    }
-                    choiceMap.set(addon.id, {choice: row.objects[index].addons[i] as SelectableAddon, row: row});
-                }
-            }
-        }
-
-        linkChoiceGroups(clone);
-
-        if (num !== -1) {
-            for (let i = num; i < row.objects.length; i++) {
-                row.objects[i].index = i;
-            }
-        }
-    }
+    if (!app.tmpChoice?.length) showSnack('The clipboard is empty.');
+    else insertChoice(row, app.tmpChoice[0], num === -1 ? undefined : num);
 }
 export function clearClipboard(type: number) {
     switch (type) {
@@ -125,17 +77,13 @@ function copyScores(data: Choice | SelectableAddon) {
     }
 }
 function pasteScore(data: Choice | SelectableAddon) {
-    if (typeof app.tmpScore === 'undefined' || app.tmpScore.length === 0) {
+    if (!app.tmpScore?.length) {
         showSnack('The clipboard is empty.');
-    } else {
-        for (var i = 0; i < app.tmpScore.length; i++) {
-            const tmpScore = JSON.parse(JSON.stringify(app.tmpScore[i]));
-            deleteDiscount(tmpScore);
-            tmpScore.idx = generateId(0, 5, 's');
-            if (typeof data.scores === 'undefined') data.scores = [];
-            data.scores.push(tmpScore);
-        }
+        return;
     }
+    const scores = copyOf(app.tmpScore);
+    resetScores(scores);
+    (data.scores ??= []).push(...scores);
 }
 function copyAddons(localChoice: Choice) {
     if (localChoice.addons && localChoice.addons.length > 0) {
@@ -151,32 +99,8 @@ function copyAddons(localChoice: Choice) {
     }
 }
 function pasteAddon(localRow: Row, localChoice: Choice) {
-    if (typeof app.tmpAddon === 'undefined' || app.tmpAddon.length === 0) {
-        showSnack('The clipboard is empty.');
-    } else {
-        for (var i = 0; i < app.tmpAddon.length; i++) {
-            const tmpAddon = JSON.parse(JSON.stringify(app.tmpAddon[i]));
-            tmpAddon.parentId = localChoice.id;
-            if (tmpAddon.isSelectable) {
-                tmpAddon.isActive = false;
-                delete tmpAddon.forcedActivated;
-                delete tmpAddon.appliedDisChoices;
-                tmpAddon.id = generateId(0, app.objectIdLength, 'addon');
-
-                if (tmpAddon.scores) {
-                    resetScores(tmpAddon.scores, tmpAddon.isSelectableMultiple);
-                }
-            }
-            if (typeof localChoice.addons === 'undefined') localChoice.addons = [];
-            localChoice.addons.push(tmpAddon);
-            if (tmpAddon.isSelectable) {
-                const idx = localChoice.addons.length - 1;
-                const addon = localChoice.addons[idx];
-
-                choiceMap.set(addon.id, {choice: localChoice.addons[idx] as SelectableAddon, row: localRow});
-            }
-        }
-    }
+    if (!app.tmpAddon?.length) showSnack('The clipboard is empty.');
+    else insertAddons(localRow, localChoice, app.tmpAddon);
 }
 function copyRequireds(data: Choice | Addon) {
     if (data.requireds && data.requireds.length > 0) {

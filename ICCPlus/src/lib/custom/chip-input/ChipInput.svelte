@@ -40,7 +40,6 @@
           {chip}
           {...prefixFilter(restProps, 'chip$')}
           onSMUIChipInteraction={(e) => {
-            //handleChipInteraction(chip);
             restProps.chip$onSMUIChipInteraction?.(e);
           }}
           onSMUIChipRemoval={(e) => {
@@ -418,16 +417,6 @@
         text = '';
         floatingLabel?.float(false);
       }
-    }
-  }
-
-  function handleChipInteraction(chip: any) {
-    if (!disabled) {
-      chips = chips.filter((curChip) =>
-        key ? key(curChip) !== key(chip) : curChip !== chip,
-      );
-      text = getChipText(chip);
-      input?.focus();
     }
   }
 

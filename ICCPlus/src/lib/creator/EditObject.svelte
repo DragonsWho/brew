@@ -78,7 +78,7 @@
                 {#if !simple}
                 <div class="row g-1 px-2 pb-2">
                     <div class={app.hideChoiceDT ? 'col-12' : col6}>
-                        <Textfield bind:value={choice.id} onfocus={() => choiceId = choice.id} onchange={() => changeObjectId()} label="Choice Id" variant="filled" disabled={choice.isActive} />
+                        <Textfield bind:value={choice.id} onfocus={() => choiceId = choice.id} onchange={() => { commitChoiceId(choice, row, choiceId); choiceId = choice.id; }} label="Choice Id" variant="filled" disabled={choice.isActive} />
                     </div>
                     {#if !app.hideChoiceDT}
                         <div class={col6}>
@@ -369,17 +369,17 @@
     import Textfield from '$core/custom/textfield/index';
     import Tiptap from '$lib/store/Tiptap.svelte';
     import { Wrapper } from '$core/custom/tooltip/index';
-	import type { Choice, ChoiceOptions, Row, SelectableAddon } from '$core/store/types';
-	import { app, choiceMap, groupMap, objectWidths, sanitizeArg, activatedMap, tmpActivatedMap, objectDesignMap, winWidth, scoreSet } from '$core/store/state/app.svelte';
+	import type { Choice, ChoiceOptions, Row } from '$core/store/types';
+	import { app, choiceMap, groupMap, objectWidths, tmpActivatedMap, objectDesignMap, winWidth, scoreSet } from '$core/store/state/app.svelte';
 	import { choiceTemplates as templates } from './options';
-	import { checkDupId, getChoiceLabel, generateId } from '$core/store/text/labels';
+	import { generateId } from '$core/store/text/labels';
 	import { checkRequirements } from '$core/store/engine/requirements';
 	import { responsiveColClass } from '$lib/store/editor/layout';
-	import { dlgVariables, snackbarVariables, imgDialog } from '$core/store/state/ui.svelte';
-	import { deleteDiscount } from '$core/store/engine/discount';
+	import { dlgVariables, imgDialog } from '$core/store/state/ui.svelte';
 	import { selectObject, deselectObject, selectedOneMore, selectedOneLess } from '$core/store/engine/select';
     import MoveHandle from './lab/MoveHandle.svelte';
     import { addChoice } from '../store/editor/rows';
+    import { commitChoiceId, insertChoice, removeAddon, removeChoice } from '$lib/store/editor/objects';
     import { choiceContext, scoreContext, addonContext, requiredContext, groupContext, dGroupContext } from '$lib/store/editor/clipboard';
     
     const { row, choice, index, bCreatorMode, isBackpack, mainDiv, isSearch = false }: { row: Row, choice: Choice, index: number, bCreatorMode: boolean, isBackpack?: boolean, mainDiv?: HTMLDivElement, isSearch?: boolean } = $props();
@@ -490,43 +490,6 @@
         if (isBackpack) options.isBackpack = isBackpack;
     });
 
-    function changeObjectId() {
-        if (choice.id === '') {
-            choice.id = choiceId
-        } else {
-            if (choice.id !== choiceId) {
-                choice.id = checkDupId(choice.id, choiceMap);
-                if (choice.groups) {
-                    for (let i = 0; i < choice.groups.length; i++) {
-                        const group = groupMap.get(choice.groups[i]);
-                        if (typeof group !== 'undefined') {
-                            const elementIndex = group.elements.indexOf(choiceId);
-                            if (elementIndex !== -1) group.elements[elementIndex] = choice.id;
-                        }
-                    }
-                }
-                if (choice.objectDesignGroups) {
-                    for (let i = 0; i < choice.objectDesignGroups.length; i++) {
-                        const dGroup = objectDesignMap.get(choice.objectDesignGroups[i]);
-                        if (typeof dGroup !== 'undefined') {
-                            const elementIndex = dGroup.elements.indexOf(choiceId);
-                            if (elementIndex !== -1) dGroup.elements[elementIndex] = choice.id;
-                        }
-                    }
-                }
-                if (choice.addons) {
-                    for (let i = 0; i < choice.addons.length; i++) {
-                        const addon = choice.addons[i];
-                        addon.parentId = choice.id;
-                    }
-                }
-                choiceMap.set(choice.id, {choice: choice, row: row});
-                choiceMap.delete(choiceId);
-                choiceId = choice.id;
-            }
-        }
-    }
-
     function createNewAddon() {
         if (typeof choice.addons === 'undefined') choice.addons = [];
         if (!choice.addonJustify) choice.addonJustify = app.defaultAddonJustify;
@@ -559,96 +522,7 @@
         });
     }
 
-    function cloneObject() {
-        const id = generateId(0, app.objectIdLength, 'choice');
-        const clone: Choice = JSON.parse(JSON.stringify(choice));
-
-        clone.id = id;
-        clone.index = index + 1;
-        clone.isActive = false;
-        delete clone.forcedActivated;
-        delete clone.appliedDisChoices;
-
-        for (let i = 0; i < clone.scores.length; i++) {
-            const score = clone.scores[i];
-
-            score.idx = generateId(0, 5, 's');
-            scoreSet.add(score.idx);
-            if (clone.isSelectableMultiple) {
-                delete score.isActiveMul;
-                delete score.isActiveMulMinus;
-            } else {
-                delete score.isActive;
-            }
-            delete score.setValue;
-            deleteDiscount(score);
-        }
-
-        if (clone.backpackBtnRequirement) {
-            if (typeof app.hideBackpackBtn !== 'undefined') {
-                app.hideBackpackBtn += 1;
-            } else {
-                delete clone.backpackBtnRequirement;
-            }
-        }
-
-        row.objects.splice(index + 1, 0, clone);
-        choiceMap.set(id, {choice: row.objects[index + 1], row: row});
-        if (clone.addons) {
-            for (let i = 0; i < clone.addons.length; i++) {
-                const addon = clone.addons[i];
-
-                addon.parentId = clone.id;
-                if (addon.isSelectable) {
-                    addon.id = generateId(0, app.objectIdLength, 'addon');
-                    addon.isActive = false;
-                    delete addon.forcedActivated;
-                    delete addon.appliedDisChoices;
-
-                    if (addon.scores) {
-                        for (let j = 0; j < addon.scores.length; j++) {
-                            const score = addon.scores[j];
-
-                            score.idx = generateId(0, 5, 's');
-                            scoreSet.add(score.idx);
-                            if (addon.isSelectableMultiple) {
-                                delete score.isActiveMul;
-                                delete score.isActiveMulMinus;
-                            } else {
-                                delete score.isActive;
-                            }
-                            delete score.setValue;
-                            deleteDiscount(score);
-                        }
-                    }
-                    choiceMap.set(addon.id, {choice: row.objects[index + 1].addons[i] as SelectableAddon, row: row});
-                }
-            }
-        }
-
-        for (let i = index + 2; i < row.objects.length; i++) {
-            row.objects[i].index += 1;
-        }
-
-        if (clone.groups) {
-            for (let i = 0; i < clone.groups.length; i++) {
-                let group = groupMap.get(clone.groups[i]);
-                if (typeof group !== 'undefined') {
-                    let elementIndex = group.elements.indexOf(id);
-                    if (elementIndex === -1) group.elements.push(id);
-                }
-            }
-        }
-        if (clone.objectDesignGroups) {
-            for (let i = 0; i < clone.objectDesignGroups.length; i++) {
-                let dGroup = objectDesignMap.get(clone.objectDesignGroups[i]);
-                if (typeof dGroup !== 'undefined') {
-                    let elementIndex = dGroup.elements.indexOf(id);
-                    if (elementIndex === -1) dGroup.elements.push(id);
-                }
-            }
-        }
-    }
+    const cloneObject = () => insertChoice(row, choice, index + 1);
 
     function deleteGroup(num: number) {
         const group = groupMap.get(choice.groups[num]);
@@ -673,96 +547,22 @@
     }
 
     function deleteObject() {
-        function deleteProc() {
-            const idx = choice.index;
-            if (choice.backpackBtnRequirement) {
-                if (choice.isActive) {
-                    app.btnBackpackIsOn -= 1;
-                }
-                app.hideBackpackBtn -= 1;
-            }
-            if (choice.showAllAddons && choice.isActive) {
-                app.showAddons -= 1;
-            }
-            if (choice.groups) {
-                for (let i = 0; i < choice.groups.length; i++) {
-                    const group = groupMap.get(choice.groups[i]);
-                    if (typeof group !== 'undefined') {
-                        const elementIndex = group.elements.indexOf(choice.id);
-                        if (elementIndex !== -1) group.elements.splice(elementIndex, 1);
-                    }
-                }
-            }
-            if (choice.objectDesignGroups) {
-                for (let i = 0; i < choice.objectDesignGroups.length; i++) {
-                    const dGroup = objectDesignMap.get(choice.objectDesignGroups[i]);
-                    if (typeof dGroup !== 'undefined') {
-                        const elementIndex = dGroup.elements.indexOf(choice.id);
-                        if (elementIndex !== -1) dGroup.elements.splice(elementIndex, 1);
-                    }
-                }
-            }
-            if (choice.scores) {
-                for (let i = 0; i < choice.scores.length; i++) {
-                    const score = choice.scores[i];
-                    scoreSet.delete(score.idx);
-                }
-            }
-            if (choice.addons) {
-                for (let i = 0; i < choice.addons.length; i++) {
-                    const addon = choice.addons[i];
-                    if (addon.isSelectable) {
-                        if (addon.scores) {
-                            for (let j = 0; j < addon.scores.length; j++) {
-                                const score = addon.scores[j];
-                                scoreSet.delete(score.idx);
-                            }
-                        }
-                        choiceMap.delete(addon.id);
-                    }
-                }
-            }
-
-            activatedMap.delete(choice.id);
-            tmpActivatedMap.delete(choice.id);
-            row.objects.splice(index, 1);
-            choiceMap.delete(choice.id);
-            for (let i = idx; i < row.objects.length; i++) {
-                row.objects[i].index = i;
-            }
+        // A result row shows choices of other rows.
+        const remove = () => removeChoice(choiceMap.get(choice.id)?.row ?? row, choice.index);
+        if (!app.checkDeleteObject) {
+            remove();
+            return;
         }
-        if (app.checkDeleteObject) {
-            dlgVariables.currentDialog = 'dlgCommon';
-            dlgVariables.row = row;
-            dlgVariables.context = 'Are you sure you want to delete this choice?<br>Be sure to deselect this choice before delete.';
-            dlgVariables.title = '';
-            dlgVariables.cFunc = (e: CustomEvent) => {
-                if (e.detail.action === 'accept') {
-                    deleteProc();
-                }
-            }
-        } else {
-            deleteProc();
-        }
+        dlgVariables.currentDialog = 'dlgCommon';
+        dlgVariables.row = row;
+        dlgVariables.context = 'Are you sure you want to delete this choice?<br>Be sure to deselect this choice before delete.';
+        dlgVariables.title = '';
+        dlgVariables.cFunc = (e: CustomEvent) => {
+            if (e.detail.action === 'accept') remove();
+        };
     }
 
-    function deleteAddon(num: number) {
-        const addon = choice.addons[num];
-
-        choice.addons.splice(num, 1);
-        if (addon.isSelectable) {
-            choiceMap.delete(addon.id);
-
-            let count = 0;
-            for (let i = 0; i < choice.addons.length; i++) {
-                if (choice.addons[i].isSelectable) count++;
-            }
-
-            if (count === 0) {
-                delete choice.deselectWhenNoAddon;
-            }
-        }
-    }
+    const deleteAddon = (num: number) => removeAddon(choice, num);
 
     function moveChoiceLeft() {
         if (index > 0) {
@@ -837,15 +637,4 @@
         }
     }
 
-    function copyTooltip(e: Event) {
-        if (!choice.imageSourceTooltip) return;
-        navigator.clipboard.writeText(choice.imageSourceTooltip).then(() => {
-            snackbarVariables.labelText = 'Tooltip copied to clipboard.';
-            snackbarVariables.isOpen = true;
-        }).catch(() => {
-            console.log(choice.imageSourceTooltip);
-            snackbarVariables.labelText = 'Tooltip text logged to developer console.';
-            snackbarVariables.isOpen = true;
-        });
-    }
 </script>

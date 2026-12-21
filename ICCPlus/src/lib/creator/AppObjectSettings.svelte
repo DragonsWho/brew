@@ -114,15 +114,14 @@
     import Switch from '@smui/switch';
     import Textfield from '$core/custom/textfield/index';
     import { app, choiceMap, rowMap } from '$core/store/state/app.svelte';
-    import { generateId } from '$core/store/text/labels';
     import { filterStyling, textStyling, objectImageStyling, addonImageStyling, objectStyling, addonStyling, backgroundStyling, multiChoiceStyling, rowStyling, rowImageStyling, backpackStyling, pointBarStyling } from '$core/store/state/styling-defaults';
     import { getRows, getBackpackRows } from '$lib/store/editor/id-lists.svelte';
     import { getRowLabel } from '$lib/store/editor/labels';
     import PrivateDesignMenu from './PrivateDesignMenu.svelte';
     import { privateDesignMenu, importDesignFile, exportDesignFile, stripStylingKeys } from './design-io';
     import type { DesignDialog } from './design-io';
-    import { resetClonedChoiceState, addCloneToGroups, resetClonedAddon } from './clone-choice';
-    import type { Choice, SelectableAddon } from '$core/store/types';
+    import { insertChoice, moveChoices } from '$lib/store/editor/objects';
+    import type { Choice } from '$core/store/types';
     
     let { open, onclose, choice }: { open: boolean; onclose: () => void; choice: Choice } = $props();
     const designMenuComponent = privateDesignMenu((d) => { currentDialog = d }).slice(2);
@@ -171,53 +170,13 @@
     }
 
     function copyToAnotherRow() {
-        if (newRow !== '') {
-            const nRow = rowMap.get(newRow);
-
-            if (typeof nRow !== 'undefined') {
-                const clone: Choice = JSON.parse(JSON.stringify(curChoice));
-
-                clone.id = generateId(0, app.objectIdLength, 'choice');
-                clone.index = nRow.objects.length;
-                resetClonedChoiceState(clone);
-
-                nRow.objects.push(clone);
-                choiceMap.set(clone.id, {choice: clone, row: nRow});
-
-                if (clone.addons) {
-                    for (let i = 0; i < clone.addons.length; i++) {
-                        if (resetClonedAddon(clone.addons[i], clone.id)) {
-                            choiceMap.set(clone.addons[i].id, {choice: clone.addons[i] as SelectableAddon, row: nRow});
-                        }
-                    }
-                }
-                addCloneToGroups(clone);
-            }
-        }
+        const nRow = rowMap.get(newRow);
+        if (nRow) insertChoice(nRow, curChoice);
     }
 
     function cropChoice() {
-        if (newRow === '') return;
-
         const row = choiceMap.get(curChoice.id)?.row;
-        if (typeof row === 'undefined') return;
-
         const nRow = rowMap.get(newRow);
-        if (typeof nRow === 'undefined') return;
-
-        const idx = curChoice.index;
-        nRow.objects.push(curChoice);
-        row.objects.splice(curChoice.index, 1);
-
-        for (let i = idx; i < row.objects.length; i++) {
-            row.objects[i].index = i;
-        }
-
-        const nIdx = nRow.objects.length - 1;
-        const nChoice = nRow.objects[nIdx];
-
-        nChoice.index = nIdx;
-        choiceMap.set(nChoice.id, {choice: nChoice, row: nRow});
-        curChoice = nChoice;
+        if (row && nRow) [curChoice] = moveChoices(row, curChoice.index, 1, nRow);
     }
 </script>

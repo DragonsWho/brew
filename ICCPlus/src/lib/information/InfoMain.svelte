@@ -30,7 +30,7 @@
                             </div>
                         </div>
                         <Accordion>
-                            {#each logSlots as log, i}
+                            {#each logSlots as log}
                                 <InfoPanel title={log.title} text={log.text} open={log.open} />
                             {/each}
                         </Accordion>

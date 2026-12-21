@@ -157,8 +157,6 @@
     let fileModified = $state(0);
     let fileType = $state('');
     let rotate: number | false = $state(false);
-    let imageWidth: number = $state(0);
-    let imageHeight: number = $state(0);
     let imageRatio: number = $state(0);
     let context: CanvasRenderingContext2D | null = $state(null);
     let fileTypes: string[] = $state([]);
@@ -362,8 +360,6 @@
     }
   
     function drawImage(image: HTMLImageElement) {
-        imageWidth = image.width;
-        imageHeight = image.height;
         imageRatio = image.width / image.height;
         let offsetX = 0;
         let offsetY = 0;

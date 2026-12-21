@@ -1,0 +1,230 @@
+// Adding, moving and removing rows and choices: the only place that keeps ids, lookup maps, group lists and
+// indexes in step with app.rows / app.backpack. Always works on the element inside the project (the reactive one),
+// never on the plain copy that was inserted.
+
+import { app, activatedMap, choiceMap, groupMap, objectDesignMap, rowDesignMap, rowMap, scoreSet, tmpActivatedMap } from '$core/store/state/app.svelte';
+import { checkDupId, generateId } from '$core/store/text/labels';
+import { deleteDiscount } from '$core/store/engine/discount';
+import { noRenames, renameRefs, type Renamed } from './refs';
+import type { Addon, Choice, Row, Score, SelectableAddon } from '$core/store/types';
+
+type Kind = 'row' | 'choice' | 'addon';
+/** Gives the id of an added element; the default is a new random one, an import keeps the old one if it is free. */
+export type NewId = (old: string, kind: Kind) => string;
+const randomId: NewId = (_old, kind) => generateId(0, kind === 'row' ? app.rowIdLength : app.objectIdLength, kind);
+
+export const copyOf = <T>(value: T): T => JSON.parse(JSON.stringify(value));
+
+export function renumber(list: { index: number }[], from = 0) {
+    for (let i = from; i < list.length; i++) list[i].index = i;
+}
+
+const add = (list: string[] | undefined, id: string) => { if (list && !list.includes(id)) list.push(id); };
+const drop = (list: string[] | undefined, id: string) => {
+    const i = list ? list.indexOf(id) : -1;
+    if (i !== -1) list!.splice(i, 1);
+};
+
+// Group lists. A design group keeps the backpack's rows and choices apart from the page's.
+function linkChoice(choice: Choice | SelectableAddon, row: Row) {
+    for (const id of choice.groups ?? []) add(groupMap.get(id)?.elements, choice.id);
+    for (const id of (choice as Choice).objectDesignGroups ?? []) {
+        add(objectDesignMap.get(id)?.[row.isBackpack ? 'backpackElements' : 'elements'], choice.id);
+    }
+}
+function unlinkChoice(choice: Choice | SelectableAddon) {
+    for (const id of choice.groups ?? []) drop(groupMap.get(id)?.elements, choice.id);
+    for (const id of (choice as Choice).objectDesignGroups ?? []) {
+        drop(objectDesignMap.get(id)?.elements, choice.id);
+        drop(objectDesignMap.get(id)?.backpackElements, choice.id);
+    }
+}
+
+/** New score ids; nothing of a play-through stays on the scores. */
+export function resetScores(scores: Score[] | undefined) {
+    for (const score of scores ?? []) {
+        score.idx = generateId(0, 5, 's');
+        scoreSet.add(score.idx);
+        delete score.isActive;
+        delete score.isActiveMul;
+        delete score.isActiveMulMinus;
+        delete score.setValue;
+        deleteDiscount(score);
+    }
+}
+
+function clearPlay(obj: Choice | SelectableAddon) {
+    obj.isActive = false;
+    delete obj.forcedActivated;
+    delete obj.appliedDisChoices;
+    if (obj.multipleUseVariable) obj.multipleUseVariable = 0;
+    resetScores(obj.scores);
+    if (obj.backpackBtnRequirement) {
+        if (typeof app.hideBackpackBtn !== 'undefined') app.hideBackpackBtn += 1;
+        else delete obj.backpackBtnRequirement;
+    }
+}
+
+/** Points the lookup maps at the choice and its addons (call after the choice changed its row). */
+export function indexChoice(choice: Choice, row: Row) {
+    choiceMap.set(choice.id, { choice, row });
+    for (const addon of choice.addons ?? []) {
+        if (addon.isSelectable) choiceMap.set(addon.id, { choice: addon as SelectableAddon, row });
+    }
+}
+
+function adoptAddon(addon: Addon, parentId: string, row: Row, newId: NewId) {
+    addon.parentId = parentId;
+    if (!addon.isSelectable) return;
+    addon.id = newId(addon.id, 'addon');
+    clearPlay(addon as SelectableAddon);
+    choiceMap.set(addon.id, { choice: addon as SelectableAddon, row });
+    linkChoice(addon as SelectableAddon, row);
+}
+
+function adoptChoice(choice: Choice, row: Row, newId: NewId) {
+    choice.id = newId(choice.id, 'choice');
+    clearPlay(choice);
+    choiceMap.set(choice.id, { choice, row });
+    linkChoice(choice, row);
+    for (const addon of choice.addons ?? []) adoptAddon(addon, choice.id, row, newId);
+}
+
+/** Puts a copy of `source` into the row at `at` (default: the end) as a new, not chosen choice. */
+export function insertChoice(row: Row, source: Choice, at = row.objects.length, newId = randomId): Choice {
+    row.objects.splice(at, 0, copyOf(source));
+    renumber(row.objects, at);
+    adoptChoice(row.objects[at], row, newId);
+    return row.objects[at];
+}
+
+/** Adds copies of addons to the end of the choice. */
+export function insertAddons(row: Row, choice: Choice, sources: Addon[], newId = randomId): Addon[] {
+    choice.addons ??= [];
+    const from = choice.addons.length;
+    for (const source of sources) {
+        choice.addons.push(copyOf(source));
+        adoptAddon(choice.addons[choice.addons.length - 1], choice.id, row, newId);
+    }
+    return choice.addons.slice(from);
+}
+
+/** Puts a copy of `source` into app.rows or app.backpack at `at` (default: the end). */
+export function insertRow(list: Row[], source: Row, at = list.length, newId = randomId): Row {
+    list.splice(at, 0, copyOf(source));
+    renumber(list, at);
+    const row = list[at];
+    row.id = newId(row.id, 'row');
+    if (list === app.backpack) row.isBackpack = true;
+    else delete row.isBackpack;
+    row.currentChoices = 0;
+    rowMap.set(row.id, row);
+    for (const id of row.groups ?? []) add(groupMap.get(id)?.rowElements, row.id);
+    for (const id of row.rowDesignGroups ?? []) {
+        add(rowDesignMap.get(id)?.[row.isBackpack ? 'backpackElements' : 'elements'], row.id);
+    }
+    renumber(row.objects);
+    for (const choice of row.objects) adoptChoice(choice, row, newId);
+    return row;
+}
+
+/** Takes a choice or addon out of the maps, group lists and counters. */
+export function forget(obj: Choice | SelectableAddon) {
+    if (obj.backpackBtnRequirement) {
+        if (obj.isActive && app.btnBackpackIsOn) app.btnBackpackIsOn -= 1;
+        if (app.hideBackpackBtn) app.hideBackpackBtn -= 1;
+    }
+    if (obj.showAllAddons && obj.isActive && app.showAllAddons) app.showAllAddons -= 1;
+    for (const score of obj.scores ?? []) scoreSet.delete(score.idx);
+    unlinkChoice(obj);
+    activatedMap.delete(obj.id);
+    tmpActivatedMap.delete(obj.id);
+    choiceMap.delete(obj.id);
+}
+
+function forgetChoice(choice: Choice) {
+    forget(choice);
+    for (const addon of choice.addons ?? []) if (addon.isSelectable) forget(addon as SelectableAddon);
+}
+
+export function removeAddon(choice: Choice, at: number) {
+    const [addon] = choice.addons.splice(at, 1);
+    if (addon.isSelectable) forget(addon as SelectableAddon);
+    if (!choice.addons.some((a) => a.isSelectable)) delete choice.deselectWhenNoAddon;
+}
+
+export function removeChoice(row: Row, at: number) {
+    forgetChoice(row.objects[at]);
+    row.objects.splice(at, 1);
+    renumber(row.objects, at);
+}
+
+export function removeRow(list: Row[], at: number) {
+    const row = list[at];
+    for (const choice of row.objects) forgetChoice(choice);
+    for (const id of row.groups ?? []) drop(groupMap.get(id)?.rowElements, row.id);
+    for (const id of row.rowDesignGroups ?? []) {
+        drop(rowDesignMap.get(id)?.elements, row.id);
+        drop(rowDesignMap.get(id)?.backpackElements, row.id);
+    }
+    rowMap.delete(row.id);
+    list.splice(at, 1);
+    renumber(list, at);
+}
+
+/** Moves choices [from, from + count) to `at` of a row (counted without them; default: the end); they keep ids and state. */
+export function moveChoices(row: Row, from: number, count: number, target: Row, at?: number): Choice[] {
+    const taken = row.objects.splice(from, count);
+    const to = at ?? target.objects.length;
+    target.objects.splice(to, 0, ...taken);
+    renumber(row.objects);
+    if (row === target) return taken;
+    renumber(target.objects, to);
+    const moved = target.objects.slice(to, to + count);
+    for (const choice of moved) indexChoice(choice, target);
+    return moved;
+}
+
+const swap = (list: string[] | undefined, from: string, to: string) => {
+    const i = list ? list.indexOf(from) : -1;
+    if (i !== -1) list![i] = to;
+};
+
+// The maps and group lists follow a new id; `renamed` collects it for renameRefs (one walk for many renames).
+export function setChoiceId(choice: Choice | SelectableAddon, row: Row, from: string, id: string, renamed: Renamed) {
+    choice.id = id;
+    choiceMap.set(id, { choice, row });
+    choiceMap.delete(from);
+    for (const map of [activatedMap, tmpActivatedMap]) {
+        const active = map.get(from);
+        if (active) { map.set(id, active); map.delete(from); }
+    }
+    for (const group of app.groups) swap(group.elements, from, id);
+    for (const group of app.objectDesignGroups ?? []) { swap(group.elements, from, id); swap(group.backpackElements, from, id); }
+    for (const addon of (choice as Choice).addons ?? []) addon.parentId = id;
+    renamed.choice.set(from, id);
+}
+export function setRowId(row: Row, from: string, id: string, renamed: Renamed) {
+    row.id = id;
+    rowMap.set(id, row);
+    rowMap.delete(from);
+    for (const group of app.groups) swap(group.rowElements, from, id);
+    for (const group of app.rowDesignGroups ?? []) { swap(group.elements, from, id); swap(group.backpackElements, from, id); }
+    renamed.row.set(from, id);
+}
+
+/** The author typed another id for an element that was `from`: a free one is taken and every reference follows. */
+export function commitChoiceId(choice: Choice | SelectableAddon, row: Row, from: string) {
+    if (choice.id === '') choice.id = from;
+    if (choice.id === from) return;
+    const renamed = noRenames();
+    setChoiceId(choice, row, from, checkDupId(choice.id, choiceMap), renamed);
+    renameRefs(app, renamed);
+}
+export function commitRowId(row: Row, from: string) {
+    if (row.id === '') row.id = from;
+    if (row.id === from) return;
+    const renamed = noRenames();
+    setRowId(row, from, checkDupId(row.id, rowMap), renamed);
+    renameRefs(app, renamed);
+}

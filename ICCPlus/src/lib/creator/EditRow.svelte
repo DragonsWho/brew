@@ -446,9 +446,9 @@
 	import IconButton from '@smui/icon-button';
     import Textfield from '$core/custom/textfield/index';
     import { Wrapper } from '$core/custom/tooltip/index';
-    import { app, groupMap, objectWidths, rowMap, rowDesignMap } from '$core/store/state/app.svelte';
+    import { app, objectWidths } from '$core/store/state/app.svelte';
     import { rowTemplates as templates, rowJustifies as justifies } from './options';
-    import { checkDupId } from '$core/store/text/labels';
+    import { commitRowId } from '$lib/store/editor/objects';
     import { dlgVariables, snackbarVariables, imgDialog } from '$core/store/state/ui.svelte';
     import { getGroups } from '$lib/store/editor/id-lists.svelte';
     import { getGroupLabel } from '$lib/store/editor/labels';
@@ -555,34 +555,8 @@
     });
 
     function changeRowId() {
-        if (row.id === '') {
-            row.id = rowId
-        } else {
-            if (row.id !== rowId) {
-                row.id = checkDupId(row.id, rowMap);
-                if (row.groups) {
-                    for (let i = 0; i < row.groups.length; i++) {
-                        let group = groupMap.get(row.groups[i]);
-                        if (typeof group !== 'undefined') {
-                            let elementIndex = group.rowElements.indexOf(rowId);
-                            if (elementIndex !== -1) group.rowElements[elementIndex] = row.id;
-                        }
-                    }
-                }
-                if (row.rowDesignGroups) {
-                    for (let i = 0; i < row.rowDesignGroups.length; i++) {
-                        let dGroup = rowDesignMap.get(row.rowDesignGroups[i]);
-                        if (typeof dGroup !== 'undefined') {
-                            let elementIndex = dGroup.elements.indexOf(rowId);
-                            if (elementIndex !== -1) dGroup.elements[elementIndex] = row.id;
-                        }
-                    }
-                }
-                rowMap.set(row.id, row);
-                rowMap.delete(rowId);
-                rowId = row.id;
-            }
-        }
+        commitRowId(row, rowId);
+        rowId = row.id;
     }
 
     function createNewObjects(num: number) {

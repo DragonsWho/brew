@@ -157,14 +157,13 @@
     import Select, { Option } from '$core/custom/select/index';
     import Switch from '@smui/switch';
     import Textfield from '$core/custom/textfield/index';
-    import { app, choiceMap, objectWidths, rowMap } from '$core/store/state/app.svelte';
+    import { app, objectWidths, rowMap } from '$core/store/state/app.svelte';
     import { backpackStyling, pointBarStyling, filterStyling, textStyling, objectImageStyling, rowImageStyling, addonImageStyling, backgroundStyling, objectStyling, rowStyling, addonStyling, multiChoiceStyling } from '$core/store/state/styling-defaults';
-    import { generateId } from '$core/store/text/labels';
     import { getGroups, getRows, getBackpackRows } from '$lib/store/editor/id-lists.svelte';
     import { getRowLabel } from '$lib/store/editor/labels';
     import PrivateDesignMenu from './PrivateDesignMenu.svelte';
     import { privateDesignMenu, importDesignFile, exportDesignFile, stripStylingKeys } from './design-io';
-    import { resetClonedChoiceState, addCloneToGroups, resetClonedAddon } from './clone-choice';
+    import { insertChoice, moveChoices } from '$lib/store/editor/objects';
     import type { Row } from '$core/store/types';
     
     let { open, onclose, row, inline = false }: { inline?: boolean; open: boolean; onclose: () => void; row: Row } = $props();
@@ -266,44 +265,13 @@
     }
 
     function mergeRow() {
-        if (newRow !== '') {
-            const nRow = rowMap.get(newRow);
-
-            if (typeof nRow !== 'undefined') {
-                const length = nRow.objects.length;
-
-                nRow.objects.push(...row.objects);
-                row.objects.splice(0);
-
-                for (let i = length; i < nRow.objects.length; i++) {
-                    const oChoice = nRow.objects[i];
-
-                    oChoice.index = i;
-                    choiceMap.set(oChoice.id, {choice: oChoice, row: nRow});
-                }
-            }
-        }
+        const nRow = rowMap.get(newRow);
+        if (nRow && nRow !== row) moveChoices(row, 0, row.objects.length, nRow);
     }
 
     function copyObjects() {
-        if (newRow !== '') {
-            const nRow = rowMap.get(newRow);
-
-            if (typeof nRow !== 'undefined') {
-                for (let i = 0; i < row.objects.length; i++) {
-                    const clone = JSON.parse(JSON.stringify(row.objects[i]));
-
-                    clone.id = generateId(0, app.objectIdLength, 'choice');
-                    clone.index = nRow.objects.length;
-                    resetClonedChoiceState(clone);
-
-                    nRow.objects.push(clone);
-                    choiceMap.set(clone.id, {choice: clone, row: nRow});
-
-                    addCloneToGroups(clone);
-                }
-            }
-        }
+        const nRow = rowMap.get(newRow);
+        if (nRow) for (const choice of [...row.objects]) insertChoice(nRow, choice);
     }
 </script>
 <style>

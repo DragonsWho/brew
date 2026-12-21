@@ -1,5 +1,6 @@
 import { type SvelteVirtualizer } from '@tanstack/svelte-virtual';
 import { currentComponent } from '$core/store/state/app.svelte';
+import { snackbarVariables } from '$core/store/state/ui.svelte';
 import { useAltMenu, menuVariables } from './state.svelte';
 
 export function setShortcut(e: KeyboardEvent) {
@@ -19,6 +20,10 @@ export function setShortcut(e: KeyboardEvent) {
                 break;
         }
     }
+}
+export function showSnack(text: string) {
+    snackbarVariables.labelText = text;
+    snackbarVariables.isOpen = true;
 }
 export function getDate(time: string) {
     const userLocale = navigator.language;

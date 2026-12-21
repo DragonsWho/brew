@@ -185,11 +185,10 @@
     import ViewRequired from './ViewRequired.svelte';
     import ViewScore from './ViewScore.svelte';
 	import type { BgStyles, Choice, ChoiceOptions, Filters, Row, SelectableAddon } from '../store/types';
-	import { app, choiceMap, sanitizeArg, winWidth } from '../store/state/app.svelte';
+	import { app, choiceMap, sanitizeArg } from '../store/state/app.svelte';
 	import { getStyling, hexToRgba, closestByClassPrefix } from '../store/styling/styling';
 	import { checkRequirements } from '../store/engine/requirements';
 	import { replaceText } from '../store/text/words';
-	import { objectWidthToNum, fixedWidth } from '../store/layout/width';
 	import { snackbarVariables } from '../store/state/ui.svelte';
 	import { selectObject, deselectObject, selectedOneMore, selectedOneLess } from '../store/engine/select';
     import { tooltip } from '../custom/tooltip/store.svelte';
@@ -543,29 +542,6 @@
                 const gradient = objectStyle.objectGradientOnReq.split(');')[0];
                 bgStyles.bgImage = `background-image: linear-gradient(${gradient});`;
             }
-        }
-    }
-
-    function objectWidthClass() {
-        if (isSearch) return 'col-sm-6 col-12';
-        const objectWidth = row.overrideWidth ? row.objectWidth : (choice.objectWidth || row.objectWidth);
-        const objectWidthNum = objectWidthToNum(objectWidth);
-        const objectsPerRowNum = app.objectsPerRow === 'col-6' ? 2 : app.objectsPerRow === 'col-4' ? 3 : 4;
-        if ($winWidth > 1280 || row.preserveWidth) {
-            return objectWidth;
-        } else if ($winWidth > app.smallerScreenPx) {
-            if (app.objectsPerRow === 'default') return fixedWidth(objectWidth);
-            switch(objectWidthNum) {
-                case 1: return 'col-12';
-                case 2: return 'col-6';
-                case 3: return objectsPerRowNum > 2 ? 'col-4' : app.objectsPerRow;
-                case 4: return objectsPerRowNum > 3 ? 'col-3' : app.objectsPerRow;
-                default: return app.objectsPerRow;
-            }
-        } else if ($winWidth > 480) {
-            return objectWidthNum === 1 ? 'col-12' : 'col-6';
-        } else {
-            return 'col-12';
         }
     }
 
