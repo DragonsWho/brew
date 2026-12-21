@@ -24,7 +24,7 @@ build without the lab query ignores the preferences.
 7. Rename a row in its header. Aa toggles formatting for one field. The arrow folds
    the row locally. Row IDs stay stable across title changes. The middle note is saved
    as `editorNote` in JSON, visible to anyone with the file. Debug Title stays in
-   Advanced because the player can use it as a fallback for an empty title.
+   Row settings because the player can use it as a fallback for an empty title.
 8. Change Template, Choices per row and Allowed Choices above the text. Zero means
    unlimited selections. Use the buttons below the text to add or organise cards.
    The far-right button in the header folds the row without opening the side menu.
@@ -34,6 +34,16 @@ build without the lab query ignores the preferences.
     creation dialog, even when the list is closed. Only one rule editor opens at once.
 11. The row header and editing form are limited to 1280 px. The cards and player
     preview keep the project's layout. Each experiment can be disabled in Lab.
+
+12. The right palette replaces the permanent row insertion strips. Choose Insert row
+    or Insert choice, point at the desired side and click. Escape cancels. For a first
+    choice, click the empty row in edit mode. Focus mode and game preview hide the palette.
+13. Copy a requirement, open Clipboard and drag the entry to a card or row in edit mode.
+    Clicking the entry and then the destination also works. Each paste makes an independent
+    copy. The palette shares the existing clipboard, including its copied row slot.
+    Future work: keep several named requirement sets for reuse across cards.
+14. Row settings expands layout, behaviour, sorting, copying, groups and private styling
+    in place. In the requirements list, expand a comparison to see its fields side by side.
 
 ## Design decisions
 

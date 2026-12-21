@@ -7,6 +7,9 @@
         <button class="studio-return" onclick={() => preview = false}>Back to editor</button>
     {:else if studio}
         <StudioNav onpreview={() => preview = true} bind:focus primary={upperMenuCompoenet} secondary={lowerMenuCompoenet} />
+        {#if floating && !focus && mainDiv}
+            <InsertTools canvas={mainDiv} {insertRow} />
+        {/if}
     {:else if useAltMenu.value}
         <TopAppBar style={creatorMenu} variant="fixed">
             <div bind:clientHeight={altMenuHeight}>
@@ -129,7 +132,7 @@
         {/if}
         <div class="container-fluid p-0">
             <div bind:this={mainDiv}  class="row gx-0">
-                {#if bCreatorMode && !preview && !app.useToolbarBtn}
+                {#if bCreatorMode && !preview && !app.useToolbarBtn && !floating}
                     <div class="p-2 col-12 studio-insert">
                         <Wrapper text="L: Create New Row<br>R: Paste Row">
                             <button type="button" class="create-box col-12" style="min-height: 100px; font-size: 40px;" onclickcapture={() => insertRow(0)} oncontextmenu={(e: MouseEvent) => pasteAction(e, 0)} aria-label="Create New Row">
@@ -140,7 +143,7 @@
                 {/if}
                 {#each app.rows as row, i}
                     {@const heading = lab('row-heading') && bCreatorMode && !preview}
-                    <div class:row-folded={heading && folded.has(row)} class:studio-draft={studio && !preview && row.isEditModeOn} id={lab('first-row') || studio ? 'studio-row-' + i : undefined} class={rowWidthClass(row)} class:hidden={app.hideRowMenu && !checkRequirements(row.requireds)}>
+                    <div data-place-row={floating ? i : undefined} class:row-folded={heading && folded.has(row)} class:studio-draft={studio && !preview && row.isEditModeOn} id={lab('first-row') || studio ? 'studio-row-' + i : undefined} class={rowWidthClass(row)} class:hidden={app.hideRowMenu && !checkRequirements(row.requireds)}>
                         {#if bCreatorMode && !preview}
                             <div class="p-2 col-12">
                                 <Card class="studio-row-head">
@@ -203,7 +206,7 @@
                         {:else}
                             <AppRow {row} {bCreatorMode} windowWidth={width} {mainDiv} />
                         {/if}
-                        {#if bCreatorMode && !preview && !app.useToolbarBtn}
+                        {#if bCreatorMode && !preview && !app.useToolbarBtn && !floating}
                             <div class="p-2 col-12 studio-insert">
                                 <Wrapper text="L: Create New Row<br>R: Paste Row">
                                     <button type="button" class="create-box col-12" style="min-height: 100px; font-size: 40px;" onclickcapture={() => insertRow(i + 1)} oncontextmenu={(e: MouseEvent) => pasteAction(e, i + 1)} aria-label="Create New Row">
@@ -294,6 +297,7 @@
 
 <script lang="ts">
     import { lab } from './lab/flags.svelte';
+    import InsertTools from './lab/InsertTools.svelte';
     import StudioNav from './lab/StudioNav.svelte';
     import FirstRow from './lab/FirstRow.svelte';
     import { addChoice } from '../store/editor/rows';
@@ -464,6 +468,7 @@
     
     let currentDialog = $state<'none' | 'appFeature' | 'appDesign' | 'appSaveLoad' | 'appBuildForm' | 'appIdSearch' | 'dlgBackpack' | 'appRowList' | 'appGlobalSettings' | 'appSearchForm'>('none');
     let { bCreatorMode }: { bCreatorMode: boolean } = $props();
+    const floating = $derived(studio && bCreatorMode && !preview && lab('floating-tools'));
     let pointBarPosition = $state('bottom:0');
     let fadeStyle = $derived(`opacity: ${app.fadeTransitionIsOn ? 1 : 0}; transition: opacity ${app.fadeTransitionTime}s ease-out; background-color: ${hexToRgba(app.fadeTransitionColor)}; pointer-events: ${app.fadeTransitionIsOn ? 'auto' : 'none'}; cursor: ${app.fadeTransitionIsOn ? 'none' : 'auto'};`);
     let width = $state(0);

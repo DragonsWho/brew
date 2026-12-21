@@ -11,6 +11,21 @@ export type LabNote = {
 
 export const NOTES: LabNote[] = [
     {
+        id: 'inline-settings', group: 'Row editor', title: 'Inline row settings',
+        what: 'Use one Row settings button to expand advanced fields, sorting, copying, grouping and private styling.',
+        why: 'Stay in the row while adjusting its layout and behaviour.',
+    },
+    {
+        id: 'floating-tools', group: 'Row editor', title: 'Floating insert tools',
+        what: 'In Studio, choose Row or Choice and click the insertion line. Escape cancels. Apply copied requirements from the clipboard.',
+        why: 'Reach any insertion point without permanent gaps between rows.',
+    },
+    {
+        id: 'compact-rules', group: 'Row editor', title: 'Compact requirement fields',
+        what: 'In the folding list, put related fields side by side and keep actions in the summary.',
+        why: 'Read comparisons in one line while keeping the full editor available.',
+    },
+    {
         id: 'row-width', group: 'Row editor', title: 'Comfortable row width',
         what: 'Center the editor header and form at up to 1280 px. Choice cards and player rows keep their own widths.',
         why: 'Shorter lines are easier to follow on a wide monitor.',

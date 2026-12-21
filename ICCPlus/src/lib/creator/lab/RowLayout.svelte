@@ -84,14 +84,16 @@
     }
     button { display:flex; justify-content:center; align-items:center; gap:8px; }
     button:hover, select:hover, input:hover { border-color:currentColor; }
-    img { width:27px; height:27px; object-fit:cover; border-radius:4px; }
+    button:has(img) { height:60px; padding:3px 8px 3px 3px; }
+    img { width:52px; height:52px; object-fit:cover; border-radius:4px; }
     select { appearance:auto; cursor:pointer; }
     option { background:var(--panel); color:var(--ink); }
     .placement, .limit { position:relative; display:block; }
     .placement svg, .limit span { position:absolute; top:50%; transform:translateY(-50%); pointer-events:none; }
     .placement svg { left:10px; }
     .placement select { padding-left:39px; }
-    .limit span { right:30px; font:400 12px system-ui; opacity:.8; }
+    .limit span { left:11px; font:500 14px system-ui; pointer-events:none; }
+    .limit:has(span) input:not(:focus) { color:transparent; }
     input:focus + span { display:none; }
     @container (max-width:650px) {
         .row-layout { width:100%; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }

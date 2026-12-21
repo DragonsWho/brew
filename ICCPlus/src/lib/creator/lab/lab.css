@@ -135,3 +135,34 @@ body.lab-insert-choice .toolbar:has(.insert-choice) { flex-wrap:wrap; height:aut
     color:inherit; border:1px solid #74758080; border-radius:7px; font-size:20px;
 }
 .insert-choice:hover { background:#8883; border-color:currentColor; }
+
+/* Keep the original controls and bindings, including additional operands. */
+.dense .rule-fields { container-type:inline-size; }
+.dense .rule-fields > .req-title { display:none; }
+.dense .rule-fields > .comparison {
+    display:grid; gap:8px; align-items:center; grid-template-columns:minmax(0,1fr) auto;
+    border:none; background:transparent;
+}
+.dense .comparison > .operands, .dense .boolean-rule {
+    display:grid; gap:8px; grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));
+}
+.dense .comparison > .operands { grid-area:1 / 1 / 2 / -1; padding:0 !important; }
+.dense .comparison > div:first-child { grid-column:2; grid-row:2; }
+.dense .comparison > div:nth-child(2) { grid-column:1; grid-row:2; }
+.dense .comparison > div, .dense .operands > *, .dense .boolean-rule > * { min-width:0; }
+@container (min-width:920px) {
+    .dense .rule-fields > .comparison { grid-template-columns:minmax(0,1fr) 190px auto; align-items:start; }
+    .dense .comparison > .operands { grid-column:1; grid-template-columns:repeat(3,minmax(0,1fr)); }
+    .dense .comparison > div:first-child { grid-column:3; grid-row:1; padding-top:10px; }
+    .dense .comparison > div:nth-child(2) { grid-column:2; grid-row:1; }
+}
+@container (max-width:430px) {
+    .dense .rule-fields > .comparison { display:flex; flex-direction:column-reverse; align-items:stretch; }
+}
+
+@media (hover:hover) {
+    .inline-title:not(:hover):not(:focus-within) .format-folded { opacity:0; }
+}
+body.lab-quiet-tools .s-main .compact-text .tiptap-wrapper[style*="min-height: 155px"] {
+    height:112px !important; min-height:112px !important;
+}

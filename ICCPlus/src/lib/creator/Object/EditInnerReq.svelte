@@ -46,7 +46,7 @@
         {/each}
     {/if}
 {:else if required.type === 'points' || required.type === 'pointCompare' || required.type === 'choice' || required.type === 'selFromGroups' || required.type === 'selFromRows' || required.type === 'selFromWhole'}
-    <div class="point-slot">
+    <div class="point-slot comparison">
         <div class="col-12">
             <Button onclickcapture={() => {
                 if (typeof required.more === 'undefined') required.more = [];
@@ -66,7 +66,7 @@
                 {/each}
             </Select>
         </div>
-        <div class="p-2">
+        <div class="p-2 operands">
             {#if required.type === 'points' || required.type === 'pointCompare' || required.type === 'choice'}
                 <Autocomplete
                     options={currentOptions}

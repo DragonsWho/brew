@@ -14,8 +14,14 @@
                     {:else}
                         {@render actionButton(rowActions[0])}
                     {/if}
-                    {@render actionButton(rowActions[1])}
-                    {#if canFold}
+                    {#if inlineSettings}
+                        <button type="button" class="studio-advanced" aria-expanded={advanced} onclick={() => advanced = !advanced}>
+                            <i class="mdi mdi-cog"></i> Row settings <i class="mdi {advanced ? 'mdi-chevron-up' : 'mdi-chevron-down'}"></i>
+                        </button>
+                    {:else}
+                        {@render actionButton(rowActions[1])}
+                    {/if}
+                    {#if canFold && !inlineSettings}
                         <button type="button" class="studio-advanced" aria-expanded={advanced} onclick={() => advanced = !advanced}>
                             Advanced <i aria-hidden="true" class="mdi {advanced ? 'mdi-chevron-up' : 'mdi-chevron-down'}"></i>
                         </button>
@@ -321,12 +327,17 @@
                 </div>
             </div>
         {/if}
+        {#if inlineSettings && advanced}
+            {#key row}
+                <AppRowSettings inline {row} open={true} onclose={() => advanced = false} />
+            {/key}
+        {/if}
         {#if foldRequirements}
             {#if listOpen && row.requireds.length}
                 <div class="condition-list">
                     {#each row.requireds as required, i (required)}
                         {@const expanded = openRule === required}
-                        <div class="condition">
+                        <div class="condition" class:dense={expanded && lab('compact-rules')}>
                             <button class="summary" aria-expanded={expanded}
                                 onclick={() => openRule = expanded ? undefined : required}>
                                 <i class="mdi {expanded ? 'mdi-chevron-up' : 'mdi-chevron-down'}" aria-hidden="true"></i>
@@ -367,9 +378,9 @@
             <div class="col-12">
                 {#if app.useTextEditor}
                     {#if lab('quiet-tools')}<div class="studio-label">Row Text</div>{/if}
-                    <Tiptap data={row} dataProp="titleText" textarea={true} label="Row Text" rows={8} />
+                    <Tiptap data={row} dataProp="titleText" textarea={true} label="Row Text" rows={compact ? 4 : 8} />
                 {:else}
-                    <Textfield textarea bind:value={row.titleText} label="Row Text" variant="filled" input$rows={8} />
+                    <Textfield textarea bind:value={row.titleText} label="Row Text" variant="filled" input$rows={compact ? 4 : 8} />
                 {/if}
             </div>
         </div>
@@ -399,11 +410,19 @@
 
 {#snippet ruleEditor(required: Requireds, i: number)}
     <EditRequired required={required} data={row} index={i} isNotShown={true} />
-    <div class="col-12 pt-1">
-        <Button onclickcapture={() => row.requireds.splice(i, 1)} variant="raised">
-            <Label>Delete</Label>
-        </Button>
-    </div>
+    {#if foldRequirements && lab('compact-rules')}
+        <button class="remove-rule" title="Delete requirement" aria-label="Delete requirement" onclick={() => row.requireds.splice(i, 1)}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                <path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/>
+            </svg>
+        </button>
+    {:else}
+        <div class="col-12 pt-1">
+            <Button onclickcapture={() => row.requireds.splice(i, 1)} variant="raised">
+                <Label>Delete</Label>
+            </Button>
+        </div>
+    {/if}
 {/snippet}
 
 {#snippet actionButton(item: (typeof rowToolbarButtons)[number])}
@@ -414,6 +433,7 @@
 {/snippet}
 
 <script lang="ts">
+    import AppRowSettings from './AppRowSettings.svelte';
     import RowLayout from './lab/RowLayout.svelte';
     import Autocomplete from '$core/custom/autocomplete/index';
     import Button, { Label } from '@smui/button';
@@ -480,6 +500,7 @@
         count = total;
     });
     const canFold = $derived(lab('simple-fields') && !row.isButtonRow && !row.isResultRow && !row.isGroupRow);
+    const inlineSettings = $derived(compact && lab('inline-settings'));
     const simple = $derived(canFold && !advanced);
     const choiceActions = [{
         action: () => { addChoice(row) },
@@ -660,6 +681,21 @@
     .summary span:first-of-type { opacity:.65; }
     .summary[aria-expanded=false] .summary-text { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .summary:hover { background:#8882; }
+    .dense { position:relative; }
+    .dense .condition-editor { max-width:none; padding:0 12px 12px; }
+    .dense .summary { padding-right:218px; min-height:44px; }
+    .dense .condition-editor > :global(div:first-child > .title--text) {
+        position:absolute; right:48px; top:2px; width:160px; height:40px;
+    }
+    .dense .condition-editor > :global(div:first-child > .row:last-child:empty) { display:none; }
+    .remove-rule { position:absolute; top:2px; right:6px; width:40px; height:40px; font-size:20px; color:inherit; }
+    .remove-rule:hover { color:var(--accent); }
+    @container (max-width:620px) {
+        .dense .summary { padding-right:12px; }
+        .dense .condition-editor > :global(div:first-child > .title--text) { position:static; }
+        .dense .condition-editor { position:relative; }
+        .dense .remove-rule { top:0; }
+    }
     .condition-editor { padding:0 15px 12px; max-width:720px; margin:auto; }
     .condition-editor > :global(div) > :global(.lab-req-sentence) { display:none; }
     .row-actions button.primary { background:var(--action); color:white; border-color:transparent; }

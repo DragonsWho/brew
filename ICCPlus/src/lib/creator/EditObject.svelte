@@ -1,5 +1,5 @@
 
-<div class={objectWidthClass()}>
+<div data-place-choice={lab('floating-tools') ? index : undefined} class={objectWidthClass()}>
     <div bind:clientWidth={width} class="container-fluid gx-0 position-relative">
         {#if row.isEditModeOn || choice.isEditModeOn}
             <div class="choice-active-button">
