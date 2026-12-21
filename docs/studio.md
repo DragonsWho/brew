@@ -15,12 +15,16 @@ build without the lab query ignores the preferences.
    the common filter is on. Switch between Original and Studio without reloading.
 4. Compare a long project using the outline and the full Row list. Alternate Menu keeps
    the existing top toolbar instead of the new sidebar.
-5. Hover the tab or tap it. Focus mode reduces controls while you write. Preview game
+5. Move the pointer to the left edge or tap the tab. Focus mode reduces controls while you write. Preview game
    renders player rows without changing which rows are open for editing. Press Escape
    to return. Choices made during preview remain selected until cleared.
 6. Switch theme from home or the menu. Light uses a grey desk and cool grey headers.
    Dark uses charcoal surfaces and a red accent. New Studio projects start with a grey background.
    Switching editor themes leaves the game colours alone.
+7. Rename a row in its header. Aa toggles formatting for one field. The arrow folds
+   the row locally. Row IDs stay stable across title changes. The middle note is saved
+   as `editorNote` in JSON, visible to anyone with the file. Debug Title stays in
+   Advanced because the player can use it as a fallback for an empty title.
 
 ## Design decisions
 

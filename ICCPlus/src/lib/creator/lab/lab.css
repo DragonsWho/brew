@@ -85,3 +85,34 @@ body.lab-studio:has(.studio-home) .lab-panel:not(.lab-panel--open) { bottom:14px
 .studio-focus .tiptap-wrapper { font-size:17px; line-height:1.65; }
 .studio-focus .studio-draft .tiptap-wrapper:focus-within { outline:2px solid var(--header); }
 .studio-draft .mdc-card .row:is(.p-4,.px-4) { margin-inline:0; }
+
+.row-folded > .row-bg { display:none !important; }
+body.lab-row-heading .toolbar--row:has(.row-heading) {
+    display:grid !important; grid-template-columns:minmax(0,1fr) minmax(160px,25%) minmax(0,1fr);
+    gap:8px; overflow:visible;
+}
+.toolbar--row:has(.row-heading) > .d-row { justify-self:end; align-items:center; }
+.format-toggle { font:600 15px system-ui; border-radius:5px; }
+.format-toggle:hover, .format-toggle[aria-expanded=true] { background:#85859236; }
+.format-folded > div:first-of-type { display:none !important; }
+.tiptap-headmenu:has(.format-toggle) { align-items:center; gap:4px; justify-content:flex-start !important; }
+.tiptap-headmenu .format-toggle ~ [aria-label=html] { margin-left:auto; }
+.inline-title .tiptap-wrapper, .inline-title .mdc-text-field { flex:1 1 110px; min-width:0; }
+.inline-title .tiptap-headmenu { order:1; font-size:16px; }
+.inline-title .tiptap-headmenu:not(.format-folded) { width:100%; }
+body.lab-row-heading .inline-title :is(.tiptap-headmenu,.tiptap-wrapper) {
+    background:transparent; border:none; resize:none; border-radius:6px; color:inherit;
+}
+body.lab-row-heading .inline-title .tiptap-wrapper:hover { background:#80808d26; }
+body.lab-row-heading .inline-title .tiptap-wrapper:focus-within { background:var(--input); box-shadow:0 0 0 1px currentColor; }
+.inline-title .tiptap { font:500 19px/1.35 system-ui; padding:6px 8px; }
+.inline-title .tiptap p:only-child:has(>br:only-child)::before { content:'Untitled row'; opacity:.65; pointer-events:none; float:left; height:0; }
+@media(max-width:1050px) {
+    body.lab-row-heading .toolbar--row:has(.row-heading) { grid-template-columns:minmax(0,1fr) auto; }
+    .toolbar--row .row-note { grid-row:2; grid-column:1/-1; }
+}
+@media(max-width:710px) {
+    body.lab-row-heading .toolbar--row:has(.row-heading) { grid-template-columns:minmax(0,1fr); padding-inline:6px !important; gap:2px; }
+    .toolbar--row:has(.row-heading) > .d-row { justify-self:center; flex-wrap:wrap; justify-content:center; }
+    .toolbar--row:has(.row-heading) .mdc-icon-button { width:40px; padding-inline:6px; }
+}

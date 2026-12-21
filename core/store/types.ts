@@ -724,6 +724,7 @@ export type Row = {
     title: string,
     titleText: string,
     debugTitle?: string,
+    editorNote?: string,
     objectWidth: string,
     image: string,
     template: number,

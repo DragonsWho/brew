@@ -11,8 +11,18 @@ export type LabNote = {
 
 export const NOTES: LabNote[] = [
     {
+        id: 'row-heading', group: 'Row editor', title: 'Edit titles in the row header',
+        what: 'Click the title to edit it. Add a note in the middle or fold the row with the arrow. Notes are saved in the project file.',
+        why: 'Keep the title in sight and the row ID stable so renaming a scene does not break references. Notes stay separate from Debug Title, which some games display.',
+    },
+    {
+        id: 'compact-format', group: 'Row editor', title: 'Formatting on demand',
+        what: 'Use Aa to show formatting for a single field. HTML and keyboard shortcuts remain available.',
+        why: 'Repeated toolbars take space from the story. Turn this off to keep every toolbar visible.',
+    },
+    {
         id: 'studio', group: 'Workspace', title: 'Welcome screen & overlay menu',
-        what: 'Hover over the left tab or tap it. Preview game shows all rows as a player. Focus mode hides row tools while writing. Escape returns to editing. Turn off Alternate Menu to use the sidebar.',
+        what: 'Move to the left edge or tap the tab. Preview game shows all rows as a player. Focus mode hides row tools while writing. Escape returns to editing. Turn off Alternate Menu to use the sidebar.',
         why: 'The canvas keeps its full width so opening the menu never changes the number of choices per line.',
     },
     {

@@ -300,6 +300,7 @@
                 </div>
             {/each}
         </div>
+        {#if !lab('row-heading')}
         <div class="row px-4 pt-3">
             <div class="col-12">
                 {#if app.useTextEditor}
@@ -310,6 +311,7 @@
                 {/if}
             </div>
         </div>
+        {/if}
         <div class="row px-4 py-2">
             <div class="col-12">
                 {#if app.useTextEditor}

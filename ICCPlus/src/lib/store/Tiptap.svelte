@@ -1,5 +1,9 @@
 {#if editor}
-    <div bind:this={header} class="d-flex justify-space-between position-relative tiptap-headmenu p-1">
+    <div bind:this={header} class:format-folded={lab('compact-format') && !showTools} class="d-flex justify-space-between position-relative tiptap-headmenu p-1">
+        {#if lab('compact-format')}
+            <button type="button" class="rich-button format-toggle" aria-label="Formatting" title="Formatting"
+                aria-expanded={showTools} onmousedown={(event) => event.preventDefault()} onclick={() => showTools = !showTools}>Aa</button>
+        {/if}
         <div class:disabled={isRaw} class="d-flex flex-wrap p-0">
             <button onclick={toggleBold} use:tooltip={{text: 'Bold (Ctrl + B)', delay: 0}} class:tiptap-active={isBold && !isRaw} class="rich-button" aria-label="bold">
                 <i class="mdi mdi-format-bold"></i>
@@ -136,6 +140,7 @@
     import Button, { Label } from '@smui/button';
     import ColorPicker, { ChromeVariant } from '$lib/custom/svelte-awesome-color-picker';
     import List, { Item, Text } from '@smui/list';
+    import { lab } from '../creator/lab/flags.svelte';
     import StarterKit from '@tiptap/starter-kit';
     import TextAlign from '@tiptap/extension-text-align'
     import Textfield from '$core/custom/textfield/Textfield.svelte';
@@ -153,6 +158,7 @@
         exclude?: HTMLElement;
     };
 
+    let showTools = $state(false);
     let { data, dataProp, textarea = false, rows = 5, label }: { data: Choice | Row | Addon, dataProp: string, textarea?: boolean, rows?: number, label: string } = $props();
 
 	let element = $state<HTMLElement>();
@@ -336,7 +342,8 @@
 	onMount(() => {
         data[dataProp] = convertNewlinesToBr(data[dataProp]);
 		editor = new Editor({
-			element: element,
+            element: element,
+            editorProps: { attributes: { 'aria-label': label, role: 'textbox' } },
 			extensions: [
                 StarterKit.configure({
                     paragraph: false,

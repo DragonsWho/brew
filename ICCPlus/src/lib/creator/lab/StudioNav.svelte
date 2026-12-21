@@ -29,9 +29,9 @@
 }} />
 
 <nav bind:this={root} aria-label="Project" class:expanded class:focus
+    onpointerenter={(event) => { if (event.pointerType === 'mouse' && !event.buttons) expanded = true; }}
     onpointerleave={(event) => { if (event.pointerType === 'mouse') expanded = false; }}>
     <button class="toggle" bind:this={trigger} aria-label="Menu" aria-expanded={expanded}
-        onpointerenter={(event) => { if (event.pointerType === 'mouse') expanded = true; }}
         onclick={(event) => expanded = (event.detail > 0 && matchMedia('(hover: hover)').matches) || !expanded}>
         <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
             <path d="M2 5H18M2 10H18M2 15H18" fill="none" stroke="currentColor" stroke-width="2"/>
@@ -74,7 +74,7 @@
 </nav>
 
 <style>
-    nav { position:fixed; inset:0 auto 0 0; z-index:50; width:0; color:var(--ink); font:500 14px/1.4 system-ui; }
+    nav { position:fixed; inset:0 auto 0 0; z-index:50; width:3px; color:var(--ink); font:500 14px/1.4 system-ui; }
     .expanded { width:min(270px,90vw); }
     .items { width:min(270px,90vw); height:100%; display:flex; flex-direction:column; padding:10px 10px 10px 34px; background:var(--panel); transform:translateX(-102%); transition:transform .16s ease-out; overflow:auto; overscroll-behavior:contain; }
     .expanded .items { transform:none; box-shadow:4px 0 18px #0003; }

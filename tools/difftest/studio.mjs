@@ -31,7 +31,7 @@ try {
     const before = await row.boundingBox();
     assert.equal(before.x, 0);
     assert.equal(before.width, page.viewportSize().width);
-    await menu.hover();
+    await page.mouse.move(0, 70);
     await page.getByRole('button', { name: 'Features' }).waitFor();
     assert.deepEqual(await row.boundingBox(), before);
     await page.mouse.move(800, 420);
@@ -51,7 +51,7 @@ try {
     await menu.hover();
     await click('Focus mode');
     await page.locator('.studio-focus').waitFor();
-    assert.equal(await page.locator('.toolbar--row').isVisible(), false);
+    assert.equal(await page.locator('.studio-insert').first().isVisible(), false);
     await page.keyboard.press('Escape');
     const advanced = page.locator('.studio-advanced');
     await advanced.nth(2).waitFor();
@@ -67,6 +67,7 @@ try {
     await click('Download JSON');
     const project = JSON.parse(await readFile(await (await download).path(), 'utf8'));
     assert.equal(project.styling.backgroundColor, '#999999FF');
+    assert.equal(project.styling.barBackgroundColor, '#9DA3AEFF');
     assert.equal(project.rows[0].allowedChoices, 1);
     assert.deepEqual(project.rows[0].objects.map(o => o.isActive), [true, false]);
     await click('Edit row');
@@ -87,7 +88,29 @@ try {
     await page.locator('.mdc-dialog--open').first().waitFor();
     await page.keyboard.press('Escape');
     await page.getByRole('button', { name: /New project/ }).click();
-    await page.getByText('Row Title', { exact: true }).first().waitFor();
+    const title = page.locator('.inline-title [contenteditable=true]');
+    await title.waitFor();
+    await title.fill('A story');
+    await page.getByLabel('Row note').fill('Revise later');
+    const format = page.locator('.inline-title .format-toggle');
+    const bold = page.locator('.inline-title [aria-label=bold]');
+    assert.equal(await bold.isVisible(), false);
+    await title.press('Control+a');
+    await format.click();
+    await bold.click();
+    await title.locator('strong, b').first().waitFor();
+    await format.click();
+    await page.getByRole('button', { name: 'Collapse row' }).click();
+    await page.locator('.row-folded').waitFor();
+    assert.equal(await page.locator('.row-bg').isVisible(), false);
+    await page.getByRole('button', { name: 'Expand row' }).click();
+    assert.equal(await page.locator('.row-bg').isVisible(), true);
+    await menu.hover();
+    await click('Preview game');
+    await page.getByText('A story', { exact: true }).waitFor();
+    assert.equal(await page.getByText('Revise later').count(), 0);
+    await page.keyboard.press('Escape');
+    assert.equal(await page.getByLabel('Row note').inputValue(), 'Revise later');
     assert.equal(await page.locator('.studio-advanced').count(), 1);
     const canvas = page.locator('.ab-0');
     const background = () => canvas.evaluate(el => getComputedStyle(el).backgroundColor);
@@ -95,6 +118,21 @@ try {
     await menu.hover();
     await click('Switch theme');
     assert.equal(await background(), 'rgb(153, 153, 153)');
+    const editedSave = page.waitForEvent('download');
+    await menu.hover();
+    await click('Download JSON');
+    const edited = JSON.parse(await readFile(await (await editedSave).path(), 'utf8'));
+    assert.equal(edited.rows[0].editorNote, 'Revise later');
+    assert.match(edited.rows[0].title, /<(strong|b)>A story/);
+    await page.reload();
+    await page.getByRole('button', { name: /Open project/ }).click();
+    await page.locator('input[type=file][accept*=".json"]').first().setInputFiles({
+        name: 'story.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(edited)),
+    });
+    await page.getByText('Data loaded successfully.', { exact: true }).first().waitFor();
+    await click('Close');
+    await page.getByLabel('Row note').waitFor();
+    assert.equal(await page.getByLabel('Row note').inputValue(), 'Revise later');
     assert.deepEqual(errors, []);
     console.log('Studio smoke passed');
 } finally {

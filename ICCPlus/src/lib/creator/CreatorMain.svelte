@@ -139,15 +139,23 @@
                     </div>
                 {/if}
                 {#each app.rows as row, i}
-                    <div class:studio-draft={studio && !preview && row.isEditModeOn} id={lab('first-row') || studio ? 'studio-row-' + i : undefined} class={rowWidthClass(row)} class:hidden={app.hideRowMenu && !checkRequirements(row.requireds)}>
+                    {@const heading = lab('row-heading') && bCreatorMode && !preview}
+                    <div class:row-folded={heading && folded.has(row)} class:studio-draft={studio && !preview && row.isEditModeOn} id={lab('first-row') || studio ? 'studio-row-' + i : undefined} class={rowWidthClass(row)} class:hidden={app.hideRowMenu && !checkRequirements(row.requireds)}>
                         {#if bCreatorMode && !preview}
                             <div class="p-2 col-12">
                                 <Card>
                                     <CardContent class="toolbar toolbar--row justify-space-between px-3 py-2">
+                                        {#if heading}
+                                            {#key row}
+                                                <RowHeading {row} number={i+1} collapsed={folded.has(row)}
+                                                    toggle={() => folded.has(row) ? folded.delete(row) : folded.add(row)} />
+                                            {/key}
+                                        {:else}
                                         <div class="toolbar__title">{#if lab('quiet-tools')}<small>Row {i+1}</small> {/if}{@html (typeof row.debugTitle !== 'undefined' ? row.debugTitle : '') + (row.title !== '' ? ' ' + row.title : '')}</div>
+                                        {/if}
                                         <div class="d-row">
                                             {#if lab('quiet-tools')}
-                                                <button class="studio-edit" onclick={() => row.isEditModeOn = !row.isEditModeOn}>
+                                                <button class="studio-edit" onclick={() => { folded.delete(row); row.isEditModeOn = !row.isEditModeOn; }}>
                                                     <i class="mdi {row.isEditModeOn ? 'mdi-play' : 'mdi-pencil'}"></i>
                                                     {row.isEditModeOn ? 'Preview' : 'Edit row'}
                                                 </button>
@@ -283,6 +291,10 @@
 
     import PlayerRow from '$core/viewer/AppRow.svelte';
 
+    import RowHeading from './lab/RowHeading.svelte';
+    import { SvelteSet } from 'svelte/reactivity';
+
+    const folded = new SvelteSet<Row>();
     let focus = $state(false);
     let preview = $state(false);
     const welcome = $derived((lab('studio') && currentComponent.value === 'appMain') ||
@@ -293,6 +305,9 @@
         if (app.rows.length) return;
         if (lab('studio') && app.styling.backgroundColor === defaultApp.styling.backgroundColor) {
             app.styling.backgroundColor = '#999999FF';
+        }
+        if (lab('studio') && app.styling.barBackgroundColor === defaultApp.styling.barBackgroundColor) {
+            app.styling.barBackgroundColor = '#9DA3AEFF';
         }
         insertRow(-1, example);
     }
