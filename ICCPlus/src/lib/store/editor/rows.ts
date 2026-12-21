@@ -1,13 +1,13 @@
-import { app, rowMap, choiceMap, activatedMap, tmpActivatedMap, scoreSet, groupMap, objectDesignMap, rowDesignMap } from '$core/store/state/app.svelte';
+import { app, rowMap, choiceMap, activatedMap, tmpActivatedMap, groupMap, objectDesignMap, rowDesignMap } from '$core/store/state/app.svelte';
 import { generateId } from '$core/store/text/labels';
-import { dlgVariables, snackbarVariables } from '$core/store/state/ui.svelte';
-import { deleteDiscount } from '$core/store/engine/discount';
+import { dlgVariables } from '$core/store/state/ui.svelte';
 import { menuVariables } from '$lib/store/editor/state.svelte';
 import { removeAnchor } from '$lib/store/editor/ui-misc';
 import { clearClipboard } from '$lib/store/editor/clipboard';
 import { exportData } from '$lib/store/editor/import-export';
 import type { Row, SelectableAddon } from '$core/store/types';
 import { tick } from 'svelte';
+import { showSnack, resetScores, countBackpackReq, linkChoiceGroups, linkRowGroups } from '$lib/store/editor/register';
 
 // Row operations of the creator, moved verbatim from CreatorMain.svelte (they use no component state).
 
@@ -49,43 +49,11 @@ export function cloneRow(row: Row, num: number) {
         delete cChoice.forcedActivated;
         delete cChoice.appliedDisChoices;
 
-        for (let j = 0; j < cChoice.scores.length; j++) {
-            const score = cChoice.scores[j];
+        resetScores(cChoice.scores, false);
 
-            score.idx = generateId(0, 5, 's');
-            scoreSet.add(score.idx);
-            delete score.isActive;
-            delete score.setValue;
-            deleteDiscount(score);
-        }
+        countBackpackReq(cChoice);
 
-        if (cChoice.backpackBtnRequirement) {
-            if (typeof app.hideBackpackBtn !== 'undefined') {
-                app.hideBackpackBtn += 1;
-            } else {
-                delete cChoice.backpackBtnRequirement;
-            }
-        }
-
-        if (cChoice.groups) {
-            for (let j = 0; j < cChoice.groups.length; j++) {
-                let group = groupMap.get(cChoice.groups[j]);
-                if (typeof group !== 'undefined') {
-                    let elementIndex = group.elements.indexOf(cChoice.id);
-                    if (elementIndex === -1) group.elements.push(cChoice.id);
-                }
-            }
-        }
-
-        if (cChoice.objectDesignGroups) {
-            for (let j = 0; j < cChoice.objectDesignGroups.length; j++) {
-                let dGroup = objectDesignMap.get(cChoice.objectDesignGroups[j]);
-                if (typeof dGroup !== 'undefined') {
-                    let elementIndex = dGroup.elements.indexOf(cChoice.id);
-                    if (elementIndex === -1) dGroup.elements.push(cChoice.id);
-                }
-            }
-        }
+        linkChoiceGroups(cChoice);
 
         choiceMap.set(cChoice.id, {choice: app.rows[num + 1].objects[i], row: app.rows[num + 1]});
         if (cChoice.addons) {
@@ -100,20 +68,7 @@ export function cloneRow(row: Row, num: number) {
                     addon.id = generateId(0, app.objectIdLength, 'addon');
 
                     if (addon.scores) {
-                        for (let k = 0; k < addon.scores.length; k++) {
-                            const score = addon.scores[k];
-
-                            score.idx = generateId(0, 5, 's');
-                            scoreSet.add(score.idx);
-                            if (addon.isSelectableMultiple) {
-                                delete score.isActiveMul;
-                                delete score.isActiveMulMinus;
-                            } else {
-                                delete score.isActive;
-                            }
-                            delete score.setValue;
-                            deleteDiscount(score);
-                        }
+                        resetScores(addon.scores, addon.isSelectableMultiple);
                     }
                     choiceMap.set(addon.id, {choice: app.rows[num + 1].objects[i].addons[j] as SelectableAddon, row: app.rows[num + 1]});
                 }
@@ -121,25 +76,7 @@ export function cloneRow(row: Row, num: number) {
         }
     }
 
-    if (clone.groups) {
-        for (let i = 0; i < clone.groups.length; i++) {
-            let group = groupMap.get(clone.groups[i]);
-            if (typeof group !== 'undefined') {
-                let elementIndex = group.rowElements.indexOf(clone.id);
-                if (elementIndex === -1) group.rowElements.push(clone.id);
-            }
-        }
-    }
-
-    if (clone.rowDesignGroups) {
-        for (let i = 0; i < clone.rowDesignGroups.length; i++) {
-            let dGroup = rowDesignMap.get(clone.rowDesignGroups[i]);
-            if (typeof dGroup !== 'undefined') {
-                let elementIndex = dGroup.elements.indexOf(clone.id);
-                if (elementIndex === -1) dGroup.elements.push(clone.id);
-            }
-        }
-    }
+    linkRowGroups(clone);
 
     for (let i = num + 1; i < app.rows.length; i++) {
         app.rows[i].index = i;
@@ -216,8 +153,7 @@ export function copyRow(row: Row) {
     if (typeof app.tmpRow === 'undefined') app.tmpRow = [];
     app.tmpRow.length = 0;
     app.tmpRow.push(JSON.parse(JSON.stringify(row)));
-    snackbarVariables.labelText = 'Copied to clipboard.';
-    snackbarVariables.isOpen = true;
+    showSnack('Copied to clipboard.');
 }
 
 export function pasteAction(e: MouseEvent, num: number) {
@@ -228,8 +164,7 @@ export function pasteAction(e: MouseEvent, num: number) {
 
 export function pasteRow(num: number) {
     if (typeof app.tmpRow === 'undefined' || app.tmpRow.length === 0) {
-        snackbarVariables.labelText = 'The clipboard is empty.';
-        snackbarVariables.isOpen = true;
+        showSnack('The clipboard is empty.');
     } else {
         let id = generateId(0, app.rowIdLength, 'row');
         let clone: Row = JSON.parse(JSON.stringify(app.tmpRow[0]));
@@ -253,15 +188,7 @@ export function pasteRow(num: number) {
             delete cChoice.forcedActivated;
             delete cChoice.appliedDisChoices;
 
-            for (let j = 0; j < cChoice.scores.length; j++) {
-                const score = cChoice.scores[j];
-
-                score.idx = generateId(0, 5, 's');
-                scoreSet.add(score.idx);
-                delete score.isActive;
-                delete score.setValue;
-                deleteDiscount(score);
-            }
+            resetScores(cChoice.scores, false);
 
             for (let j = 0; j < cChoice.addons.length; j++) {
                 const addon = cChoice.addons[j];
@@ -274,51 +201,14 @@ export function pasteRow(num: number) {
                     delete addon.appliedDisChoices;
 
                     if (addon.scores) {
-                        for (let k = 0; k < addon.scores.length; k++) {
-                            const score = addon.scores[k];
-
-                            score.idx = generateId(0, 5, 's');
-                            scoreSet.add(score.idx);
-                            if (addon.isSelectableMultiple) {
-                                delete score.isActiveMul;
-                                delete score.isActiveMulMinus;
-                            } else {
-                                delete score.isActive;
-                            }
-                            delete score.setValue;
-                            deleteDiscount(score);
-                        }
+                        resetScores(addon.scores, addon.isSelectableMultiple);
                     }
                 }
             }
 
-            if (cChoice.backpackBtnRequirement) {
-                if (typeof app.hideBackpackBtn !== 'undefined') {
-                    app.hideBackpackBtn += 1;
-                } else {
-                    delete cChoice.backpackBtnRequirement;
-                }
-            }
+            countBackpackReq(cChoice);
 
-            if (cChoice.groups) {
-                for (let j = 0; j < cChoice.groups.length; j++) {
-                    let group = groupMap.get(cChoice.groups[j]);
-                    if (typeof group !== 'undefined') {
-                        let elementIndex = group.elements.indexOf(cChoice.id);
-                        if (elementIndex === -1) group.elements.push(cChoice.id);
-                    }
-                }
-            }
-
-            if (cChoice.objectDesignGroups) {
-                for (let j = 0; j < cChoice.objectDesignGroups.length; j++) {
-                    let dGroup = objectDesignMap.get(cChoice.objectDesignGroups[j]);
-                    if (typeof dGroup !== 'undefined') {
-                        let elementIndex = dGroup.elements.indexOf(cChoice.id);
-                        if (elementIndex === -1) dGroup.elements.push(cChoice.id);
-                    }
-                }
-            }
+            linkChoiceGroups(cChoice);
 
             choiceMap.set(cChoice.id, {choice: app.rows[index].objects[i], row: app.rows[index]});
             if (cChoice.addons) {
@@ -332,25 +222,7 @@ export function pasteRow(num: number) {
             }
         }
 
-        if (clone.groups) {
-            for (let i = 0; i < clone.groups.length; i++) {
-                let group = groupMap.get(clone.groups[i]);
-                if (typeof group !== 'undefined') {
-                    let elementIndex = group.rowElements.indexOf(clone.id);
-                    if (elementIndex === -1) group.rowElements.push(clone.id);
-                }
-            }
-        }
-
-        if (clone.rowDesignGroups) {
-            for (let i = 0; i < clone.rowDesignGroups.length; i++) {
-                let dGroup = rowDesignMap.get(clone.rowDesignGroups[i]);
-                if (typeof dGroup !== 'undefined') {
-                    let elementIndex = dGroup.elements.indexOf(clone.id);
-                    if (elementIndex === -1) dGroup.elements.push(clone.id);
-                }
-            }
-        }
+        linkRowGroups(clone);
 
         if (num === -1) {
             const idx = app.rows.length - 1;
