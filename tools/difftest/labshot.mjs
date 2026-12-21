@@ -42,6 +42,7 @@ const openReqPanel = async (page) => {
 const EMPTY = new Set(['start-card']);
 const SCENES = {
   'req-sentence': openReqPanel,
+  'templates-preview': async (page) => { await click(page, tb('mdi-tools')); await page.waitForTimeout(500); await click(page, '.mdc-dialog--open button', 0, null, 'Template'); await page.waitForTimeout(500); },
   'design-hints': async (page) => { await click(page, tb('mdi-pencil')); await page.waitForTimeout(500); await click(page, '.mdc-dialog--open button', 0, null, 'Manage Choice Design'); },
   'saveload-sections': async (page) => { await click(page, tb('mdi-content-save')); },
   'features-grouped': async (page) => { await click(page, tb('mdi-tools')); },

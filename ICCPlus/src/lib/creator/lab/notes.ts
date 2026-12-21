@@ -87,4 +87,11 @@ export const NOTES: LabNote[] = [
         what: 'Choices: in Functions only the 29 options used by at least 10% of real games are shown; the rest hide behind "show all (N more)". Addons: no addon option reaches 10%, so all are behind "show all". A ticked option always shows. Also gives addons the find box when functions-filter is on. List generated from corpus usage (tools/uimap/common_options.py), not hand-picked.',
         why: 'About 130 options, 85 of them used by fewer than 1 game in 10. A newcomer scanning four panels of checkboxes cannot tell the everyday ones from the rare ones.',
     },
+    {
+        id: 'templates-preview',
+        group: 'Look',
+        title: 'Style templates as small previews',
+        what: 'Features → Style templates shows each of the 8 looks as a mini page (background, a choice card with its fonts and colours, the points bar) instead of a bare name, plus a line that applying replaces the current look (export it first).',
+        why: '"Fall", "Bone", "Hello 2021" say nothing about the look, and a click silently overwrites the project\'s fonts and colours with no undo. For a newcomer a ready look is the fastest good start.',
+    },
 ];
