@@ -1,9 +1,9 @@
+import { appVersion } from '../constants';
 import { readable } from 'svelte/store';
 import { type App, type ActivatedMap, type PointType, type Row, type ChoiceMap, type Group, type GlobalRequirement, type Word, type Variable, type RowDesignGroup, type ObjectDesignGroup, type SoundEffect, type MDObject, type LastPages } from '../types';
 import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 import { filterStyling, textStyling, objectImageStyling, rowImageStyling, addonImageStyling, backgroundStyling, objectStyling, rowStyling, addonStyling, multiChoiceStyling, pointBarStyling, backpackStyling } from './styling-defaults';
 
-export const appVersion = '2.11.4';
 // The default project. A factory, so `app` and `defaultApp` never share objects.
 function makeDefaultApp(): App {
     return {

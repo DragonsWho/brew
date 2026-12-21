@@ -229,7 +229,8 @@
     import Tab, { Label as TabLabel } from '@smui/tab';
     import TabBar from '@smui/tab-bar';
     import Textfield from '$core/custom/textfield/index';
-	import { app, choiceMap, appVersion } from '$core/store/state/app.svelte';
+	import { app, choiceMap } from '$core/store/state/app.svelte';
+	import { appVersion } from '$core/store/constants';
 	import { musicPlayer, bgmVariables } from '$core/store/media/bgm.svelte';
 	import { buildAutoSave, buildAbortController } from '$core/store/persist/saves.svelte';
 	import { viewerSettings } from '$core/store/state/ui.svelte';

@@ -167,7 +167,8 @@
     import Textfield from '$core/custom/textfield/index';
     import JsZip from 'jszip';
     import type { App, Row } from '$core/store/types';
-	import { app, appVersion, lastPages } from '$core/store/state/app.svelte';
+	import { app, lastPages } from '$core/store/state/app.svelte';
+	import { appVersion } from '$core/store/constants';
 	import { saveSlots, saveToSlot, deleteSlot, loadFromSlot } from '$core/store/persist/saves.svelte';
 	import { snackbarVariables } from '$core/store/state/ui.svelte';
 	import { isDataURL, getDataURL, removeNulls, AppSchema } from '$core/store/format/schema';

@@ -1,5 +1,6 @@
 import { appHooks } from '../state/app-hooks';
 import { defaultApp, activatedMap, pointTypeMap, rowMap, choiceMap, groupMap, globalReqMap, wordMap, variableMap, rowDesignMap, objectDesignMap, mdObjects, scoreSet, sfxMap, app } from '../state/app.svelte';
+import { appVersion } from '../constants';
 import { musicPlayer, bgmVariables, bgmPlayer } from '../media/bgm.svelte';
 import { buildAbortController, buildAutoSave } from '../persist/saves.svelte';
 import { rt } from '../state/runtime';
@@ -249,6 +250,10 @@ export async function initializeApp(tempApp: any) {
     loadFonts();
 
     buildMaps(tempApp);
+
+    // The project now has the current shape. Browser slots and autosave store app as it is, so without the
+    // new stamp the next load would migrate it again and undo the author's edits (known-issues #5).
+    app.version = appVersion;
 
     await finishLoad();
 }

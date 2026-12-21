@@ -1,5 +1,5 @@
 // Shared import/export of design (styling) files and the private-design menu entries.
-import { appVersion } from '$core/store/state/app.svelte';
+import { appVersion } from '$core/store/constants';
 import { getTimestamp } from '$core/store/text/labels';
 import { initStyling } from '$core/store/styling/styling';
 import { snackbarVariables } from '$core/store/state/ui.svelte';

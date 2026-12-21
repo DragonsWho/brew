@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import JSZip from 'jszip';
 import { removeNulls, AppSchema, RowSchema, ChoiceSchema, AddonSchema, ScoreSchema, RequiredSchema } from '$core/store/format/schema';
-import { appVersion, rowMap, app, choiceMap, scoreSet } from '$core/store/state/app.svelte';
+import { rowMap, app, choiceMap, scoreSet } from '$core/store/state/app.svelte';
+import { appVersion } from '$core/store/constants';
 import { getTimestamp, checkDupId, generateId } from '$core/store/text/labels';
 import { deleteDiscount } from '$core/store/engine/discount';
 import { initializeApp } from '$core/store/format/load';

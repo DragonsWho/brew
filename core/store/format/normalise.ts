@@ -7,9 +7,9 @@ import { keysToRemove, isDataURL, isAvif } from './schema';
 import { compareVersion, migrateReq } from './migrate';
 
 // One requirement list of a loaded project: old 'or' requirements (ids in orRequired, also one level down)
-// get full orRequireds; then migrateReq (callers pass tempApp.appVersion: known-issues #5). emptyNested: a missing
+// get full orRequireds; then migrateReq (by the file's version). emptyNested: a missing
 // req.requireds becomes [] (row lists only).
-function normaliseReqList(reqs: Requireds[], fileAppVersion: string | null, emptyNested = false) {
+function normaliseReqList(reqs: Requireds[], fileVersion: string | null, emptyNested = false) {
     for (let i = 0; i < reqs.length; i++) {
         const req: Requireds = reqs[i];
         if (req.type === 'or' && req.orRequired && typeof req.orRequireds === 'undefined') {
@@ -71,7 +71,7 @@ function normaliseReqList(reqs: Requireds[], fileAppVersion: string | null, empt
         } else if (emptyNested) {
             req.requireds = [];
         }
-        migrateReq(req, fileAppVersion);
+        migrateReq(req, fileVersion);
     }
 }
 
@@ -158,11 +158,11 @@ function normaliseChoice(tempApp: any, kRow: any, j: number) {
     if (typeof kObj.scores !== 'undefined') {
         for (let k = 0; k < kObj.scores.length; k++) {
             const kScore = kObj.scores[k];
-            if (kScore.isNotRecalculatable && compareVersion(tempApp.appVersion, '2.10.0') === -1) {
+            if (kScore.isNotRecalculatable && compareVersion(tempApp.version, '2.10.0') === -1) {
                 kScore.isNotRecalculateSelf = true;
             }
             if (typeof kScore.requireds !== 'undefined') {
-                normaliseReqList(kScore.requireds, tempApp.appVersion);
+                normaliseReqList(kScore.requireds, tempApp.version);
             } else {
                 kScore.requireds = [];
             }
@@ -170,7 +170,7 @@ function normaliseChoice(tempApp: any, kRow: any, j: number) {
     }
 
     if (typeof kObj.requireds !== 'undefined') {
-        normaliseReqList(kObj.requireds, tempApp.appVersion);
+        normaliseReqList(kObj.requireds, tempApp.version);
     } else {
         kObj.requireds = [];
     }
@@ -196,7 +196,7 @@ function normaliseChoice(tempApp: any, kRow: any, j: number) {
         }
 
         if (typeof kAddon.requireds !== 'undefined') {
-            normaliseReqList(kAddon.requireds, tempApp.appVersion);
+            normaliseReqList(kAddon.requireds, tempApp.version);
         } else {
             kAddon.requireds = [];
         }
@@ -204,7 +204,7 @@ function normaliseChoice(tempApp: any, kRow: any, j: number) {
         if (typeof kAddon.scores !== 'undefined') {
             for (let l = 0; l < kAddon.scores.length; l++) {
                 const kScore = kAddon.scores[l];
-                if (kScore.isNotRecalculatable && compareVersion(tempApp.appVersion, '2.10.0') === -1) {
+                if (kScore.isNotRecalculatable && compareVersion(tempApp.version, '2.10.0') === -1) {
                     kScore.isNotRecalculateSelf = true;
                 }
             }
@@ -249,7 +249,7 @@ function normaliseRows(tempApp: any, key: string) {
         }
 
         if (typeof kRow.requireds !== 'undefined') {
-            normaliseReqList(kRow.requireds, tempApp.appVersion, true);
+            normaliseReqList(kRow.requireds, tempApp.version, true);
         }
 
         if (typeof kRow.objects !== 'undefined') {
@@ -324,7 +324,7 @@ function normaliseGlobalRequirements(tempApp: any, key: string) {
         const gReq = tempApp[key][i];
 
         if (typeof gReq.requireds !== 'undefined') {
-            normaliseReqList(gReq.requireds, tempApp.appVersion);
+            normaliseReqList(gReq.requireds, tempApp.version);
         } else {
             gReq.requireds = [];
         }

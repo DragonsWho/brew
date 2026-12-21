@@ -66,7 +66,8 @@
     import InfoMain from '$lib/information/InfoMain.svelte';
     import LabPanel from '$lib/creator/lab/LabPanel.svelte';
     import StartCard from '$lib/creator/lab/StartCard.svelte';
-    import { app, currentComponent, currentTheme, appVersion, activatedMap, tmpActivatedMap } from '$core/store/state/app.svelte';
+    import { app, currentComponent, currentTheme, activatedMap, tmpActivatedMap } from '$core/store/state/app.svelte';
+    import { appVersion } from '$core/store/constants';
     import { bgmPlayer, waitingBgmList, bgmVariables } from '$core/store/media/bgm.svelte';
     import { initBuildSaves } from '$core/store/persist/saves.svelte';
     import { snackbarVariables } from '$core/store/state/ui.svelte';

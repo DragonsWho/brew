@@ -1,3 +1,6 @@
+// ICC Plus version this format matches; saved into project.json as `version`.
+export const appVersion = '2.11.4';
+
 export const DISABLED = -1;
 export const INACTIVE = 0;
 export const ACTIVE = 1;

@@ -2,6 +2,8 @@
 // editor they are made absolute against that folder; everything that leaves the editor gets the
 // original text back, so saved files stay as the game wrote them.
 
+import { writeLegacyReqs } from '$core/store/format/migrate';
+
 const MEDIA_EXT = /\.(png|jpe?g|gif|webp|avif|svg|bmp|ico|mp3|ogg|wav|m4a|mp4|webm)(\?[^]*)?(#[^]*)?$/i;
 const IMAGE_KEY = /image$/i; // image, backgroundImage, bgImage, rowImage...
 
@@ -55,8 +57,10 @@ export function restorePaths<T>(root: T, map: Map<string, string> | null): T {
 // The map of the project opened by link (null: a normal project, all save paths are no-ops).
 export const compatPaths: { value: Map<string, string> | null } = { value: null };
 
-/** Deep copy of the project for saving/exporting, with original paths restored. */
+/** Deep copy of the project for saving/exporting: original paths restored, legacy requirement fields in step. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- like the JSON round trip it replaces
 export function exportCopy(data: unknown): any {
-    return restorePaths(JSON.parse(JSON.stringify(data)), compatPaths.value);
+    const copy = restorePaths(JSON.parse(JSON.stringify(data)), compatPaths.value);
+    writeLegacyReqs(copy);
+    return copy;
 }
