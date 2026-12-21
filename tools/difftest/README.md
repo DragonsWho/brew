@@ -48,7 +48,8 @@ with its toolbar dialogs; each accordion panel of the choice cards (Scores, Addo
 Groups, Design Groups, Functions and its 4 sub-panels); a selectable addon's Functions / This Addon;
 Choice Settings and Requirement. Last: an edit script (new row, row editor, new choice, type row and
 choice titles) and a second export. Right after load it also runs "Export Playable Web Package": the zip's
-file list (hashed names masked), its project.json, and whether the unpacked package loads as a game.
+file list (hashed names masked), its project.json, and whether the unpacked package loads as a game. Then
+"Export Project with Separate Images": every zip entry with a hash of its bytes (image naming, dedup, content).
 Diff = first differing step / exported JSON path.
 - `absent` = the step found nothing to open in this game (no addons, no button row…): same in both builds.
 - Tooltips and snackbars are dropped from text (timer / mouse noise).

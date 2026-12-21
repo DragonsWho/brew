@@ -14,6 +14,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
+import { createHash } from 'node:crypto';
 import { chromium } from 'playwright-core';
 import * as P from './page.mjs';
 import * as C from './creator-page.mjs';
@@ -173,6 +174,26 @@ async function closeAll(page) {
   }
 }
 
+// "Export Project with Separate Images": project.json + one file per image (AppSaveLoad imageSeparation).
+// Recorded: every entry name with a hash of its bytes, so naming, dedup and content are all compared.
+async function exportSeparateImages(page) {
+  if (!JSZip) return { error: 'jszip not installed' };
+  if (!(await page.evaluate(C.clickNth, [tb('mdi-content-save'), 0]))) return { error: 'no save button' };
+  await page.waitForTimeout(400);
+  const dl = page.waitForEvent('download', { timeout: 60000 }).catch(() => null);
+  const ok = await page.getByRole('button', { name: /export project with separate images/i }).click({ timeout: 20000 }).then(() => true, () => false);
+  if (!ok) { await closeAll(page); return { error: 'no export button' }; }
+  const d = await dl;
+  await closeAll(page);
+  if (!d) return { error: 'no download' };
+  const zip = await JSZip.loadAsync(fs.readFileSync(await d.path()));
+  const out = [];
+  for (const n of Object.keys(zip.files).filter((n) => !zip.files[n].dir).sort()) {
+    out.push(`${n} ${createHash('sha1').update(await zip.file(n).async('nodebuffer')).digest('hex').slice(0, 16)}`);
+  }
+  return { entries: out };
+}
+
 async function exportJson(page) {
   if (!(await page.evaluate(C.clickNth, [tb('mdi-content-save'), 0]))) return { error: 'no save button' };
   await page.waitForTimeout(400);
@@ -265,6 +286,7 @@ async function walkGame(browser, buildDir, game, o) {
   trace.exportAfterLoad = await exportJson(page).catch((e) => ({ error: String(e).slice(0, 200) }));
   c.project = trace.exportAfterLoad;
   trace.webPackage = await exportWebPackage(page, browser, o).catch((e) => ({ error: String(e).slice(0, 200) }));
+  trace.separateImages = await exportSeparateImages(page).catch((e) => ({ error: String(e).slice(0, 200) }));
   for (const [name, fn] of walk()) {
     const nErr = errors.length;
     let root;
@@ -308,6 +330,8 @@ function compare(a, b) {
   }
   const dw = firstValueDiff(a.webPackage, b.webPackage);
   if (dw) return { step: 'export web package', what: `package ${dw.path}`, detail: dw };
+  const ds = firstValueDiff(a.separateImages, b.separateImages);
+  if (ds) return { step: 'export separate images', what: `zip ${ds.path}`, detail: ds };
   const d1 = firstValueDiff(normExport(a.exportAfterLoad), normExport(b.exportAfterLoad));
   if (d1) return { step: 'export after load', what: `json ${d1.path}`, detail: d1 };
   const d2 = firstValueDiff(a.editLog, b.editLog) || firstValueDiff(normExport(a.exportAfterEdit), normExport(b.exportAfterEdit));
@@ -327,6 +351,8 @@ function summarize(t) {
   lines.push(`  export after load: ${ex(t.exportAfterLoad)}`);
   const w = t.webPackage || {};
   lines.push(`  web package: ${w.error || `${w.entries.length} files, project ${w.project ? 'yes' : 'no'}, loads ${w.loads}, choices ${w.choices}`}`);
+  const si = t.separateImages || {};
+  lines.push(`  separate images: ${si.error || `${si.entries.length} files`}`);
   lines.push(`  edit: ${(t.editLog || []).join(' ')}; export ${ex(t.exportAfterEdit)}`);
   lines.push(`  rows: ${(t.rowLog || []).join(' ')}; export ${ex(t.exportAfterRows)}`);
   return lines.join('\n');
