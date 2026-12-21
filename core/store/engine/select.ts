@@ -1,3 +1,4 @@
+import { playSet } from './play-state';
 import { type Choice, type Row, type SelectableAddon, type ActivatedMap, type PointType, type ChoiceOptions, type Addon, type TempScore } from '../types';
 import { DISABLED, SUBTRACT, ADD, ACTIVE } from '../constants';
 import { SvelteMap } from 'svelte/reactivity';
@@ -260,7 +261,7 @@ export async function deselectObject(localChoice: Choice | SelectableAddon, loca
             if (localChoice.textfieldIsOn && typeof localChoice.idOfTheTextfieldWord !== 'undefined') {
                 const word = wordMap.get(localChoice.idOfTheTextfieldWord);
                 if (typeof word !== 'undefined') {
-                    word.replaceText = localChoice.wordChangeDeselect || '';
+                    playSet('words', word, 'replaceText', localChoice.wordChangeDeselect || '');
                 }
             }
 
@@ -347,7 +348,7 @@ export async function deselectObject(localChoice: Choice | SelectableAddon, loca
                     localChoice.wordChangeSelect = result.wordText;
                     const word = wordMap.get(localChoice.idOfTheTextfieldWord);
                     if (typeof word !== 'undefined') {
-                        word.replaceText = result.wordText;
+                        playSet('words', word, 'replaceText', result.wordText);
                     }
                     return;
                 }
@@ -517,7 +518,7 @@ export async function selectObject(localChoice: Choice | SelectableAddon, localR
                     if (localChoice.textfieldIsOn && typeof localChoice.idOfTheTextfieldWord !== 'undefined') {
                         const word = wordMap.get(localChoice.idOfTheTextfieldWord);
                         if (typeof word !== 'undefined') {
-                            word.replaceText = localChoice.wordChangeSelect || '';
+                            playSet('words', word, 'replaceText', localChoice.wordChangeSelect || '');
                         }
                     }
 
@@ -773,7 +774,7 @@ export async function selectedOneMore(localChoice: Choice | SelectableAddon, loc
                         if (localChoice.textfieldIsOn && typeof localChoice.idOfTheTextfieldWord !== 'undefined') {
                             const word = wordMap.get(localChoice.idOfTheTextfieldWord);
                             if (typeof word !== 'undefined') {
-                                word.replaceText = localChoice.wordChangeSelect || '';
+                                playSet('words', word, 'replaceText', localChoice.wordChangeSelect || '');
                             }
                         }
 
@@ -1002,7 +1003,7 @@ export async function selectedOneLess(localChoice: Choice | SelectableAddon, loc
                 if (localChoice.textfieldIsOn && typeof localChoice.idOfTheTextfieldWord !== 'undefined') {
                     const word = wordMap.get(localChoice.idOfTheTextfieldWord);
                     if (typeof word !== 'undefined') {
-                        word.replaceText = localChoice.wordChangeDeselect || '';
+                        playSet('words', word, 'replaceText', localChoice.wordChangeDeselect || '');
                     }
                 }
 
@@ -1092,7 +1093,7 @@ export async function selectedOneLess(localChoice: Choice | SelectableAddon, loc
                             localChoice.wordChangeSelect = result.wordText;
                             const word = wordMap.get(localChoice.idOfTheTextfieldWord);
                             if (typeof word !== 'undefined') {
-                                word.replaceText = result.wordText;
+                                playSet('words', word, 'replaceText', result.wordText);
                             }
                             deselectQue.delete(localChoice.id);
                             return;
@@ -1446,10 +1447,10 @@ function loadWordAndImage(localChoice: Choice | SelectableAddon, strWord: string
         const word = wordMap.get(localChoice.idOfTheTextfieldWord);
         if (typeof word !== 'undefined') {
             if (localChoice.customTextfieldIsOn) {
-                word.replaceText = strWord;
+                playSet('words', word, 'replaceText', strWord);
                 localChoice.wordChangeSelect = strWord;
             } else {
-                word.replaceText = localChoice.wordChangeSelect || '';
+                playSet('words', word, 'replaceText', localChoice.wordChangeSelect || '');
             }
         }
     }
@@ -1651,7 +1652,7 @@ async function selectObjectL(str: string, activatedIds: Set<string>) {
         for (let i = 0; i < localChoice.idOfAllowChoice.length; i++) {
             const aRow = rowMap.get(localChoice.idOfAllowChoice[i]);
             if (typeof aRow !== 'undefined') {
-                aRow.allowedChoices += localChoice.numbAddToAllowChoice;
+                playSet('rows', aRow, 'allowedChoices', aRow.allowedChoices + localChoice.numbAddToAllowChoice);
             }
         }
     }
@@ -1807,7 +1808,7 @@ async function selectedOneMoreL(str: string, activatedIds: Set<string>) {
         for (let i = 0; i < localChoice.idOfAllowChoice.length; i++) {
             const aRow = rowMap.get(localChoice.idOfAllowChoice[i]);
             if (typeof aRow !== 'undefined') {
-                aRow.allowedChoices += localChoice.numbAddToAllowChoice;
+                playSet('rows', aRow, 'allowedChoices', aRow.allowedChoices + localChoice.numbAddToAllowChoice);
             }
         }
     }
@@ -1885,7 +1886,7 @@ async function selectedOneLessL(localChoice: Choice | SelectableAddon, localRow:
         for (let i = 0; i < localChoice.idOfAllowChoice.length; i++) {
             const aRow = rowMap.get(localChoice.idOfAllowChoice[i]);
             if (typeof aRow !== 'undefined') {
-                aRow.allowedChoices -= localChoice.numbAddToAllowChoice;
+                playSet('rows', aRow, 'allowedChoices', aRow.allowedChoices - localChoice.numbAddToAllowChoice);
             }
         }
     }
@@ -1934,7 +1935,7 @@ export async function activateProc(str: string) {
                 const variable = variableMap.get(baseId[0]);
 
                 if (typeof variable !== 'undefined') {
-                    variable.isTrue = true;
+                    playSet('variables', variable, 'isTrue', true);
                     activatedMap.set(variable.id, {multiple: 0, isVariable: true});
                 }
             }

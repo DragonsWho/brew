@@ -1,3 +1,4 @@
+import { playSet } from './play-state';
 import { get } from 'svelte/store';
 import { type Choice, type SelectableAddon, type ChoiceOptions, type Row } from '../types';
 import { DISABLED } from '../constants';
@@ -12,6 +13,57 @@ import { checkRequirements } from './requirements';
 import { deselectTempActivate, deselectForceActivate, selectForceActivate, selectForceRandomActivate } from './activation';
 import { cancelPendingForcedSelection, registerPendingForcedDeselect, releasePendingForcedDeselect, runDetachedChoiceTask, registerPendingForcedSelection, releasePendingForcedSelection } from './selection-queue';
 import { selectedOneLess, deselectObject } from './select';
+
+// Page and point bar colours a choice can change: the choices that do so now (stack on app; the last one wins) and
+// the project's own value, kept on app while the stack exists.
+interface StyleEffect { field: string; stack: string; own: string; fallback: string }
+const STYLE: Record<'bgImage' | 'bgColor' | 'barBg' | 'barIcon' | 'barText', StyleEffect> = {
+    bgImage: { field: 'backgroundImage', stack: 'bgImageStack', own: 'defaultBgImage', fallback: '' },
+    bgColor: { field: 'backgroundColor', stack: 'bgColorStack', own: 'defaultBgColor', fallback: '#FFFFFFFF' },
+    barBg: { field: 'barBackgroundColor', stack: 'barBgColorStack', own: 'defaultBarBgColor', fallback: '#FFFFFFFF' },
+    barIcon: { field: 'barIconColor', stack: 'barIconColorStack', own: 'defaultBarIconColor', fallback: '#0000008A' },
+    barText: { field: 'barTextColor', stack: 'barTextColorStack', own: 'defaultBarTextColor', fallback: '#000000' }
+};
+
+function styleEffects(c: Choice | SelectableAddon): [StyleEffect, string | undefined][] {
+    const out: [StyleEffect, string | undefined][] = [];
+    if (c.changeBackground) {
+        if (c.changeBgImage) out.push([STYLE.bgImage, c.bgImage]);
+        else out.push([STYLE.bgColor, c.changedBgColorCode]);
+    }
+    if (c.changePointBar) {
+        if (c.changeBarBgColorIsOn) out.push([STYLE.barBg, c.changedBarBgColor]);
+        if (c.changeBarIconColorIsOn) out.push([STYLE.barIcon, c.changedBarIconColor]);
+        if (c.changeBarTextColorIsOn) out.push([STYLE.barText, c.changedBarTextColor]);
+    }
+    return out;
+}
+
+function applyStyle({ field, stack, own, fallback }: StyleEffect, id: string, value: string | undefined) {
+    if (typeof value === 'undefined') return;
+    if (typeof app[stack] === 'undefined') {
+        app[stack] = [];
+        app[own] = app.styling[field] || fallback;
+    }
+    app[stack].push({ id, data: value });
+    app.styling[field] = value;
+}
+
+function revertStyle({ field, stack, own, fallback }: StyleEffect, id: string) {
+    const list: { id: string, data: string }[] | undefined = app[stack];
+    if (typeof list === 'undefined') return;
+    const idx = list.findIndex(item => item.id === id);
+    if (idx !== -1) list.splice(idx, 1);
+
+    if (list.length > 0) {
+        app.styling[field] = list[list.length - 1].data;
+    } else {
+        app.styling[field] = app[own] || fallback;
+        delete app[stack];
+        // Else "clear selected" later undoes a colour the author has changed since.
+        delete app[own];
+    }
+}
 
 function clearWordDialog() {
     wordDialog.currentDialog = 'none';
@@ -388,7 +440,7 @@ export function addAllowedChoice(localChoice: Choice | SelectableAddon, options:
         for (let i = 0; i < localChoice.idOfAllowChoice.length; i++) {
             const aRow = rowMap.get(localChoice.idOfAllowChoice[i]);
             if (typeof aRow !== 'undefined') {
-                aRow.allowedChoices += localChoice.numbAddToAllowChoice * direction;
+                playSet('rows', aRow, 'allowedChoices', aRow.allowedChoices + localChoice.numbAddToAllowChoice * direction);
                 if (aRow.allowedChoices > 0 && aRow.currentChoices > aRow.allowedChoices) {
                     for (let j = 0; j < aRow.objects.length; j++) {
                         const thisChoice = aRow.objects[j];
@@ -462,82 +514,7 @@ export function deselectEffectProc(localChoice: Choice | SelectableAddon) {
         }
     }
 
-    if (localChoice.changeBackground) {
-        if (localChoice.changeBgImage) {
-            if (typeof app.bgImageStack !== 'undefined') {
-                const idx = app.bgImageStack.findIndex(item => item.id === localChoice.id);
-                if (idx !== -1) app.bgImageStack.splice(idx, 1);
-
-                const leng = app.bgImageStack.length;
-                if (leng > 0) {
-                    app.styling.backgroundImage = app.bgImageStack[leng - 1].data;
-                } else {
-                    app.styling.backgroundImage = app.defaultBgImage || '';
-                    delete app.bgImageStack;
-                }
-            }
-        } else {
-            if (typeof localChoice.changedBgColorCode !== 'undefined') {
-                if (typeof app.bgColorStack !== 'undefined') {
-                    const idx = app.bgColorStack.findIndex(item => item.id === localChoice.id);
-                    if (idx !== -1) app.bgColorStack.splice(idx, 1);
-
-                    const leng = app.bgColorStack.length;
-                    if (leng > 0) {
-                        app.styling.backgroundColor = app.bgColorStack[leng - 1].data;
-                    } else {
-                        app.styling.backgroundColor = app.defaultBgColor || '#FFFFFFFF';
-                        delete app.bgColorStack;
-                    }
-                }
-            }
-        }
-    }
-    
-    if (localChoice.changePointBar) {
-        if (localChoice.changeBarBgColorIsOn && typeof localChoice.changedBarBgColor !== 'undefined') {
-            if (typeof app.barBgColorStack !== 'undefined') {
-                const idx = app.barBgColorStack.findIndex(item => item.id === localChoice.id);
-                if (idx !== -1) app.barBgColorStack.splice(idx, 1);
-
-                const leng = app.barBgColorStack.length;
-                if (leng > 0) {
-                    app.styling.barBackgroundColor = app.barBgColorStack[leng - 1].data;
-                } else {
-                    app.styling.barBackgroundColor = app.defaultBarBgColor || '#FFFFFFFF';
-                    delete app.barBgColorStack;
-                }
-            }
-        }
-        if (localChoice.changeBarIconColorIsOn && typeof localChoice.changedBarIconColor !== 'undefined') {
-            if (typeof app.barIconColorStack !== 'undefined') {
-                const idx = app.barIconColorStack.findIndex(item => item.id === localChoice.id);
-                if (idx !== -1) app.barIconColorStack.splice(idx, 1);
-
-                const leng = app.barIconColorStack.length;
-                if (leng > 0) {
-                    app.styling.barIconColor = app.barIconColorStack[leng - 1].data;
-                } else {
-                    app.styling.barIconColor = app.defaultBarIconColor || '#0000008A';
-                    delete app.barIconColorStack;
-                }
-            }
-        }
-        if (localChoice.changeBarTextColorIsOn && typeof localChoice.changedBarTextColor !== 'undefined') {
-            if (typeof app.barTextColorStack !== 'undefined') {
-                const idx = app.barTextColorStack.findIndex(item => item.id === localChoice.id);
-                if (idx !== -1) app.barTextColorStack.splice(idx, 1);
-
-                const leng = app.barTextColorStack.length;
-                if (leng > 0) {
-                    app.styling.barTextColor = app.barTextColorStack[leng - 1].data;
-                } else {
-                    app.styling.barTextColor = app.defaultBarIconColor || '#000000';
-                    delete app.barTextColorStack;
-                }
-            }
-        }
-    }
+    for (const [effect] of styleEffects(localChoice)) revertStyle(effect, localChoice.id);
 
     if (localChoice.changeTemplates) {
         if (localChoice.changeTemplatesList && localChoice.changeToThisTemplate) {
@@ -675,54 +652,7 @@ export function selectEffectProc(localChoice: Choice | SelectableAddon, isLoad: 
         }
     }
 
-    if (localChoice.changeBackground) {
-        if (localChoice.changeBgImage) {
-            if (typeof localChoice.bgImage !== 'undefined') {
-                if (typeof app.bgImageStack === 'undefined') {
-                    app.bgImageStack = [];
-                    app.defaultBgImage = app.styling.backgroundImage || '';
-                }
-                app.bgImageStack.push({id: localChoice.id, data: localChoice.bgImage});
-                app.styling.backgroundImage = localChoice.bgImage;
-            }
-        } else {
-            if (typeof localChoice.changedBgColorCode !== 'undefined') {
-                if (typeof app.bgColorStack === 'undefined') {
-                    app.bgColorStack = [];
-                    app.defaultBgColor = app.styling.backgroundColor || '';
-                }
-                app.bgColorStack.push({id: localChoice.id, data: localChoice.changedBgColorCode});
-                app.styling.backgroundColor = localChoice.changedBgColorCode;
-            }
-        }
-    }
-
-    if (localChoice.changePointBar) {
-        if (localChoice.changeBarBgColorIsOn && typeof localChoice.changedBarBgColor !== 'undefined') {
-            if (typeof app.barBgColorStack === 'undefined') {
-                app.barBgColorStack = [];
-                app.defaultBarBgColor = app.styling.barBackgroundColor || '#FFFFFFFF';
-            }
-            app.barBgColorStack.push({id: localChoice.id, data: localChoice.changedBarBgColor});
-            app.styling.barBackgroundColor = localChoice.changedBarBgColor;
-        }
-        if (localChoice.changeBarIconColorIsOn && typeof localChoice.changedBarIconColor !== 'undefined') {
-            if (typeof app.barIconColorStack === 'undefined') {
-                app.barIconColorStack = [];
-                app.defaultBarIconColor = app.styling.barIconColor || '#0000008A';
-            }
-            app.barIconColorStack.push({id: localChoice.id, data: localChoice.changedBarIconColor});
-            app.styling.barIconColor = localChoice.changedBarIconColor;
-        }
-        if (localChoice.changeBarTextColorIsOn && typeof localChoice.changedBarTextColor !== 'undefined') {
-            if (typeof app.barTextColorStack === 'undefined') {
-                app.barTextColorStack = [];
-                app.defaultBarTextColor = app.styling.barTextColor || '#000000';
-            }
-            app.barTextColorStack.push({id: localChoice.id, data: localChoice.changedBarTextColor});
-            app.styling.barTextColor = localChoice.changedBarTextColor;
-        }
-    }
+    for (const [effect, value] of styleEffects(localChoice)) applyStyle(effect, localChoice.id, value);
 
     if (localChoice.changeTemplates) {
         if (localChoice.changeTemplatesList && localChoice.changeToThisTemplate) {
@@ -824,97 +754,26 @@ export function selectEffectProc(localChoice: Choice | SelectableAddon, isLoad: 
         }
     }
 }
-export function deselectHideContent(localChoice: Choice | SelectableAddon) {
-    if (localChoice.isContentHidden && typeof localChoice.hiddenContentsRow !== 'undefined' && typeof localChoice.hiddenContentsType !== 'undefined') {
-        for (let i = 0; i < localChoice.hiddenContentsRow.length; i++) {
-            const hRow = rowMap.get(localChoice.hiddenContentsRow[i]);
-            if (typeof hRow !== 'undefined') {
-                for (let j = 0; j < localChoice.hiddenContentsType.length; j++) {
-                    switch (localChoice.hiddenContentsType[j]) {
-                        case '1':
-                            delete hRow.objectTitleRemoved;
-                            break;
-                        case '2':
-                            delete hRow.objectImageRemoved;
-                            break;
-                        case '3':
-                            delete hRow.objectTextRemoved;
-                            break;
-                        case '4':
-                            delete hRow.objectScoreRemoved;
-                            break;
-                        case '5':
-                            delete hRow.objectRequirementRemoved;
-                            break;
-                        case '6':
-                            delete hRow.addonTitleRemoved;
-                            break;
-                        case '7':
-                            delete hRow.addonImageRemoved;
-                            break;
-                        case '8':
-                            delete hRow.addonTextRemoved;
-                            break;
-                        case '9':
-                            delete hRow.unselAddonRemoved;
-                            break;
-                        case '10':
-                            delete hRow.unmetAddonRemoved;
-                            break;
-                        default:
-                            break;
-                    }
-                }
-            }
+// hiddenContentsType -> the row flag that hides it.
+const HIDDEN_FLAG: Record<string, string> = {
+    '1': 'objectTitleRemoved', '2': 'objectImageRemoved', '3': 'objectTextRemoved', '4': 'objectScoreRemoved',
+    '5': 'objectRequirementRemoved', '6': 'addonTitleRemoved', '7': 'addonImageRemoved', '8': 'addonTextRemoved',
+    '9': 'unselAddonRemoved', '10': 'unmetAddonRemoved'
+};
+function setHiddenContent(localChoice: Choice | SelectableAddon, hide: boolean) {
+    if (!localChoice.isContentHidden || !localChoice.hiddenContentsRow || !localChoice.hiddenContentsType) return;
+    for (const id of localChoice.hiddenContentsRow) {
+        const hRow = rowMap.get(id);
+        if (typeof hRow === 'undefined') continue;
+        if (hide && !hRow.textIsRemoved) playSet('rows', hRow, 'textIsRemoved', true);
+        for (const type of localChoice.hiddenContentsType) {
+            const flag = HIDDEN_FLAG[type];
+            if (flag) playSet('rows', hRow, flag, hide || undefined);
         }
     }
 }
-export function selectHideContent(localChoice: Choice | SelectableAddon) {
-    if (localChoice.isContentHidden && typeof localChoice.hiddenContentsRow !== 'undefined' && typeof localChoice.hiddenContentsType !== 'undefined') {
-        for (let i = 0; i < localChoice.hiddenContentsRow.length; i++) {
-            const hRow = rowMap.get(localChoice.hiddenContentsRow[i]);
-            if (typeof hRow !== 'undefined') {
-                if (!hRow.textIsRemoved) hRow.textIsRemoved = true;
-                for (let j = 0; j < localChoice.hiddenContentsType.length; j++) {
-                    switch (localChoice.hiddenContentsType[j]) {
-                        case '1':
-                            hRow.objectTitleRemoved = true;
-                            break;
-                        case '2':
-                            hRow.objectImageRemoved = true;
-                            break;
-                        case '3':
-                            hRow.objectTextRemoved = true;
-                            break;
-                        case '4':
-                            hRow.objectScoreRemoved = true;
-                            break;
-                        case '5':
-                            hRow.objectRequirementRemoved = true;
-                            break;
-                        case '6':
-                            hRow.addonTitleRemoved = true;
-                            break;
-                        case '7':
-                            hRow.addonImageRemoved = true;
-                            break;
-                        case '8':
-                            hRow.addonTextRemoved = true;
-                            break;
-                        case '9':
-                            hRow.unselAddonRemoved = true;
-                            break;
-                        case '10':
-                            hRow.unmetAddonRemoved = true;
-                            break;
-                        default:
-                            break;
-                    }
-                }
-            }
-        }
-    }
-}
+export const selectHideContent = (localChoice: Choice | SelectableAddon) => setHiddenContent(localChoice, true);
+export const deselectHideContent = (localChoice: Choice | SelectableAddon) => setHiddenContent(localChoice, false);
 export function selectScroll(localChoice: Choice | SelectableAddon, options: ChoiceOptions) {
     if (localChoice.scrollToRow) {
         tick().then(() => {

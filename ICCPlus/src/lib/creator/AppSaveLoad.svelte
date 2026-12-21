@@ -8,7 +8,7 @@
             Save/Load Project
         </Title>
         <Content class="pt-3">
-            {#if lab('open-from-cafe')}<OpenFromCafe />{/if}
+            {#if compatSource.value || lab('open-from-cafe')}<OpenFromCafe />{/if}
             {#if lab('saveload-sections')}
                 <h6 class="lab-sl-title">Save slots in this browser <span class="lab-sl-hint">– quick saves, only on this computer</span></h6>
             {/if}
@@ -156,6 +156,8 @@
 
 <script lang="ts">
     import { exportCopy } from '$lib/compat/paths';
+    import { compatSlot, compatSource, engineName, projectForSlot, projectToSave, resumeCompat } from '$lib/compat/session.svelte';
+    import { ownViewerPackage } from '$lib/compat/open-link';
     import { saveToDisk } from '../store/editor/download';
     import { lab } from './lab/flags.svelte';
     import AppProjectStats from './AppProjectStats.svelte';
@@ -213,6 +215,8 @@
 
     function addImage(str: string, base64: string, imgMap: Map<string, string>, zip: JsZip) {
         const img = imgMap.get(base64);
+        // A compatibility project already has files named like this in the game's folder.
+        if (compatSource.value) str = str.replace('images/', 'images/new_');
 
         if (typeof img !== 'undefined') {
             return img;
@@ -224,6 +228,7 @@
     }
 
     function viewerImgSeparation(zip: JsZip, tempApp: App, imgMap: Map<string, string> = new Map()) {
+        if (!tempApp.viewerConfig) return; // an old engine's file
         if (tempApp.viewerConfig.loadingBgImage && isDataURL(tempApp.viewerConfig.loadingBgImage)) {
             const mime = getMime(tempApp.viewerConfig.loadingBgImage);
             const ext = getExt(mime);
@@ -298,7 +303,7 @@
             }
         };
 
-        tempApp.version = appVersion;
+        if (!compatSource.value) tempApp.version = appVersion;
 
         separateStyling(tempApp.styling, stylingKeys);
         separateRows(tempApp.rows, 'R');
@@ -325,7 +330,7 @@
         try {
             const zip = new JsZip();
             app.activated = getSelectedObjectId().split(',');
-            const tempApp: App = removeNulls(exportCopy(app));
+            const tempApp: App = compatSource.value ? projectToSave() : removeNulls(exportCopy(app));
 
             imageSeparation(zip, tempApp);
 
@@ -353,8 +358,34 @@
         }
     }
 
+    // A game that keeps its own engine is packed with its own viewer files and media.
+    async function exportWithOwnViewer() {
+        const src = compatSource.value;
+        if (!src) return;
+        snackbarVariables.labelText = `Collecting the game's own files…`;
+        snackbarVariables.isOpen = true;
+        const zip = new JsZip();
+        const project = projectToSave();
+        const { files, missing } = await ownViewerPackage(src, project);
+        for (const [name, blob] of files) zip.file(name, blob);
+        imageSeparation(zip, project);
+        zip.file('project.json', JSON.stringify(project));
+        const url = URL.createObjectURL(await zip.generateAsync({ type: 'blob' }));
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${src.title || 'game'}_${getTimestamp()}.zip`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        if (missing.length) console.warn('Media missing from the package:', missing);
+        snackbarVariables.labelText = missing.length
+            ? `Packed with ${engineName(src)}. ${missing.length} images or sounds could not be fetched (list in the console).`
+            : `Packed with ${engineName(src)}.`;
+        snackbarVariables.isOpen = true;
+    }
+
     async function exportWithViewer() {
         try {
+            if (compatSource.value) return await exportWithOwnViewer();
             const viewer = app.viewerConfig.useLocalViewer ? './local_viewer.zip' : './web_viewer.zip';
             const res = await fetch(viewer, { cache: 'no-store' });
 
@@ -501,6 +532,12 @@
 
     async function loadFromKey(key: string) {
         const data = await loadFromSlot(key, 'cyoaStore');
+        if (data.compat) {
+            await resumeCompat(data.app, data.compat);
+            snackbarVariables.labelText = 'Data loaded successfully.';
+            snackbarVariables.isOpen = true;
+            return;
+        }
         const cleanedData = removeNulls(data.app);
         const parsed = AppSchema.safeParse(cleanedData);
 
@@ -517,7 +554,7 @@
 
     function saveApp(index: number) {
         app.activated = getSelectedObjectId().split(',');
-        const tempApp = exportCopy(app);
+        const tempApp = projectForSlot();
         tempApp.version = appVersion;
 
         const key = `${location.pathname.replace(/\/index\.html$/, '/')}slot-${index}`;
@@ -536,7 +573,8 @@
             stored: true,
             name: saveSlots[index].name || `Slot-${index + 1}`,
             time: currentTimeString,
-            app: tempApp
+            app: tempApp,
+            compat: compatSlot()
         }
 
         saveToSlot(slotData, key, index, 'cyoaStore');

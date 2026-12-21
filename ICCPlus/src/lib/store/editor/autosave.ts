@@ -5,7 +5,7 @@ import { getDB, saveSlots } from '$core/store/persist/saves.svelte';
 import { snackbarVariables } from '$core/store/state/ui.svelte';
 import { type SaveSlot } from '$core/store/types';
 import { autoSaveSlot } from './state.svelte';
-import { exportCopy } from '../../compat/paths';
+import { compatSlot, projectForSlot } from '../../compat/session.svelte';
 
 export let cyoaAbortController: AbortController | null = null;
 export async function autoSave() {
@@ -43,7 +43,8 @@ export async function autoSave() {
             stored: true,
             name: 'Auto Save',
             time: currentTimeString,
-            app: exportCopy(app)
+            app: projectForSlot(),
+            compat: compatSlot()
         }
         try {
             await new Promise<void>((resolve, reject) => {

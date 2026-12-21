@@ -4,6 +4,7 @@ import { categoryMap, textFonts } from './state.svelte';
 import type { Category } from '$core/store/types';
 import { cyoaAbortController, autoSave } from './autosave';
 import { setShortcut } from './ui-misc';
+import { closeCompat } from '$lib/compat/session.svelte';
 
 // Called once by the editor app before mount.
 export function installEditorHooks() {
@@ -12,6 +13,7 @@ export function installEditorHooks() {
     appHooks.profile = 'editor';
     appHooks.onProjectReset = () => {
         categoryMap.clear();
+        closeCompat();
     };
     appHooks.onFontsReset = () => {
         textFonts.splice(0, textFonts.length, 'Times New Roman', 'Arial', 'Roboto', 'Courier New', 'Courier', 'Verdana', 'Georgia', 'Comic Sans MS', 'Candara', 'Arial Black', 'Impact', 'Helvetica', 'Calibri', 'Cambria', 'Trebuchet MS', 'Tahoma');

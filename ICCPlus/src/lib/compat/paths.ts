@@ -38,6 +38,21 @@ export function absolutizePaths(root: unknown, base: string): Map<string, string
     return map;
 }
 
+/** Relative media paths in a project (as the game wrote them). */
+export function mediaPaths(root: unknown): Set<string> {
+    const out = new Set<string>();
+    const walk = (node: any) => {
+        if (!node || typeof node !== 'object') return;
+        for (const key of Object.keys(node)) {
+            const v = node[key];
+            if (typeof v !== 'string') walk(v);
+            else if (isMediaPath(Array.isArray(node) ? '' : key, v)) out.add(v);
+        }
+    };
+    walk(root);
+    return out;
+}
+
 /** Puts the original relative text back for every string recorded by absolutizePaths
  *  (mutates and returns `root`). No map or an empty one: `root` is untouched. */
 export function restorePaths<T>(root: T, map: Map<string, string> | null): T {

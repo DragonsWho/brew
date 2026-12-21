@@ -19,7 +19,7 @@ export const BASE = 'http://icc.test/';
 export const CHROME = process.env.DIFFTEST_CHROME || '/data/codex-cache/ms-playwright/chromium-1208/chrome-linux64/chrome';
 export const CHROME_ARGS = ['--no-sandbox', '--disable-gpu', '--mute-audio', '--autoplay-policy=user-gesture-required'];
 
-const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon' };
+export const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon' };
 
 export function args(argv) {
   const out = { _: [] };

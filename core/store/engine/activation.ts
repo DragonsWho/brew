@@ -1,3 +1,4 @@
+import { playSet } from './play-state';
 import { get } from 'svelte/store';
 import { type Choice, type SelectableAddon, type Row, type ChoiceOptions, type TempScore, type Score, type ActivatedMap } from '../types';
 import { DISABLED, ACTIVE, FULL, INACTIVE } from '../constants';
@@ -106,7 +107,7 @@ export async function cleanActivated(isReset: boolean = true) {
         if (cChoice.textfieldIsOn && typeof cChoice.idOfTheTextfieldWord !== 'undefined' && typeof cChoice.wordChangeSelect !== 'undefined') {
             const word = wordMap.get(cChoice.idOfTheTextfieldWord);
             if (typeof word !== 'undefined') {
-                word.replaceText = typeof cChoice.wordChangeDeselect === 'undefined' ? '' : cChoice.wordChangeDeselect;
+                playSet('words', word, 'replaceText', typeof cChoice.wordChangeDeselect === 'undefined' ? '' : cChoice.wordChangeDeselect);
             }
         }
 
@@ -256,7 +257,7 @@ export async function cleanActivated(isReset: boolean = true) {
         if (typeof cMap === 'undefined') {
             const variable = variableMap.get(id);
 
-            if (typeof variable !== 'undefined') variable.isTrue = !variable.isTrue;
+            if (typeof variable !== 'undefined') playSet('variables', variable, 'isTrue', !variable.isTrue);
             activatedMap.delete(id);
             continue;
         }
@@ -340,7 +341,7 @@ export async function cleanActivated(isReset: boolean = true) {
             for (let i = 0; i < aChoice.idOfAllowChoice.length; i++) {
                 const aRow = rowMap.get(aChoice.idOfAllowChoice[i]);
                 if (typeof aRow !== 'undefined') {
-                    aRow.allowedChoices -= aChoice.numbAddToAllowChoice;
+                    playSet('rows', aRow, 'allowedChoices', aRow.allowedChoices - aChoice.numbAddToAllowChoice);
                 }
             }
         }

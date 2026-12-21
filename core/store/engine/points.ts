@@ -1,3 +1,4 @@
+import { playSet } from './play-state';
 import { evalFormula, fillFormula, randomBetween } from './formula';
 import { type Choice, type SelectableAddon, type ActivatedMap, type Row, type ChoiceOptions, type PointType, type Score } from '../types';
 import { FULL, ACTIVE } from '../constants';
@@ -637,11 +638,11 @@ export function setVariables(localChoice: Choice | SelectableAddon, isSelect: bo
             const variable = variableMap.get(localChoice.changedVariables[i]);
             if (typeof variable !== 'undefined') {
                 if (localChoice.changeType === '1') {
-                    variable.isTrue = isSelect;
+                    playSet('variables', variable, 'isTrue', isSelect);
                 } else if (localChoice.changeType === '2') {
-                    variable.isTrue = !isSelect;
+                    playSet('variables', variable, 'isTrue', !isSelect);
                 } else if (localChoice.changeType === '3') {
-                    variable.isTrue = !variable.isTrue;
+                    playSet('variables', variable, 'isTrue', !variable.isTrue);
                 }
 
                 if (variable.isTrue) {

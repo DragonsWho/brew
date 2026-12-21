@@ -9,7 +9,8 @@
 # .difftest/verify/<time>-<branch>/.
 # --no-build reuses the existing dist/ (only when you know it is fresh).
 # Viewer also runs the extras test (save/load build, build form, backpack image), --no-extras skips it.
-# --ui adds the creator UI test (editor only): required for changes in src/lib/creator/.
+# --ui adds the editor's own tests: the creator UI against the baseline, compatibility saves (compat-save.mjs) and
+# the Studio walk-through. Required for changes in src/lib/creator/ and src/lib/compat/.
 set -uo pipefail
 
 APP=both TIER=quick JOBS=4 BUILD=1 DIFFTEST=1 EXTRAS=1 UI=0 REF=baseline-2.11.4
@@ -23,7 +24,7 @@ while [ $# -gt 0 ]; do
     --no-difftest) DIFFTEST=0 ;;
     --ui) UI=1 ;;
     --no-extras) EXTRAS=0 ;;
-    -h|--help) sed -n '2,10p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,17p' "$0"; exit 0 ;;
     *) echo "unknown option: $1" >&2; exit 2 ;;
   esac
   shift
@@ -93,6 +94,10 @@ if [ ${#FAIL[@]} -eq 0 ]; then
     fi
     [ $EXTRAS = 1 ] && [ "$app" = viewer ] && suite "$app" extras node "$ROOT/tools/difftest/extras.mjs" run --ref "$REF" --cand "$cand" --tier "$TIER" --jobs "$JOBS"
     [ $UI = 1 ] && [ "$app" = editor ] && suite "$app" ui node "$ROOT/tools/difftest/creator.mjs" run --ref "$REF" --cand "$cand" --tier "$TIER" --jobs "$(( JOBS * 2 ))"
+    if [ $UI = 1 ] && [ "$app" = editor ]; then
+      suite "$app" compat node "$ROOT/tools/difftest/compat-save.mjs" --editor "$cand" --tier "$TIER" --jobs "$JOBS"
+      suite "$app" studio node "$ROOT/tools/difftest/studio.mjs" "$cand"
+    fi
   done
   wait
 fi

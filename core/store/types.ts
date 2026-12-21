@@ -1123,7 +1123,9 @@ export type SaveSlot = {
     stored: boolean,
     name: string,
     time: string,
-    app: string
+    app: string,
+    // Editor, compatibility mode: the game's original project and where it came from ($lib/compat/session).
+    compat?: unknown
 };
 export type TempScore = Map<string, number>;
 export type DlgVariables = {

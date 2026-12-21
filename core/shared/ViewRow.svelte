@@ -113,6 +113,7 @@
 <script lang="ts">
     import Button, { Label } from '@smui/button';
     import DOMPurify from 'dompurify';
+    import { playSet } from '../store/engine/play-state';
     import { app, pointTypeMap, sanitizeArg, choiceMap, activatedMap, variableMap, tmpActivatedMap } from '../store/state/app.svelte';
     import { getStyling, hexToRgba } from '../store/styling/styling';
     import { checkRequirements } from '../store/engine/requirements';
@@ -376,11 +377,11 @@
             if (typeof variable !== 'undefined') {
                 if (activatedMap.has(variable.id)) {
                     if (row.buttonType) {
-                        variable.isTrue = false;
+                        playSet('variables', variable, 'isTrue', false);
                         activatedMap.delete(variable.id);
                     }
                 } else {
-                    variable.isTrue = true;
+                    playSet('variables', variable, 'isTrue', true);
                     activatedMap.set(variable.id, {multiple: 0, isVariable: true});
                 }
             }

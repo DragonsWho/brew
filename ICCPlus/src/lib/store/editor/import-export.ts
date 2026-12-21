@@ -8,6 +8,7 @@ import { deleteDiscount } from '$core/store/engine/discount';
 import { initializeApp } from '$core/store/format/load';
 import { migrateReq } from '$core/store/format/migrate';
 import { type Row, type Choice, type Addon, type Score, type Requireds, type SelectableAddon } from '$core/store/types';
+import { compatMark, engineName, openCompat } from '$lib/compat/session.svelte';
 import { menuVariables } from './state.svelte';
 import { showSnack, resetScores, countBackpackReq, linkChoiceGroups, linkRowGroups } from './register';
 
@@ -23,7 +24,14 @@ export async function loadFromDisk(valueTypeFiles: FileList | null) {
                 if (!reader.result) return;
 
                 if (ext === 'json') {
-                    const cleanedData = removeNulls(JSON.parse(reader.result as string));
+                    const raw = JSON.parse(reader.result as string);
+                    const mark = compatMark(raw);
+                    if (mark) {
+                        const src = await openCompat(raw, mark);
+                        showSnack(`This game was made for ${engineName(src)}. It keeps its own engine.`);
+                        return;
+                    }
+                    const cleanedData = removeNulls(raw);
                     const parsed = AppSchema.safeParse(cleanedData);
 
                     if (parsed.success) {

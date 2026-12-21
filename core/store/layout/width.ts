@@ -78,6 +78,7 @@ export function revertWidth(target: Row | Choice | SelectableAddon, id: string) 
         } else {
             target[key] = typeof target.defaultWidth !== 'undefined' ? target.defaultWidth : 'col-md-3';
             delete target.widthStack;
+            delete target.defaultWidth;
         }
     }
 }

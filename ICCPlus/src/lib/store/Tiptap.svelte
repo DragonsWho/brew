@@ -342,8 +342,6 @@
 
 	onMount(() => {
         const content = convertNewlinesToBr(data[dataProp]);
-        const preserve = lab('floating-tools');
-        if (!preserve) data[dataProp] = content;
 		editor = new Editor({
             element: element,
             editorProps: { attributes: { 'aria-label': label, role: 'textbox' } },
@@ -410,9 +408,9 @@
 			},
 		});
 
-        if (preserve) loadedDocument = editor.state.doc;
-        // Reparenting a card unmounts its fields. Keep untouched source markup intact.
-        const unchanged = () => preserve && (isRaw || editor?.state.doc === loadedDocument);
+        loadedDocument = editor.state.doc;
+        // The editor reads HTML in its own way: write back only what the author changed, never on opening a field.
+        const unchanged = () => isRaw || editor?.state.doc === loadedDocument;
 
         element?.addEventListener('focusin', () => { isFocused = true; });
 
@@ -455,7 +453,7 @@
             const str = convertNewlinesToBr(data[dataProp]);
             if (str !== editor.getHTML()) {
                 editor.commands.setContent(str);
-                if (loadedDocument) loadedDocument = editor.state.doc;
+                loadedDocument = editor.state.doc;
             }
         }
     })

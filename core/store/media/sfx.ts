@@ -32,11 +32,12 @@ export async function initSfx() {
     return rt.initPromise;
 }
 export async function loadSfx(id: string, base64: string) {
-    const ctx = getCtx();
-    const arrayBuffer = base64ToArrayBuffer(base64);
-    const buffer = await ctx.decodeAudioData(arrayBuffer);
-
-    audioBuffers.set(id, buffer);
+    // A broken sound stays silent; it must not stop the project from loading.
+    try {
+        audioBuffers.set(id, await getCtx().decodeAudioData(base64ToArrayBuffer(base64)));
+    } catch (error) {
+        console.warn(`Sound effect ${id} could not be read:`, error);
+    }
 }
 export async function playSfx(sfx: SoundEffect) {
     await initSfx();

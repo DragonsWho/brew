@@ -141,6 +141,8 @@ async function exportWebPackage(page, browser, o) {
   const entries = names.map((n) => n.replace(/[.-][A-Za-z0-9_-]{8}\.(js|css)$/, '.#.$1'));
   const pj = zip.file('project.json');
   const project = pj ? JSON.parse(await pj.async('string')) : null;
+  // The baseline packs an upgraded project under its old version stamp; ours says what it is (known-issues #5).
+  if (project) delete project.version;
   // Unpack and play the package like a published game.
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'webpkg-'));
   try {

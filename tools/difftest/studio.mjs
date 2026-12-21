@@ -1,10 +1,26 @@
-// Run against the local editor with node tools/difftest/studio.mjs http://localhost:8192/
+// Studio (?lab=studio) walk-through: node tools/difftest/studio.mjs [http://localhost:8192/ | <editor dist>]
+// Without a URL it serves the built editor (default ICCPlus/dist) itself. Last line is in the suites' format.
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import http from 'node:http';
+import path from 'node:path';
 import { chromium } from 'playwright-core';
-import { CHROME, CHROME_ARGS } from './lib.mjs';
+import { CHROME, CHROME_ARGS, MIME, ROOT } from './lib.mjs';
 
-const url = new URL(process.argv[2]);
+let server;
+async function serve(dir) {
+    server = http.createServer(async (req, res) => {
+        const file = path.join(dir, decodeURIComponent(new URL(req.url, 'http://x').pathname).replace(/\/$/, '/index.html'));
+        try {
+            const body = await readFile(file);
+            res.writeHead(200, { 'content-type': MIME[path.extname(file)] || 'application/octet-stream' }).end(body);
+        } catch { res.writeHead(404).end(); }
+    });
+    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+    return `http://127.0.0.1:${server.address().port}/`;
+}
+const target = process.argv[2] || path.join(ROOT, 'ICCPlus/dist');
+const url = new URL(/^https?:/.test(target) ? target : await serve(path.resolve(target)));
 assert(['localhost', '127.0.0.1'].includes(url.hostname));
 const browser = await chromium.launch({ executablePath: CHROME, args: CHROME_ARGS });
 try {
@@ -345,7 +361,12 @@ try {
     await page.getByLabel('Row note').waitFor();
     assert.equal(await page.getByLabel('Row note').inputValue(), 'Revise later');
     assert.deepEqual(errors, []);
-    console.log('Studio smoke passed');
+    console.log('same 1, DIFF 0; Studio walk-through passed');
+} catch (error) {
+    console.error(error);
+    console.log('same 0, DIFF 1; Studio walk-through failed');
+    process.exitCode = 1;
 } finally {
     await browser.close();
+    server?.close();
 }

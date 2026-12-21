@@ -1,3 +1,4 @@
+import { forgetPlay } from '../engine/play-state';
 import { appHooks } from '../state/app-hooks';
 import { defaultApp, activatedMap, pointTypeMap, rowMap, choiceMap, groupMap, globalReqMap, wordMap, variableMap, rowDesignMap, objectDesignMap, mdObjects, scoreSet, sfxMap, app } from '../state/app.svelte';
 import { appVersion } from '../constants';
@@ -214,12 +215,8 @@ async function finishLoad() {
     }
 
     if (typeof app.soundEffects !== 'undefined') {
-        for (let i = 0; i < app.soundEffects.length; i++) {
-            const sfx = app.soundEffects[i];
-
-            await loadSfx(sfx.id, sfx.audio);
-            sfxMap.set(sfx.id, sfx);
-        }
+        await Promise.all(app.soundEffects.map((sfx) => loadSfx(sfx.id, sfx.audio)));
+        for (const sfx of app.soundEffects) sfxMap.set(sfx.id, sfx);
     }
 
     if (appHooks.shortcut) {
@@ -241,6 +238,7 @@ export async function initializeApp(tempApp: any) {
     normaliseProject(tempApp);
 
     clearMaps();
+    forgetPlay();
     resetEditorState();
 
     applyToApp(tempApp);

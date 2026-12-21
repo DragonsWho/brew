@@ -360,6 +360,7 @@ export function revertTemplate(target: Row | Choice | Addon, id: string) {
         } else {
             target.template = typeof target.defaultTemplate !== 'undefined' ? target.defaultTemplate : 1;
             delete target.templateStack;
+            delete target.defaultTemplate; // else "clear selected" later undoes the author's new template
         }
     }
 }
