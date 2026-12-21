@@ -66,5 +66,5 @@ By hand:
   `verify.sh`. Pure modules run in node; modules that pull the store need `// @vitest-environment happy-dom`
   because the store reads `window` at import (plan 2.4 removes that). First tests: layout/width, schema
   (`removeNulls`, data URLs, unknown fields kept), `migrateReq` characterisation. Plan 2.1 adds the rest
-  (owner A writes hooks/exports, e.g. `compareVersion` is not exported yet).
+  (owner A writes hooks/exports; `compareVersion` is exported from `format/migrate.ts`).
 - [x] **3f `tools/verify.sh`:** one command for all gates; prints a one-line verdict.

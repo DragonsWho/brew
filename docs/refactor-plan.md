@@ -30,10 +30,15 @@ Mark steps `[x]` with commit hash when done. Owners: A = refactor agent, B = tes
 - [ ] 1.6 `types.ts` (1.3k): split by domain (styling / requirements / choice-row / app) if it helps; low priority.
 
 ## Phase 2 – pin and untangle the logic (A, tests by B)
-- [~] 2.1 Unit tests (vitest) for pure parts (done: checkReq, discounts, migrateReq, removeNulls, width, schema; open: compareVersion – not exported, expressions in custom reqs): `checkReq`/expressions, discounts, `compareVersion`,
+- [~] 2.1 Unit tests (vitest) for pure parts (done: checkReq, discounts, migrateReq, removeNulls, width, schema; open: compareVersion – now exported from `format/migrate.ts`, expressions in custom reqs): `checkReq`/expressions, discounts, `compareVersion`,
       `migrateReq`, `removeNulls`, width math. Characterisation: record inputs/outputs from real games.
-- [ ] 2.2 `initializeApp` (~1000 lines): split into "normalise", "migrate from version X", "build maps",
-      "load media". Each migration step named by the version it handles. Needs old-format load test (3d).
+- [x] 2.2 `initializeApp` (~1000 lines) → named steps in `format/load.ts` (254 lines) + `normalise.ts`, `index-maps.ts`,
+      `migrate.ts`; code moved verbatim; the 5 copies of the requirement-list upgrade → `normaliseReqList` (4 identical,
+      the row one also defaults nested `requireds`: a flag); rows/backpack twins → one function with a list parameter.
+      Version gates were NOT pulled into per-version passes (that would reorder writes); they are few and listed here:
+      no version / `2.0.0-beta` → `initStyling(..., old=true)` (rows, choices, design groups, app styling); no version →
+      point types `isNotShownObjects/PointBar` (index-maps); `appVersion` < 2.10.0 → `isNotRecalculateSelf`; < 2.11.0 →
+      `migrateReq`. The last two read `appVersion` (known-issues #5). Everything else is unconditional shape repair.
 - [ ] 2.3 `selectUpdateScore` / `deselectUpdateScore` (~450 each), `checkPoints`, `selectedOneMore/Less`:
       extract repeated blocks; select/deselect pairs share code where they mirror each other.
 - [ ] 2.4 Replace module-level mutable state (`rt`, maps) with one explicit engine state object –

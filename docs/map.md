@@ -39,7 +39,10 @@ map `tools/refactor/maps/store.json`); importers import from the module directly
 | `engine/requirements.ts` | requirement evaluation (`checkReq`, `checkRequirements`, expressions via `@antv/expr`) |
 | `engine/selection-queue.ts` | pending selections, delays, temp activation (`activateTempChoices`) |
 | `format/schema.ts` | zod schemas of `project.json` (`AppSchema`, …), `removeNulls`, data-URL helpers |
-| `format/load.ts` | `initializeApp` (load + version migration, ~1000 lines), `compareVersion`, `migrateReq` |
+| `format/load.ts` | `initializeApp`: the load as a list of named steps (editor reset → `normaliseProject` → clear maps → editor state reset → `applyToApp` → viewer settings → fonts → `buildMaps` → `finishLoad`) |
+| `format/normalise.ts` | step 1: the parsed file normalised in place – old shapes → current (`normaliseRows`/`normaliseChoice`/…, `normaliseReqList`) |
+| `format/index-maps.ts` | ids (generated, de-duplicated) and lookup maps (`rowMap`, `choiceMap`, …); dangling group / design-group ids dropped |
+| `format/migrate.ts` | `compareVersion`, `migrateReq` (<2.11 requirement shape) |
 | `persist/saves.svelte.ts` | IndexedDB: project save slots (editor), build saves/autosave (viewer) |
 | `media/bgm.svelte.ts`, `media/sfx.ts` | background music (YouTube / audio), sound effects |
 | `styling/styling.ts` | CSS generation from styling, theme, templates, custom CSS |
