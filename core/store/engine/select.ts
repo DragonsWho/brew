@@ -495,7 +495,7 @@ export async function selectObject(localChoice: Choice | SelectableAddon, localR
 
                     if (localChoice.duplicateRow) {
                         if (typeof localChoice.duplicateRowId !== 'undefined' && typeof localChoice.duplicateRowPlace !== 'undefined') {
-                            duplicateRow(localChoice, origRow);
+                            duplicateRow(localChoice);
                         }
                     }
 
@@ -753,7 +753,7 @@ export async function selectedOneMore(localChoice: Choice | SelectableAddon, loc
                     if (isPos) {
                         if (localChoice.duplicateRow) {
                             if (typeof localChoice.duplicateRowId !== 'undefined' && typeof localChoice.duplicateRowPlace !== 'undefined') {
-                                duplicateRow(localChoice, origRow);
+                                duplicateRow(localChoice);
                             }
                         }
 
@@ -1574,7 +1574,7 @@ async function selectObjectL(str: string, activatedIds: Set<string>) {
 
     if (localChoice.duplicateRow) {
         if (typeof localChoice.duplicateRowId !== 'undefined' && typeof localChoice.duplicateRowPlace !== 'undefined') {
-            duplicateRow(localChoice, localRow);
+            duplicateRow(localChoice);
         }
     }
 
@@ -1727,7 +1727,7 @@ async function selectedOneMoreL(str: string, activatedIds: Set<string>) {
     if (isPos) {
         if (localChoice.duplicateRow) {
             if (typeof localChoice.duplicateRowId !== 'undefined' && typeof localChoice.duplicateRowPlace !== 'undefined') {
-                duplicateRow(localChoice, localRow);
+                duplicateRow(localChoice);
             }
         }
         
