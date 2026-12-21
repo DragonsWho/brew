@@ -1,0 +1,62 @@
+# Build + unit tests + types on every push; main is also published to GitHub Pages:
+#   /          editor (add ?lab for the UI lab panel)
+#   /viewer/   viewer (empty without a project.json next to it)
+# The difftest/UI gates (tools/verify.sh) need the local game corpus and stay local.
+name: build
+
+on:
+  push:
+    branches: [main, lane-b]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: types (editor)
+        run: npm run check -w ICCPlus
+      - name: types (viewer)
+        run: npm run check -w ICCPlus_Viewer
+      - name: assemble site
+        run: |
+          mkdir -p _site
+          cp -r ICCPlus/dist/. _site/
+          rm -rf _site/desktop
+          mkdir -p _site/viewer
+          cp -r ICCPlus_Viewer/dist/. _site/viewer/
+          rm -rf _site/viewer/.vite
+          touch _site/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,3 +1,18 @@
+# cafeicc
+
+A fork of [ICC Plus 2](https://github.com/wahaha303/ICCPlus) by wahaha303 (MIT), made for
+[cyoa.cafe](https://cyoa.cafe): the goal is a clean, simple editor for new CYOA authors.
+Work in progress: the code is being tidied without changing behaviour; UI ideas sit behind
+switches that are off by default.
+
+- Try the editor online: https://dragonswho.github.io/cafeicc/ (built from `main` on every push)
+- The UI lab: https://dragonswho.github.io/cafeicc/?lab – the purple "Lab" button, bottom right
+- Docs for contributors: `CLAUDE.md`, `docs/map.md`, `docs/refactor-plan.md`, `docs/testing.md`
+
+The upstream README follows.
+
+---
+
 # Interactive CYOA Creator Plus
 ![Chrome](https://img.shields.io/badge/Chrome-49%2B-blue?logo=google-chrome&logoColor=white)
 ![Firefox](https://img.shields.io/badge/Firefox-45%2B-orange?logo=firefox-browser&logoColor=white)
