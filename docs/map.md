@@ -31,7 +31,8 @@ map `tools/refactor/maps/store.json`); importers import from the module directly
 | `state/styling-defaults.ts` | default styling objects (filter, text, images, row/object/addon, point bar, backpack) |
 | `state/ui.svelte.ts` | dialog / snackbar / viewer-settings state |
 | `state/runtime.ts` | `rt`: mutable flags shared across modules (`isActivating`, `tempEffectTimer`, `requestId`, `audioContext`, …) |
-| `engine/select.ts` | entry points of play: `selectObject`, `deselectObject`, `selectedOneMore/Less` (multi-select), `checkSelectable`, `loadActivated`; internal helpers shared by those paths (`loadForced`, `undoChoice`, `parseScoreValues`, …) |
+| `engine/select.ts` | entry points of play: `selectObject`, `deselectObject`, `selectedOneMore/Less` (multi-use). Each checks, waits (delay, dialogs, fade), then calls its `apply*`; the steps they share are small functions above them |
+| `engine/load-build.ts` | build codes: `loadActivated`, `activateProc`; entry format in `parseEntry` |
 | `engine/activation.ts` | `cleanActivated`, forced/random activation, counts, `select/deselectUpdateScore` (largest functions) |
 | `engine/effects.ts` | side effects of a choice: activate/deactivate others, hide content, word/image dialogs, scroll |
 | `engine/points.ts` | point checks and changes, variables; shared `simulateModifiedSum` / `undoModifiedSum` helpers (former 3 copies each) |

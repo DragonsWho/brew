@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, it, expect } from 'vitest';
-import { parseScoreValues } from '$core/store/engine/select';
+import { parseScoreValues } from '$core/store/engine/load-build';
 
 // Build-code part after the choice id: stored random score values (select.ts, *L load functions).
 describe('parseScoreValues', () => {

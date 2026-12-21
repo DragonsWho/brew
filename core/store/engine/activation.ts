@@ -12,7 +12,8 @@ import { deleteDiscount, emptyDiscount, fillDiscount } from './discount';
 import { setVariables, setScoreValue } from './points';
 import { cancelDelayProc, activateTempChoices, cancelPendingForcedDeselect, cancelPendingDeselect } from './selection-queue';
 import { deselectHideContent, deactivateSelf } from './effects';
-import { deselectQue, activateProc, selectedOneMore, selectedOneLess, selectObject, deselectObject } from './select';
+import { deselectQue, selectedOneMore, selectedOneLess, selectObject, deselectObject } from './select';
+import { activateProc } from './load-build';
 
 // Adds to addSet every choice behind an active, enabled discount of this score.
 function addDiscountChoices(aScore: Score, addSet: Set<Choice | SelectableAddon>) {

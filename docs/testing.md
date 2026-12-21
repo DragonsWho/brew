@@ -51,6 +51,14 @@ By hand:
 - Known fixes: the UI walk accepts exactly the differences our fixes make (`exportDiff` in `creator.mjs`), nothing else.
 - An error inside a scripted step is a crash. Swallowed on both sides it looks like "same": that hid a broken selector once.
 
+## Engine bench (`tools/engine/bench.mjs`)
+`node tools/engine/bench.mjs --ref <commit> [--tier all] [--steps 60] [--seed 1]` – run it after every change in `core/store/`.
+Two versions of `core/` play the same seeded random actions on real games in Node, without a page (vitest compiles the
+modules, time is virtual), and the whole state of the game is hashed after every action: points, choices, words, styles,
+waiting activations. The quick tier (27 games, 1620 actions) took about 1 min next to a running gate, all 146 games
+(8760 actions) under 8 min. On a difference it prints the action and the first field that differs. It does not see the page: the
+viewer difftest stays the gate before a push. Commits before `98ca3e1` have no `core/store/engine/select.ts` and cannot be a `--ref`.
+
 ## Planned suites (owner B unless noted)
 - **3a Format round-trip:** load each corpus project into the creator, export/save, compare the
   JSON of ref vs cand (normalised key order). Pins serialisation and `initializeApp` side effects.

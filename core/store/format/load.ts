@@ -8,7 +8,7 @@ import { rt } from '../state/runtime';
 import { applyCustomCSS } from '../styling/styling';
 import { audioBuffers, loadSfx } from '../media/sfx';
 import { cleanActivated } from '../engine/activation';
-import { loadActivated } from '../engine/select';
+import { loadActivated } from '../engine/load-build';
 import { normaliseProject } from './normalise';
 import { buildMaps } from './index-maps';
 

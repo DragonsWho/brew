@@ -58,7 +58,7 @@
     import Textfield from '../custom/textfield/index';
 	import { activatedMap, choiceMap } from '../store/state/app.svelte';
 	import { getSelectedObjectId } from '../store/text/labels';
-	import { loadActivated } from '../store/engine/select';
+	import { loadActivated } from '../store/engine/load-build';
 	import { replaceText } from '../store/text/words';
 
     let { open, onclose }: { open: boolean; onclose: () => void } = $props();

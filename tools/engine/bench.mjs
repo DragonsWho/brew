@@ -1,0 +1,70 @@
+#!/usr/bin/env node
+// The engine of two source trees plays the same seeded random actions on real games, in Node, without a page; the whole
+// state of the game is compared after every action. Much denser than the clicks of difftest, blind to the page.
+//
+//   node tools/engine/bench.mjs --ref <commit> [--cand <commit|dir with core/>] [--tier quick|all] [--steps 60] [--seed 1] [--jobs 8] [--only <substr>]
+import fs from 'node:fs';
+import path from 'node:path';
+import { execFileSync, spawn } from 'node:child_process';
+import { ROOT, WORK, args, engineFlagNames, firstValueDiff, loadCorpus } from '../difftest/lib.mjs';
+
+const o = args(['run', ...process.argv.slice(2)]);
+const dir = path.join(WORK, 'engine');
+fs.mkdirSync(dir, { recursive: true });
+
+function coreOf(ref) {
+  if (!ref) return path.join(ROOT, 'core');
+  if (fs.existsSync(path.join(ref, 'core'))) return path.resolve(ref, 'core');
+  const sha = execFileSync('git', ['-C', ROOT, 'rev-parse', '--short', `${ref}^{commit}`], { encoding: 'utf8' }).trim();
+  const out = path.join(dir, sha);
+  if (!fs.existsSync(out)) {
+    fs.mkdirSync(out);
+    execFileSync('tar', ['-x', '-C', out], { input: execFileSync('git', ['-C', ROOT, 'archive', sha, 'core'], { maxBuffer: 1 << 28 }) });
+  }
+  return path.join(out, 'core');
+}
+const sides = [coreOf(o.ref), coreOf(o.cand)];
+const { games } = loadCorpus({ ...o, tier: o.tier || 'quick' });
+const jobs = Math.min(Number(o.jobs || 8), games.length);
+const run = fs.mkdtempSync(path.join(dir, 'run-'));
+
+function play(side, part, list, dump) {
+  const out = path.join(run, `${side}-${part}`), core = sides[side];
+  // loadActivated lived in select.ts before it got its own module.
+  const entry = `$core/store/engine/${fs.existsSync(path.join(core, 'store/engine/load-build.ts')) ? 'load-build' : 'select'}.ts`.replace('$core', core);
+  const job = { games: list, steps: Number(o.steps || 60), seed: Number(o.seed || 1), flags: [...engineFlagNames()], out, dump, entry };
+  return new Promise((resolve, reject) => {
+    const p = spawn('npx', ['vitest', 'run', '--config', 'tools/engine/vitest.config.mts'], {
+      cwd: ROOT, env: { ...process.env, ENGINE_CORE: core, ENGINE_JOB: JSON.stringify(job), ENGINE_CACHE: path.join(run, 'cache') }, stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    let log = '';
+    p.stdout.on('data', (d) => (log += d)); p.stderr.on('data', (d) => (log += d));
+    p.on('exit', (code) => (code ? reject(new Error(log.slice(-1500))) : resolve(out)));
+  });
+}
+const read = (f) => fs.readFileSync(f, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+
+const parts = Array.from({ length: jobs }, (_, i) => games.filter((_, k) => k % jobs === i));
+const files = await Promise.all([0, 1].flatMap((side) => parts.map((list, i) => play(side, i, list))));
+const [ref, cand] = [0, 1].map((side) => new Map(files.slice(side * jobs, (side + 1) * jobs).flatMap(read).map((t) => [t.id, t.trace])));
+let bad = 0, steps = 0, odd = 0;
+for (const g of games) {
+  const a = ref.get(g.id), b = cand.get(g.id);
+  steps += a.length;
+  odd += a.filter((s) => /ERROR|LOST|UNFINISHED|CRASH/.test(s)).length;
+  const i = a.findIndex((s, k) => s !== b[k]);
+  if (i < 0) continue;
+  bad++;
+  if (bad > 5) continue;
+  console.log(`X ${g.id}, action ${i}: ${a[i]} | ${b[i]}`);
+  const [x, y] = await Promise.all([0, 1].map((side) => play(side, `dump${bad}`, [g], i)));
+  if (fs.existsSync(`${x}.state`) && fs.existsSync(`${y}.state`)) {
+    const d = firstValueDiff(...[x, y].map((f) => JSON.parse(fs.readFileSync(`${f}.state`, 'utf8'))));
+    console.log(`  ${JSON.stringify(d)}`);
+  }
+}
+for (const f of fs.readdirSync(run).filter((f) => f.startsWith('0') && f.endsWith('.errors')).slice(0, 2)) if (o.errors) console.log(fs.readFileSync(path.join(run, f), 'utf8').slice(0, 900));
+if (o.errors) for (const [id, t] of ref) for (const s of t.filter((s) => /ERROR|LOST|UNFINISHED|CRASH/.test(s)).slice(0, 2)) console.log(`  ${id}: ${s}`);
+fs.rmSync(run, { recursive: true, force: true });
+console.log(`same ${games.length - bad}, DIFF ${bad}; ${steps} actions, ${odd} with an error in the reference`);
+process.exit(bad ? 1 : 0);

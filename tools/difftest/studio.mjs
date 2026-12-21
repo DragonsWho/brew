@@ -242,6 +242,8 @@ try {
     await page.mouse.click(300, 32);
     const newCard = row.locator('[data-place-choice="0"]');
     await newCard.waitFor();
+    // A drag that starts within milliseconds of the insertion misses its slot: let the card land first.
+    await page.waitForFunction(() => !document.getAnimations().some(a => a.id.startsWith('studio-')));
     await tool('Insert choice').dragTo(newCard, { targetPosition: { x: 100, y: 30 } });
     await row.locator('[data-place-choice="1"]').waitFor();
     await page.setViewportSize({ width: 390, height: 844 });

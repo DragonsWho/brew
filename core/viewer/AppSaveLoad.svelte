@@ -131,7 +131,7 @@
     import AppBuildForm from '../shared/AppBuildForm.svelte';
 	import { buildAutoSaveSlot, buildSaveSlots, saveToSlot, deleteSlot, oldSaveSlots, loadFromSlot } from '../store/persist/saves.svelte';
 	import { getSelectedObjectId } from '../store/text/labels';
-	import { loadActivated } from '../store/engine/select';
+	import { loadActivated } from '../store/engine/load-build';
 	import { snackbarVariables } from '../store/state/ui.svelte';
 	import { lastPages } from '../store/state/app.svelte';
     import { onMount } from 'svelte';
