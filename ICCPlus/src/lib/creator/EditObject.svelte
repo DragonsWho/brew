@@ -346,6 +346,7 @@
     import { Wrapper } from '$core/custom/tooltip/index';
 	import type { Choice, ChoiceOptions, Row, SelectableAddon } from '$core/store/types';
 	import { app, choiceMap, groupMap, objectWidths, sanitizeArg, activatedMap, tmpActivatedMap, objectDesignMap, winWidth, scoreSet } from '$core/store/state/app.svelte';
+	import { choiceTemplates as templates } from './options';
 	import { checkDupId, getChoiceLabel, generateId } from '$core/store/text/labels';
 	import { checkRequirements } from '$core/store/engine/requirements';
 	import { objectWidthToNum, fixedWidth } from '$core/store/layout/width';
@@ -404,22 +405,6 @@
         contextAction: (e: MouseEvent) => { groupContext(e, choice) },
         text: 'L: Add to Group<br>R: Context Menu',
         icon: 'mdi mdi-group'
-    }];
-    const templates = [{
-        text: 'Image Top',
-        value: 1
-    }, {
-        text: 'Image Left',
-        value: 2
-    }, {
-        text: 'Image Right',
-        value: 3
-    }, {
-        text: 'Image Bottom',
-        value: 4
-    }, {
-        text: 'Image Center',
-        value: 5
     }];
     const justifies = ['start', 'center', 'end', 'space-around', 'space-between', 'fill'];
 

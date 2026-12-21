@@ -289,6 +289,7 @@
     import Textfield from '$core/custom/textfield/Textfield.svelte';
     import { Wrapper } from '$core/custom/tooltip/index';
     import { app, scoreSet, objectWidths, choiceMap, tmpActivatedMap, groupMap } from '$core/store/state/app.svelte';
+    import { addonWidths } from '../options';
     import { dlgVariables, snackbarVariables, imgDialog } from '$core/store/state/ui.svelte';
     import { generateId, getChoiceLabel, checkDupId } from '$core/store/text/labels';
     import { selectableAddonItems } from '$core/store/state/styling-defaults';
@@ -315,61 +316,6 @@
     }, {
         text: "Image Center",
         value: 5
-    }];
-    const addonWidths = [{
-        text: '1 per row',
-        value: 'col-12'
-    }, {
-        text: '11/12',
-        value: 'col-sm-11'
-    }, {
-        text: '10/12',
-        value: 'col-sm-10'
-    }, {
-        text: '9/12',
-        value: 'col-sm-9'
-    }, {
-        text: '8/12',
-        value: 'col-sm-8'
-    }, {
-        text: '7/12',
-        value: 'col-sm-7'
-    }, {
-        text: '2 per row',
-        value: 'col-sm-6'
-    }, {
-        text: '5/12',
-        value: 'col-sm-5'
-    }, {
-        text: '3 per row',
-        value: 'col-md-4'
-    }, {
-        text: '4 per row',
-        value: 'col-md-3'
-    }, {
-        text: '5 per row',
-        value: 'w-20'
-    }, {
-        text: '6 per row',
-        value: 'col-lg-2'
-    }, {
-        text: '7 per row',
-        value: 'w-14'
-    }, {
-        text: '8 per row',
-        value: 'w-12'
-    }, {
-        text: '9 per row',
-        value: 'w-11'
-    }, {
-        text: '10 per row',
-        value: 'w-10'
-    }, {
-        text: '11 per row',
-        value: 'w-9'
-    }, {
-        text: '12 per row',
-        value: 'col-xl-1'
     }];
     let addonId = '';
     let width = $state(0);

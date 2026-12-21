@@ -321,6 +321,7 @@
     import Textfield from '$core/custom/textfield/index';
     import { Wrapper } from '$core/custom/tooltip/index';
     import { app, groupMap, objectWidths, rowMap, rowDesignMap, choiceMap } from '$core/store/state/app.svelte';
+    import { rowTemplates as templates, rowJustifies as justifies } from './options';
     import { checkDupId, generateId } from '$core/store/text/labels';
     import { dlgVariables, snackbarVariables, imgDialog } from '$core/store/state/ui.svelte';
     import { getGroups } from '$lib/store/editor/id-lists.svelte';
@@ -366,33 +367,6 @@
         action: () => { dlgVariables.currentDialog = 'appRowSettings'; dlgVariables.row = row },
         text: 'Open Row Settings',
         icon: 'mdi mdi-cog'
-    }];
-    const templates = [{
-        text: 'Image Top',
-        value: 1
-    }, {
-        text: 'Image Right',
-        value: 2
-    }, {
-        text: 'Image Left',
-        value: 3
-    }, {
-        text: 'Image Bottom',
-        value: 4
-    }, {
-        text: 'Image Center',
-        value: 5
-    }];
-    const justifies = [{
-        value: 'start'
-    }, {
-        value: 'center'
-    }, {
-        value: 'end'
-    }, {
-        value: 'space-around'
-    }, {
-        value: 'space-between'
     }];
 
     // svelte-ignore state_referenced_locally

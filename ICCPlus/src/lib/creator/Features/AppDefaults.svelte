@@ -225,6 +225,8 @@
     import Select, { Option } from '$core/custom/select/index';
 	import { app, rowMap, choiceMap, objectWidths } from '$core/store/state/app.svelte';
 	import { checkDupId } from '$core/store/text/labels';
+	import { rowTemplates, choiceTemplates, rowJustifies as justifies, addonWidths } from '../options';
+	import type { Row } from '$core/store/types';
     
     let { open, onclose }: { open: boolean; onclose: () => void } = $props();
     let panel01 = $state(false);
@@ -246,104 +248,6 @@
         text: 'Y from X',
         value: '1'
     }];
-    const justifies = [{
-        value: 'start'
-    }, {
-        value: 'center'
-    }, {
-        value: 'end'
-    }, {
-        value: 'space-around'
-    }, {
-        value: 'space-between'
-    }];
-    const rowTemplates = [{
-        text: 'Image Top',
-        value: 1
-    }, {
-        text: 'Image Right',
-        value: 2
-    }, {
-        text: 'Image Left',
-        value: 3
-    }, {
-        text: 'Image Bottom',
-        value: 4
-    }, {
-        text: 'Image Center',
-        value: 5
-    }];
-    const choiceTemplates = [{
-        text: 'Image Top',
-        value: 1
-    }, {
-        text: 'Image Left',
-        value: 2
-    }, {
-        text: 'Image Right',
-        value: 3
-    }, {
-        text: 'Image Bottom',
-        value: 4
-    }, {
-        text: 'Image Center',
-        value: 5
-    }];
-    const addonWidths = [{
-        text: '1 per row',
-        value: 'col-12'
-    }, {
-        text: '11/12',
-        value: 'col-sm-11'
-    }, {
-        text: '10/12',
-        value: 'col-sm-10'
-    }, {
-        text: '9/12',
-        value: 'col-sm-9'
-    }, {
-        text: '8/12',
-        value: 'col-sm-8'
-    }, {
-        text: '7/12',
-        value: 'col-sm-7'
-    }, {
-        text: '2 per row',
-        value: 'col-sm-6'
-    }, {
-        text: '5/12',
-        value: 'col-sm-5'
-    }, {
-        text: '3 per row',
-        value: 'col-md-4'
-    }, {
-        text: '4 per row',
-        value: 'col-md-3'
-    }, {
-        text: '5 per row',
-        value: 'w-20'
-    }, {
-        text: '6 per row',
-        value: 'col-lg-2'
-    }, {
-        text: '7 per row',
-        value: 'w-14'
-    }, {
-        text: '8 per row',
-        value: 'w-12'
-    }, {
-        text: '9 per row',
-        value: 'w-11'
-    }, {
-        text: '10 per row',
-        value: 'w-10'
-    }, {
-        text: '11 per row',
-        value: 'w-9'
-    }, {
-        text: '12 per row',
-        value: 'col-xl-1'
-    }];
     
 
     function getTextContent(str: string) {
@@ -354,37 +258,13 @@
     }
 
     function idToTitle() {
-        for (let i = 0; i < app.rows.length; i++) {
-            let appRow = app.rows[i];
-            if (appRow.id.length > 2 && appRow.title !== app.defaultRowTitle) {
-                let rowTitle = getTextContent(appRow.title.replace(/[ ,]/g, '_'));
-                const tempDiv = document.createElement('div');
-                tempDiv.innerHTML = rowTitle;
+        renameIds(app.rows);
+        renameIds(app.backpack);
+    }
 
-                let id = checkDupId(rowTitle, rowMap);
-                let data = rowMap.get(appRow.id);
-                if (typeof data !== 'undefined') {
-                    rowMap.set(id, data);
-                    rowMap.delete(appRow.id);
-                    appRow.id = id;
-                }
-            }
-            for (let j = 0; j < appRow.objects.length; j++) {
-                let appChoice = appRow.objects[j];
-                if (appChoice.id.length > 2 && appChoice.title !== app.defaultChoiceTitle) {
-                    let choiceTitle = getTextContent(appChoice.title.replace(/[ ,]/g, '_'));
-                    let id = checkDupId(choiceTitle, choiceMap);
-                    let data = choiceMap.get(appChoice.id);
-                    if (typeof data !== 'undefined') {
-                        choiceMap.set(id, data);
-                        choiceMap.delete(appChoice.id);
-                        appChoice.id = id;
-                    }
-                }
-            }
-        }
-        for (let i = 0; i < app.backpack.length; i++) {
-            let appRow = app.backpack[i];
+    function renameIds(rows: Row[]) {
+        for (let i = 0; i < rows.length; i++) {
+            let appRow = rows[i];
             if (appRow.id.length > 2 && appRow.title !== app.defaultRowTitle) {
                 let rowTitle = getTextContent(appRow.title.replace(/[ ,]/g, '_'));
                 let id = checkDupId(rowTitle, rowMap);
