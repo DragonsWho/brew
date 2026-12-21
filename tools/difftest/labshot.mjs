@@ -38,6 +38,8 @@ const openReqPanel = async (page) => {
     await page.waitForTimeout(300);
   }
 };
+// Flags shown on a new, empty project (no game loaded).
+const EMPTY = new Set(['start-card']);
 const SCENES = {
   'req-sentence': openReqPanel,
   'saveload-sections': async (page) => { await click(page, tb('mdi-content-save')); },
@@ -66,9 +68,11 @@ async function shot(browser, buildDir, game, flag, on, file) {
   await page.goto(BASE + 'index.html?lab', { waitUntil: 'domcontentloaded', timeout: 30000 });
   await page.getByRole('button', { name: /open cyoa creator/i }).click({ timeout: 30000 });
   await page.waitForSelector('.mdc-drawer, .mdc-top-app-bar', { timeout: 15000 });
+  if (!EMPTY.has(flag)) {
   await click(page, tb('mdi-content-save'));
   await page.locator('.mdc-dialog--open input[type=file][accept*=".json"]').first().setInputFiles({ name: 'project.json', mimeType: 'application/json', buffer: bytes });
   await page.waitForFunction(() => document.querySelectorAll('.toolbar--row').length > 0, null, { timeout: 45000, polling: 200 });
+  }
   for (let i = 0; i < 4 && (await page.evaluate(C.openDialogs)); i++) { await page.keyboard.press('Escape'); await page.waitForTimeout(300); }
   await page.waitForTimeout(500);
   if (SCENES[flag]) await SCENES[flag](page);

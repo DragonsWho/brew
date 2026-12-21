@@ -55,6 +55,7 @@
     <SnackbarLabel class="text-center" />
 </Snackbar>
 <LabPanel />
+<StartCard />
 
 <script lang="ts">
     import Button, { Label, Icon as BtnIcon } from '@smui/button';
@@ -64,6 +65,7 @@
     import ViewerMain from '$lib/viewer/ViewerMain.svelte';
     import InfoMain from '$lib/information/InfoMain.svelte';
     import LabPanel from '$lib/creator/lab/LabPanel.svelte';
+    import StartCard from '$lib/creator/lab/StartCard.svelte';
     import { app, currentComponent, currentTheme, appVersion, activatedMap, tmpActivatedMap } from '$core/store/state/app.svelte';
     import { bgmPlayer, waitingBgmList, bgmVariables } from '$core/store/media/bgm.svelte';
     import { initBuildSaves } from '$core/store/persist/saves.svelte';

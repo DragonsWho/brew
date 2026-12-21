@@ -52,4 +52,11 @@ export const NOTES: LabNote[] = [
         what: '"Save slots in this browser", "Project file" (save/load .json, save with separate images) and "Publish" (Page settings – the unlabelled cog today – and Export Playable Web Package), each with a one-line hint.',
         why: 'Browser slots, files and publishing look alike today; the viewer settings hide behind a bare cog although the tab title is set in 37% of games.',
     },
+    {
+        id: 'start-card',
+        group: 'Newcomers',
+        title: 'Getting started card on an empty project',
+        what: 'A new, empty project shows a small card bottom-left: 7 steps (row → choices → points → requirements → look → test → save/publish), each naming the real button. Can be hidden; shows only while there are no rows.',
+        why: 'An empty editor is a dashed box and a column of icons. Classic ICC had an in-app FAQ; ICC+ 2 has none. Points and requirements are in 93–94% of games, so a newcomer needs them on day one.',
+    },
 ];
