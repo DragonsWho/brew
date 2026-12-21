@@ -8,372 +8,103 @@ Owner: `choice` = Choice, `addon` = Addon, `row` = Row, `app` = project root,
 `data` = the row / choice / design group a design dialog is opened for,
 `~name` = local component state, not a project field. Paths relative to `ICCPlus/src/lib/creator/`.
 
-## EditObject.svelte (139)
-
-| line | section | control | label | field | used |
-|---|---|---|---|---|---|
-| 27 |  | Textfield | Random Weight | `choice.randomWeight` | 0 |
-| 43 |  | Tiptap | Choice Title | `choice.title` | 95 |
-| 45 |  | Textfield | Choice Title | `choice.title` | 95 |
-| 52 |  | Tiptap | Choice Text | `choice.text` | 95 |
-| 54 |  | Textfield | Choice Text | `choice.text` | 95 |
-| 60 |  | Textfield | Choice Id | `choice.id` | 95 |
-| 64 |  | Textfield | Debug Title | `choice.debugTitle` | 9 |
-| 70 |  | Select | Template | `choice.template` | 17 |
-| 77 |  | Select | Choices Per Row | `choice.objectWidth` | 56 |
-| 131 | Addons: | Checkbox | Use Seperate Layout | `choice.useSeperateAddon` | 0 |
-| 142 | Addons: | Select | Addon Justify | `choice.addonJustify` | 53 |
-| 244 | This Choice | Checkbox | Can Be Selected Multiple Times | `choice.isSelectableMultiple` | 64 |
-| 280 | This Choice | Checkbox | Use a Simple Variable | `choice.isMultipleUseVariable` | 64 |
-| 300 | This Choice | Checkbox | Allow First Selection by Clicking the Choice | `choice.allowSelectByClick` | 7 |
-| 309 | This Choice | Checkbox | Hide Counter Until First Selection | `choice.hideCounterUntilSelect` | 2 |
-| 318 | This Choice | Checkbox | Hide Counter if Requirement Is Missing | `choice.hideMultipleCounter` | 2 |
-| 326 | This Choice | Checkbox | Enable Slider for Selection | `choice.useSlider` | 7 |
-| 338 | This Choice | Checkbox | Hide Counter Completely | `choice.hideCounter` | 3 |
-| 351 | This Choice | Autocomplete | Point Type | `choice.multipleScoreId` | 7 |
-| 367 | This Choice | Textfield | Number at which the minus stops working | `choice.numMultipleTimesMinus` | 5 |
-| 369 | This Choice | Textfield | Number at which the plus stops working | `choice.numMultipleTimesPluss` | 65 |
-| 374 | This Choice | Checkbox | Cannot Be Selected Manually | `choice.isNotSelectable` | 47 |
-| 382 | This Choice | Checkbox | Cannot Be Deselected Manually | `choice.selectOnce` | 29 |
-| 390 | This Choice | Checkbox | Cannot Be Deselected by Requirement | `choice.notDeselectedByReq` | 0 |
-| 398 | This Choice | Checkbox | Cannot Be Reset Manually | `choice.notDeselectedByClean` | 7 |
-| 409 | This Choice | Checkbox | Cannot Be Shown in Result Row | `choice.isNotResult` | 16 |
-| 417 | This Choice | Checkbox | Cannot Be Shown in Build Form | `choice.isNotBuild` | 2 |
-| 425 | This Choice | Checkbox | Cannot Be Shown in Score Update | `choice.hideScoreUpdate` | 0 |
-| 433 | This Choice | Checkbox | Cannot Be Searched | `choice.isNotSearchable` | 2 |
-| 441 | This Choice | Checkbox | Allows the Player to Upload Image | `choice.isImageUpload` | 17 |
-| 449 | This Choice | Checkbox | Will Be Selected After a Delay | `choice.isSelectDelayed` | 1 |
-| 464 | This Choice | Textfield | Delay | `choice.selectDelayTime` | 1 |
-| 468 | This Choice | Checkbox | Will Be Deselected After a Delay | `choice.isDeselectDelayed` | 0 |
-| 483 | This Choice | Textfield | Delay | `choice.deselectDelayTime` | 0 |
-| 487 | This Choice | Checkbox | Will Be Automatically Selected | `choice.isAutoActive` | 8 |
-| 493 | This Choice | Checkbox | Show Scores in First Visible Addon | `choice.showScoreInAddon` | 0 |
-| 503 | This Choice | Checkbox | Show Requirements in First Visible Addon | `choice.showReqInAddon` | 0 |
-| 514 | This Choice | Checkbox | Show Counter in First Visible Addon | `choice.showMulInAddon` | 0 |
-| 525 | This Choice | Checkbox | Does Not Count as a Selected Choice in This Row | `choice.isCountDisabled` | 6 |
-| 534 | This Choice | Checkbox | Deselect When All Addons Are Deselected | `choice.deselectWhenNoAddon` | 0 |
-| 545 | This Choice | Checkbox | Show Debug Title in Build Form | `choice.showDebugTitle` | 0 |
-| 570 | Other Choices | Checkbox | Clear All Selected Choices | `choice.cleanACtivatedOnSelect` | 5 |
-| 578 | Other Choices | Checkbox | Force Other Choices to Be Active | `choice.activateOtherChoice` | 35 |
-| 595 | Other Choices | Checkbox | Keep Other Choices Active when Deselected | `choice.isNotDeactivate` | 10 |
-| 603 | Other Choices | Checkbox | Allow Deselection of Activated Choices | `choice.isAllowDeselect` | 9 |
-| 615 | Other Choices | Checkbox | Activate Choices Again After Reset | `choice.activateAfterReset` | 0 |
-| 624 | Other Choices | Checkbox | Prevent Activation of Unselectable Choices | `choice.isNotActiveUnselectable` | 1 |
-| 632 | Other Choices | Checkbox | Activate Choices at Random | `choice.isActivateRandom` | 1 |
-| 645 | Other Choices | Textfield | Number of choices to activate | `choice.numActivateRandom` | 3 |
-| 647 | Other Choices | Textfield | Choice / Group IDs | `choice.activateThisChoice` | 37 |
-| 652 | Other Choices | Checkbox | Deactivate Other Choices | `choice.deactivateOtherChoice` | 23 |
-| 667 | Other Choices | Textfield | Choice / Group IDs | `choice.deactivateThisChoice` | 23 |
-| 672 | Other Choices | Checkbox | Discount Other Choices | `choice.discountOther` | 16 |
-| 709 | Other Choices | Checkbox | Allow Stacking Discounts | `choice.stackableDiscount` | 3 |
-| 717 | Other Choices | Checkbox | Enable Minimum Score Cap | `choice.discountLowLimitIsOn` | 1 |
-| 731 | Other Choices | Textfield | Score Cap | `choice.discountLowLimit` | 0 |
-| 735 | Other Choices | Checkbox | Display Discounted Score | `choice.discountShow` | 11 |
-| 755 | Other Choices | Checkbox | Display Repeated Text Only Once | `choice.discountTextDuplicated` | 7 |
-| 763 | Other Choices | Checkbox | Display Original Score | `choice.showOrigScore` | 0 |
-| 773 | Other Choices | Checkbox | Replace Score Text Completely | `choice.replaceScoreText` | 4 |
-| 788 | Other Choices | Checkbox | Hide Score Value | `choice.hideScoreValue` | 4 |
-| 798 | Other Choices | Checkbox | Hide Score Icon | `choice.hideScoreIcon` | 0 |
-| 808 | Other Choices | Textfield | Text Before | `choice.discountBeforeText` | 3 |
-| 811 | Other Choices | Textfield | Text After | `choice.discountAfterText` | 2 |
-| 815 | Other Choices | Textfield | Added to Text Before | `choice.discountBeforeText` | 3 |
-| 818 | Other Choices | Textfield | Added to Text After | `choice.discountAfterText` | 2 |
-| 823 | Other Choices | Checkbox | Specify Number of Choices to Be Discounted | `choice.useDiscountCount` | 0 |
-| 838 | Other Choices | Checkbox | Count Multi-Choice Selections Separately | `choice.countPerSelection` | 0 |
-| 848 | Other Choices | Textfield | Number of choices | `choice.discountCount` | 0 |
-| 852 | Other Choices | Checkbox | Select Individual Choices Instead of Groups | `choice.isDisChoices` | 9 |
-| 883 | Other Choices | Select | Operator | `choice.discountOperator` | 16 |
-| 890 | Other Choices | Textfield | Discount Value | `choice.discountValue` | 11 |
-| 895 | Other Choices | Checkbox | Duplicate a Row | `choice.duplicateRow` | 0 |
-| 910 | Other Choices | Checkbox | Do Not Add Suffix to Requirement IDs | `choice.dRowAddSufReq` | 0 |
-| 920 | Other Choices | Checkbox | Do Not Add Suffix to Function IDs | `choice.dRowAddSufFunc` | 0 |
-| 933 | Other Choices | Autocomplete | Source Row (to be duplicated) | `choice.duplicateRowId` | 0 |
-| 945 | Other Choices | Autocomplete | Target Placement (insert after) | `choice.duplicateRowPlace` | 0 |
-| 961 | Other Choices | Checkbox | Hide the Contents of Choices | `choice.isContentHidden` | 4 |
-| 983 | Other Choices | Checkbox | Adjust Allowed Choices for Rows | `choice.addToAllowChoice` | 25 |
-| 999 | Other Choices | Textfield | Number to increase or decrease | `choice.numbAddToAllowChoice` | 25 |
-| 1004 | Other Choices | Checkbox | Show All Addons | `choice.showAllAddons` | 0 |
-| 1014 | Other Choices | Checkbox | Change Image Template | `choice.changeTemplates` | 0 |
-| 1029 | Other Choices | Checkbox | Change Addon Image Template too | `choice.changeAddonTemplate` | 0 |
-| 1042 | Other Choices | Select | Template | `choice.changeToThisTemplate` | 0 |
-| 1049 | Other Choices | Textfield | Row / Choice / Group IDs | `choice.changeTemplatesList` | 0 |
-| 1054 | Other Choices | Checkbox | Change Choices Per Row | `choice.changeWidth` | 0 |
-| 1072 | Other Choices | Select | Template | `choice.changeToThisWidth` | 0 |
-| 1079 | Other Choices | Textfield | Row / Choice / Group IDs | `choice.changeWidthList` | 0 |
-| 1101 | Effects | Checkbox | Scroll to Row | `choice.scrollToRow` | 20 |
-| 1115 | Effects | Checkbox | Scroll to Choice Instead | `choice.scrollToObject` | 8 |
-| 1129 | Effects | Autocomplete | Target Choice | `choice.scrollObjectId` | 8 |
-| 1142 | Effects | Autocomplete | Target Row | `choice.scrollRowId` | 20 |
-| 1159 | Effects | Checkbox | Change Point Bar Design | `choice.changePointBar` | 2 |
-| 1176 | Effects | Checkbox | Change Point Bar Background Color | `choice.changeBarBgColorIsOn` | 2 |
-| 1190 | Effects | ColorPicker |  | `choice.changedBarBgColor` | 2 |
-| 1194 | Effects | Checkbox | Change Point Bar Text Color | `choice.changeBarTextColorIsOn` | 0 |
-| 1208 | Effects | ColorPicker |  | `choice.changedBarTextColor` | 0 |
-| 1212 | Effects | Checkbox | Change Point Bar Icon Color | `choice.changeBarIconColorIsOn` | 2 |
-| 1226 | Effects | ColorPicker |  | `choice.changedBarIconColor` | 2 |
-| 1232 | Effects | Checkbox | Change Background Color | `choice.changeBackground` | 11 |
-| 1248 | Effects | Checkbox | Use Backgrond Image | `choice.changeBgImage` | 8 |
-| 1273 | Effects | ColorPicker |  | `choice.changedBgColorCode` | 7 |
-| 1279 | Effects | Checkbox | Enable Background Music | `choice.setBgmIsOn` | 24 |
-| 1297 | Effects | Checkbox | Use External URL | `choice.useAudioURL` | 0 |
-| 1307 | Effects | Checkbox | Do Not Loop Music | `choice.bgmNoLoop` | 0 |
-| 1317 | Effects | Checkbox | Enable Fade In | `choice.bgmFadeIn` | 6 |
-| 1330 | Effects | Checkbox | Enable Fade Out | `choice.bgmFadeOut` | 4 |
-| 1347 | Effects | Textfield | Fade In Duration | `choice.bgmFadeInSec` | 6 |
-| 1350 | Effects | Textfield | Fade Out Duration | `choice.bgmFadeOutSec` | 4 |
-| 1352 | Effects | Textfield |  | `choice.bgmId` | 24 |
-| 1357 | Effects | Checkbox | Mute Background Music | `choice.muteBgm` | 9 |
-| 1367 | Effects | Checkbox | Enable Sound Effect | `choice.useSfx` | 0 |
-| 1383 | Effects | Checkbox | Play on Choice Selected | `choice.sfxOnSelect` | 0 |
-| 1395 | Effects | Autocomplete | Sound Effect | `choice.sfxIdOnSelect` | 0 |
-| 1410 | Effects | Checkbox | Play on Choice Deselected | `choice.sfxOnDeselect` | 0 |
-| 1422 | Effects | Autocomplete | Sound Effect | `choice.sfxIdOnDeselect` | 0 |
-| 1437 | Effects | Checkbox | Trigger Fade Transition | `choice.isFadeTransition` | 8 |
-| 1455 | Effects | ColorPicker |  | `choice.fadeTransitionColor` | 8 |
-| 1458 | Effects | Textfield | Fade In Duration | `choice.fadeInTransitionTime` | 5 |
-| 1461 | Effects | Textfield | Fade Out Duration | `choice.fadeOutTransitionTime` | 8 |
-| 1482 | Miscellaneous | Checkbox | Multiply into Point Types | `choice.multiplyPointtypeIsOn` | 0 |
-| 1499 | Miscellaneous | Checkbox | Use a Point Type as multiplier | `choice.multiplyPointtypeIsId` | 0 |
-| 1514 | Miscellaneous | Autocomplete | Multiplied by | `choice.multiplyWithThis` | 2 |
-| 1525 | Miscellaneous | Textfield | Multiplied by | `choice.multiplyWithThis` | 2 |
-| 1531 | Miscellaneous | Checkbox | Divide into Point Types | `choice.dividePointtypeIsOn` | 0 |
-| 1548 | Miscellaneous | Textfield | Divided by | `choice.divideWithThis` | 0 |
-| 1553 | Miscellaneous | Checkbox | Set Point Types Value | `choice.setPointtypeIsOn` | 1 |
-| 1570 | Miscellaneous | Textfield | Expression | `choice.setWithThis` | 1 |
-| 1575 | Miscellaneous | Checkbox | Set Variable Status | `choice.isChangeVariables` | 0 |
-| 1592 | Miscellaneous | Select | Value | `choice.changeType` | 0 |
-| 1601 | Miscellaneous | Checkbox | Change Word | `choice.textfieldIsOn` | 17 |
-| 1621 | Miscellaneous | Checkbox | Allows the Player to Set Word | `choice.customTextfieldIsOn` | 10 |
-| 1634 | Miscellaneous | Autocomplete | Word ID | `choice.idOfTheTextfieldWord` | 18 |
-| 1644 | Miscellaneous | Textfield | Prompt Text | `choice.wordPromptText` | 11 |
-| 1646 | Miscellaneous | Textfield | Replacement Text when Selected | `choice.wordChangeSelect` | 15 |
-| 1648 | Miscellaneous | Textfield | Replacement Text when Deselected | `choice.wordChangeDeselect` | 16 |
-| 1653 | Miscellaneous | Checkbox | Show Confirm Dialog | `choice.confirmIsOn` | 5 |
-| 1673 | Miscellaneous | Textfield | Dialog Text | `choice.wordPromptText` | 11 |
-| 1678 | Miscellaneous | Checkbox | Must Be Selected to Show Backpack Button | `choice.backpackBtnRequirement` | 1 |
-
-## Object/EditAddon.svelte (120)
-
-| line | section | control | label | field | used |
-|---|---|---|---|---|---|
-| 43 |  | Checkbox | Always show this addon | `addon.showAddon` | 12 |
-| 53 |  | Checkbox | Hide unless this choice is selected | `addon.hideAddon` | 13 |
-| 64 |  | Checkbox | Skip displaying choice score / requirement | `addon.skipIndex` | 0 |
-| 76 |  | Checkbox | This addon is selectable | `addon.isSelectable` | 6 |
-| 86 |  | Textfield | Addon Id | `addon.id` | 6 |
-| 90 |  | Select | Template | `addon.template` | 4 |
-| 97 |  | Select | Addons per row | `addon.addonWidth` | 35 |
-| 106 |  | Tiptap | Addon Title | `addon.title` | 43 |
-| 108 |  | Textfield | Addon Title | `addon.title` | 43 |
-| 113 |  | Tiptap | Addon Text | `addon.text` | 50 |
-| 115 |  | Textfield | Addon Text | `addon.text` | 50 |
-| 205 | This Addon | Checkbox | Can Be Selected Multiple Times | `addon.isSelectableMultiple` | 1 |
-| 242 | This Addon | Checkbox | Use a Simple Variable | `addon.isMultipleUseVariable` | 1 |
-| 262 | This Addon | Checkbox | Allow First Selection by Clicking the Choice | `addon.allowSelectByClick` | 0 |
-| 271 | This Addon | Checkbox | Hide Counter Until First Selection | `addon.hideCounterUntilSelect` | 0 |
-| 280 | This Addon | Checkbox | Hide Counter if Requirement Is Missing | `addon.hideMultipleCounter` | 0 |
-| 288 | This Addon | Checkbox | Enable Slider for Selection | `addon.useSlider` | 1 |
-| 300 | This Addon | Checkbox | Hide Counter Completely | `addon.hideCounter` | 0 |
-| 313 | This Addon | Autocomplete | Point Type | `addon.multipleScoreId` | 0 |
-| 329 | This Addon | Textfield | Number at which the minus stops working | `addon.numMultipleTimesMinus` | 0 |
-| 331 | This Addon | Textfield | Number at which the plus stops working | `addon.numMultipleTimesPluss` | 1 |
-| 336 | This Addon | Checkbox | Cannot Be Selected Manually | `addon.isNotSelectable` | 1 |
-| 344 | This Addon | Checkbox | Cannot Be Deselected Manually | `addon.selectOnce` | 0 |
-| 352 | This Addon | Checkbox | Cannot Be Reset Manually | `addon.notDeselectedByClean` | 0 |
-| 363 | This Addon | Checkbox | Cannot Be Shown in Result Row | `addon.isNotResult` | 0 |
-| 371 | This Addon | Checkbox | Cannot Be Shown in Build Form | `addon.isNotBuild` | 0 |
-| 379 | This Addon | Checkbox | Cannot Be Shown in Score Update | `addon.hideScoreUpdate` | 0 |
-| 387 | This Addon | Checkbox | Cannot Be Searched | `addon.isNotSearchable` | 0 |
-| 395 | This Addon | Checkbox | Allows the Player to Upload Image | `addon.isImageUpload` | 0 |
-| 403 | This Addon | Checkbox | Will Deselect Parent Choice when Deselected | `addon.deselectParent` | 0 |
-| 411 | This Addon | Checkbox | Counts as a Selected Choice in This Row | `addon.countAsChoice` | 0 |
-| 436 | Other Choices | Checkbox | Clear All Selected Choices | `addon.cleanACtivatedOnSelect` | 0 |
-| 444 | Other Choices | Checkbox | Force Other Choices to Be Active | `addon.activateOtherChoice` | 0 |
-| 461 | Other Choices | Checkbox | Keep Other Choices Active when Deselected | `addon.isNotDeactivate` | 0 |
-| 469 | Other Choices | Checkbox | Allow Deselection of Activated Choices | `addon.isAllowDeselect` | 0 |
-| 481 | Other Choices | Checkbox | Activate Choices Again After Reset | `addon.activateAfterReset` | 0 |
-| 490 | Other Choices | Checkbox | Prevent Activation of Unselectable Choices | `addon.isNotActiveUnselectable` | 0 |
-| 498 | Other Choices | Checkbox | Activate Choices at Random | `addon.isActivateRandom` | 0 |
-| 511 | Other Choices | Textfield | Number of choices to activate | `addon.numActivateRandom` | 0 |
-| 513 | Other Choices | Textfield | Choice / Group IDs | `addon.activateThisChoice` | 0 |
-| 518 | Other Choices | Checkbox | Deactivate Other Choices | `addon.deactivateOtherChoice` | 0 |
-| 533 | Other Choices | Textfield | Choice / Group IDs | `addon.deactivateThisChoice` | 0 |
-| 538 | Other Choices | Checkbox | Discount Other Choices | `addon.discountOther` | 0 |
-| 573 | Other Choices | Checkbox | Allow Stacking Discounts | `addon.stackableDiscount` | 0 |
-| 581 | Other Choices | Checkbox | Enable Minimum Score Cap | `addon.discountLowLimitIsOn` | 0 |
-| 595 | Other Choices | Textfield | Score Cap | `addon.discountLowLimit` | 0 |
-| 599 | Other Choices | Checkbox | Display Discounted Score | `addon.discountShow` | 0 |
-| 619 | Other Choices | Checkbox | Display Repeated Text Only Once | `addon.discountTextDuplicated` | 0 |
-| 627 | Other Choices | Checkbox | Display Original Score | `addon.showOrigScore` | 0 |
-| 637 | Other Choices | Checkbox | Replace Score Text Completely | `addon.replaceScoreText` | 0 |
-| 652 | Other Choices | Checkbox | Hide Score Value | `addon.hideScoreValue` | 0 |
-| 662 | Other Choices | Checkbox | Hide Score Icon | `addon.hideScoreIcon` | 0 |
-| 672 | Other Choices | Textfield | Text Before | `addon.discountBeforeText` | 0 |
-| 675 | Other Choices | Textfield | Text After | `addon.discountAfterText` | 0 |
-| 679 | Other Choices | Textfield | Added to Text Before | `addon.discountBeforeText` | 0 |
-| 682 | Other Choices | Textfield | Added to Text After | `addon.discountAfterText` | 0 |
-| 687 | Other Choices | Checkbox | Specify Number of Choices to Be Discounted | `addon.useDiscountCount` | 0 |
-| 702 | Other Choices | Checkbox | Count Multi-Choice Selections Separately | `addon.countPerSelection` | 0 |
-| 712 | Other Choices | Textfield | Number of choices | `addon.discountCount` | 0 |
-| 716 | Other Choices | Checkbox | Select Individual Choices Instead of Groups | `addon.isDisChoices` | 0 |
-| 747 | Other Choices | Select | Operator | `addon.discountOperator` | 0 |
-| 754 | Other Choices | Textfield | Discount Value | `addon.discountValue` | 0 |
-| 759 | Other Choices | Checkbox | Duplicate a Row | `addon.duplicateRow` | 0 |
-| 774 | Other Choices | Checkbox | Do Not Add Suffix to Requirement IDs | `addon.dRowAddSufReq` | 0 |
-| 784 | Other Choices | Checkbox | Do Not Add Suffix to Function IDs | `addon.dRowAddSufFunc` | 0 |
-| 797 | Other Choices | Autocomplete | Source Row (to be duplicated) | `addon.duplicateRowId` | 0 |
-| 809 | Other Choices | Autocomplete | Target Placement (insert after) | `addon.duplicateRowPlace` | 0 |
-| 825 | Other Choices | Checkbox | Hide the Contents of Choices | `addon.isContentHidden` | 0 |
-| 847 | Other Choices | Checkbox | Adjust Allowed Choices for Rows | `addon.addToAllowChoice` | 1 |
-| 863 | Other Choices | Textfield | Number to increase or decrease | `addon.numbAddToAllowChoice` | 1 |
-| 868 | Other Choices | Checkbox | Show All Addons | `addon.showAllAddons` | 0 |
-| 878 | Other Choices | Checkbox | Change Image Template | `addon.changeTemplates` | 0 |
-| 893 | Other Choices | Checkbox | Change Addon Image Template too | `addon.changeAddonTemplate` | 0 |
-| 906 | Other Choices | Select | Template | `addon.changeToThisTemplate` | 0 |
-| 913 | Other Choices | Textfield | Row / Choice / Group IDs | `addon.changeTemplatesList` | 0 |
-| 918 | Other Choices | Checkbox | Change Choices Per Row | `addon.changeWidth` | 0 |
-| 936 | Other Choices | Select | Template | `addon.changeToThisWidth` | 0 |
-| 943 | Other Choices | Textfield | Row / Choice / Group IDs | `addon.changeWidthList` | 0 |
-| 965 | Effects | Checkbox | Scroll to Row | `addon.scrollToRow` | 0 |
-| 979 | Effects | Checkbox | Scroll to Choice Instead | `addon.scrollToObject` | 0 |
-| 993 | Effects | Autocomplete | Target Choice | `addon.scrollObjectId` | 0 |
-| 1006 | Effects | Autocomplete | Target Row | `addon.scrollRowId` | 0 |
-| 1023 | Effects | Checkbox | Change Point Bar Design | `addon.changePointBar` | 0 |
-| 1040 | Effects | Checkbox | Change Point Bar Background Color | `addon.changeBarBgColorIsOn` | 0 |
-| 1054 | Effects | ColorPicker |  | `addon.changedBarBgColor` | 0 |
-| 1058 | Effects | Checkbox | Change Point Bar Text Color | `addon.changeBarTextColorIsOn` | 0 |
-| 1072 | Effects | ColorPicker |  | `addon.changedBarTextColor` | 0 |
-| 1076 | Effects | Checkbox | Change Point Bar Icon Color | `addon.changeBarIconColorIsOn` | 0 |
-| 1090 | Effects | ColorPicker |  | `addon.changedBarIconColor` | 0 |
-| 1096 | Effects | Checkbox | Change Background Color | `addon.changeBackground` | 0 |
-| 1112 | Effects | Checkbox | Use Backgrond Image | `addon.changeBgImage` | 0 |
-| 1137 | Effects | ColorPicker |  | `addon.changedBgColorCode` | 0 |
-| 1143 | Effects | Checkbox | Enable Background Music | `addon.setBgmIsOn` | 0 |
-| 1161 | Effects | Checkbox | Use External URL | `addon.useAudioURL` | 0 |
-| 1171 | Effects | Checkbox | Do Not Loop Music | `addon.bgmNoLoop` | 0 |
-| 1181 | Effects | Checkbox | Enable Fade In | `addon.bgmFadeIn` | 0 |
-| 1194 | Effects | Checkbox | Enable Fade Out | `addon.bgmFadeOut` | 0 |
-| 1211 | Effects | Textfield | Fade In Duration | `addon.bgmFadeInSec` | 0 |
-| 1214 | Effects | Textfield | Fade Out Duration | `addon.bgmFadeOutSec` | 0 |
-| 1216 | Effects | Textfield | Mute Background Music | `addon.bgmId` | 0 |
-| 1221 | Effects | Checkbox | Mute Background Music | `addon.muteBgm` | 0 |
-| 1248 | Miscellaneous | Checkbox | Multiply into Point Types | `addon.multiplyPointtypeIsOn` | 0 |
-| 1265 | Miscellaneous | Checkbox | Use a Point Type as multiplier | `addon.multiplyPointtypeIsId` | 0 |
-| 1280 | Miscellaneous | Autocomplete | Multiplied by | `addon.multiplyWithThis` | 0 |
-| 1293 | Miscellaneous | Textfield | Multiplied by | `addon.multiplyWithThis` | 0 |
-| 1299 | Miscellaneous | Checkbox | Divide into Point Types | `addon.dividePointtypeIsOn` | 0 |
-| 1316 | Miscellaneous | Textfield | Divided by | `addon.divideWithThis` | 0 |
-| 1321 | Miscellaneous | Checkbox | Set Point Types Value | `addon.setPointtypeIsOn` | 0 |
-| 1338 | Miscellaneous | Textfield | Expression | `addon.setWithThis` | 0 |
-| 1343 | Miscellaneous | Checkbox | Set Variable Status | `addon.isChangeVariables` | 0 |
-| 1360 | Miscellaneous | Select | Value | `addon.changeType` | 0 |
-| 1369 | Miscellaneous | Checkbox | Change Word | `addon.textfieldIsOn` | 0 |
-| 1389 | Miscellaneous | Checkbox | Allows the Player to Set Word | `addon.customTextfieldIsOn` | 0 |
-| 1402 | Miscellaneous | Autocomplete | Word ID | `addon.idOfTheTextfieldWord` | 0 |
-| 1414 | Miscellaneous | Textfield | Prompt Text | `addon.wordPromptText` | 0 |
-| 1416 | Miscellaneous | Textfield | Replacement Text when Selected | `addon.wordChangeSelect` | 0 |
-| 1418 | Miscellaneous | Textfield | Replacement Text when Deselected | `addon.wordChangeDeselect` | 0 |
-| 1423 | Miscellaneous | Checkbox | Show Confirm Dialog | `addon.confirmIsOn` | 0 |
-| 1443 | Miscellaneous | Textfield | Dialog Text | `addon.wordPromptText` | 0 |
-| 1448 | Miscellaneous | Checkbox | Must Be Selected to Show Backpack Button | `addon.backpackBtnRequirement` | 0 |
-
 ## Design/AppFilter.svelte (93)
 
 | line | section | control | label | field | used |
 |---|---|---|---|---|---|
 | 10 |  | Checkbox | <span class="title--text">Filter</span> | `data.privateFilterIsOn` | 48 |
 | 37 |  | Checkbox | Preview Behind Dialog | `~isTransparent` |  |
-| 53 |  | Switch | Hide the Choice Completely | `styling.selFilterVisibleIsOn` | 4 |
-| 61 |  | Checkbox |  | `styling.selFilterBlurIsOn` | 2 |
-| 63 |  | Textfield | Blur | `styling.selFilterBlur` | 2 |
-| 65 |  | Checkbox |  | `styling.selFilterBrightIsOn` | 2 |
-| 67 |  | Textfield | Brightness | `styling.selFilterBright` | 95 |
-| 69 |  | Checkbox |  | `styling.selFilterContIsOn` | 2 |
-| 71 |  | Textfield | Contrast | `styling.selFilterCont` | 95 |
-| 75 |  | Checkbox |  | `styling.selFilterHueIsOn` | 2 |
-| 77 |  | Textfield | Hue-rotate | `styling.selFilterHue` | 6 |
-| 79 |  | Checkbox |  | `styling.selFilterInvertIsOn` | 0 |
-| 81 |  | Textfield | Invert | `styling.selFilterInvert` | 0 |
-| 83 |  | Checkbox |  | `styling.selFilterSepiaIsOn` | 0 |
-| 85 |  | Textfield | Sepia | `styling.selFilterSepia` | 0 |
-| 89 |  | Checkbox |  | `styling.selFilterOpacIsOn` | 5 |
-| 91 |  | Textfield | Opacity | `styling.selFilterOpac` | 95 |
-| 93 |  | Checkbox |  | `styling.selFilterSaturIsOn` | 0 |
-| 95 |  | Textfield | Saturate | `styling.selFilterSatur` | 95 |
-| 97 |  | Checkbox |  | `styling.selFilterGrayIsOn` | 0 |
-| 99 |  | Textfield | Greyscale | `styling.selFilterGray` | 0 |
-| 105 |  | Checkbox | Background Color | `styling.selBgColorIsOn` | 87 |
-| 111 |  | Checkbox | Overlay on Image? | `styling.selOverlayOnImage` | 4 |
-| 117 |  | ColorPicker | Border Color | `styling.selFilterBgColor` | 95 |
-| 122 |  | Checkbox | Border Color | `styling.selBorderColorIsOn` | 17 |
-| 128 |  | ColorPicker | Image Border Color | `styling.selFilterBorderColor` | 88 |
-| 133 |  | Checkbox | Image Border Color | `styling.selImgBorderColorIsOn` | 4 |
-| 139 |  | ColorPicker | Choice Title Color | `styling.selFilterImgBorderColor` | 40 |
-| 144 |  | Checkbox | Choice Title Color | `styling.selCTitleColorIsOn` | 10 |
-| 150 |  | ColorPicker | Choice Text Color | `styling.selFilterCTitleColor` | 88 |
-| 157 |  | Checkbox | Choice Text Color | `styling.selCTextColorIsOn` | 11 |
-| 163 |  | ColorPicker | Addon Title Color | `styling.selFilterCTextColor` | 88 |
-| 168 |  | Checkbox | Addon Title Color | `styling.selATitleColorIsOn` | 6 |
-| 174 |  | ColorPicker | Addon Text Color | `styling.selFilterATitleColor` | 88 |
-| 179 |  | Checkbox | Addon Text Color | `styling.selATextColorIsOn` | 4 |
-| 185 |  | ColorPicker | Score & Requirement Color | `styling.selFilterATextColor` | 88 |
-| 190 |  | Checkbox | Score & Requirement Color | `styling.selScoreTextColorIsOn` | 7 |
-| 196 |  | ColorPicker | Hide the Choice Completely | `styling.selFilterSTextColor` | 65 |
-| 206 |  | Switch | Hide the Choice Completely | `styling.reqFilterVisibleIsOn` | 41 |
-| 214 |  | Checkbox |  | `styling.reqFilterBlurIsOn` | 19 |
-| 216 |  | Textfield | Blur | `styling.reqFilterBlur` | 31 |
-| 218 |  | Checkbox |  | `styling.reqFilterBrightIsOn` | 4 |
-| 220 |  | Textfield | Brightness | `styling.reqFilterBright` | 95 |
-| 222 |  | Checkbox |  | `styling.reqFilterContIsOn` | 0 |
-| 224 |  | Textfield | Contrast | `styling.reqFilterCont` | 95 |
-| 228 |  | Checkbox |  | `styling.reqFilterHueIsOn` | 0 |
-| 230 |  | Textfield | Hue-rotate | `styling.reqFilterHue` | 0 |
-| 232 |  | Checkbox |  | `styling.reqFilterInvertIsOn` | 3 |
-| 234 |  | Textfield | Invert | `styling.reqFilterInvert` | 5 |
-| 236 |  | Checkbox |  | `styling.reqFilterSepiaIsOn` | 0 |
-| 238 |  | Textfield | Sepia | `styling.reqFilterSepia` | 0 |
-| 242 |  | Checkbox |  | `styling.reqFilterOpacIsOn` | 87 |
-| 244 |  | Textfield | Opacity | `styling.reqFilterOpac` | 95 |
-| 246 |  | Checkbox |  | `styling.reqFilterSaturIsOn` | 1 |
-| 248 |  | Textfield | Saturate | `styling.reqFilterSatur` | 92 |
-| 250 |  | Checkbox |  | `styling.reqFilterGrayIsOn` | 12 |
-| 252 |  | Textfield | Greyscale | `styling.reqFilterGray` | 17 |
-| 258 |  | Checkbox | Background Color | `styling.reqBgColorIsOn` | 13 |
-| 264 |  | Checkbox | Overlay on Image? | `styling.reqOverlayOnImage` | 0 |
-| 270 |  | ColorPicker | Border Color | `styling.reqFilterBgColor` | 95 |
-| 275 |  | Checkbox | Border Color | `styling.reqBorderColorIsOn` | 0 |
-| 281 |  | ColorPicker | Image Border Color | `styling.reqFilterBorderColor` | 87 |
-| 286 |  | Checkbox | Image Border Color | `styling.reqImgBorderColorIsOn` | 0 |
-| 292 |  | ColorPicker | Choice Title Color | `styling.reqFilterImgBorderColor` | 0 |
-| 297 |  | Checkbox | Choice Title Color | `styling.reqCTitleColorIsOn` | 0 |
-| 303 |  | ColorPicker | Choice Text Color | `styling.reqFilterCTitleColor` | 87 |
-| 310 |  | Checkbox | Choice Text Color | `styling.reqCTextColorIsOn` | 4 |
-| 316 |  | ColorPicker | Addon Title Color | `styling.reqFilterCTextColor` | 88 |
-| 321 |  | Checkbox | Addon Title Color | `styling.reqATitleColorIsOn` | 1 |
-| 327 |  | ColorPicker | Addon Text Color | `styling.reqFilterATitleColor` | 88 |
-| 332 |  | Checkbox | Addon Text Color | `styling.reqATextColorIsOn` | 1 |
-| 338 |  | ColorPicker | Score & Requirement Color | `styling.reqFilterATextColor` | 88 |
-| 343 |  | Checkbox | Score & Requirement Color | `styling.reqScoreTextColorIsOn` | 2 |
-| 349 |  | ColorPicker | Hide the Choice Completely | `styling.reqFilterSTextColor` | 65 |
-| 359 |  | Switch | Hide the Choice Completely | `styling.unselFilterVisibleIsOn` | 3 |
-| 367 |  | Checkbox |  | `styling.unselFilterBlurIsOn` | 0 |
-| 369 |  | Textfield | Blur | `styling.unselFilterBlur` | 3 |
-| 371 |  | Checkbox |  | `styling.unselFilterBrightIsOn` | 0 |
-| 373 |  | Textfield | Brightness | `styling.unselFilterBright` | 90 |
-| 375 |  | Checkbox |  | `styling.unselFilterContIsOn` | 0 |
-| 377 |  | Textfield | Contrast | `styling.unselFilterCont` | 90 |
-| 381 |  | Checkbox |  | `styling.unselFilterHueIsOn` | 0 |
-| 383 |  | Textfield | Hue-rotate | `styling.unselFilterHue` | 0 |
-| 385 |  | Checkbox |  | `styling.unselFilterInvertIsOn` | 1 |
-| 387 |  | Textfield | Invert | `styling.unselFilterInvert` | 1 |
-| 389 |  | Checkbox |  | `styling.unselFilterSepiaIsOn` | 0 |
-| 391 |  | Textfield | Sepia | `styling.unselFilterSepia` | 1 |
-| 395 |  | Checkbox |  | `styling.unselFilterOpacIsOn` | 7 |
-| 397 |  | Textfield | Opacity | `styling.unselFilterOpac` | 90 |
-| 399 |  | Checkbox |  | `styling.unselFilterSaturIsOn` | 0 |
-| 401 |  | Textfield | Saturate | `styling.unselFilterSatur` | 66 |
-| 403 |  | Checkbox |  | `styling.unselFilterGrayIsOn` | 2 |
-| 405 |  | Textfield | Greyscale | `styling.unselFilterGray` | 2 |
+| 54 |  | Switch | Hide the Choice Completely | `styling.selFilterVisibleIsOn` | 4 |
+| 62 |  | Checkbox |  | `styling.selFilterBlurIsOn` | 2 |
+| 64 |  | Textfield | Blur | `styling.selFilterBlur` | 2 |
+| 66 |  | Checkbox |  | `styling.selFilterBrightIsOn` | 2 |
+| 68 |  | Textfield | Brightness | `styling.selFilterBright` | 95 |
+| 70 |  | Checkbox |  | `styling.selFilterContIsOn` | 2 |
+| 72 |  | Textfield | Contrast | `styling.selFilterCont` | 95 |
+| 76 |  | Checkbox |  | `styling.selFilterHueIsOn` | 2 |
+| 78 |  | Textfield | Hue-rotate | `styling.selFilterHue` | 6 |
+| 80 |  | Checkbox |  | `styling.selFilterInvertIsOn` | 0 |
+| 82 |  | Textfield | Invert | `styling.selFilterInvert` | 0 |
+| 84 |  | Checkbox |  | `styling.selFilterSepiaIsOn` | 0 |
+| 86 |  | Textfield | Sepia | `styling.selFilterSepia` | 0 |
+| 90 |  | Checkbox |  | `styling.selFilterOpacIsOn` | 5 |
+| 92 |  | Textfield | Opacity | `styling.selFilterOpac` | 95 |
+| 94 |  | Checkbox |  | `styling.selFilterSaturIsOn` | 0 |
+| 96 |  | Textfield | Saturate | `styling.selFilterSatur` | 95 |
+| 98 |  | Checkbox |  | `styling.selFilterGrayIsOn` | 0 |
+| 100 |  | Textfield | Greyscale | `styling.selFilterGray` | 0 |
+| 106 |  | Checkbox | Background Color | `styling.selBgColorIsOn` | 87 |
+| 112 |  | Checkbox | Overlay on Image? | `styling.selOverlayOnImage` | 4 |
+| 118 |  | ColorPicker | Border Color | `styling.selFilterBgColor` | 95 |
+| 123 |  | Checkbox | Border Color | `styling.selBorderColorIsOn` | 17 |
+| 129 |  | ColorPicker | Image Border Color | `styling.selFilterBorderColor` | 88 |
+| 134 |  | Checkbox | Image Border Color | `styling.selImgBorderColorIsOn` | 4 |
+| 140 |  | ColorPicker | Choice Title Color | `styling.selFilterImgBorderColor` | 40 |
+| 145 |  | Checkbox | Choice Title Color | `styling.selCTitleColorIsOn` | 10 |
+| 151 |  | ColorPicker | Choice Text Color | `styling.selFilterCTitleColor` | 88 |
+| 158 |  | Checkbox | Choice Text Color | `styling.selCTextColorIsOn` | 11 |
+| 164 |  | ColorPicker | Addon Title Color | `styling.selFilterCTextColor` | 88 |
+| 169 |  | Checkbox | Addon Title Color | `styling.selATitleColorIsOn` | 6 |
+| 175 |  | ColorPicker | Addon Text Color | `styling.selFilterATitleColor` | 88 |
+| 180 |  | Checkbox | Addon Text Color | `styling.selATextColorIsOn` | 4 |
+| 186 |  | ColorPicker | Score & Requirement Color | `styling.selFilterATextColor` | 88 |
+| 191 |  | Checkbox | Score & Requirement Color | `styling.selScoreTextColorIsOn` | 7 |
+| 197 |  | ColorPicker | Hide the Choice Completely | `styling.selFilterSTextColor` | 65 |
+| 207 |  | Switch | Hide the Choice Completely | `styling.reqFilterVisibleIsOn` | 41 |
+| 215 |  | Checkbox |  | `styling.reqFilterBlurIsOn` | 19 |
+| 217 |  | Textfield | Blur | `styling.reqFilterBlur` | 31 |
+| 219 |  | Checkbox |  | `styling.reqFilterBrightIsOn` | 4 |
+| 221 |  | Textfield | Brightness | `styling.reqFilterBright` | 95 |
+| 223 |  | Checkbox |  | `styling.reqFilterContIsOn` | 0 |
+| 225 |  | Textfield | Contrast | `styling.reqFilterCont` | 95 |
+| 229 |  | Checkbox |  | `styling.reqFilterHueIsOn` | 0 |
+| 231 |  | Textfield | Hue-rotate | `styling.reqFilterHue` | 0 |
+| 233 |  | Checkbox |  | `styling.reqFilterInvertIsOn` | 3 |
+| 235 |  | Textfield | Invert | `styling.reqFilterInvert` | 5 |
+| 237 |  | Checkbox |  | `styling.reqFilterSepiaIsOn` | 0 |
+| 239 |  | Textfield | Sepia | `styling.reqFilterSepia` | 0 |
+| 243 |  | Checkbox |  | `styling.reqFilterOpacIsOn` | 87 |
+| 245 |  | Textfield | Opacity | `styling.reqFilterOpac` | 95 |
+| 247 |  | Checkbox |  | `styling.reqFilterSaturIsOn` | 1 |
+| 249 |  | Textfield | Saturate | `styling.reqFilterSatur` | 92 |
+| 251 |  | Checkbox |  | `styling.reqFilterGrayIsOn` | 12 |
+| 253 |  | Textfield | Greyscale | `styling.reqFilterGray` | 17 |
+| 259 |  | Checkbox | Background Color | `styling.reqBgColorIsOn` | 13 |
+| 265 |  | Checkbox | Overlay on Image? | `styling.reqOverlayOnImage` | 0 |
+| 271 |  | ColorPicker | Border Color | `styling.reqFilterBgColor` | 95 |
+| 276 |  | Checkbox | Border Color | `styling.reqBorderColorIsOn` | 0 |
+| 282 |  | ColorPicker | Image Border Color | `styling.reqFilterBorderColor` | 87 |
+| 287 |  | Checkbox | Image Border Color | `styling.reqImgBorderColorIsOn` | 0 |
+| 293 |  | ColorPicker | Choice Title Color | `styling.reqFilterImgBorderColor` | 0 |
+| 298 |  | Checkbox | Choice Title Color | `styling.reqCTitleColorIsOn` | 0 |
+| 304 |  | ColorPicker | Choice Text Color | `styling.reqFilterCTitleColor` | 87 |
+| 311 |  | Checkbox | Choice Text Color | `styling.reqCTextColorIsOn` | 4 |
+| 317 |  | ColorPicker | Addon Title Color | `styling.reqFilterCTextColor` | 88 |
+| 322 |  | Checkbox | Addon Title Color | `styling.reqATitleColorIsOn` | 1 |
+| 328 |  | ColorPicker | Addon Text Color | `styling.reqFilterATitleColor` | 88 |
+| 333 |  | Checkbox | Addon Text Color | `styling.reqATextColorIsOn` | 1 |
+| 339 |  | ColorPicker | Score & Requirement Color | `styling.reqFilterATextColor` | 88 |
+| 344 |  | Checkbox | Score & Requirement Color | `styling.reqScoreTextColorIsOn` | 2 |
+| 350 |  | ColorPicker | Hide the Choice Completely | `styling.reqFilterSTextColor` | 65 |
+| 360 |  | Switch | Hide the Choice Completely | `styling.unselFilterVisibleIsOn` | 3 |
+| 368 |  | Checkbox |  | `styling.unselFilterBlurIsOn` | 0 |
+| 370 |  | Textfield | Blur | `styling.unselFilterBlur` | 3 |
+| 372 |  | Checkbox |  | `styling.unselFilterBrightIsOn` | 0 |
+| 374 |  | Textfield | Brightness | `styling.unselFilterBright` | 90 |
+| 376 |  | Checkbox |  | `styling.unselFilterContIsOn` | 0 |
+| 378 |  | Textfield | Contrast | `styling.unselFilterCont` | 90 |
+| 382 |  | Checkbox |  | `styling.unselFilterHueIsOn` | 0 |
+| 384 |  | Textfield | Hue-rotate | `styling.unselFilterHue` | 0 |
+| 386 |  | Checkbox |  | `styling.unselFilterInvertIsOn` | 1 |
+| 388 |  | Textfield | Invert | `styling.unselFilterInvert` | 1 |
+| 390 |  | Checkbox |  | `styling.unselFilterSepiaIsOn` | 0 |
+| 392 |  | Textfield | Sepia | `styling.unselFilterSepia` | 1 |
+| 396 |  | Checkbox |  | `styling.unselFilterOpacIsOn` | 7 |
+| 398 |  | Textfield | Opacity | `styling.unselFilterOpac` | 90 |
+| 400 |  | Checkbox |  | `styling.unselFilterSaturIsOn` | 0 |
+| 402 |  | Textfield | Saturate | `styling.unselFilterSatur` | 66 |
+| 404 |  | Checkbox |  | `styling.unselFilterGrayIsOn` | 2 |
+| 406 |  | Textfield | Greyscale | `styling.unselFilterGray` | 2 |
 
 ## Design/AppAddonDesign.svelte (50)
 
@@ -381,54 +112,54 @@ Owner: `choice` = Choice, `addon` = Addon, `row` = Row, `app` = project root,
 |---|---|---|---|---|---|
 | 11 |  | Checkbox | <span class="title--text">Addon Design</span> | `data.privateAddonIsOn` | 6 |
 | 39 |  | Checkbox | Preview Behind Dialog | `~isTransparent` |  |
-| 52 |  | Switch | Use a Seperate Design? | `styling.useAddonDesign` | 5 |
-| 62 |  | Switch | Advanced Design? | `styling.addonDesignIsAdvanced` | 5 |
-| 72 |  | Textfield | Margin | `styling.addonMargin` | 54 |
-| 73 |  | Textfield | Padding | `styling.addonTextPadding` | 54 |
-| 75 |  | Select | Border Style | `styling.addonBorderStyle` | 57 |
-| 80 |  | Textfield | Border Width | `styling.addonBorderWidth` | 56 |
-| 82 |  | Checkbox | Enable Border | `styling.addonBorderIsOn` | 2 |
-| 90 |  | Textfield | Horizontal Shadow | `styling.addonDropShadowH` | 0 |
-| 91 |  | Textfield | Vertical Shadow | `styling.addonDropShadowV` | 0 |
-| 92 |  | Textfield | Shadow Blur | `styling.addonDropShadowBlur` | 3 |
-| 93 |  | Textfield | Shadow Spread | `styling.addonDropShadowSpread` | 3 |
-| 95 |  | Checkbox | Enable Shadow | `styling.addonDropShadowIsOn` | 3 |
-| 102 |  | Switch | Drop Shadow or Box Shadow? | `styling.addonUseBoxShadowIsOn` | 2 |
-| 111 |  | Textfield | Border-radius Top Left | `styling.addonBorderRadiusTopLeft` | 3 |
-| 112 |  | Textfield | Border-radius Top Right | `styling.addonBorderRadiusTopRight` | 3 |
-| 113 |  | Textfield | Border-radius Bottom Right | `styling.addonBorderRadiusBottomRight` | 3 |
-| 114 |  | Textfield | Border-radius Bottom Left | `styling.addonBorderRadiusBottomLeft` | 3 |
-| 116 |  | Switch | Border-Radius Percent or Pixels? | `styling.addonBorderRadiusIsPixels` | 54 |
-| 122 |  | Checkbox | Border-Radius Cuts off overflow | `styling.addonOverflowIsOn` | 52 |
-| 133 |  | Textfield | Space between the addons | `styling.addonMargin` | 54 |
-| 134 |  | Textfield | Space between the text in the addons and its border | `styling.addonTextPadding` | 54 |
-| 136 |  | Checkbox | Enable Border | `styling.addonBorderIsOn` | 2 |
-| 144 |  | Select | Border Style | `styling.addonBorderStyle` | 57 |
-| 149 |  | Textfield | Border Width | `styling.addonBorderWidth` | 56 |
-| 151 |  | Checkbox | Enable Shadow | `styling.addonDropShadowIsOn` | 3 |
-| 158 |  | Switch | Drop Shadow or Box Shadow? | `styling.addonUseBoxShadowIsOn` | 2 |
-| 167 |  | Textfield | Border-radius Top | `styling.addonBorderRadiusTopLeft` | 3 |
-| 168 |  | Textfield | Border-radius Bottom | `styling.addonBorderRadiusBottomLeft` | 3 |
-| 170 |  | Textfield | The Higher the number the bigger the shadow will be | `styling.addonDropShadowH` | 0 |
-| 182 |  | ColorPicker |  | `styling.addonBorderColor` | 63 |
-| 188 |  | ColorPicker | Apply padding to the Addon Title | `styling.addonDropShadowColor` | 62 |
-| 193 |  | Checkbox | Apply padding to the Addon Title | `styling.titlePaddingIsOn` | 9 |
-| 199 |  | Checkbox | Enable Gradient | `styling.addonGradientIsOn` | 0 |
-| 205 |  | Textfield | Gradient when Not Selected | `styling.addonGradient` | 0 |
-| 206 |  | Textfield | Gradient when Selected | `styling.addonGradientOnSelect` | 0 |
-| 207 |  | Textfield | Gradient when Missing Requirement | `styling.addonGradientOnReq` | 0 |
-| 211 |  | Checkbox | Use addon background color? | `styling.addonBgColorIsOn` | 0 |
-| 219 |  | ColorPicker |  | `styling.addonBgColor` | 62 |
-| 222 |  | Checkbox | Use a Background Image? | `styling.useAddonBackgroundImage` | 0 |
-| 237 |  | Checkbox | Overlay color on image? | `styling.isAddonBackgroundOverlay` | 0 |
-| 244 |  | Checkbox | Does it repeat? | `styling.isAddonBackgroundRepeat` | 0 |
-| 252 |  | Checkbox | Does it fit in? | `styling.isAddonBackgroundFitIn` | 0 |
-| 289 |  | Select | Image Repeat | `styling.addonBorderImageRepeat` | 54 |
-| 294 |  | Textfield | Border Width | `styling.addonBorderImageWidth` | 54 |
-| 297 |  | Textfield | Slice Top | `styling.addonBorderImageSliceTop` | 54 |
-| 298 |  | Textfield | Slice Bottom | `styling.addonBorderImageSliceBottom` | 54 |
-| 301 |  | Textfield | Slice Left | `styling.addonBorderImageSliceLeft` | 54 |
-| 302 |  | Textfield | Slice Right | `styling.addonBorderImageSliceRight` | 54 |
+| 53 |  | Switch | Use a Seperate Design? | `styling.useAddonDesign` | 5 |
+| 63 |  | Switch | Advanced Design? | `styling.addonDesignIsAdvanced` | 5 |
+| 73 |  | Textfield | Margin | `styling.addonMargin` | 54 |
+| 74 |  | Textfield | Padding | `styling.addonTextPadding` | 54 |
+| 76 |  | Select | Border Style | `styling.addonBorderStyle` | 57 |
+| 81 |  | Textfield | Border Width | `styling.addonBorderWidth` | 56 |
+| 83 |  | Checkbox | Enable Border | `styling.addonBorderIsOn` | 2 |
+| 91 |  | Textfield | Horizontal Shadow | `styling.addonDropShadowH` | 0 |
+| 92 |  | Textfield | Vertical Shadow | `styling.addonDropShadowV` | 0 |
+| 93 |  | Textfield | Shadow Blur | `styling.addonDropShadowBlur` | 3 |
+| 94 |  | Textfield | Shadow Spread | `styling.addonDropShadowSpread` | 3 |
+| 96 |  | Checkbox | Enable Shadow | `styling.addonDropShadowIsOn` | 3 |
+| 103 |  | Switch | Drop Shadow or Box Shadow? | `styling.addonUseBoxShadowIsOn` | 2 |
+| 112 |  | Textfield | Border-radius Top Left | `styling.addonBorderRadiusTopLeft` | 3 |
+| 113 |  | Textfield | Border-radius Top Right | `styling.addonBorderRadiusTopRight` | 3 |
+| 114 |  | Textfield | Border-radius Bottom Right | `styling.addonBorderRadiusBottomRight` | 3 |
+| 115 |  | Textfield | Border-radius Bottom Left | `styling.addonBorderRadiusBottomLeft` | 3 |
+| 117 |  | Switch | Border-Radius Percent or Pixels? | `styling.addonBorderRadiusIsPixels` | 54 |
+| 123 |  | Checkbox | Border-Radius Cuts off overflow | `styling.addonOverflowIsOn` | 52 |
+| 134 |  | Textfield | Space between the addons | `styling.addonMargin` | 54 |
+| 135 |  | Textfield | Space between the text in the addons and its border | `styling.addonTextPadding` | 54 |
+| 137 |  | Checkbox | Enable Border | `styling.addonBorderIsOn` | 2 |
+| 145 |  | Select | Border Style | `styling.addonBorderStyle` | 57 |
+| 150 |  | Textfield | Border Width | `styling.addonBorderWidth` | 56 |
+| 152 |  | Checkbox | Enable Shadow | `styling.addonDropShadowIsOn` | 3 |
+| 159 |  | Switch | Drop Shadow or Box Shadow? | `styling.addonUseBoxShadowIsOn` | 2 |
+| 168 |  | Textfield | Border-radius Top | `styling.addonBorderRadiusTopLeft` | 3 |
+| 169 |  | Textfield | Border-radius Bottom | `styling.addonBorderRadiusBottomLeft` | 3 |
+| 171 |  | Textfield | The Higher the number the bigger the shadow will be | `styling.addonDropShadowH` | 0 |
+| 183 |  | ColorPicker |  | `styling.addonBorderColor` | 63 |
+| 189 |  | ColorPicker | Apply padding to the Addon Title | `styling.addonDropShadowColor` | 62 |
+| 194 |  | Checkbox | Apply padding to the Addon Title | `styling.titlePaddingIsOn` | 9 |
+| 200 |  | Checkbox | Enable Gradient | `styling.addonGradientIsOn` | 0 |
+| 206 |  | Textfield | Gradient when Not Selected | `styling.addonGradient` | 0 |
+| 207 |  | Textfield | Gradient when Selected | `styling.addonGradientOnSelect` | 0 |
+| 208 |  | Textfield | Gradient when Missing Requirement | `styling.addonGradientOnReq` | 0 |
+| 212 |  | Checkbox | Use addon background color? | `styling.addonBgColorIsOn` | 0 |
+| 220 |  | ColorPicker |  | `styling.addonBgColor` | 62 |
+| 223 |  | Checkbox | Use a Background Image? | `styling.useAddonBackgroundImage` | 0 |
+| 238 |  | Checkbox | Overlay color on image? | `styling.isAddonBackgroundOverlay` | 0 |
+| 245 |  | Checkbox | Does it repeat? | `styling.isAddonBackgroundRepeat` | 0 |
+| 253 |  | Checkbox | Does it fit in? | `styling.isAddonBackgroundFitIn` | 0 |
+| 290 |  | Select | Image Repeat | `styling.addonBorderImageRepeat` | 54 |
+| 295 |  | Textfield | Border Width | `styling.addonBorderImageWidth` | 54 |
+| 298 |  | Textfield | Slice Top | `styling.addonBorderImageSliceTop` | 54 |
+| 299 |  | Textfield | Slice Bottom | `styling.addonBorderImageSliceBottom` | 54 |
+| 302 |  | Textfield | Slice Left | `styling.addonBorderImageSliceLeft` | 54 |
+| 303 |  | Textfield | Slice Right | `styling.addonBorderImageSliceRight` | 54 |
 
 ## Design/AppRowDesign.svelte (48)
 
@@ -436,52 +167,156 @@ Owner: `choice` = Choice, `addon` = Addon, `row` = Row, `app` = project root,
 |---|---|---|---|---|---|
 | 11 |  | Checkbox | <span class="title--text">Row Design</span> | `data.privateRowIsOn` | 33 |
 | 38 |  | Checkbox | Preview Behind Dialog | `~isTransparent` |  |
-| 50 |  | Switch | Advanced Design? | `styling.rowDesignIsAdvanced` | 47 |
-| 60 |  | Textfield | Text Margin | `styling.rowMargin` | 90 |
-| 61 |  | Textfield | Row Left and Right Margin | `styling.rowBodyMarginSides` | 93 |
-| 62 |  | Textfield | Row Top Margin | `styling.rowBodyMarginTop` | 92 |
-| 63 |  | Textfield | Row Bottom Margin | `styling.rowBodyMarginBottom` | 95 |
-| 64 |  | Textfield | Row Header Bottom Margin | `styling.rowHeaderMarginBottom` | 2 |
-| 66 |  | Textfield | Text Left and Right Padding | `styling.rowTextPaddingY` | 95 |
-| 67 |  | Textfield | Text Top and Bottom Padding | `styling.rowTextPaddingX` | 94 |
-| 71 |  | Textfield | Horizontal Shadow | `styling.rowDropShadowH` | 34 |
-| 72 |  | Textfield | Vertical Shadow | `styling.rowDropShadowV` | 35 |
-| 73 |  | Textfield | Shadow Blur | `styling.rowDropShadowBlur` | 41 |
-| 74 |  | Textfield | Shadow Spread | `styling.rowDropShadowSpread` | 27 |
-| 76 |  | Textfield | Button Height | `styling.rowButtonXPadding` | 0 |
-| 77 |  | Textfield | Button Width | `styling.rowButtonYPadding` | 0 |
-| 81 |  | Textfield | Border-radius Top Left | `styling.rowBorderRadiusTopLeft` | 55 |
-| 82 |  | Textfield | Border-radius Top Right | `styling.rowBorderRadiusTopRight` | 55 |
-| 83 |  | Textfield | Border-radius Bottom Right | `styling.rowBorderRadiusBottomRight` | 48 |
-| 84 |  | Textfield | Border-radius Bottom Left | `styling.rowBorderRadiusBottomLeft` | 48 |
-| 86 |  | Select | Border Style | `styling.rowBorderStyle` | 95 |
-| 91 |  | Textfield | Border Width | `styling.rowBorderWidth` | 93 |
-| 98 |  | Textfield | Width of the row top | `styling.rowMargin` | 90 |
-| 99 |  | Textfield | Space at the right and left of the rows | `styling.rowBodyMarginSides` | 93 |
-| 100 |  | Textfield | Space Between Rows | `styling.rowBodyMarginBottom` | 95 |
-| 101 |  | Textfield | Space Between Header and Choices | `styling.rowHeaderMarginBottom` | 2 |
-| 105 |  | Textfield | Text Left and Right Padding | `styling.rowTextPaddingY` | 95 |
-| 106 |  | Textfield | Text Top and Bottom Padding | `styling.rowTextPaddingX` | 94 |
-| 108 |  | Textfield | The Higher the number the bigger the shadow will be | `styling.rowDropShadowH` | 34 |
-| 116 |  | Select | Border Style | `styling.rowBorderStyle` | 95 |
-| 121 |  | Textfield | Border Width | `styling.rowBorderWidth` | 93 |
-| 123 |  | Textfield | Border-radius Top | `styling.rowBorderRadiusTopLeft` | 55 |
-| 124 |  | Textfield | Border-radius Bottom | `styling.rowBorderRadiusBottomLeft` | 48 |
-| 131 |  | Checkbox | Enable Border | `styling.rowBorderIsOn` | 63 |
-| 138 |  | ColorPicker | Enable Shadow | `styling.rowBorderColor` | 95 |
-| 143 |  | Checkbox | Enable Shadow | `styling.rowDropShadowIsOn` | 36 |
-| 150 |  | Switch | Drop Shadow or Box Shadow? | `styling.rowUseBoxShadowIsOn` | 5 |
-| 158 |  | ColorPicker | Border-Radius Percent or Pixels? | `styling.rowDropShadowColor` | 95 |
-| 163 |  | Switch | Border-Radius Percent or Pixels? | `styling.rowBorderRadiusIsPixels` | 87 |
-| 169 |  | Checkbox | Border-Radius Cuts off overflow | `styling.rowOverflowIsOn` | 93 |
-| 175 |  | Checkbox | Enable Gradient | `styling.rowGradientIsOn` | 1 |
-| 181 |  | Textfield | Gradient | `styling.rowGradient` | 2 |
-| 203 |  | Select | Image Repeat | `styling.rowBorderImageRepeat` | 69 |
-| 208 |  | Textfield | Border Width | `styling.rowBorderImageWidth` | 69 |
-| 211 |  | Textfield | Slice Top | `styling.rowBorderImageSliceTop` | 68 |
-| 212 |  | Textfield | Slice Bottom | `styling.rowBorderImageSliceBottom` | 68 |
-| 215 |  | Textfield | Slice Left | `styling.rowBorderImageSliceLeft` | 68 |
-| 216 |  | Textfield | Slice Right | `styling.rowBorderImageSliceRight` | 68 |
+| 51 |  | Switch | Advanced Design? | `styling.rowDesignIsAdvanced` | 47 |
+| 61 |  | Textfield | Text Margin | `styling.rowMargin` | 90 |
+| 62 |  | Textfield | Row Left and Right Margin | `styling.rowBodyMarginSides` | 93 |
+| 63 |  | Textfield | Row Top Margin | `styling.rowBodyMarginTop` | 92 |
+| 64 |  | Textfield | Row Bottom Margin | `styling.rowBodyMarginBottom` | 95 |
+| 65 |  | Textfield | Row Header Bottom Margin | `styling.rowHeaderMarginBottom` | 2 |
+| 67 |  | Textfield | Text Left and Right Padding | `styling.rowTextPaddingY` | 95 |
+| 68 |  | Textfield | Text Top and Bottom Padding | `styling.rowTextPaddingX` | 94 |
+| 72 |  | Textfield | Horizontal Shadow | `styling.rowDropShadowH` | 34 |
+| 73 |  | Textfield | Vertical Shadow | `styling.rowDropShadowV` | 35 |
+| 74 |  | Textfield | Shadow Blur | `styling.rowDropShadowBlur` | 41 |
+| 75 |  | Textfield | Shadow Spread | `styling.rowDropShadowSpread` | 27 |
+| 77 |  | Textfield | Button Height | `styling.rowButtonXPadding` | 0 |
+| 78 |  | Textfield | Button Width | `styling.rowButtonYPadding` | 0 |
+| 82 |  | Textfield | Border-radius Top Left | `styling.rowBorderRadiusTopLeft` | 55 |
+| 83 |  | Textfield | Border-radius Top Right | `styling.rowBorderRadiusTopRight` | 55 |
+| 84 |  | Textfield | Border-radius Bottom Right | `styling.rowBorderRadiusBottomRight` | 48 |
+| 85 |  | Textfield | Border-radius Bottom Left | `styling.rowBorderRadiusBottomLeft` | 48 |
+| 87 |  | Select | Border Style | `styling.rowBorderStyle` | 95 |
+| 92 |  | Textfield | Border Width | `styling.rowBorderWidth` | 93 |
+| 99 |  | Textfield | Width of the row top | `styling.rowMargin` | 90 |
+| 100 |  | Textfield | Space at the right and left of the rows | `styling.rowBodyMarginSides` | 93 |
+| 101 |  | Textfield | Space Between Rows | `styling.rowBodyMarginBottom` | 95 |
+| 102 |  | Textfield | Space Between Header and Choices | `styling.rowHeaderMarginBottom` | 2 |
+| 106 |  | Textfield | Text Left and Right Padding | `styling.rowTextPaddingY` | 95 |
+| 107 |  | Textfield | Text Top and Bottom Padding | `styling.rowTextPaddingX` | 94 |
+| 109 |  | Textfield | The Higher the number the bigger the shadow will be | `styling.rowDropShadowH` | 34 |
+| 117 |  | Select | Border Style | `styling.rowBorderStyle` | 95 |
+| 122 |  | Textfield | Border Width | `styling.rowBorderWidth` | 93 |
+| 124 |  | Textfield | Border-radius Top | `styling.rowBorderRadiusTopLeft` | 55 |
+| 125 |  | Textfield | Border-radius Bottom | `styling.rowBorderRadiusBottomLeft` | 48 |
+| 132 |  | Checkbox | Enable Border | `styling.rowBorderIsOn` | 63 |
+| 139 |  | ColorPicker | Enable Shadow | `styling.rowBorderColor` | 95 |
+| 144 |  | Checkbox | Enable Shadow | `styling.rowDropShadowIsOn` | 36 |
+| 151 |  | Switch | Drop Shadow or Box Shadow? | `styling.rowUseBoxShadowIsOn` | 5 |
+| 159 |  | ColorPicker | Border-Radius Percent or Pixels? | `styling.rowDropShadowColor` | 95 |
+| 164 |  | Switch | Border-Radius Percent or Pixels? | `styling.rowBorderRadiusIsPixels` | 87 |
+| 170 |  | Checkbox | Border-Radius Cuts off overflow | `styling.rowOverflowIsOn` | 93 |
+| 176 |  | Checkbox | Enable Gradient | `styling.rowGradientIsOn` | 1 |
+| 182 |  | Textfield | Gradient | `styling.rowGradient` | 2 |
+| 204 |  | Select | Image Repeat | `styling.rowBorderImageRepeat` | 69 |
+| 209 |  | Textfield | Border Width | `styling.rowBorderImageWidth` | 69 |
+| 212 |  | Textfield | Slice Top | `styling.rowBorderImageSliceTop` | 68 |
+| 213 |  | Textfield | Slice Bottom | `styling.rowBorderImageSliceBottom` | 68 |
+| 216 |  | Textfield | Slice Left | `styling.rowBorderImageSliceLeft` | 68 |
+| 217 |  | Textfield | Slice Right | `styling.rowBorderImageSliceRight` | 68 |
+
+## Object/AddonFnOther.svelte (47)
+
+| line | section | control | label | field | used |
+|---|---|---|---|---|---|
+| 3 |  | Checkbox | Clear All Selected Choices | `addon.cleanACtivatedOnSelect` | 0 |
+| 11 |  | Checkbox | Force Other Choices to Be Active | `addon.activateOtherChoice` | 0 |
+| 28 |  | Checkbox | Keep Other Choices Active when Deselected | `addon.isNotDeactivate` | 0 |
+| 36 |  | Checkbox | Allow Deselection of Activated Choices | `addon.isAllowDeselect` | 0 |
+| 48 |  | Checkbox | Activate Choices Again After Reset | `addon.activateAfterReset` | 0 |
+| 57 |  | Checkbox | Prevent Activation of Unselectable Choices | `addon.isNotActiveUnselectable` | 0 |
+| 65 |  | Checkbox | Activate Choices at Random | `addon.isActivateRandom` | 0 |
+| 78 |  | Textfield | Number of choices to activate | `addon.numActivateRandom` | 0 |
+| 80 |  | Textfield | Choice / Group IDs | `addon.activateThisChoice` | 0 |
+| 85 |  | Checkbox | Deactivate Other Choices | `addon.deactivateOtherChoice` | 0 |
+| 100 |  | Textfield | Choice / Group IDs | `addon.deactivateThisChoice` | 0 |
+| 105 |  | Checkbox | Discount Other Choices | `addon.discountOther` | 0 |
+| 140 |  | Checkbox | Allow Stacking Discounts | `addon.stackableDiscount` | 0 |
+| 148 |  | Checkbox | Enable Minimum Score Cap | `addon.discountLowLimitIsOn` | 0 |
+| 162 |  | Textfield | Score Cap | `addon.discountLowLimit` | 0 |
+| 166 |  | Checkbox | Display Discounted Score | `addon.discountShow` | 0 |
+| 186 |  | Checkbox | Display Repeated Text Only Once | `addon.discountTextDuplicated` | 0 |
+| 194 |  | Checkbox | Display Original Score | `addon.showOrigScore` | 0 |
+| 204 |  | Checkbox | Replace Score Text Completely | `addon.replaceScoreText` | 0 |
+| 219 |  | Checkbox | Hide Score Value | `addon.hideScoreValue` | 0 |
+| 229 |  | Checkbox | Hide Score Icon | `addon.hideScoreIcon` | 0 |
+| 239 |  | Textfield | Text Before | `addon.discountBeforeText` | 0 |
+| 242 |  | Textfield | Text After | `addon.discountAfterText` | 0 |
+| 246 |  | Textfield | Added to Text Before | `addon.discountBeforeText` | 0 |
+| 249 |  | Textfield | Added to Text After | `addon.discountAfterText` | 0 |
+| 254 |  | Checkbox | Specify Number of Choices to Be Discounted | `addon.useDiscountCount` | 0 |
+| 269 |  | Checkbox | Count Multi-Choice Selections Separately | `addon.countPerSelection` | 0 |
+| 279 |  | Textfield | Number of choices | `addon.discountCount` | 0 |
+| 283 |  | Checkbox | Select Individual Choices Instead of Groups | `addon.isDisChoices` | 0 |
+| 314 |  | Select | Operator | `addon.discountOperator` | 0 |
+| 321 |  | Textfield | Discount Value | `addon.discountValue` | 0 |
+| 326 |  | Checkbox | Duplicate a Row | `addon.duplicateRow` | 0 |
+| 341 |  | Checkbox | Do Not Add Suffix to Requirement IDs | `addon.dRowAddSufReq` | 0 |
+| 351 |  | Checkbox | Do Not Add Suffix to Function IDs | `addon.dRowAddSufFunc` | 0 |
+| 364 |  | Autocomplete | Source Row (to be duplicated) | `addon.duplicateRowId` | 0 |
+| 376 |  | Autocomplete | Target Placement (insert after) | `addon.duplicateRowPlace` | 0 |
+| 392 |  | Checkbox | Hide the Contents of Choices | `addon.isContentHidden` | 0 |
+| 414 |  | Checkbox | Adjust Allowed Choices for Rows | `addon.addToAllowChoice` | 1 |
+| 430 |  | Textfield | Number to increase or decrease | `addon.numbAddToAllowChoice` | 1 |
+| 435 |  | Checkbox | Show All Addons | `addon.showAllAddons` | 0 |
+| 445 |  | Checkbox | Change Image Template | `addon.changeTemplates` | 0 |
+| 460 |  | Checkbox | Change Addon Image Template too | `addon.changeAddonTemplate` | 0 |
+| 473 |  | Select | Template | `addon.changeToThisTemplate` | 0 |
+| 480 |  | Textfield | Row / Choice / Group IDs | `addon.changeTemplatesList` | 0 |
+| 485 |  | Checkbox | Change Choices Per Row | `addon.changeWidth` | 0 |
+| 503 |  | Select | Template | `addon.changeToThisWidth` | 0 |
+| 510 |  | Textfield | Row / Choice / Group IDs | `addon.changeWidthList` | 0 |
+
+## Object/ChoiceFnOther.svelte (47)
+
+| line | section | control | label | field | used |
+|---|---|---|---|---|---|
+| 3 |  | Checkbox | Clear All Selected Choices | `choice.cleanACtivatedOnSelect` | 5 |
+| 11 |  | Checkbox | Force Other Choices to Be Active | `choice.activateOtherChoice` | 35 |
+| 28 |  | Checkbox | Keep Other Choices Active when Deselected | `choice.isNotDeactivate` | 10 |
+| 36 |  | Checkbox | Allow Deselection of Activated Choices | `choice.isAllowDeselect` | 9 |
+| 48 |  | Checkbox | Activate Choices Again After Reset | `choice.activateAfterReset` | 0 |
+| 57 |  | Checkbox | Prevent Activation of Unselectable Choices | `choice.isNotActiveUnselectable` | 1 |
+| 65 |  | Checkbox | Activate Choices at Random | `choice.isActivateRandom` | 1 |
+| 78 |  | Textfield | Number of choices to activate | `choice.numActivateRandom` | 3 |
+| 80 |  | Textfield | Choice / Group IDs | `choice.activateThisChoice` | 37 |
+| 85 |  | Checkbox | Deactivate Other Choices | `choice.deactivateOtherChoice` | 23 |
+| 100 |  | Textfield | Choice / Group IDs | `choice.deactivateThisChoice` | 23 |
+| 105 |  | Checkbox | Discount Other Choices | `choice.discountOther` | 16 |
+| 142 |  | Checkbox | Allow Stacking Discounts | `choice.stackableDiscount` | 3 |
+| 150 |  | Checkbox | Enable Minimum Score Cap | `choice.discountLowLimitIsOn` | 1 |
+| 164 |  | Textfield | Score Cap | `choice.discountLowLimit` | 0 |
+| 168 |  | Checkbox | Display Discounted Score | `choice.discountShow` | 11 |
+| 188 |  | Checkbox | Display Repeated Text Only Once | `choice.discountTextDuplicated` | 7 |
+| 196 |  | Checkbox | Display Original Score | `choice.showOrigScore` | 0 |
+| 206 |  | Checkbox | Replace Score Text Completely | `choice.replaceScoreText` | 4 |
+| 221 |  | Checkbox | Hide Score Value | `choice.hideScoreValue` | 4 |
+| 231 |  | Checkbox | Hide Score Icon | `choice.hideScoreIcon` | 0 |
+| 241 |  | Textfield | Text Before | `choice.discountBeforeText` | 3 |
+| 244 |  | Textfield | Text After | `choice.discountAfterText` | 2 |
+| 248 |  | Textfield | Added to Text Before | `choice.discountBeforeText` | 3 |
+| 251 |  | Textfield | Added to Text After | `choice.discountAfterText` | 2 |
+| 256 |  | Checkbox | Specify Number of Choices to Be Discounted | `choice.useDiscountCount` | 0 |
+| 271 |  | Checkbox | Count Multi-Choice Selections Separately | `choice.countPerSelection` | 0 |
+| 281 |  | Textfield | Number of choices | `choice.discountCount` | 0 |
+| 285 |  | Checkbox | Select Individual Choices Instead of Groups | `choice.isDisChoices` | 9 |
+| 316 |  | Select | Operator | `choice.discountOperator` | 16 |
+| 323 |  | Textfield | Discount Value | `choice.discountValue` | 11 |
+| 328 |  | Checkbox | Duplicate a Row | `choice.duplicateRow` | 0 |
+| 343 |  | Checkbox | Do Not Add Suffix to Requirement IDs | `choice.dRowAddSufReq` | 0 |
+| 353 |  | Checkbox | Do Not Add Suffix to Function IDs | `choice.dRowAddSufFunc` | 0 |
+| 366 |  | Autocomplete | Source Row (to be duplicated) | `choice.duplicateRowId` | 0 |
+| 378 |  | Autocomplete | Target Placement (insert after) | `choice.duplicateRowPlace` | 0 |
+| 394 |  | Checkbox | Hide the Contents of Choices | `choice.isContentHidden` | 4 |
+| 416 |  | Checkbox | Adjust Allowed Choices for Rows | `choice.addToAllowChoice` | 25 |
+| 432 |  | Textfield | Number to increase or decrease | `choice.numbAddToAllowChoice` | 25 |
+| 437 |  | Checkbox | Show All Addons | `choice.showAllAddons` | 0 |
+| 447 |  | Checkbox | Change Image Template | `choice.changeTemplates` | 0 |
+| 462 |  | Checkbox | Change Addon Image Template too | `choice.changeAddonTemplate` | 0 |
+| 475 |  | Select | Template | `choice.changeToThisTemplate` | 0 |
+| 482 |  | Textfield | Row / Choice / Group IDs | `choice.changeTemplatesList` | 0 |
+| 487 |  | Checkbox | Change Choices Per Row | `choice.changeWidth` | 0 |
+| 505 |  | Select | Template | `choice.changeToThisWidth` | 0 |
+| 512 |  | Textfield | Row / Choice / Group IDs | `choice.changeWidthList` | 0 |
 
 ## Design/AppChoiceDesign.svelte (45)
 
@@ -489,49 +324,49 @@ Owner: `choice` = Choice, `addon` = Addon, `row` = Row, `app` = project root,
 |---|---|---|---|---|---|
 | 11 |  | Checkbox | <span class="title--text">Choice Design</span> | `data.privateObjectIsOn` | 36 |
 | 38 |  | Checkbox | Preview Behind Dialog | `~isTransparent` |  |
-| 50 |  | Checkbox | If this is checked then every choice in a row will have identical heig | `styling.objectHeight` | 0 |
-| 58 |  | Switch | Advanced Design? | `styling.objectDesignIsAdvanced` | 52 |
-| 68 |  | Textfield | Margin | `styling.objectMargin` | 95 |
-| 69 |  | Textfield | Padding | `styling.objectTextPadding` | 95 |
-| 71 |  | Select | Border Style | `styling.objectBorderStyle` | 29 |
-| 76 |  | Textfield | Border Width | `styling.objectBorderWidth` | 44 |
-| 78 |  | Checkbox | Enable Border | `styling.objectBorderIsOn` | 85 |
-| 86 |  | Textfield | Horizontal Shadow | `styling.objectDropShadowH` | 33 |
-| 87 |  | Textfield | Vertical Shadow | `styling.objectDropShadowV` | 35 |
-| 88 |  | Textfield | Shadow Blur | `styling.objectDropShadowBlur` | 47 |
-| 89 |  | Textfield | Shadow Spread | `styling.objectDropShadowSpread` | 34 |
-| 91 |  | Checkbox | Enable Shadow | `styling.objectDropShadowIsOn` | 44 |
-| 98 |  | Switch | Drop Shadow or Box Shadow? | `styling.objectUseBoxShadowIsOn` | 13 |
-| 107 |  | Textfield | Border-radius Top Left | `styling.objectBorderRadiusTopLeft` | 68 |
-| 108 |  | Textfield | Border-radius Top Right | `styling.objectBorderRadiusTopRight` | 68 |
-| 109 |  | Textfield | Border-radius Bottom Right | `styling.objectBorderRadiusBottomRight` | 72 |
-| 110 |  | Textfield | Border-radius Bottom Left | `styling.objectBorderRadiusBottomLeft` | 72 |
-| 112 |  | Switch | Border-Radius Percent or Pixels? | `styling.objectBorderRadiusIsPixels` | 0 |
-| 118 |  | Checkbox | Border-Radius Cuts off overflow | `styling.objectOverflowIsOn` | 0 |
-| 129 |  | Textfield | Space between the choices | `styling.objectMargin` | 95 |
-| 130 |  | Textfield | Space between the text in the choices and its border | `styling.objectTextPadding` | 95 |
-| 132 |  | Checkbox | Enabler Border | `styling.objectBorderIsOn` | 85 |
-| 140 |  | Select | Border Style | `styling.objectBorderStyle` | 29 |
-| 145 |  | Textfield | Border Width | `styling.objectBorderWidth` | 44 |
-| 147 |  | Checkbox | Enable Shadow | `styling.objectDropShadowIsOn` | 44 |
-| 154 |  | Switch | Drop Shadow or Box Shadow? | `styling.objectUseBoxShadowIsOn` | 13 |
-| 164 |  | Textfield | Border-radius Top | `styling.objectBorderRadiusTopLeft` | 68 |
-| 165 |  | Textfield | Border-radius Bottom | `styling.objectBorderRadiusBottomLeft` | 72 |
-| 167 |  | Textfield | The Higher the number the bigger the shadow will be | `styling.objectDropShadowH` | 33 |
-| 179 |  | ColorPicker |  | `styling.objectBorderColor` | 95 |
-| 185 |  | ColorPicker | Apply padding to the Choice Title | `styling.objectDropShadowColor` | 95 |
-| 190 |  | Checkbox | Apply padding to the Choice Title | `styling.titlePaddingIsOn` | 9 |
-| 196 |  | Checkbox | Remove the space below the addon text | `styling.removeSpaceAddonIsOn` | 6 |
-| 202 |  | Checkbox | Enable Gradient | `styling.objectGradientIsOn` | 2 |
-| 208 |  | Textfield | Gradient when Not Selected | `styling.objectGradient` | 4 |
-| 209 |  | Textfield | Gradient when Selected | `styling.objectGradientOnSelect` | 4 |
-| 210 |  | Textfield | Gradient when Missing Requirement | `styling.objectGradientOnReq` | 3 |
-| 232 |  | Select | Image Repeat | `styling.objectBorderImageRepeat` | 71 |
-| 237 |  | Textfield | Border Width | `styling.objectBorderImageWidth` | 70 |
-| 240 |  | Textfield | Slice Top | `styling.objectBorderImageSliceTop` | 70 |
-| 241 |  | Textfield | Slice Bottom | `styling.objectBorderImageSliceBottom` | 70 |
-| 244 |  | Textfield | Slice Left | `styling.objectBorderImageSliceLeft` | 70 |
-| 245 |  | Textfield | Slice Right | `styling.objectBorderImageSliceRight` | 70 |
+| 51 |  | Checkbox | If this is checked then every choice in a row will have identical heig | `styling.objectHeight` | 0 |
+| 59 |  | Switch | Advanced Design? | `styling.objectDesignIsAdvanced` | 52 |
+| 69 |  | Textfield | Margin | `styling.objectMargin` | 95 |
+| 70 |  | Textfield | Padding | `styling.objectTextPadding` | 95 |
+| 72 |  | Select | Border Style | `styling.objectBorderStyle` | 29 |
+| 77 |  | Textfield | Border Width | `styling.objectBorderWidth` | 44 |
+| 79 |  | Checkbox | Enable Border | `styling.objectBorderIsOn` | 85 |
+| 87 |  | Textfield | Horizontal Shadow | `styling.objectDropShadowH` | 33 |
+| 88 |  | Textfield | Vertical Shadow | `styling.objectDropShadowV` | 35 |
+| 89 |  | Textfield | Shadow Blur | `styling.objectDropShadowBlur` | 47 |
+| 90 |  | Textfield | Shadow Spread | `styling.objectDropShadowSpread` | 34 |
+| 92 |  | Checkbox | Enable Shadow | `styling.objectDropShadowIsOn` | 44 |
+| 99 |  | Switch | Drop Shadow or Box Shadow? | `styling.objectUseBoxShadowIsOn` | 13 |
+| 108 |  | Textfield | Border-radius Top Left | `styling.objectBorderRadiusTopLeft` | 68 |
+| 109 |  | Textfield | Border-radius Top Right | `styling.objectBorderRadiusTopRight` | 68 |
+| 110 |  | Textfield | Border-radius Bottom Right | `styling.objectBorderRadiusBottomRight` | 72 |
+| 111 |  | Textfield | Border-radius Bottom Left | `styling.objectBorderRadiusBottomLeft` | 72 |
+| 113 |  | Switch | Border-Radius Percent or Pixels? | `styling.objectBorderRadiusIsPixels` | 0 |
+| 119 |  | Checkbox | Border-Radius Cuts off overflow | `styling.objectOverflowIsOn` | 0 |
+| 130 |  | Textfield | Space between the choices | `styling.objectMargin` | 95 |
+| 131 |  | Textfield | Space between the text in the choices and its border | `styling.objectTextPadding` | 95 |
+| 133 |  | Checkbox | Enabler Border | `styling.objectBorderIsOn` | 85 |
+| 141 |  | Select | Border Style | `styling.objectBorderStyle` | 29 |
+| 146 |  | Textfield | Border Width | `styling.objectBorderWidth` | 44 |
+| 148 |  | Checkbox | Enable Shadow | `styling.objectDropShadowIsOn` | 44 |
+| 155 |  | Switch | Drop Shadow or Box Shadow? | `styling.objectUseBoxShadowIsOn` | 13 |
+| 165 |  | Textfield | Border-radius Top | `styling.objectBorderRadiusTopLeft` | 68 |
+| 166 |  | Textfield | Border-radius Bottom | `styling.objectBorderRadiusBottomLeft` | 72 |
+| 168 |  | Textfield | The Higher the number the bigger the shadow will be | `styling.objectDropShadowH` | 33 |
+| 180 |  | ColorPicker |  | `styling.objectBorderColor` | 95 |
+| 186 |  | ColorPicker | Apply padding to the Choice Title | `styling.objectDropShadowColor` | 95 |
+| 191 |  | Checkbox | Apply padding to the Choice Title | `styling.titlePaddingIsOn` | 9 |
+| 197 |  | Checkbox | Remove the space below the addon text | `styling.removeSpaceAddonIsOn` | 6 |
+| 203 |  | Checkbox | Enable Gradient | `styling.objectGradientIsOn` | 2 |
+| 209 |  | Textfield | Gradient when Not Selected | `styling.objectGradient` | 4 |
+| 210 |  | Textfield | Gradient when Selected | `styling.objectGradientOnSelect` | 4 |
+| 211 |  | Textfield | Gradient when Missing Requirement | `styling.objectGradientOnReq` | 3 |
+| 233 |  | Select | Image Repeat | `styling.objectBorderImageRepeat` | 71 |
+| 238 |  | Textfield | Border Width | `styling.objectBorderImageWidth` | 70 |
+| 241 |  | Textfield | Slice Top | `styling.objectBorderImageSliceTop` | 70 |
+| 242 |  | Textfield | Slice Bottom | `styling.objectBorderImageSliceBottom` | 70 |
+| 245 |  | Textfield | Slice Left | `styling.objectBorderImageSliceLeft` | 70 |
+| 246 |  | Textfield | Slice Right | `styling.objectBorderImageSliceRight` | 70 |
 
 ## Design/AppText.svelte (44)
 
@@ -539,48 +374,48 @@ Owner: `choice` = Choice, `addon` = Addon, `row` = Row, `app` = project root,
 |---|---|---|---|---|---|
 | 10 |  | Checkbox | <span class="title--text">Text</span> | `data.privateTextIsOn` | 38 |
 | 37 |  | Checkbox | Preview Behind Dialog | `~isTransparent` |  |
-| 51 |  | Checkbox | Use Local Custom Font? | `styling.customRowTitle` | 25 |
-| 57 |  | Textfield | Text Font | `styling.rowTitle` | 95 |
-| 59 |  | Select | Text Font | `styling.rowTitle` | 95 |
-| 65 |  | Textfield | Text Size | `styling.rowTitleTextSize` | 95 |
-| 66 |  | Select | Text Alignment | `styling.rowTitleAlign` | 95 |
-| 72 |  | ColorPicker | Use Local Custom Font? | `styling.rowTitleColor` | 95 |
-| 78 |  | Checkbox | Use Local Custom Font? | `styling.customRowText` | 25 |
-| 84 |  | Textfield | Text Font | `styling.rowText` | 95 |
-| 86 |  | Select | Text Font | `styling.rowText` | 95 |
-| 92 |  | Textfield | Text Size | `styling.rowTextTextSize` | 95 |
-| 93 |  | Select | Text Alignment | `styling.rowTextAlign` | 95 |
-| 99 |  | ColorPicker | Use Local Custom Font? | `styling.rowTextColor` | 95 |
-| 105 |  | Checkbox | Use Local Custom Font? | `styling.customObjectTitle` | 24 |
-| 111 |  | Textfield | Text Font | `styling.objectTitle` | 95 |
-| 113 |  | Select | Text Font | `styling.objectTitle` | 95 |
-| 119 |  | Textfield | Text Size | `styling.objectTitleTextSize` | 95 |
-| 120 |  | Select | Text Alignment | `styling.objectTitleAlign` | 95 |
-| 126 |  | ColorPicker | Use Local Custom Font? | `styling.objectTitleColor` | 95 |
-| 134 |  | Checkbox | Use Local Custom Font? | `styling.customObjectText` | 24 |
-| 140 |  | Textfield | Text Font | `styling.objectText` | 95 |
-| 142 |  | Select | Text Font | `styling.objectText` | 95 |
-| 148 |  | Textfield | Text Size | `styling.objectTextTextSize` | 95 |
-| 149 |  | Select | Text Alignment | `styling.objectTextAlign` | 95 |
-| 155 |  | ColorPicker | Use Local Custom Font? | `styling.objectTextColor` | 95 |
-| 161 |  | Checkbox | Use Local Custom Font? | `styling.customAddonTitle` | 20 |
-| 167 |  | Textfield | Text Font | `styling.addonTitle` | 95 |
-| 169 |  | Select | Text Font | `styling.addonTitle` | 95 |
-| 175 |  | Textfield | Text Size | `styling.addonTitleTextSize` | 95 |
-| 176 |  | Select | Text Alignment | `styling.addonTitleAlign` | 95 |
-| 182 |  | ColorPicker | Use Local Custom Font? | `styling.addonTitleColor` | 95 |
-| 188 |  | Checkbox | Use Local Custom Font? | `styling.customAddonText` | 20 |
-| 194 |  | Textfield | Text Font | `styling.addonText` | 95 |
-| 196 |  | Select | Text Font | `styling.addonText` | 95 |
-| 202 |  | Textfield | Text Size | `styling.addonTextTextSize` | 95 |
-| 203 |  | Select | Text Alignment | `styling.addonTextAlign` | 95 |
-| 209 |  | ColorPicker | Use Local Custom Font? | `styling.addonTextColor` | 95 |
-| 217 |  | Checkbox | Use Local Custom Font? | `styling.customScoreText` | 23 |
-| 223 |  | Textfield | Text Font | `styling.scoreText` | 95 |
-| 225 |  | Select | Text Font | `styling.scoreText` | 95 |
-| 231 |  | Textfield | Text Size | `styling.scoreTextSize` | 95 |
-| 232 |  | Select | Text Alignment | `styling.scoreTextAlign` | 95 |
-| 238 |  | ColorPicker |  | `styling.scoreTextColor` | 95 |
+| 52 |  | Checkbox | Use Local Custom Font? | `styling.customRowTitle` | 25 |
+| 58 |  | Textfield | Text Font | `styling.rowTitle` | 95 |
+| 60 |  | Select | Text Font | `styling.rowTitle` | 95 |
+| 66 |  | Textfield | Text Size | `styling.rowTitleTextSize` | 95 |
+| 67 |  | Select | Text Alignment | `styling.rowTitleAlign` | 95 |
+| 73 |  | ColorPicker | Use Local Custom Font? | `styling.rowTitleColor` | 95 |
+| 79 |  | Checkbox | Use Local Custom Font? | `styling.customRowText` | 25 |
+| 85 |  | Textfield | Text Font | `styling.rowText` | 95 |
+| 87 |  | Select | Text Font | `styling.rowText` | 95 |
+| 93 |  | Textfield | Text Size | `styling.rowTextTextSize` | 95 |
+| 94 |  | Select | Text Alignment | `styling.rowTextAlign` | 95 |
+| 100 |  | ColorPicker | Use Local Custom Font? | `styling.rowTextColor` | 95 |
+| 106 |  | Checkbox | Use Local Custom Font? | `styling.customObjectTitle` | 24 |
+| 112 |  | Textfield | Text Font | `styling.objectTitle` | 95 |
+| 114 |  | Select | Text Font | `styling.objectTitle` | 95 |
+| 120 |  | Textfield | Text Size | `styling.objectTitleTextSize` | 95 |
+| 121 |  | Select | Text Alignment | `styling.objectTitleAlign` | 95 |
+| 127 |  | ColorPicker | Use Local Custom Font? | `styling.objectTitleColor` | 95 |
+| 135 |  | Checkbox | Use Local Custom Font? | `styling.customObjectText` | 24 |
+| 141 |  | Textfield | Text Font | `styling.objectText` | 95 |
+| 143 |  | Select | Text Font | `styling.objectText` | 95 |
+| 149 |  | Textfield | Text Size | `styling.objectTextTextSize` | 95 |
+| 150 |  | Select | Text Alignment | `styling.objectTextAlign` | 95 |
+| 156 |  | ColorPicker | Use Local Custom Font? | `styling.objectTextColor` | 95 |
+| 162 |  | Checkbox | Use Local Custom Font? | `styling.customAddonTitle` | 20 |
+| 168 |  | Textfield | Text Font | `styling.addonTitle` | 95 |
+| 170 |  | Select | Text Font | `styling.addonTitle` | 95 |
+| 176 |  | Textfield | Text Size | `styling.addonTitleTextSize` | 95 |
+| 177 |  | Select | Text Alignment | `styling.addonTitleAlign` | 95 |
+| 183 |  | ColorPicker | Use Local Custom Font? | `styling.addonTitleColor` | 95 |
+| 189 |  | Checkbox | Use Local Custom Font? | `styling.customAddonText` | 20 |
+| 195 |  | Textfield | Text Font | `styling.addonText` | 95 |
+| 197 |  | Select | Text Font | `styling.addonText` | 95 |
+| 203 |  | Textfield | Text Size | `styling.addonTextTextSize` | 95 |
+| 204 |  | Select | Text Alignment | `styling.addonTextAlign` | 95 |
+| 210 |  | ColorPicker | Use Local Custom Font? | `styling.addonTextColor` | 95 |
+| 218 |  | Checkbox | Use Local Custom Font? | `styling.customScoreText` | 23 |
+| 224 |  | Textfield | Text Font | `styling.scoreText` | 95 |
+| 226 |  | Select | Text Font | `styling.scoreText` | 95 |
+| 232 |  | Textfield | Text Size | `styling.scoreTextSize` | 95 |
+| 233 |  | Select | Text Alignment | `styling.scoreTextAlign` | 95 |
+| 239 |  | ColorPicker |  | `styling.scoreTextColor` | 95 |
 
 ## AppGlobalSettings.svelte (37)
 
@@ -628,39 +463,111 @@ Owner: `choice` = Choice, `addon` = Addon, `row` = Row, `app` = project root,
 
 | line | section | control | label | field | used |
 |---|---|---|---|---|---|
-| 37 |  | Switch | Button? | `row.isButtonRow` | 2 |
-| 66 |  | Switch | Non-activatable? | `row.isInfoRow` | 92 |
-| 72 |  | Switch | Selected Choices? | `row.isResultRow` | 92 |
-| 78 |  | Switch | Group Choices? | `row.isGroupRow` | 4 |
-| 84 |  | Switch | Half of the screen? | `row.width` | 13 |
-| 93 |  | Select | Template | `row.template` | 49 |
-| 98 |  | Textfield | Row Id | `row.id` | 95 |
-| 99 |  | Textfield | Debug Title | `row.debugTitle` | 20 |
-| 101 |  | Autocomplete | Selected Choices from Group Id | `row.resultGroupId` | 49 |
-| 116 |  | Select | Choices per row | `row.objectWidth` | 89 |
-| 121 |  | Select | Choices Justify | `row.rowJustify` | 56 |
-| 126 |  | Textfield | Allowed Choices | `row.allowedChoices` | 88 |
-| 127 |  | Textfield | Selected Choices | `row.currentChoices` | 15 |
-| 133 |  | Switch | Deselect choices if row doesn't meet requirements | `row.deselectChoices` | 21 |
-| 139 |  | Switch | Always use row's choices per row | `row.overrideWidth` | 3 |
-| 147 |  | Switch | Keep choices per row on small screens | `row.preserveWidth` | 1 |
-| 156 |  | Switch | Use 'Image Top' template for all choices | `row.choicesShareTemplate` | 13 |
-| 162 |  | Switch | Hide the contents of choices | `row.textIsRemoved` | 35 |
-| 182 |  | Switch | Show the title of the row in the choice | `row.resultShowRowTitle` | 11 |
-| 195 |  | Switch | Hide the title of choices | `row.objectTitleRemoved` | 6 |
-| 203 |  | Switch | Hide the image of choices | `row.objectImageRemoved` | 2 |
-| 211 |  | Switch | Hide the text of choices | `row.objectTextRemoved` | 31 |
-| 219 |  | Switch | Hide the scores of choices | `row.objectScoreRemoved` | 17 |
-| 227 |  | Switch | Hide the requirements of choices | `row.objectRequirementRemoved` | 18 |
-| 235 |  | Switch | Hide the title of addons | `row.addonTitleRemoved` | 12 |
-| 243 |  | Switch | Hide the image of addons | `row.addonImageRemoved` | 11 |
-| 251 |  | Switch | Hide the text of addons | `row.addonTextRemoved` | 22 |
-| 259 |  | Switch | Hide the unselected addons | `row.unselAddonRemoved` | 2 |
-| 267 |  | Switch | Hide the unmet addons | `row.unmetAddonRemoved` | 2 |
-| 290 |  | Tiptap | Row Title | `row.title` | 95 |
-| 292 |  | Textfield | Row Title | `row.title` | 95 |
-| 299 |  | Tiptap | Row Text | `row.titleText` | 92 |
-| 301 |  | Textfield | Row Text | `row.titleText` | 92 |
+| 41 |  | Switch | Button? | `row.isButtonRow` | 2 |
+| 70 |  | Switch | Non-activatable? | `row.isInfoRow` | 92 |
+| 76 |  | Switch | Selected Choices? | `row.isResultRow` | 92 |
+| 82 |  | Switch | Group Choices? | `row.isGroupRow` | 4 |
+| 88 |  | Switch | Half of the screen? | `row.width` | 13 |
+| 97 |  | Select | Template | `row.template` | 49 |
+| 102 |  | Textfield | Row Id | `row.id` | 95 |
+| 103 |  | Textfield | Debug Title | `row.debugTitle` | 20 |
+| 105 |  | Autocomplete | Selected Choices from Group Id | `row.resultGroupId` | 49 |
+| 120 |  | Select | Choices per row | `row.objectWidth` | 89 |
+| 125 |  | Select | Choices Justify | `row.rowJustify` | 56 |
+| 130 |  | Textfield | Allowed Choices | `row.allowedChoices` | 88 |
+| 131 |  | Textfield | Selected Choices | `row.currentChoices` | 15 |
+| 137 |  | Switch | Deselect choices if row doesn't meet requirements | `row.deselectChoices` | 21 |
+| 143 |  | Switch | Always use row's choices per row | `row.overrideWidth` | 3 |
+| 151 |  | Switch | Keep choices per row on small screens | `row.preserveWidth` | 1 |
+| 160 |  | Switch | Use 'Image Top' template for all choices | `row.choicesShareTemplate` | 13 |
+| 166 |  | Switch | Hide the contents of choices | `row.textIsRemoved` | 35 |
+| 186 |  | Switch | Show the title of the row in the choice | `row.resultShowRowTitle` | 11 |
+| 199 |  | Switch | Hide the title of choices | `row.objectTitleRemoved` | 6 |
+| 207 |  | Switch | Hide the image of choices | `row.objectImageRemoved` | 2 |
+| 215 |  | Switch | Hide the text of choices | `row.objectTextRemoved` | 31 |
+| 223 |  | Switch | Hide the scores of choices | `row.objectScoreRemoved` | 17 |
+| 231 |  | Switch | Hide the requirements of choices | `row.objectRequirementRemoved` | 18 |
+| 239 |  | Switch | Hide the title of addons | `row.addonTitleRemoved` | 12 |
+| 247 |  | Switch | Hide the image of addons | `row.addonImageRemoved` | 11 |
+| 255 |  | Switch | Hide the text of addons | `row.addonTextRemoved` | 22 |
+| 263 |  | Switch | Hide the unselected addons | `row.unselAddonRemoved` | 2 |
+| 271 |  | Switch | Hide the unmet addons | `row.unmetAddonRemoved` | 2 |
+| 294 |  | Tiptap | Row Title | `row.title` | 95 |
+| 296 |  | Textfield | Row Title | `row.title` | 95 |
+| 303 |  | Tiptap | Row Text | `row.titleText` | 92 |
+| 305 |  | Textfield | Row Text | `row.titleText` | 92 |
+
+## Object/ChoiceFnEffects.svelte (32)
+
+| line | section | control | label | field | used |
+|---|---|---|---|---|---|
+| 3 |  | Checkbox | Scroll to Row | `choice.scrollToRow` | 20 |
+| 17 |  | Checkbox | Scroll to Choice Instead | `choice.scrollToObject` | 8 |
+| 31 |  | Autocomplete | Target Choice | `choice.scrollObjectId` | 8 |
+| 44 |  | Autocomplete | Target Row | `choice.scrollRowId` | 20 |
+| 61 |  | Checkbox | Change Point Bar Design | `choice.changePointBar` | 2 |
+| 78 |  | Checkbox | Change Point Bar Background Color | `choice.changeBarBgColorIsOn` | 2 |
+| 92 |  | ColorPicker | Change Point Bar Text Color | `choice.changedBarBgColor` | 2 |
+| 96 |  | Checkbox | Change Point Bar Text Color | `choice.changeBarTextColorIsOn` | 0 |
+| 110 |  | ColorPicker | Change Point Bar Icon Color | `choice.changedBarTextColor` | 0 |
+| 114 |  | Checkbox | Change Point Bar Icon Color | `choice.changeBarIconColorIsOn` | 2 |
+| 128 |  | ColorPicker | Change Background Color | `choice.changedBarIconColor` | 2 |
+| 134 |  | Checkbox | Change Background Color | `choice.changeBackground` | 11 |
+| 150 |  | Checkbox | Use Backgrond Image | `choice.changeBgImage` | 8 |
+| 175 |  | ColorPicker | Enable Background Music | `choice.changedBgColorCode` | 7 |
+| 181 |  | Checkbox | Enable Background Music | `choice.setBgmIsOn` | 24 |
+| 199 |  | Checkbox | Use External URL | `choice.useAudioURL` | 0 |
+| 209 |  | Checkbox | Do Not Loop Music | `choice.bgmNoLoop` | 0 |
+| 219 |  | Checkbox | Enable Fade In | `choice.bgmFadeIn` | 6 |
+| 232 |  | Checkbox | Enable Fade Out | `choice.bgmFadeOut` | 4 |
+| 249 |  | Textfield | Fade In Duration | `choice.bgmFadeInSec` | 6 |
+| 252 |  | Textfield | Fade Out Duration | `choice.bgmFadeOutSec` | 4 |
+| 254 |  | Textfield | Mute Background Music | `choice.bgmId` | 24 |
+| 259 |  | Checkbox | Mute Background Music | `choice.muteBgm` | 9 |
+| 269 |  | Checkbox | Enable Sound Effect | `choice.useSfx` | 0 |
+| 285 |  | Checkbox | Play on Choice Selected | `choice.sfxOnSelect` | 0 |
+| 297 |  | Autocomplete | Sound Effect | `choice.sfxIdOnSelect` | 0 |
+| 312 |  | Checkbox | Play on Choice Deselected | `choice.sfxOnDeselect` | 0 |
+| 324 |  | Autocomplete | Sound Effect | `choice.sfxIdOnDeselect` | 0 |
+| 339 |  | Checkbox | Trigger Fade Transition | `choice.isFadeTransition` | 8 |
+| 357 |  | ColorPicker |  | `choice.fadeTransitionColor` | 8 |
+| 360 |  | Textfield | Fade In Duration | `choice.fadeInTransitionTime` | 5 |
+| 363 |  | Textfield | Fade Out Duration | `choice.fadeOutTransitionTime` | 8 |
+
+## Object/ChoiceFnThis.svelte (30)
+
+| line | section | control | label | field | used |
+|---|---|---|---|---|---|
+| 3 |  | Checkbox | Can Be Selected Multiple Times | `choice.isSelectableMultiple` | 64 |
+| 39 |  | Checkbox | Use a Simple Variable | `choice.isMultipleUseVariable` | 64 |
+| 59 |  | Checkbox | Allow First Selection by Clicking the Choice | `choice.allowSelectByClick` | 7 |
+| 68 |  | Checkbox | Hide Counter Until First Selection | `choice.hideCounterUntilSelect` | 2 |
+| 77 |  | Checkbox | Hide Counter if Requirement Is Missing | `choice.hideMultipleCounter` | 2 |
+| 85 |  | Checkbox | Enable Slider for Selection | `choice.useSlider` | 7 |
+| 97 |  | Checkbox | Hide Counter Completely | `choice.hideCounter` | 3 |
+| 110 |  | Autocomplete | Point Type | `choice.multipleScoreId` | 7 |
+| 126 |  | Textfield | Number at which the minus stops working | `choice.numMultipleTimesMinus` | 5 |
+| 128 |  | Textfield | Number at which the plus stops working | `choice.numMultipleTimesPluss` | 65 |
+| 133 |  | Checkbox | Cannot Be Selected Manually | `choice.isNotSelectable` | 47 |
+| 141 |  | Checkbox | Cannot Be Deselected Manually | `choice.selectOnce` | 29 |
+| 149 |  | Checkbox | Cannot Be Deselected by Requirement | `choice.notDeselectedByReq` | 0 |
+| 157 |  | Checkbox | Cannot Be Reset Manually | `choice.notDeselectedByClean` | 7 |
+| 168 |  | Checkbox | Cannot Be Shown in Result Row | `choice.isNotResult` | 16 |
+| 176 |  | Checkbox | Cannot Be Shown in Build Form | `choice.isNotBuild` | 2 |
+| 184 |  | Checkbox | Cannot Be Shown in Score Update | `choice.hideScoreUpdate` | 0 |
+| 192 |  | Checkbox | Cannot Be Searched | `choice.isNotSearchable` | 2 |
+| 200 |  | Checkbox | Allows the Player to Upload Image | `choice.isImageUpload` | 17 |
+| 208 |  | Checkbox | Will Be Selected After a Delay | `choice.isSelectDelayed` | 1 |
+| 223 |  | Textfield | Delay | `choice.selectDelayTime` | 1 |
+| 227 |  | Checkbox | Will Be Deselected After a Delay | `choice.isDeselectDelayed` | 0 |
+| 242 |  | Textfield | Delay | `choice.deselectDelayTime` | 0 |
+| 246 |  | Checkbox | Will Be Automatically Selected | `choice.isAutoActive` | 8 |
+| 252 |  | Checkbox | Show Scores in First Visible Addon | `choice.showScoreInAddon` | 0 |
+| 262 |  | Checkbox | Show Requirements in First Visible Addon | `choice.showReqInAddon` | 0 |
+| 273 |  | Checkbox | Show Counter in First Visible Addon | `choice.showMulInAddon` | 0 |
+| 284 |  | Checkbox | Does Not Count as a Selected Choice in This Row | `choice.isCountDisabled` | 6 |
+| 293 |  | Checkbox | Deselect When All Addons Are Deselected | `choice.deselectWhenNoAddon` | 0 |
+| 304 |  | Checkbox | Show Debug Title in Build Form | `choice.showDebugTitle` | 0 |
 
 ## Features/AppDefaults.svelte (29)
 
@@ -696,6 +603,34 @@ Owner: `choice` = Choice, `addon` = Addon, `row` = Row, `app` = project root,
 | 187 | Default Settings - Requirement | Select | Order of Text | `app.orderSelReqText` | 0 |
 | 192 | Default Settings - Requirement | Textfield | Selected From Requirement Text | `app.defaultSelReq` | 1 |
 
+## Object/AddonFnEffects.svelte (23)
+
+| line | section | control | label | field | used |
+|---|---|---|---|---|---|
+| 3 |  | Checkbox | Scroll to Row | `addon.scrollToRow` | 0 |
+| 17 |  | Checkbox | Scroll to Choice Instead | `addon.scrollToObject` | 0 |
+| 31 |  | Autocomplete | Target Choice | `addon.scrollObjectId` | 0 |
+| 44 |  | Autocomplete | Target Row | `addon.scrollRowId` | 0 |
+| 61 |  | Checkbox | Change Point Bar Design | `addon.changePointBar` | 0 |
+| 78 |  | Checkbox | Change Point Bar Background Color | `addon.changeBarBgColorIsOn` | 0 |
+| 92 |  | ColorPicker | Change Point Bar Text Color | `addon.changedBarBgColor` | 0 |
+| 96 |  | Checkbox | Change Point Bar Text Color | `addon.changeBarTextColorIsOn` | 0 |
+| 110 |  | ColorPicker | Change Point Bar Icon Color | `addon.changedBarTextColor` | 0 |
+| 114 |  | Checkbox | Change Point Bar Icon Color | `addon.changeBarIconColorIsOn` | 0 |
+| 128 |  | ColorPicker | Change Background Color | `addon.changedBarIconColor` | 0 |
+| 134 |  | Checkbox | Change Background Color | `addon.changeBackground` | 0 |
+| 150 |  | Checkbox | Use Backgrond Image | `addon.changeBgImage` | 0 |
+| 175 |  | ColorPicker | Enable Background Music | `addon.changedBgColorCode` | 0 |
+| 181 |  | Checkbox | Enable Background Music | `addon.setBgmIsOn` | 0 |
+| 199 |  | Checkbox | Use External URL | `addon.useAudioURL` | 0 |
+| 209 |  | Checkbox | Do Not Loop Music | `addon.bgmNoLoop` | 0 |
+| 219 |  | Checkbox | Enable Fade In | `addon.bgmFadeIn` | 0 |
+| 232 |  | Checkbox | Enable Fade Out | `addon.bgmFadeOut` | 0 |
+| 249 |  | Textfield | Fade In Duration | `addon.bgmFadeInSec` | 0 |
+| 252 |  | Textfield | Fade Out Duration | `addon.bgmFadeOutSec` | 0 |
+| 254 |  | Textfield | Mute Background Music | `addon.bgmId` | 0 |
+| 259 |  | Checkbox | Mute Background Music | `addon.muteBgm` | 0 |
+
 ## Features/AppPointSettings.svelte (22)
 
 | line | section | control | label | field | used |
@@ -729,24 +664,49 @@ Owner: `choice` = Choice, `addon` = Addon, `row` = Row, `app` = project root,
 |---|---|---|---|---|---|
 | 10 |  | Checkbox | <span class="title--text">Addon Image Design</span> | `data.privateAddonImageIsOn` | 7 |
 | 38 |  | Checkbox | Preview Behind Dialog | `~isTransparent` |  |
-| 51 |  | Switch | Use a Seperate Design? | `styling.useAddonImage` | 11 |
-| 62 |  | Select | Border Style | `styling.addonImgBorderStyle` | 60 |
-| 67 |  | Textfield | Thickness of the border | `styling.addonImgBorderWidth` | 58 |
-| 69 |  | Textfield | Width of the image inside of the addon | `styling.addonImageWidth` | 58 |
-| 70 |  | Textfield | Margin Top | `styling.addonImageMarginTop` | 1 |
-| 71 |  | Textfield | Margin Bottom | `styling.addonImageMarginBottom` | 2 |
-| 73 |  | Textfield | Width of the image box inside of addon | `styling.addonImageBoxWidth` | 57 |
-| 77 |  | Textfield | Border-radius Top Left | `styling.addonImgBorderRadiusTopLeft` | 5 |
-| 78 |  | Textfield | Border-radius Top Right | `styling.addonImgBorderRadiusTopRight` | 5 |
-| 79 |  | Textfield | Border-radius Bottom Right | `styling.addonImgBorderRadiusBottomRight` | 5 |
-| 80 |  | Textfield | Border-radius Bottom Left | `styling.addonImgBorderRadiusBottomLeft` | 5 |
-| 82 |  | Switch | Border-Radius Percent or Pixels? | `styling.addonImgBorderRadiusIsPixels` | 56 |
-| 88 |  | Checkbox | Enable Border | `styling.addonImgBorderIsOn` | 6 |
-| 94 |  | Checkbox | Cut off overflow images | `styling.addonImgOverflowIsOn` | 4 |
-| 103 |  | ColorPicker |  | `styling.addonImgBorderColor` | 59 |
-| 110 |  | Checkbox | Enable object-fit | `styling.addonImgObjectFillIsOn` | 4 |
-| 125 |  | Select | Fill | `styling.addonImgObjectFillStyle` | 4 |
-| 131 |  | Textfield | Image Height | `styling.addonImgObjectFillHeight` | 0 |
+| 52 |  | Switch | Use a Seperate Design? | `styling.useAddonImage` | 11 |
+| 63 |  | Select | Border Style | `styling.addonImgBorderStyle` | 60 |
+| 68 |  | Textfield | Thickness of the border | `styling.addonImgBorderWidth` | 58 |
+| 70 |  | Textfield | Width of the image inside of the addon | `styling.addonImageWidth` | 58 |
+| 71 |  | Textfield | Margin Top | `styling.addonImageMarginTop` | 1 |
+| 72 |  | Textfield | Margin Bottom | `styling.addonImageMarginBottom` | 2 |
+| 74 |  | Textfield | Width of the image box inside of addon | `styling.addonImageBoxWidth` | 57 |
+| 78 |  | Textfield | Border-radius Top Left | `styling.addonImgBorderRadiusTopLeft` | 5 |
+| 79 |  | Textfield | Border-radius Top Right | `styling.addonImgBorderRadiusTopRight` | 5 |
+| 80 |  | Textfield | Border-radius Bottom Right | `styling.addonImgBorderRadiusBottomRight` | 5 |
+| 81 |  | Textfield | Border-radius Bottom Left | `styling.addonImgBorderRadiusBottomLeft` | 5 |
+| 83 |  | Switch | Border-Radius Percent or Pixels? | `styling.addonImgBorderRadiusIsPixels` | 56 |
+| 89 |  | Checkbox | Enable Border | `styling.addonImgBorderIsOn` | 6 |
+| 95 |  | Checkbox | Cut off overflow images | `styling.addonImgOverflowIsOn` | 4 |
+| 104 |  | ColorPicker |  | `styling.addonImgBorderColor` | 59 |
+| 111 |  | Checkbox | Enable object-fit | `styling.addonImgObjectFillIsOn` | 4 |
+| 126 |  | Select | Fill | `styling.addonImgObjectFillStyle` | 4 |
+| 132 |  | Textfield | Image Height | `styling.addonImgObjectFillHeight` | 0 |
+
+## Object/AddonFnThis.svelte (20)
+
+| line | section | control | label | field | used |
+|---|---|---|---|---|---|
+| 3 |  | Checkbox | Can Be Selected Multiple Times | `addon.isSelectableMultiple` | 1 |
+| 40 |  | Checkbox | Use a Simple Variable | `addon.isMultipleUseVariable` | 1 |
+| 60 |  | Checkbox | Allow First Selection by Clicking the Choice | `addon.allowSelectByClick` | 0 |
+| 69 |  | Checkbox | Hide Counter Until First Selection | `addon.hideCounterUntilSelect` | 0 |
+| 78 |  | Checkbox | Hide Counter if Requirement Is Missing | `addon.hideMultipleCounter` | 0 |
+| 86 |  | Checkbox | Enable Slider for Selection | `addon.useSlider` | 1 |
+| 98 |  | Checkbox | Hide Counter Completely | `addon.hideCounter` | 0 |
+| 111 |  | Autocomplete | Point Type | `addon.multipleScoreId` | 0 |
+| 127 |  | Textfield | Number at which the minus stops working | `addon.numMultipleTimesMinus` | 0 |
+| 129 |  | Textfield | Number at which the plus stops working | `addon.numMultipleTimesPluss` | 1 |
+| 134 |  | Checkbox | Cannot Be Selected Manually | `addon.isNotSelectable` | 1 |
+| 142 |  | Checkbox | Cannot Be Deselected Manually | `addon.selectOnce` | 0 |
+| 150 |  | Checkbox | Cannot Be Reset Manually | `addon.notDeselectedByClean` | 0 |
+| 161 |  | Checkbox | Cannot Be Shown in Result Row | `addon.isNotResult` | 0 |
+| 169 |  | Checkbox | Cannot Be Shown in Build Form | `addon.isNotBuild` | 0 |
+| 177 |  | Checkbox | Cannot Be Shown in Score Update | `addon.hideScoreUpdate` | 0 |
+| 185 |  | Checkbox | Cannot Be Searched | `addon.isNotSearchable` | 0 |
+| 193 |  | Checkbox | Allows the Player to Upload Image | `addon.isImageUpload` | 0 |
+| 201 |  | Checkbox | Will Deselect Parent Choice when Deselected | `addon.deselectParent` | 0 |
+| 209 |  | Checkbox | Counts as a Selected Choice in This Row | `addon.countAsChoice` | 0 |
 
 ## Design/AppChoiceImage.svelte (19)
 
@@ -754,23 +714,23 @@ Owner: `choice` = Choice, `addon` = Addon, `row` = Row, `app` = project root,
 |---|---|---|---|---|---|
 | 10 |  | Checkbox | <span class="title--text">Choice Image Design</span> | `data.privateObjectImageIsOn` | 28 |
 | 37 |  | Checkbox | Preview Behind Dialog | `~isTransparent` |  |
-| 50 |  | Select | Border Style | `styling.objectImgBorderStyle` | 95 |
-| 55 |  | Textfield | Thickness of the border | `styling.objectImgBorderWidth` | 93 |
-| 57 |  | Textfield | Width of the image inside of the choice | `styling.objectImageWidth` | 95 |
-| 58 |  | Textfield | Margin Top | `styling.objectImageMarginTop` | 35 |
-| 59 |  | Textfield | Margin Bottom | `styling.objectImageMarginBottom` | 35 |
-| 61 |  | Textfield | Width of the image box inside of choice | `styling.objectImageBoxWidth` | 69 |
-| 65 |  | Textfield | Border-radius Top Left | `styling.objectImgBorderRadiusTopLeft` | 39 |
-| 66 |  | Textfield | Border-radius Top Right | `styling.objectImgBorderRadiusTopRight` | 39 |
-| 67 |  | Textfield | Border-radius Bottom Right | `styling.objectImgBorderRadiusBottomRight` | 34 |
-| 68 |  | Textfield | Border-radius Bottom Left | `styling.objectImgBorderRadiusBottomLeft` | 36 |
-| 70 |  | Switch | Border-Radius Percent or Pixels? | `styling.objectImgBorderRadiusIsPixels` | 87 |
-| 76 |  | Checkbox | Cut off overflow images | `styling.objectImgOverflowIsOn` | 20 |
-| 84 |  | Checkbox | Enable Border | `styling.objectImgBorderIsOn` | 46 |
-| 91 |  | ColorPicker |  | `styling.objectImgBorderColor` | 95 |
-| 98 |  | Checkbox | Enable object-fit | `styling.objectImgObjectFillIsOn` | 10 |
-| 113 |  | Select | Fill | `styling.objectImgObjectFillStyle` | 9 |
-| 119 |  | Textfield | Image Height | `styling.objectImgObjectFillHeight` | 0 |
+| 51 |  | Select | Border Style | `styling.objectImgBorderStyle` | 95 |
+| 56 |  | Textfield | Thickness of the border | `styling.objectImgBorderWidth` | 93 |
+| 58 |  | Textfield | Width of the image inside of the choice | `styling.objectImageWidth` | 95 |
+| 59 |  | Textfield | Margin Top | `styling.objectImageMarginTop` | 35 |
+| 60 |  | Textfield | Margin Bottom | `styling.objectImageMarginBottom` | 35 |
+| 62 |  | Textfield | Width of the image box inside of choice | `styling.objectImageBoxWidth` | 69 |
+| 66 |  | Textfield | Border-radius Top Left | `styling.objectImgBorderRadiusTopLeft` | 39 |
+| 67 |  | Textfield | Border-radius Top Right | `styling.objectImgBorderRadiusTopRight` | 39 |
+| 68 |  | Textfield | Border-radius Bottom Right | `styling.objectImgBorderRadiusBottomRight` | 34 |
+| 69 |  | Textfield | Border-radius Bottom Left | `styling.objectImgBorderRadiusBottomLeft` | 36 |
+| 71 |  | Switch | Border-Radius Percent or Pixels? | `styling.objectImgBorderRadiusIsPixels` | 87 |
+| 77 |  | Checkbox | Cut off overflow images | `styling.objectImgOverflowIsOn` | 20 |
+| 85 |  | Checkbox | Enable Border | `styling.objectImgBorderIsOn` | 46 |
+| 92 |  | ColorPicker |  | `styling.objectImgBorderColor` | 95 |
+| 99 |  | Checkbox | Enable object-fit | `styling.objectImgObjectFillIsOn` | 10 |
+| 114 |  | Select | Fill | `styling.objectImgObjectFillStyle` | 9 |
+| 120 |  | Textfield | Image Height | `styling.objectImgObjectFillHeight` | 0 |
 
 ## Design/AppRowImage.svelte (19)
 
@@ -778,23 +738,71 @@ Owner: `choice` = Choice, `addon` = Addon, `row` = Row, `app` = project root,
 |---|---|---|---|---|---|
 | 10 |  | Checkbox | <span class="title--text">Row Image Design</span> | `data.privateRowImageIsOn` | 19 |
 | 37 |  | Checkbox | Preview Behind Dialog | `~isTransparent` |  |
-| 50 |  | Select | Border Style | `styling.rowImgBorderStyle` | 95 |
-| 55 |  | Textfield | Thickness of the border | `styling.rowImgBorderWidth` | 95 |
-| 57 |  | Textfield | Width of the image inside of the row | `styling.rowImageWidth` | 95 |
-| 58 |  | Textfield | Margin Top | `styling.rowImageMarginTop` | 21 |
-| 59 |  | Textfield | Margin Bottom | `styling.rowImageMarginBottom` | 24 |
-| 61 |  | Textfield | Width of the image box inside of row | `styling.rowImageBoxWidth` | 70 |
-| 65 |  | Textfield | Border-radius Top Left | `styling.rowImgBorderRadiusTopLeft` | 25 |
-| 66 |  | Textfield | Border-radius Top Right | `styling.rowImgBorderRadiusTopRight` | 25 |
-| 67 |  | Textfield | Border-radius Bottom Right | `styling.rowImgBorderRadiusBottomRight` | 21 |
-| 68 |  | Textfield | Border-radius Bottom Left | `styling.rowImgBorderRadiusBottomLeft` | 21 |
-| 70 |  | Switch | Border-Radius Percent or Pixels? | `styling.rowImgBorderRadiusIsPixels` | 88 |
-| 76 |  | Checkbox | Enable Border | `styling.rowImgBorderIsOn` | 34 |
-| 82 |  | Checkbox | Cut off overflow images | `styling.rowImgOverflowIsOn` | 15 |
-| 91 |  | ColorPicker |  | `styling.rowImgBorderColor` | 95 |
-| 97 |  | Checkbox | Enable object-fit | `styling.rowImgObjectFillIsOn` | 2 |
-| 111 |  | Select | Fill | `styling.rowImgObjectFillStyle` | 2 |
-| 117 |  | Textfield | Image Height | `styling.rowImgObjectFillHeight` | 0 |
+| 51 |  | Select | Border Style | `styling.rowImgBorderStyle` | 95 |
+| 56 |  | Textfield | Thickness of the border | `styling.rowImgBorderWidth` | 95 |
+| 58 |  | Textfield | Width of the image inside of the row | `styling.rowImageWidth` | 95 |
+| 59 |  | Textfield | Margin Top | `styling.rowImageMarginTop` | 21 |
+| 60 |  | Textfield | Margin Bottom | `styling.rowImageMarginBottom` | 24 |
+| 62 |  | Textfield | Width of the image box inside of row | `styling.rowImageBoxWidth` | 70 |
+| 66 |  | Textfield | Border-radius Top Left | `styling.rowImgBorderRadiusTopLeft` | 25 |
+| 67 |  | Textfield | Border-radius Top Right | `styling.rowImgBorderRadiusTopRight` | 25 |
+| 68 |  | Textfield | Border-radius Bottom Right | `styling.rowImgBorderRadiusBottomRight` | 21 |
+| 69 |  | Textfield | Border-radius Bottom Left | `styling.rowImgBorderRadiusBottomLeft` | 21 |
+| 71 |  | Switch | Border-Radius Percent or Pixels? | `styling.rowImgBorderRadiusIsPixels` | 88 |
+| 77 |  | Checkbox | Enable Border | `styling.rowImgBorderIsOn` | 34 |
+| 83 |  | Checkbox | Cut off overflow images | `styling.rowImgOverflowIsOn` | 15 |
+| 92 |  | ColorPicker |  | `styling.rowImgBorderColor` | 95 |
+| 98 |  | Checkbox | Enable object-fit | `styling.rowImgObjectFillIsOn` | 2 |
+| 112 |  | Select | Fill | `styling.rowImgObjectFillStyle` | 2 |
+| 118 |  | Textfield | Image Height | `styling.rowImgObjectFillHeight` | 0 |
+
+## Object/AddonFnMisc.svelte (19)
+
+| line | section | control | label | field | used |
+|---|---|---|---|---|---|
+| 3 |  | Checkbox | Multiply into Point Types | `addon.multiplyPointtypeIsOn` | 0 |
+| 20 |  | Checkbox | Use a Point Type as multiplier | `addon.multiplyPointtypeIsId` | 0 |
+| 35 |  | Autocomplete | Multiplied by | `addon.multiplyWithThis` | 0 |
+| 48 |  | Textfield | Multiplied by | `addon.multiplyWithThis` | 0 |
+| 54 |  | Checkbox | Divide into Point Types | `addon.dividePointtypeIsOn` | 0 |
+| 71 |  | Textfield | Divided by | `addon.divideWithThis` | 0 |
+| 76 |  | Checkbox | Set Point Types Value | `addon.setPointtypeIsOn` | 0 |
+| 93 |  | Textfield | Expression | `addon.setWithThis` | 0 |
+| 98 |  | Checkbox | Set Variable Status | `addon.isChangeVariables` | 0 |
+| 115 |  | Select | Value | `addon.changeType` | 0 |
+| 124 |  | Checkbox | Change Word | `addon.textfieldIsOn` | 0 |
+| 144 |  | Checkbox | Allows the Player to Set Word | `addon.customTextfieldIsOn` | 0 |
+| 157 |  | Autocomplete | Word ID | `addon.idOfTheTextfieldWord` | 0 |
+| 169 |  | Textfield | Prompt Text | `addon.wordPromptText` | 0 |
+| 171 |  | Textfield | Replacement Text when Selected | `addon.wordChangeSelect` | 0 |
+| 173 |  | Textfield | Replacement Text when Deselected | `addon.wordChangeDeselect` | 0 |
+| 178 |  | Checkbox | Show Confirm Dialog | `addon.confirmIsOn` | 0 |
+| 198 |  | Textfield | Dialog Text | `addon.wordPromptText` | 0 |
+| 203 |  | Checkbox | Must Be Selected to Show Backpack Button | `addon.backpackBtnRequirement` | 0 |
+
+## Object/ChoiceFnMisc.svelte (19)
+
+| line | section | control | label | field | used |
+|---|---|---|---|---|---|
+| 3 |  | Checkbox | Multiply into Point Types | `choice.multiplyPointtypeIsOn` | 0 |
+| 20 |  | Checkbox | Use a Point Type as multiplier | `choice.multiplyPointtypeIsId` | 0 |
+| 35 |  | Autocomplete | Multiplied by | `choice.multiplyWithThis` | 2 |
+| 46 |  | Textfield | Multiplied by | `choice.multiplyWithThis` | 2 |
+| 52 |  | Checkbox | Divide into Point Types | `choice.dividePointtypeIsOn` | 0 |
+| 69 |  | Textfield | Divided by | `choice.divideWithThis` | 0 |
+| 74 |  | Checkbox | Set Point Types Value | `choice.setPointtypeIsOn` | 1 |
+| 91 |  | Textfield | Expression | `choice.setWithThis` | 1 |
+| 96 |  | Checkbox | Set Variable Status | `choice.isChangeVariables` | 0 |
+| 113 |  | Select | Value | `choice.changeType` | 0 |
+| 122 |  | Checkbox | Change Word | `choice.textfieldIsOn` | 17 |
+| 142 |  | Checkbox | Allows the Player to Set Word | `choice.customTextfieldIsOn` | 10 |
+| 155 |  | Autocomplete | Word ID | `choice.idOfTheTextfieldWord` | 18 |
+| 165 |  | Textfield | Prompt Text | `choice.wordPromptText` | 11 |
+| 167 |  | Textfield | Replacement Text when Selected | `choice.wordChangeSelect` | 15 |
+| 169 |  | Textfield | Replacement Text when Deselected | `choice.wordChangeDeselect` | 16 |
+| 174 |  | Checkbox | Show Confirm Dialog | `choice.confirmIsOn` | 5 |
+| 194 |  | Textfield | Dialog Text | `choice.wordPromptText` | 11 |
+| 199 |  | Checkbox | Must Be Selected to Show Backpack Button | `choice.backpackBtnRequirement` | 1 |
 
 ## Object/EditScore.svelte (19)
 
@@ -849,43 +857,43 @@ Owner: `choice` = Choice, `addon` = Addon, `row` = Row, `app` = project root,
 |---|---|---|---|---|---|
 | 11 |  | Checkbox | <span class="title--text">Background</span> | `data.privateBackgroundIsOn` | 35 |
 | 42 |  | Checkbox | Preview Behind Dialog | `~isTransparent` |  |
-| 56 |  | Checkbox | Color of the background | `styling.bgColorIsOn` | 6 |
-| 65 |  | ColorPicker | Overlay color on image? | `styling.backgroundColor` | 95 |
-| 70 |  | Checkbox | Overlay color on image? | `styling.isBackgroundOverlay` | 1 |
-| 77 |  | Checkbox | Does it repeat? | `styling.isBackgroundRepeat` | 8 |
-| 85 |  | Checkbox | Does it fit in? | `styling.isBackgroundFitIn` | 11 |
-| 106 |  | Checkbox | Color of the row background | `styling.rowBgColorIsOn` | 75 |
-| 114 |  | ColorPicker | Overlay color on image? | `styling.rowBgColor` | 95 |
-| 119 |  | Checkbox | Overlay color on image? | `styling.isRowBackgroundOverlay` | 0 |
-| 126 |  | Checkbox | Does it repeat? | `styling.isRowBackgroundRepeat` | 1 |
-| 134 |  | Checkbox | Does it fit in? | `styling.isRowBackgroundFitIn` | 0 |
-| 155 |  | Checkbox | Color of the choice background | `styling.objectBgColorIsOn` | 82 |
-| 163 |  | ColorPicker | Overlay color on image? | `styling.objectBgColor` | 95 |
-| 168 |  | Checkbox | Overlay color on image? | `styling.isObjectBackgroundOverlay` | 0 |
-| 175 |  | Checkbox | Does it repeat? | `styling.isObjectBackgroundRepeat` | 3 |
-| 183 |  | Checkbox | Does it fit in? | `styling.isObjectBackgroundFitIn` | 0 |
+| 57 |  | Checkbox | Color of the background | `styling.bgColorIsOn` | 6 |
+| 66 |  | ColorPicker | Overlay color on image? | `styling.backgroundColor` | 95 |
+| 71 |  | Checkbox | Overlay color on image? | `styling.isBackgroundOverlay` | 1 |
+| 78 |  | Checkbox | Does it repeat? | `styling.isBackgroundRepeat` | 8 |
+| 86 |  | Checkbox | Does it fit in? | `styling.isBackgroundFitIn` | 11 |
+| 107 |  | Checkbox | Color of the row background | `styling.rowBgColorIsOn` | 75 |
+| 115 |  | ColorPicker | Overlay color on image? | `styling.rowBgColor` | 95 |
+| 120 |  | Checkbox | Overlay color on image? | `styling.isRowBackgroundOverlay` | 0 |
+| 127 |  | Checkbox | Does it repeat? | `styling.isRowBackgroundRepeat` | 1 |
+| 135 |  | Checkbox | Does it fit in? | `styling.isRowBackgroundFitIn` | 0 |
+| 156 |  | Checkbox | Color of the choice background | `styling.objectBgColorIsOn` | 82 |
+| 164 |  | ColorPicker | Overlay color on image? | `styling.objectBgColor` | 95 |
+| 169 |  | Checkbox | Overlay color on image? | `styling.isObjectBackgroundOverlay` | 0 |
+| 176 |  | Checkbox | Does it repeat? | `styling.isObjectBackgroundRepeat` | 3 |
+| 184 |  | Checkbox | Does it fit in? | `styling.isObjectBackgroundFitIn` | 0 |
 
 ## Design/AppPointbar.svelte (17)
 
 | line | section | control | label | field | used |
 |---|---|---|---|---|---|
 | 10 |  | Checkbox | Preview Behind Dialog | `~isTransparent` |  |
-| 23 |  | ColorPicker |  | `styling.barTextColor` | 95 |
-| 27 |  | ColorPicker |  | `styling.barPointPos` | 81 |
-| 31 |  | ColorPicker |  | `styling.barPointNeg` | 81 |
-| 35 |  | ColorPicker |  | `styling.barIconColor` | 89 |
-| 39 |  | ColorPicker |  | `styling.barBackgroundColor` | 95 |
-| 55 |  | Checkbox | Overlay color on image? | `styling.isBarBgOverlay` | 0 |
-| 61 |  | Checkbox | Does it repeat? | `styling.isBarBgRepeat` | 0 |
-| 69 |  | Checkbox | Does it fit in? | `styling.isBarBgFitIn` | 0 |
-| 80 |  | Textfield | Bar Text Padding | `styling.barTextPadding` | 93 |
-| 81 |  | Textfield | Bar Text Margin | `styling.barTextMargin` | 1 |
-| 83 |  | Checkbox | Use Local Custom Font? | `styling.customBarTextFont` | 14 |
-| 89 |  | Textfield | Text Font | `styling.barTextFont` | 95 |
-| 91 |  | Select | Text Font | `styling.barTextFont` | 95 |
-| 100 |  | Textfield | Bar Padding | `styling.barPadding` | 5 |
-| 101 |  | Textfield | Bar Margin | `styling.barMargin` | 3 |
-| 102 |  | Textfield | Bar Text Size | `styling.barTextSize` | 95 |
+| 24 |  | ColorPicker |  | `styling.barTextColor` | 95 |
+| 28 |  | ColorPicker |  | `styling.barPointPos` | 81 |
+| 32 |  | ColorPicker |  | `styling.barPointNeg` | 81 |
+| 36 |  | ColorPicker |  | `styling.barIconColor` | 89 |
+| 40 |  | ColorPicker |  | `styling.barBackgroundColor` | 95 |
+| 56 |  | Checkbox | Overlay color on image? | `styling.isBarBgOverlay` | 0 |
+| 62 |  | Checkbox | Does it repeat? | `styling.isBarBgRepeat` | 0 |
+| 70 |  | Checkbox | Does it fit in? | `styling.isBarBgFitIn` | 0 |
+| 81 |  | Textfield | Bar Text Padding | `styling.barTextPadding` | 93 |
+| 82 |  | Textfield | Bar Text Margin | `styling.barTextMargin` | 1 |
+| 84 |  | Checkbox | Use Local Custom Font? | `styling.customBarTextFont` | 14 |
+| 90 |  | Textfield | Text Font | `styling.barTextFont` | 95 |
+| 92 |  | Select | Text Font | `styling.barTextFont` | 95 |
+| 101 |  | Textfield | Bar Padding | `styling.barPadding` | 5 |
+| 102 |  | Textfield | Bar Margin | `styling.barMargin` | 3 |
+| 103 |  | Textfield | Bar Text Size | `styling.barTextSize` | 95 |
 
 ## Object/EditInnerReq.svelte (15)
 
@@ -942,18 +950,50 @@ Owner: `choice` = Choice, `addon` = Addon, `row` = Row, `app` = project root,
 | 106 | Loading Preview | Switch | Export Images Separately | `app.viewerConfig.useSeparateImages` | 9 |
 | 117 | Loading Preview | Switch | Export with Local Viewer | `app.viewerConfig.useLocalViewer` | 0 |
 
+## EditObject.svelte (11)
+
+| line | section | control | label | field | used |
+|---|---|---|---|---|---|
+| 27 |  | Textfield | Random Weight | `choice.randomWeight` | 0 |
+| 43 |  | Tiptap | Choice Title | `choice.title` | 95 |
+| 45 |  | Textfield | Choice Title | `choice.title` | 95 |
+| 52 |  | Tiptap | Choice Text | `choice.text` | 95 |
+| 54 |  | Textfield | Choice Text | `choice.text` | 95 |
+| 60 |  | Textfield | Choice Id | `choice.id` | 95 |
+| 64 |  | Textfield | Debug Title | `choice.debugTitle` | 9 |
+| 70 |  | Select | Template | `choice.template` | 17 |
+| 77 |  | Select | Choices Per Row | `choice.objectWidth` | 56 |
+| 140 | Addons: | Checkbox | Use Seperate Layout | `choice.useSeperateAddon` | 0 |
+| 151 | Addons: | Select | Addon Justify | `choice.addonJustify` | 53 |
+
+## Object/EditAddon.svelte (11)
+
+| line | section | control | label | field | used |
+|---|---|---|---|---|---|
+| 43 |  | Checkbox | Always show this addon | `addon.showAddon` | 12 |
+| 53 |  | Checkbox | Hide unless this choice is selected | `addon.hideAddon` | 13 |
+| 64 |  | Checkbox | Skip displaying choice score / requirement | `addon.skipIndex` | 0 |
+| 76 |  | Checkbox | This addon is selectable | `addon.isSelectable` | 6 |
+| 86 |  | Textfield | Addon Id | `addon.id` | 6 |
+| 90 |  | Select | Template | `addon.template` | 4 |
+| 97 |  | Select | Addons per row | `addon.addonWidth` | 35 |
+| 106 |  | Tiptap | Addon Title | `addon.title` | 43 |
+| 108 |  | Textfield | Addon Title | `addon.title` | 43 |
+| 113 |  | Tiptap | Addon Text | `addon.text` | 50 |
+| 115 |  | Textfield | Addon Text | `addon.text` | 50 |
+
 ## Design/AppMultiChoice.svelte (8)
 
 | line | section | control | label | field | used |
 |---|---|---|---|---|---|
 | 10 |  | Checkbox | <span class="title--text">Multi Choice</span> | `data.privateMultiChoiceIsOn` | 2 |
 | 37 |  | Checkbox | Preview Behind Dialog | `~isTransparent` |  |
-| 51 |  | Checkbox | Use Local Custom Font? | `styling.customMultiTextFont` | 4 |
-| 57 |  | Textfield | Text Font | `styling.multiChoiceTextFont` | 94 |
-| 59 |  | Select | Text Font | `styling.multiChoiceTextFont` | 94 |
-| 67 |  | Textfield | Text Size | `styling.multiChoiceTextSize` | 93 |
-| 71 |  | Select | Counter Position | `styling.multiChoiceCounterPosition` | 2 |
-| 78 |  | Textfield | Text Size | `styling.multiChoiceCounterSize` | 95 |
+| 52 |  | Checkbox | Use Local Custom Font? | `styling.customMultiTextFont` | 4 |
+| 58 |  | Textfield | Text Font | `styling.multiChoiceTextFont` | 94 |
+| 60 |  | Select | Text Font | `styling.multiChoiceTextFont` | 94 |
+| 68 |  | Textfield | Text Size | `styling.multiChoiceTextSize` | 93 |
+| 72 |  | Select | Counter Position | `styling.multiChoiceCounterPosition` | 2 |
+| 79 |  | Textfield | Text Size | `styling.multiChoiceCounterSize` | 95 |
 
 ## Features/AppSoundEffects.svelte (7)
 
@@ -971,13 +1011,13 @@ Owner: `choice` = Choice, `addon` = Addon, `row` = Row, `app` = project root,
 
 | line | section | control | label | field | used |
 |---|---|---|---|---|---|
-| 22 |  | Checkbox | Show Requirement | `required.showRequired` | 64 |
-| 33 |  | Checkbox | Hide when Requirement is met | `required.hideRequired` | 5 |
-| 40 |  | Checkbox | Hide when Requirement is not enabled | `required.hideRequired2` | 1 |
-| 47 |  | Checkbox | Use custom requirement text | `required.customTextIsOn` | 16 |
-| 57 |  | Textfield | Custom Text | `required.customText` | 16 |
-| 59 |  | Textfield | Text Before | `required.beforeText` | 86 |
-| 60 |  | Textfield | Text After | `required.afterText` | 64 |
+| 25 |  | Checkbox | Show Requirement | `required.showRequired` | 64 |
+| 36 |  | Checkbox | Hide when Requirement is met | `required.hideRequired` | 5 |
+| 43 |  | Checkbox | Hide when Requirement is not enabled | `required.hideRequired2` | 1 |
+| 50 |  | Checkbox | Use custom requirement text | `required.customTextIsOn` | 16 |
+| 60 |  | Textfield | Custom Text | `required.customText` | 16 |
+| 62 |  | Textfield | Text Before | `required.beforeText` | 86 |
+| 63 |  | Textfield | Text After | `required.afterText` | 64 |
 
 ## AppRequirement.svelte (6)
 
@@ -995,11 +1035,11 @@ Owner: `choice` = Choice, `addon` = Addon, `row` = Row, `app` = project root,
 | line | section | control | label | field | used |
 |---|---|---|---|---|---|
 | 11 |  | Checkbox | Preview Behind Dialog | `~isTransparent` |  |
-| 23 |  | Switch | Use a Seperate Design? | `styling.useBackpackDesign` | 15 |
-| 31 |  | ColorPicker | Does it repeat? | `styling.backpackBgColor` | 68 |
-| 35 |  | Checkbox | Does it repeat? | `styling.isBackpackBgRepeat` | 2 |
-| 43 |  | Checkbox | Does it fit in? | `styling.isBackpackBgFitIn` | 2 |
-| 64 |  | Textfield | Backpack Width | `styling.backPackWidth` | 95 |
+| 24 |  | Switch | Use a Seperate Design? | `styling.useBackpackDesign` | 15 |
+| 32 |  | ColorPicker | Does it repeat? | `styling.backpackBgColor` | 68 |
+| 36 |  | Checkbox | Does it repeat? | `styling.isBackpackBgRepeat` | 2 |
+| 44 |  | Checkbox | Does it fit in? | `styling.isBackpackBgFitIn` | 2 |
+| 65 |  | Textfield | Backpack Width | `styling.backPackWidth` | 95 |
 
 ## AppRowSettings.svelte (5)
 
@@ -1091,7 +1131,7 @@ Owner: `choice` = Choice, `addon` = Addon, `row` = Row, `app` = project root,
 
 | line | section | control | label | field | used |
 |---|---|---|---|---|---|
-| 48 |  | Textfield |  | `~slot.name` |  |
+| 51 |  | Textfield |  | `~slot.name` |  |
 
 ## AppSearchForm.svelte (1)
 
