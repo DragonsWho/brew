@@ -11,11 +11,11 @@
 // What cannot be written stays as it is: `keep 1`. The engine knows nothing of this: the text is only another view of
 // the same requirements. Whatever is written the same as before keeps its object with all display settings.
 
-import { app, choiceMap, globalReqMap, groupMap, pointTypeMap, rowMap, variableMap, wordMap } from '$core/store/state/app.svelte';
+import { choiceMap, globalReqMap, groupMap, pointTypeMap, rowMap, variableMap, wordMap } from '$core/store/state/app.svelte';
 import { CHOICE, GROUP, NUMBER, POINT, ROW } from '$core/store/constants';
 import { plainText } from '$core/store/text/html';
 import type { MoreReq, Requireds } from '$core/store/types';
-import { newRequirement, wordsFor } from './requirements';
+import { isWritten, newRequirement, wordsFor } from './requirements';
 
 type Kind = 'choice' | 'point' | 'row' | 'group' | 'shared' | 'word';
 const TITLES: Record<Kind, () => Iterable<[string, string | undefined]>> = {
@@ -322,7 +322,7 @@ export function readRules(text: string, old: Requireds[] = [], kept: Requireds[]
         const line = spell(req);
         if (line !== undefined) before.set(line, [...before.get(line) ?? [], req]);
     }
-    const showRequired = old.length ? old.some((req) => req.showRequired) : app.defaultUseShowReq;
+    const showRequired = old.length ? old.some((req) => req.showRequired) : isWritten();
     return text.split('\n').flatMap((line, i) => {
         const trimmed = line.trim();
         if (!trimmed || trimmed.startsWith('#')) return [];

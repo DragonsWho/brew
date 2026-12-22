@@ -179,6 +179,27 @@ async function startOfGame(base) {
     await waiting.locator('.row-tools').hover();
     await waiting.getByRole('button', { name: 'Collapse row' }).click();
     await waiting.locator('.fold.waits').waitFor();
+    // A closed card says why; its requirements are one click away, and one chip on another makes a group.
+    await take('Enough coins');
+    const closed = demo.getByRole('status').filter({ hasText: 'Closed now' });
+    await closed.getByText('now 10').waitFor();
+    await closed.getByRole('button', { name: 'Change' }).click();
+    for (const title of ['Costs', 'Mage']) await card(title).click();
+    const needs = demo.getByRole('dialog', { name: 'Requirements' });
+    await needs.getByText('Mage', { exact: true }).dragTo(needs.getByText('Costs', { exact: true }));
+    await needs.getByLabel('How many of these').selectOption('All of');
+    await needs.getByRole('button', { name: 'only if…' }).last().focus();
+    await needs.getByRole('button', { name: 'only if…' }).first().click();
+    await card('Gives').click();
+    await needs.getByRole('button', { name: 'Done' }).click();
+    assert.deepEqual(await demo.evaluate(() => window.debugApp.rows[2].objects[4].requireds.map((r) => [r.type, r.orNum, r.orRequireds.map((x) => x.reqId), r.requireds.map((x) => x.reqId), r.showRequired])),
+        [['points', 1, [], [], true], ['or', 2, ['costs', 'mage'], ['gives'], true]]);
+    await card('Enough coins').getByText('Required: Costs and Mage').waitFor();
+    // A card in the small picture of a row leads to it.
+    await lets.locator('.row-tools').hover();
+    await lets.getByRole('button', { name: 'Collapse row' }).click();
+    await lets.locator('.fold [title^="Sale"]').click();
+    await lets.locator('.fold').waitFor({ state: 'detached' });
     // The small windows with the everyday settings, and all settings at the side; the card stays a card.
     const rowOf = (at) => demo.evaluate((i) => { const { objectWidth, allowedChoices, isInfoRow } = window.debugApp.rows[i]; return [objectWidth, allowedChoices, isInfoRow]; }, at);
     const only = demo.locator('[data-place-row="1"]'), settings = demo.getByRole('dialog', { name: 'Row settings' });

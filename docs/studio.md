@@ -117,7 +117,8 @@ The test uses a fresh browser context and a generated example. It needs no catal
 28. No bars between rows (`page-tools`). `RowTools.svelte` stands right of the title (measured, any template), `CardTools.svelte` on the
     corner of a card: at rest the grip, the key if something is needed, the note. The pencil opens a small window with the everyday
     settings (`RowPanel`, `CardPanel` in `SidePanel`), its last button `FormDrawer.svelte`: the old forms at the side of the page.
-    A collapsed row (`FoldedRow.svelte`) is its title in the letters of the game and tiny cards; dashed: it waits for a requirement.
+    A collapsed row (`FoldedRow.svelte`) is its title in the letters of the game and the row in small: as many cards a line, their
+    pictures (`thumbs.ts`), lines where they have a title and a text; dashed: it waits for a requirement. A click on a card leads to it.
     A click shows a waiting row to the author only (`open` of `core/viewer/AppRow`, never set by the viewer).
 29. The palette keeps how it was made in the project (`editorPalette`), so the panel opens as it was left. One color is chosen in
     `ColorPick.svelte`: hues of the palette, each large; hatched where a text could not be read; All colors for the rest.
@@ -128,3 +129,9 @@ The test uses a fresh browser context and a generated example. It needs no catal
     open takes the place of the picture. Cancel goes back to the step before (`undoTo`), Done is one step (`joinSteps`).
     ICC leaves out the free sides of a heading without a title: widths set there use no sides, so a title written later moves nothing.
 32. A blank game has the look `PLAIN`: six cards a row, borders, the tone of the editor; it follows the theme until someone colors it.
+33. Requirements in groups: a chip dragged onto another makes "any of", a list says any / all / at least / at most / none
+    (`modeOf` in `store/editor/requirements.ts`: the engine has only `required` and `orNum`), "only if…" is a condition of a condition.
+    The card reads "Required: A or B": `customText` written by us (`editorText`), again before every save because titles change;
+    not if the author has set own words in Defaults. New requirements are written on the card unless the game hides some (`isWritten`).
+34. A click on a closed card says why (`WhyClosed.svelte`, `store/editor/why.ts`): each condition with what is true now, too few
+    points, a full row. Only on the page of the author.

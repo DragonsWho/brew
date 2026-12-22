@@ -77,6 +77,7 @@
     {#if lab('scroll-map') && studio && !preview && !paint.on && mainDiv}<ScrollMap canvas={mainDiv} />{/if}
     {#if paint.on && bCreatorMode && !preview}<Paint />
     {:else if bCreatorMode && !preview && !rule.data && (lab('picture-edges') || lab('picture-frame') || lab('picture-drop'))}<PictureTools />{/if}
+    {#if why.open && bCreatorMode && !preview && !rule.data && !paint.on}{#key why.open}<WhyClosed {...why.open} />{/key}{/if}
     {#if rule.data && bCreatorMode && !preview}{#key rule.data}<RuleEditor data={rule.data} />{/key}{/if}
     <div class="s-main" class:studio-main={studio || preview} class:studio-focus={studio && focus && !preview} style={mainStyle}>
         {#if app.showMusicPlayer}
@@ -106,13 +107,13 @@
                 {/if}
                 {#each app.rows as row, i (lab('floating-tools') ? row : i)}
                     {@const heading = lab('row-heading') && bCreatorMode && !preview}
-                    {@const onPage = heading && floating && lab('page-tools') && !app.useToolbarBtn && !row.isEditModeOn}
+                    {@const onPage = heading && floating && lab('page-tools') && !row.isEditModeOn}
                     {@const isWaiting = onPage && !checkRequirements(row.requireds)}
                     {@const isClosed = onPage && (folded.has(row) || isWaiting && !peeked.has(row))}
                     <div data-place-row={floating ? i : undefined} class:row-folded={heading && folded.has(row)} class:position-relative={onPage} class:row-form-open={onPage && row.isSimpleEditMode} class:studio-draft={studio && !preview && row.isEditModeOn} id={lab('first-row') || studio ? 'studio-row-' + i : undefined} class={rowWidthClass(row, $winWidth)} class:hidden={app.hideRowMenu && !checkRequirements(row.requireds)}>
                         {#if onPage}
                             <RowTools {row} number={i + 1} {isClosed} onfold={() => isClosed ? unfold(row) : fold(row)} />
-                            {#if isClosed}<FoldedRow {row} {isWaiting} onopen={() => unfold(row)} />{/if}
+                            {#if isClosed}<FoldedRow {row} {isWaiting} onopen={(card) => unfold(row, card === undefined ? undefined : [i, card])} />{/if}
                         {:else if bCreatorMode && !preview}
                             <div class="p-2 col-12">
                                 <Card class="studio-row-head">
@@ -275,7 +276,8 @@
     import PriceEditor from './lab/PriceEditor.svelte';
     import PointEditor from './lab/PointEditor.svelte';
     import RuleEditor from './lab/RuleEditor.svelte';
-    import { rule, takeOver } from './lab/rule.svelte';
+    import { rule, takeOver, why } from './lab/rule.svelte';
+    import WhyClosed from './lab/WhyClosed.svelte';
     import Paint from './lab/Paint.svelte';
     import ScrollMap from './lab/ScrollMap.svelte';
     import PictureTools from './lab/PictureTools.svelte';
@@ -309,9 +311,10 @@
         peeked.delete(row);
         folded.add(row);
     }
-    function unfold(row: Row) {
+    function unfold(row: Row, card?: [number, number]) {
         folded.delete(row);
         if (!checkRequirements(row.requireds)) peeked.add(row);
+        if (card) void showPlacement(...card);
     }
     let focus = $state(false);
     let preview = $state(false);
@@ -321,6 +324,7 @@
     function startProject(example: boolean, look?: Look) {
         currentComponent.value = 'appCyoaCreator';
         if (app.rows.length) return;
+        if (lab('rules')) app.defaultUseShowReq = true; // the player reads why a card is closed
         if (example && lab('demo-game')) return buildDemo();
         if (lab('new-page') && !example) {
             Object.assign(app, { defaultRowTitle: '', defaultRowText: '', defaultChoiceTitle: '', defaultChoiceText: '' });

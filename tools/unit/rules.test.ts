@@ -83,7 +83,7 @@ it('what a click cannot say stays as it is', () => {
     const inner = { required: true, type: 'id', reqId: 'a', requireds: [{ required: true, type: 'id', reqId: 'b', requireds: [] }], orRequired: [], orRequireds: [] };
     me().requireds.push(inner);
     toggleChoice(me(), 'needs', 'a');
-    expect([sortRules(me().requireds).other.length, read()[0]]).toEqual([1, ['a']]);
+    expect([sortRules(me().requireds).when.length, read()[0]]).toEqual([1, ['a']]);
     toggleChoice(me(), 'needs', 'a');
     expect(me().requireds).toEqual([inner]);
 });

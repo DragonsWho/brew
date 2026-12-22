@@ -59,7 +59,7 @@ export function getChoiceLabel(str: string) {
     }
     return '';
 }
-function getReqText(req: Requireds): string {
+export function getReqText(req: Requireds): string {
     const needed = () => evaluateNode(getMoreValue(req.reqPoints, req.more));
 
     switch (req.type) {

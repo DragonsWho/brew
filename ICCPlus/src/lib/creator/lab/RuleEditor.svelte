@@ -18,21 +18,22 @@
             <button class="more" title="The classic form: every setting and every word of each requirement" onclick={classic}>Classic form</button>
         </footer>
     {:else}
-        {@render cards('needs', 'Needs', rules.needs)}
-        {#each rules.any as req (req)}{@render cards(req, 'Any of', req.orRequireds!)}{/each}
-        {#if !rules.any.length || slot === 'any'}{@render cards('any', 'Any of', [])}{/if}
-        {@render cards('not', 'Not with', rules.not)}
+        {@render line('needs', 'Needs', rules.needs)}
+        {#each rules.when as req (req)}<div class="line"><span class="label">Needs</span>{@render chip(req)}{@render onlyIf(req)}</div>{/each}
+        {#each rules.any as req (req)}<div class="line" class:active={slot === req} {@attach drop(req)}>{@render group(req)}{@render onlyIf(req)}{#if slot === req}<button class="another" title="Another list: any of these AND any of those" onclick={() => slot = 'any'}>and any of…</button>{/if}</div>{/each}
+        {#if !rules.any.length || slot === 'any'}{@render line('any', 'Any of', [])}{/if}
+        {@render line('not', 'Not with', rules.not)}
         {#each rules.points as req (req)}
-            <div class="line">
+            <div class="line" class:met={checkReq(req)}>
                 <span class="label">Points</span>
                 <select aria-label="Points" bind:value={req.reqId}>
                     {#each app.pointTypes as point (point.id)}<option value={point.id}>{point.name || point.id}</option>{/each}
                 </select>
-                {@render amount(req)}
+                {@render amount(req)}{@render cross(req)}{@render onlyIf(req)}
             </div>
         {/each}
         {#each rules.counts as req (req)}
-            <div class="line">
+            <div class="line" class:met={checkReq(req)}>
                 <span class="label">Taken</span>
                 {@render amount(req)}
                 <span>from</span>
@@ -42,10 +43,11 @@
                     <optgroup label="Rows">{#each app.rows as row, i (row)}<option value={'row:' + row.id}>{plainText(row.title) || `Row ${i + 1}`}</option>{/each}</optgroup>
                     {#if app.groups.length}<optgroup label="Groups">{#each app.groups as group (group.id)}<option value={'group:' + group.id}>{group.name || group.id}</option>{/each}</optgroup>{/if}
                 </select>
+                {@render cross(req)}{@render onlyIf(req)}
             </div>
         {/each}
         {#each rules.other as req (req)}
-            <div class="line"><span class="label">Also</span><button class="sentence" title="Change it as text" onclick={() => isText = true}>{spell(req)}</button>{@render drop(req)}</div>
+            <div class="line" class:met={checkReq(req)}><span class="label">Also</span>{@render sentence(req)}{@render cross(req)}</div>
         {/each}
         <footer>
             <div class="find">
@@ -64,27 +66,57 @@
         </footer>
     {/if}
 </div>
+{#if ghost}<span class="ghost chip any" style:left="{ghost.x}px" style:top="{ghost.y}px"><span class="name">{ghost.becomes}{ghost.text}</span></span>{/if}
 
-{#snippet cards(to: Slot, label: string, items: Requireds[])}
-    <div class="line" class:active={slot === to}>
-        {#if typeof to === 'object'}
-            <span class="label">
-                {#if items.length > 1}At least <select aria-label="How many of these" bind:value={to.orNum}>{#each items as _, i}<option value={i + 1}>{i + 1}</option>{/each}</select> of{:else}{label}{/if}
-            </span>
-        {:else}
-            <span class="label">{label}</span>
-        {/if}
-        <button class="chips" aria-pressed={slot === to} aria-label={`${label}: choose on the page`} onclick={() => slot = to}>{slot === to ? items.length ? '+ click more' : 'click a choice on the page' : items.length ? '+' : '–'}</button>
-        {#each items as req (req)}
-            <span class="chip {typeof to === 'string' ? to : 'any'}">
-                <button class="name" title="Show it" onclick={() => show(idOf(req))}>{nameOf(req)}</button>
-                {#if to === 'not' && !isMutual(data, idOf(req)) && isTakeable(data) && choiceMap.has(idOf(req))}<button title="Only this side: the other one can still be taken after this. Click to forbid both ways." onclick={() => { toggleChoice(data, 'not', idOf(req), false); toggleChoice(data, 'not', idOf(req)); }}>→</button>{/if}
-                <button aria-label={`Remove ${nameOf(req)}`} onclick={() => slot = toggleChoice(data, to, idOf(req)) === 'any' && slot === to ? 'any' : slot}>×</button>
-            </span>
-        {/each}
-        {#if typeof to === 'object' && slot === to}<button class="another" title="Another list: any of these AND any of those" onclick={() => slot = 'any'}>and any of…</button>{/if}
+{#snippet line(to: 'needs' | 'any' | 'not', label: string, items: Requireds[])}
+    <div class="line" class:active={slot === to} {@attach drop(to)}>
+        <span class="label">{label}</span>
+        {#each items as req (req)}{@render chip(req)}{/each}
+        {@render more(to, label, items.length)}
     </div>
 {/snippet}
+{#snippet more(to: Slot, label: string, count: number)}
+    <button class="chips" aria-pressed={isSlot(to)} aria-label={`${label}: choose on the page`} onclick={() => slot = to}>{isSlot(to) ? count ? '+ click more' : 'click a choice on the page' : count ? '+' : '–'}</button>
+{/snippet}
+<!-- A choice; dragged onto another one the two become a group. -->
+{#snippet chip(req: Requireds, kind = req.required ? 'needs' : 'not')}
+    <span class="chip {kind}" class:met={checkReq(req)} class:lifted={dragged === req} {@attach drop(req)}>
+        <button class="name" title="Show it; drag it onto another: one of the two is enough" onpointerdown={(e) => lift(e, req)} onclick={() => { if (!wasDragged) showCard(idOf(req)); }}>{nameOf(req)}</button>
+        {#if kind === 'not' && data.requireds.includes(req) && !isMutual(data, idOf(req)) && isTakeable(data) && choiceMap.has(idOf(req))}<button title="Only this side: the other one can still be taken after this. Click to forbid both ways." onclick={() => { toggleChoice(data, 'not', idOf(req), false); toggleChoice(data, 'not', idOf(req)); }}>→</button>{/if}
+        <button aria-label={`Remove ${nameOf(req)}`} onclick={() => leave(req)}>×</button>
+    </span>
+{/snippet}
+{#snippet group(req: Requireds)}
+    <span class="label" class:met={checkReq(req)}>
+        {#if req.orRequireds!.length > 1 || modeOf(req) !== 'any'}
+            <select aria-label="How many of these" value={modeOf(req)} onchange={(e) => setMode(req, e.currentTarget.value as Mode)}>{#each modesFor(req.orRequireds!.length) as mode (mode)}<option value={mode}>{modeText(mode)}</option>{/each}</select>
+        {:else}Any of{/if}
+    </span>
+    {#each req.orRequireds! as inner (inner)}
+        {#if kindOf(inner) === 'any' && !inner.requireds?.length}
+            <span class="box" class:active={slot === inner} class:lifted={dragged === inner} {@attach drop(inner)}>
+                <button class="lift" aria-label="Move this group" title="Drag: out of here, or into another group" onpointerdown={(e) => lift(e, inner)}>⠿</button>{@render group(inner)}{@render cross(inner)}
+            </span>
+        {:else if inner.type === 'id' && !inner.requireds?.length}{@render chip(inner, inner.required ? 'any' : 'not')}
+        {:else}<span class="chip any" class:met={checkReq(inner)}>{@render sentence(inner)}{@render cross(inner)}</span>{/if}
+    {/each}
+    {@render more(req, 'Any of', req.orRequireds!.length)}
+{/snippet}
+{#snippet onlyIf(req: Requireds)}
+    {#if req.requireds?.length || isSlot({ when: req })}
+        <span class="box when" class:active={isSlot({ when: req })}>
+            <span title="Counts only while this is so">only if</span>
+            {#each req.requireds as when (when)}
+                {#if kindOf(when) === 'needs'}
+                    <span class="chip any" class:met={checkReq(when)}><button class="name" onclick={() => showCard(idOf(when))}>{nameOf(when)}</button><button aria-label={`Remove ${nameOf(when)}`} onclick={() => req.requireds.splice(req.requireds.indexOf(when), 1)}>×</button></span>
+                {:else}<span class="chip any" class:met={checkReq(when)}>{@render sentence(when)}<button aria-label="Remove" onclick={() => req.requireds.splice(req.requireds.indexOf(when), 1)}>×</button></span>{/if}
+            {/each}
+            {@render more({ when: req }, 'Only if', req.requireds.length)}
+        </span>
+    {:else}<button class="another" title="This counts only while another choice is taken" onclick={() => slot = { when: req }}>only if…</button>{/if}
+{/snippet}
+{#snippet sentence(req: Requireds)}<button class="sentence" title="Change it as text" onclick={() => isText = true}>{spell(req)}</button>{/snippet}
+{#snippet cross(req: Requireds)}<button class="drop" aria-label="Remove" onclick={() => leave(req)}>×</button>{/snippet}
 {#snippet written()}
     {#if !isScore(data) && !isRow(data) && data.requireds.length}
         <label title="The player reads the requirements on the card"><input type="checkbox" checked={data.requireds.some((req) => req.showRequired)} onchange={(e) => { for (const req of data.requireds) req.showRequired = e.currentTarget.checked; }} /> Written on the card</label>
@@ -95,21 +127,22 @@
         {#each OPERATORS as [value, text]}<option {value}>{text}</option>{/each}
     </select>
     <input class="number" type="number" aria-label="Number" bind:value={() => req.reqPoints, (n) => { if (typeof n === 'number') req.reqPoints = n; }} />
-    {@render drop(req)}
+    <small>now {sidesOf(req)[0]}</small>
 {/snippet}
-{#snippet drop(req: Requireds)}<button class="drop" aria-label="Remove" onclick={() => data.requireds.splice(data.requireds.indexOf(req), 1)}>×</button>{/snippet}
 
 <script lang="ts">
+    import type { Attachment } from 'svelte/attachments';
     import { app, choiceMap, variableMap } from '$core/store/state/app.svelte';
+    import { checkReq, sidesOf } from '$core/store/engine/requirements';
     import { dlgVariables } from '$core/store/state/ui.svelte';
     import { plainText } from '$core/store/text/html';
     import type { Addon, Choice, Requireds } from '$core/store/types';
-    import { addCount, addPoints, countIn, idOf, isMutual, isRow, isScore, isTakeable, placeOf, setOperator, sortRules, toggleChoice, type Slot, type Target } from '$lib/store/editor/requirements';
+    import { addCount, addPoints, countIn, idOf, isMutual, isRow, isScore, isTakeable, kindOf, modeOf, modesFor, modeText, nameGroups, placeOf, putAlone, putTogether, setMode, setOperator, sortRules, takeOut, toggleChoice, type Mode, type Slot, type Target } from '$lib/store/editor/requirements';
     import { nameFor, writeRules } from '$lib/store/editor/rule-text';
     import { reqSentence } from './req-sentence';
     import RuleText from './RuleText.svelte';
     import { openForm } from './price.svelte';
-    import { rule } from './rule.svelte';
+    import { rule, showCard } from './rule.svelte';
 
     const OPERATORS = [['2', 'at least'], ['4', 'at most'], ['3', 'exactly'], ['1', 'more than'], ['5', 'less than'], ['6', 'not']];
     let { data }: { data: Target } = $props();
@@ -175,9 +208,59 @@
         else if (point) addPoints(data, id);
         else take(id);
     }
-    function show(id: string) {
-        const card = document.querySelector(`[data-card="${CSS.escape(id)}"]`) ?? document.getElementById('studio-row-' + app.rows.indexOf(choiceMap.get(id)?.row as never));
-        card?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    const isSlot = (to: Slot) => slot === to || typeof slot === 'object' && typeof to === 'object' && 'when' in slot && 'when' in to && slot.when === to.when;
+    function leave(req: Requireds) {
+        // A ban leaves the other card too.
+        if (data.requireds.includes(req) && ['needs', 'not'].includes(kindOf(req))) toggleChoice(data, kindOf(req) as Slot, idOf(req));
+        else takeOut(data, req);
+        if (slot === req || typeof slot === 'object') slot = sortRules(data.requireds).any[0] ?? 'needs';
+    }
+    // What the player reads about a group is a sentence of ours.
+    $effect(() => nameGroups(data.requireds));
+
+    // A chip is dragged onto another one, into a group or to another line.
+    type Goal = Requireds | 'needs' | 'any' | 'not';
+    const goals = new WeakMap<Element, Goal>();
+    const drop = (goal: Goal): Attachment<HTMLElement> => (el) => { goals.set(el, goal); };
+    let dragged = $state.raw<Requireds>();
+    let wasDragged = false;
+    let ghost = $state<{ x: number; y: number; text: string; becomes: string }>();
+    let over: HTMLElement | undefined;
+    function goalAt(x: number, y: number) {
+        for (let el = document.elementFromPoint(x, y); el && node.contains(el); el = el.parentElement) if (goals.has(el)) return el as HTMLElement;
+    }
+    function lift(e: PointerEvent, req: Requireds) {
+        const start = { x: e.clientX, y: e.clientY };
+        wasDragged = false;
+        if (e.button) return;
+        e.preventDefault(); // no text is marked on the way
+        const move = (e: PointerEvent) => {
+            if (!dragged && Math.hypot(e.clientX - start.x, e.clientY - start.y) < 6) return;
+            dragged = req;
+            wasDragged = true;
+            const el = goalAt(e.clientX, e.clientY), goal = el && goals.get(el);
+            over?.classList.remove('over');
+            over = goal !== undefined && goal !== req ? el : undefined;
+            over?.classList.add('over');
+            ghost = { x: e.clientX, y: e.clientY, text: req.type === 'or' ? modeText(modeOf(req)) : nameOf(req), becomes: typeof goal === 'object' && goal !== req && kindOf(goal) !== 'any' ? `any of: ${nameOf(goal)}, ` : '' };
+        };
+        const end = (e: Event) => {
+            for (const [type, listener] of events) removeEventListener(type, listener as EventListener);
+            const goal = over && goals.get(over);
+            over?.classList.remove('over');
+            over = ghost = dragged = undefined;
+            if (e.type === 'pointerup' && goal !== undefined) land(req, goal);
+        };
+        const events = [['pointermove', move], ['pointerup', end], ['pointercancel', end]] as const;
+        for (const [type, listener] of events) addEventListener(type, listener as EventListener);
+    }
+    function land(req: Requireds, goal: Goal) {
+        if (typeof goal === 'object') slot = putTogether(data, req, goal) ?? slot;
+        else if (goal === 'needs' && (req.required || req.type === 'or')) putAlone(data, req);
+        else if (req.type === 'id' && (goal !== 'not' || req.required)) {
+            leave(req);
+            slot = toggleChoice(data, goal, idOf(req));
+        }
     }
 
     let search = $state('');
@@ -203,7 +286,8 @@
         const color = COLOR[typeof slot === 'object' ? 'any' : slot];
         return `[data-card],[data-card] *,[data-place-choice] *{cursor:copy !important}[data-card]:hover{outline:3px solid ${color} !important;outline-offset:-3px}`
             + rules.needs.map((req) => mark(idOf(req), 'needs', 'needed')).join('')
-            + rules.any.flatMap((req) => req.orRequireds!.map((x) => mark(idOf(x), 'any', 'any of'))).join('')
+            + rules.any.flatMap(function named(req): string[] { return req.type === 'or' ? req.orRequireds!.flatMap(named) : req.type === 'id' ? [mark(idOf(req), req.required ? 'any' : 'not', req.required ? 'one of' : 'not with')] : []; }).join('')
+            + rules.when.map((req) => mark(idOf(req), req.required ? 'needs' : 'not', req.required ? 'needed' : 'not with')).join('')
             + rules.not.map((req) => mark(idOf(req), 'not', 'not with')).join('')
             + (isTakeable(data) ? `${at(data.id)}{outline:3px dashed var(--action, #454955) !important;outline-offset:-3px}${at(data.id)},${at(data.id)} *{cursor:default !important}` : '');
     });
@@ -222,17 +306,30 @@
     .line { display:flex; flex-wrap:wrap; align-items:center; gap:6px; padding:4px 6px; border-radius:9px; min-height:40px; }
     .line.active { background:#85889430; }
     .label { min-width:66px; font-weight:600; }
-    .chips { order:1; opacity:.75; border:1px dashed currentColor; }
-    .another { order:2; opacity:.75; }
+    .label.met::before, .met > .label::before { content:'✓ '; color:#1f8a4c; }
+    .label select { font-weight:600; field-sizing:content; }
+    .chips { opacity:.75; border:1px dashed currentColor; }
+    .another { opacity:0; transition:opacity .15s; }
+    .line:hover .another, .line:focus-within .another { opacity:.75; }
+    .box { display:inline-flex; flex-wrap:wrap; align-items:center; gap:6px; padding:3px 4px 3px 8px; border:1px solid #80838b88; border-radius:12px; background:#8881; }
+    .box.active { background:#85889430; }
+    .box .label { min-width:0; }
+    .box .chips { padding:2px 8px; }
+    .lift { padding:2px; opacity:.6; cursor:grab; touch-action:none; }
+    :global(.rule-editor .over) { outline:2px dashed #2f6fd0; outline-offset:2px; }
+    .lifted { opacity:.4; }
+    .ghost { position:fixed; z-index:64; font:14px/1.4 system-ui; translate:12px -50%; pointer-events:none; box-shadow:0 4px 14px #0006; }
+    .ghost .name { padding:4px 11px !important; }
     .chip { display:inline-flex; align-items:center; border-radius:15px; color:#fff; max-width:260px; }
     .chip button { padding:4px 9px; border-radius:15px; }
-    .chip .name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; padding-right:2px; }
+    .chip.met .name::before { content:'✓ '; }
+    .chip .name { touch-action:none; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; padding-right:2px; }
     .needs { background:#1f8a4c; }
     .any { background:#2f6fd0; }
     .not { background:#c62839; }
     select, input:not([type=checkbox]) { height:32px; border:0; border-radius:6px; background:var(--input, #fff); color:inherit; padding:0 8px; font:inherit; max-width:220px; }
     .number { width:76px; }
-    .sentence { flex:1; text-align:left; }
+    .sentence { text-align:left; }
     footer { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:6px; padding-top:8px; border-top:1px solid #80838b55; }
     footer label { display:flex; align-items:center; gap:6px; margin-left:auto; }
     footer input[type=checkbox] { width:16px; height:16px; accent-color:var(--action, #454955); }

@@ -392,6 +392,8 @@ export type Requireds = {
     more?: MoreReq[],
     customTextIsOn?: boolean,
     customText?: string,
+    /** The editor writes customText itself (store/editor/requirements.ts, groupWords). */
+    editorText?: boolean,
     cmpType?: number,
     selTargets?: string[],
 };

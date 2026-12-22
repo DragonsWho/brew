@@ -122,6 +122,7 @@
 	import OpenFromCafe from './lab/OpenFromCafe.svelte';
 	import { initializeApp } from '$core/store/format/load';
     import { nameIds } from '$lib/store/editor/readable-ids';
+    import { nameGroups } from '$lib/store/editor/requirements';
     import { tidyFonts } from '$lib/store/editor/fonts';
     import { loadFromDisk } from '$lib/store/editor/import-export';
     import AppViewerConfig from './AppViewerConfig.svelte';
@@ -145,6 +146,7 @@
         try {
             const zip = new JSZip();
             nameIds();
+            nameGroups();
             if (!compatSource.value) await tidyFonts();
             app.activated = getSelectedObjectId().split(',');
             const isOwn = !!compatSource.value;
@@ -205,6 +207,7 @@
             const sizeEl = doc.getElementById('projectSize');
 
             nameIds();
+            nameGroups();
             await tidyFonts();
             app.activated = getSelectedObjectId().split(',');
             const tempApp: App = removeNulls(projectToSave());

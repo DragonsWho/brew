@@ -14,7 +14,7 @@
 </script>
 
 <style>
-    .rule-key { display:inline-flex; align-items:center; gap:2px; height:24px; padding:0 4px; border:0; border-radius:6px; background:transparent; color:inherit; font:600 12px/1 system-ui; opacity:.55; transition:opacity .12s; }
+    .rule-key { display:inline-flex; grid-auto-flow:column; align-items:center; gap:2px; height:24px; padding:0 4px; border:0; border-radius:6px; background:transparent; color:inherit; font:600 12px/1 system-ui; opacity:.55; transition:opacity .12s; }
     svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; }
     .on-card { position:absolute; z-index:2; top:9px; right:38px; color:grey; opacity:0; }
     .has, .open, .rule-key:hover, .rule-key:focus-visible, :global(:hover) > .on-card { opacity:1; }

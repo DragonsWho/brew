@@ -120,9 +120,10 @@ function rightSide(req: Requireds, aMap: ActiveMap) {
         default: return 0;
     }
 }
+/** What a comparison compares, as it is now. */
+export const sidesOf = (req: Requireds, aMap: ActiveMap = activatedMap) => [leftSide(req, aMap), evaluateNode(getMoreValue(rightSide(req, aMap), req.more, aMap))];
 function compare(req: Requireds, aMap: ActiveMap) {
-    const left = leftSide(req, aMap);
-    const right = evaluateNode(getMoreValue(rightSide(req, aMap), req.more, aMap));
+    const [left, right] = sidesOf(req, aMap);
     switch (req.operator) {
         case '1': return left > right;
         case '2': return left >= right;
