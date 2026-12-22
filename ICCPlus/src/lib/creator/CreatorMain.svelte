@@ -204,11 +204,10 @@
     <AppFeature open={currentDialog === 'appFeature'} onclose={() => (currentDialog = 'none')} />
 {:else if currentDialog === 'appDesign'}
     <AppDesign open={currentDialog === 'appDesign'} onclose={() => (currentDialog = 'none')} />
+{:else if currentDialog === 'appSaveLoad' && saveWindow}
+    {#if !paint.on && !form.open}<SaveWindow onclose={saveClosed} />{/if}
 {:else if currentDialog === 'appSaveLoad'}
-    <AppSaveLoad open={currentDialog === 'appSaveLoad'} onclose={() => {
-        currentDialog = 'none';
-        if (welcome && app.rows.length) currentComponent.value = 'appCyoaCreator';
-    }} />
+    <AppSaveLoad open={currentDialog === 'appSaveLoad'} onclose={saveClosed} />
 {:else if currentDialog === 'appBuildForm'}
     <AppBuildForm open={currentDialog === 'appBuildForm'} onclose={() => (currentDialog = 'none')} />
 {:else if currentDialog === 'appIdSearch'}
@@ -304,6 +303,8 @@
     import CardPanel from './lab/CardPanel.svelte';
     import FormDrawer from './lab/FormDrawer.svelte';
     import GamePanel from './lab/GamePanel.svelte';
+    import SaveWindow from './lab/SaveWindow.svelte';
+    import { watchDrafts } from '$lib/store/editor/drafts.svelte';
     import { cardEdit, form, rowEdit } from './lab/price.svelte';
     import { SvelteSet } from 'svelte/reactivity';
 
@@ -373,6 +374,12 @@
     });
 
     const studio = $derived(lab('studio') && !useAltMenu.value);
+    const saveWindow = $derived(studio && lab('save-window'));
+    $effect(() => { if (bCreatorMode && saveWindow) return watchDrafts(); });
+    function saveClosed() {
+        currentDialog = 'none';
+        if (welcome && app.rows.length) currentComponent.value = 'appCyoaCreator';
+    }
     async function insertRow(index: number, example = false) {
         createNewRow(index);
         if (!example && !lab('first-row')) return;

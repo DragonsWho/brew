@@ -13,6 +13,8 @@ export default defineConfig({
     }
   },
   base: './',
+  // The picture encoder (lighten.worker.ts) is a module.
+  worker: { format: 'es' },
   build: {
     assetsDir: 'assets',
     outDir: 'dist/desktop',

@@ -27,22 +27,25 @@ async function openProject(raw: any) {
     showSnack('Data loaded successfully.');
 }
 
-export async function loadFromDisk(files: FileList | null) {
+/** True if a project was opened. */
+export async function loadFromDisk(files: FileList | null): Promise<boolean> {
     const file = files?.[0];
-    if (!file) return;
+    if (!file) return false;
     const isJson = file.type === 'application/json' || file.name.endsWith('.json');
     if (!isJson && !/zip/.test(file.type) && !file.name.endsWith('.zip')) {
         showSnack('Invalid file type.');
-        return;
+        return false;
     }
     showSnack('Loading data...');
     try {
         const raw = isJson ? JSON.parse(await file.text()) : await projectFromZip(await JSZip.loadAsync(await file.arrayBuffer()));
         if (raw) await openProject(raw);
         else showSnack('There is no project.json in this archive.');
+        return !!raw;
     } catch (error) {
         showSnack('Failed to load data.');
         console.error(error);
+        return false;
     }
 }
 export function exportData(data: Row | Choice | Addon[] | Score[] | Requireds[], type: string) {

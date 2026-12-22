@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import http from 'node:http';
 import path from 'node:path';
+import JSZip from 'jszip';
 import { chromium } from 'playwright-core';
 import { CHROME, CHROME_ARGS, MIME, ROOT } from './lib.mjs';
 
@@ -361,6 +362,80 @@ async function startOfGame(base) {
     await context.close();
 }
 
+/** Drafts keep themselves, the last visit stays beside them, and players get lighter pictures than the author has. */
+async function drafts(base) {
+    const context = await browser.newContext({ acceptDownloads: true });
+    const page = await context.newPage(), errors = [];
+    page.setDefaultTimeout(30000);
+    page.on('pageerror', (error) => errors.push(error.message));
+    const drawer = page.locator('.drawer'), title = () => page.evaluate(() => window.debugApp.rows[0].title);
+    const window_ = async () => {
+        await page.getByRole('button', { name: 'Menu', exact: true }).hover();
+        await page.getByRole('navigation').getByText('Save / Load', { exact: true }).click();
+        await page.mouse.move(300, 500);
+    };
+    const visit = async () => {
+        await page.goto(base + '?lab=studio');
+        await page.getByRole('button', { name: /Open project/ }).click();
+    };
+    await page.goto(base + '?lab=studio');
+    await page.getByRole('button', { name: /New project/ }).click();
+    await page.getByRole('button', { name: 'Blank', exact: true }).click();
+    await page.locator('[aria-label="Heading title"][contenteditable=true]').waitFor();
+    await page.keyboard.type('First');
+    await page.keyboard.press('Escape');
+    await page.evaluate(() => { window.debugApp.rows[0].title = 'First'; });
+    await page.keyboard.press('Control+s');
+    await page.getByText('Kept in this browser.').waitFor();
+
+    await visit();
+    await drawer.getByRole('listitem').getByRole('button', { name: 'Open', exact: true }).click();
+    await drawer.waitFor({ state: 'detached' });
+    assert.equal(await title(), 'First');
+    await page.evaluate(() => { window.debugApp.rows[0].title = 'Second'; });
+    await window_();
+    await drawer.getByRole('button', { name: 'Keep now' }).click();
+    await drawer.getByText(/before the last visit/).waitFor();
+    assert.deepEqual(await drawer.locator('li b').allTextContents(), ['Second', 'First']);
+
+    // A large picture on a card, and a card that needs itself.
+    await page.evaluate(() => {
+        const canvas = Object.assign(document.createElement('canvas'), { width: 2400, height: 1200 }), pen = canvas.getContext('2d');
+        for (let i = 0; i < 3000; i++) { pen.fillStyle = `hsl(${i * 37 % 360} 60% 50%)`; pen.fillRect(i * 97 % 2400, i * 61 % 1200, 90, 60); }
+        const [card] = window.debugApp.rows[0].objects;
+        card.image = canvas.toDataURL('image/png');
+        card.requireds.push({ type: 'id', required: true, reqId: card.id, requireds: [], orRequireds: [], orRequired: [], orNum: 1 });
+    });
+    const was = await page.evaluate(() => window.debugApp.rows[0].objects[0].image);
+    await drawer.getByRole('button', { name: 'Done' }).click();
+    await window_();
+    await drawer.getByText('It needs itself').waitFor();
+    const page_ = page.waitForEvent('download');
+    await drawer.getByRole('button', { name: /web page/ }).click();
+    const zip = await JSZip.loadAsync(await readFile(await (await page_).path()));
+    const given = JSON.parse(await zip.file('project.json').async('string')).rows[0].objects[0].image;
+    assert.ok(given.startsWith('data:image/avif'), given.slice(0, 40));
+    const size = await page.evaluate(async (src) => { const image = new Image(); image.src = src; await image.decode(); return [image.naturalWidth, image.naturalHeight]; }, given);
+    assert.deepEqual(size, [640, 320]);
+    assert.equal(await page.evaluate(() => window.debugApp.rows[0].objects[0].image), was);
+
+    // The visit before can be opened; the newer state then stands in its place.
+    await drawer.locator('li', { hasText: 'before the last visit' }).getByRole('button', { name: 'Open' }).click();
+    await drawer.waitFor({ state: 'detached' });
+    assert.equal(await title(), 'First');
+    await window_();
+    await drawer.getByRole('button', { name: 'Keep now' }).click();
+    await page.waitForFunction(() => document.querySelectorAll('.drawer li b')[0]?.textContent === 'First');
+    assert.deepEqual(await drawer.locator('li b').allTextContents(), ['First', 'Second']);
+    await visit();
+    const remove = drawer.getByRole('button', { name: /^Delete/ }).first(); // with its last visit
+    await remove.click();
+    await remove.click();
+    await drawer.getByText('Nothing yet.').waitFor();
+    assert.deepEqual(errors, []);
+    await context.close();
+}
+
 try {
     const page = await browser.newPage();
     const errors = [];
@@ -370,9 +445,10 @@ try {
     await page.getByText(/Open Cyoa Creator/i).first().waitFor();
     assert.equal(await page.locator('.studio-home').count(), 0);
 
-    url.search = 'lab=studio&without=new-page,demo-game,page-tools,features-panel'; // these start in startOfGame
-    const start = startOfGame(url.origin + url.pathname);
+    url.search = 'lab=studio&without=new-page,demo-game,page-tools,features-panel,save-window'; // these start in startOfGame
+    const start = startOfGame(url.origin + url.pathname), keeping = drafts(url.origin + url.pathname);
     start.catch(() => {}); // told at the end
+    keeping.catch(() => {});
     await page.goto(url.href);
     const menu = page.getByRole('button', { name: 'Menu', exact: true });
     await page.getByRole('button', { name: 'Dark theme' }).click();
@@ -993,6 +1069,7 @@ try {
     await page.getByLabel('Row note').waitFor();
     assert.equal(await page.getByLabel('Row note').inputValue(), 'Revise later');
     await start;
+    await keeping;
     assert.deepEqual(errors, []);
     console.log('same 1, DIFF 0; Studio walk-through passed');
 } catch (error) {

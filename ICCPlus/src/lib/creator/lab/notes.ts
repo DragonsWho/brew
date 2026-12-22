@@ -247,6 +247,13 @@ export const NOTES: LabNote[] = [
         why: 'The 37 settings mix author preferences with things that change the published game, in tabs named General / Advanced / Display. A newcomer cannot tell which ones matter for players. Cheaper than re-sorting the tabs (settings-split), which stays open.',
     },
     {
+        id: 'save-window',
+        group: 'Menus',
+        title: 'Save and open: drafts keep themselves',
+        what: 'Save / Load is a panel at the side. The project file first; under it the drafts of this browser, one a game, kept by themselves while you work, with the state of the last visit beside it (Ctrl+S keeps at once). For players: what is wrong with the game, lighter pictures (AVIF, no larger than shown) and the web page. The old numbered slots are under More.',
+        why: 'The old window was 90 empty slots and five buttons that say what kind of file comes out, not what it is for. Auto save was off, and games weigh tens of megabytes because pictures go in as they are.',
+    },
+    {
         id: 'open-from-cafe',
         group: 'Compatibility',
         title: 'Open a published game by link, play it on its own engine',

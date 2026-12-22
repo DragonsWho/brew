@@ -9,6 +9,7 @@ import { nameIds } from '$lib/store/editor/readable-ids';
 import { addChoice, createNewRow } from '$lib/store/editor/rows';
 import { wordsFor } from '$lib/store/editor/requirements';
 import { readRules } from '$lib/store/editor/rule-text';
+import { DEMO } from '$lib/store/editor/drafts.svelte';
 import { useFonts } from '$lib/store/editor/fonts';
 import { LOOKS, styleOf } from './looks';
 
@@ -52,6 +53,7 @@ const SECTIONS: Section[] = [
 ];
 
 export function buildDemo() {
+    app.editorGameId = DEMO; // kept as a draft only when asked
     const look = LOOKS.find((x) => x.name === 'Graphite')!;
     Object.assign(app, { defaultRowTitle: '', defaultRowText: '', defaultChoiceTitle: '', defaultChoiceText: '' }); // what is added here starts empty
     Object.assign(app.styling, styleOf(look), {

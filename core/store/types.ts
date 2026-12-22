@@ -1065,6 +1065,8 @@ export type App = {
     customCSS?: string,
     /** Editor only: ids of rows and choices are made of their titles (readable-ids.ts). */
     editorReadableIds?: boolean,
+    /** Names the game among the drafts of its author. */
+    editorGameId?: string,
     /** Editor only: how the palette of the game was made (palette.ts). */
     editorPalette?: { main: string, turns: number[], mood: string, isDark: boolean, strength: number, order: number, kept: Record<string, string> },
     variables: Variable[],

@@ -140,3 +140,14 @@ The test uses a fresh browser context and a generated example. It needs no catal
     uses the panel of the key (`isShared`), and stands there as "+ Shared". Categories, defaults, design groups: the old windows.
 36. Design in the menu is the brush (`design-in-paint`): spacing and "Same height" on the clicked card or page; the twelve old dialogs
     under "Every detail".
+37. Save / Load is a panel (`save-window`, `SaveWindow.svelte`). Drafts (`store/editor/drafts.svelte.ts`) keep themselves: one a game
+    (`app.editorGameId`; a game with its own engine by its address, so its file gets nothing new) plus the state before this visit
+    (`/before`). Written a minute after a change, five for games over 8 MB, on leaving the page and by Ctrl+S; the open game is kept before
+    another one takes its place; the demo only when asked. `Place` is the interface a server would implement.
+38. Lighter pictures (`store/editor/lighten.ts`, `lighten.worker.ts`): only the copy given to players. Width = 1.5 × the place on a 1920
+    page, at least 640; patterns keep their size; GIF, animated WebP / PNG, SVG and AVIF stay; so does a picture that would not get 10 %
+    lighter. AVIF is made by libavif as wasm (`@jsquash/avif`, Apache-2.0, 3.5 MB, loaded on use): no browser writes it.
+    Measured: 573 pictures, 32 → 11 MB in 22 s.
+39. `store/editor/check-game.ts` lists what to look at before publishing. Tried on 146 real games: 7 cards "never", all real mistakes.
+    A requirement is asked only at the click, so "not itself" (a button that hides) and bans of other cards are not errors.
+

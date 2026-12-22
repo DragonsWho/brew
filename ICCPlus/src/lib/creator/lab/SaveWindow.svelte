@@ -1,0 +1,178 @@
+<!-- Keep the game, open another one, give it to players (lab flag save-window). -->
+<SideDrawer title={isEmpty ? 'Open' : 'Save and open'} width={420} onclose={onclose}>
+    <div class="all">
+        {#if !isEmpty}
+            <button class="main" onclick={saveToDisk}>Save the project file</button>
+            <p>All of your game in one file, pictures as you gave them{sizes ? ` – ${mega(sizes.all)}` : ''}. Keep it where you keep what matters.</p>
+        {/if}
+        <label class="main" class:second={!isEmpty}>Open a file…<input type="file" accept=".json, .zip" onchange={async (e) => { const { files } = e.currentTarget; if (files?.length) await open(() => loadFromDisk(files)); (e.target as HTMLInputElement).value = ''; }} /></label>
+        {#if error}<p class="error" role="alert">{error}{#if anyway} <button class="link" onclick={() => { const go = anyway!; anyway = undefined; error = ''; void go(); }}>Open the other game anyway</button>{/if}</p>{/if}
+
+        <h4>Drafts in this browser</h4>
+        {#if !isEmpty}
+            <div class="now">
+                <span>{drafts.isBusy ? 'Keeping…' : isKept ? `Kept ${ago(drafts.saved)}` : gameId() === DEMO ? 'The demo is not kept by itself' : 'Not kept yet'}</span>
+                <button class="small" disabled={drafts.isBusy} onclick={() => { error = ''; void keepDraft(); }}>Keep now</button>
+            </div>
+            {#if drafts.failed}<p class="error" role="alert">There is no room for this game in the browser. Save the project file.</p>{/if}
+        {/if}
+        <ul>
+            {#each shown as draft (draft.id)}
+                {@const isHere = draft.id === gameId() && !isEmpty}
+                <li class:here={isHere}>
+                    <i class="look" style:background={draft.colors[0]} style:color={draft.colors[2]}><i style:background={draft.colors[1]}>Aa</i></i>
+                    <span><b>{draft.name}</b><small>{isHere ? 'open now' : isBefore(draft) ? `before the last visit, ${ago(draft.time)}` : ago(draft.time)} · {draft.cards} {draft.cards === 1 ? 'card' : 'cards'} · {mega(draft.bytes)}</small></span>
+                    {#if !isHere}
+                        <button class="small" onclick={() => open(() => openDraft(draft.id))}>Open</button>
+                        <button class="x" class:sure={sure === draft.id} aria-label="Delete {draft.name}" title="Delete" onblur={() => sure = ''} onclick={() => { if (sure !== draft.id) sure = draft.id; else { sure = ''; void removeDraft(draft.id); } }}>{#if sure === draft.id}Delete?{:else}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>{/if}</button>
+                    {/if}
+                </li>
+            {/each}
+        </ul>
+        <p>{shown.length || !isEmpty ? 'Kept by themselves while you work. Clearing the data of the browser deletes them.' : 'Nothing yet. What you make is kept here by itself.'}</p>
+
+        {#if !isEmpty}
+            <h4>For players</h4>
+            {#if problems.length}
+                <details class="problems" open={isBad}>
+                    <summary>{problems.length} {problems.length === 1 ? 'thing' : 'things'} to look at first</summary>
+                    {#each problems.slice(0, isLong ? undefined : 6) as problem, i (i)}
+                        <button onclick={() => showCard(problem.id)}><b>{problem.name}</b><small>{problem.text}</small></button>
+                    {/each}
+                    {#if problems.length > 6 && !isLong}<button class="link" onclick={() => isLong = true}>and {problems.length - 6} more</button>{/if}
+                </details>
+            {/if}
+            {#if sizes?.pictures && !compatSource.value}
+                <label class="check"><input type="checkbox" bind:checked={isLight} /><span>Lighter pictures<small>Not larger than the game shows them, as AVIF. Your project keeps its own.</small></span></label>
+            {/if}
+            <button class="main" disabled={!!step} onclick={publish}>{step || 'Make the web page (.zip)'}</button>
+            {#if step}<div class="bar"><div style:width="{part * 100}%"></div></div>{/if}
+            <p>Upload it to cyoa.cafe or any other host. <button class="link" onclick={() => dialog = 'page'}>Title and loading screen</button></p>
+        {/if}
+
+        <details class="more">
+            <summary>More</summary>
+            {#if compatSource.value || lab('open-from-cafe')}<OpenFromCafe />{/if}
+            {#if !isEmpty}<button class="wide" onclick={() => exportZip()}>Save the project with pictures as files (.zip)</button>{/if}
+            <button class="wide" onclick={() => dialog = 'slots'}>Numbered save slots</button>
+        </details>
+    </div>
+</SideDrawer>
+{#if dialog === 'page'}<AppViewerConfig open={true} onclose={() => dialog = ''} />
+{:else if dialog === 'slots'}<AppSaveLoad open={true} onclose={() => dialog = ''} />{/if}
+
+<script lang="ts">
+    import { onMount, untrack } from 'svelte';
+    import { app } from '$core/store/state/app.svelte';
+    import { compatSource } from '$lib/compat/session.svelte';
+    import { checkGame, type Problem } from '$lib/store/editor/check-game';
+    import { exportWithViewer, exportZip, saveToDisk } from '$lib/store/editor/download';
+    import { DEMO, drafts, gameId, isBefore, keepDraft, keepOpenGame, openDraft, removeDraft } from '$lib/store/editor/drafts.svelte';
+    import { loadFromDisk } from '$lib/store/editor/import-export';
+    import { pictureBytes } from '$lib/store/editor/lighten';
+    import AppSaveLoad from '../AppSaveLoad.svelte';
+    import AppViewerConfig from '../AppViewerConfig.svelte';
+    import { lab } from './flags.svelte';
+    import OpenFromCafe from './OpenFromCafe.svelte';
+    import { showCard } from './rule.svelte';
+    import SideDrawer from './SideDrawer.svelte';
+
+    let { onclose }: { onclose: () => void } = $props();
+    let dialog = $state<'' | 'page' | 'slots'>('');
+    let isLight = $state(true);
+    let isLong = $state(false);
+    let sure = $state(''); // asked once more before it goes
+    let error = $state('');
+    let anyway = $state.raw<() => unknown>();
+    let step = $state('');
+    let part = $state(0);
+    let sizes = $state.raw<{ all: number; pictures: number }>();
+    let problems = $state.raw<Problem[]>([]);
+
+    const isEmpty = $derived(!app.rows.length);
+    const isKept = $derived(drafts.saved > 0 && drafts.list.some(({ id }) => id === gameId()));
+    const isBad = $derived(problems.some(({ kind }) => kind === 'never' || kind === 'gone'));
+    // A state of the last visit is shown after its game.
+    const shown = $derived(drafts.list.filter((draft) => !isBefore(draft)).flatMap((draft) => [draft, ...drafts.list.filter(({ id }) => id === `${draft.id}/before`)]));
+
+    let now = $state(Date.now());
+    onMount(() => {
+        look();
+        const timer = setInterval(() => now = Date.now(), 20000);
+        return () => clearInterval(timer);
+    });
+    // Once a visit, after the panel is there: a large game takes a moment.
+    const look = () => void setTimeout(() => untrack(() => {
+        if (isEmpty) return void ([sizes, problems] = [undefined, []]);
+        problems = checkGame().sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind));
+        sizes = { all: JSON.stringify(app).length, pictures: pictureBytes(app) };
+    }), 250);
+    const ORDER = ['never', 'gone', 'empty', 'away'];
+
+    const mega = (n: number) => n < 1e5 ? `${Math.max(1, Math.round(n / 1000))} KB` : `${(n / 1e6).toFixed(n < 1e7 ? 1 : 0)} MB`;
+    function ago(time: number) {
+        const minutes = Math.floor((Math.max(now, time) - time) / 60000);
+        if (minutes < 1) return 'just now';
+        if (minutes < 60) return `${minutes} min ago`;
+        if (minutes < 60 * 24) return `${Math.floor(minutes / 60)} h ago`;
+        return new Date(time).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+    }
+
+    /** The open game is kept first. */
+    async function open(load: () => Promise<boolean>) {
+        error = '';
+        const go = async () => {
+            try { if (await load()) return onclose(); } catch (e) { error = (e as Error).message; }
+            look();
+        };
+        if (await keepOpenGame()) return go();
+        error = 'The game that is open could not be kept: save its file first.';
+        anyway = go;
+    }
+    async function publish() {
+        step = 'Packing…';
+        part = 0;
+        try {
+            await exportWithViewer({ isLight: isLight && !compatSource.value, onprogress: (done, all) => { step = `Pictures: ${done} of ${all}`; part = done / all; } });
+        } finally { step = ''; }
+    }
+</script>
+
+<style>
+    .all { padding:0 20px 34px; font:14px/1.45 system-ui; }
+    h4 { margin:24px 0 8px; font:600 15px system-ui; }
+    p { margin:8px 0 12px; font-size:13px; opacity:.8; }
+    small { display:block; font-size:12.5px; font-weight:400; opacity:.75; }
+    button, label.main { border:0; color:inherit; font:inherit; cursor:pointer; }
+    .main { display:block; width:100%; height:44px; border-radius:9px; background:var(--action); color:#fff !important; font:500 15px/44px system-ui !important; text-align:center; }
+    .main:hover { filter:brightness(1.12); }
+    .main:disabled { opacity:.75; }
+    .main input { display:none; }
+    .second, .wide { background:#85889430; color:inherit !important; }
+    .second:hover, .wide:hover, .small:hover { background:#85889450; }
+    .wide { display:block; width:100%; height:38px; margin-top:8px; border-radius:9px; }
+    .now, li { display:flex; align-items:center; gap:10px; }
+    .now span, li span { flex:1; min-width:0; }
+    ul { margin:6px 0 0; padding:0; list-style:none; }
+    li { padding:8px 0; border-top:1px solid #8883; }
+    li b { display:block; overflow:hidden; font-weight:600; text-overflow:ellipsis; white-space:nowrap; }
+    .look { display:grid; place-items:center; width:46px; height:36px; border-radius:7px; box-shadow:inset 0 0 0 1px #8886; font:600 12px system-ui; }
+    .look i { display:grid; place-items:center; width:30px; height:22px; border-radius:4px; font-style:normal; }
+    .small { height:32px; padding:0 13px; border-radius:7px; background:#85889430; }
+    .x { display:grid; place-items:center; min-width:30px; height:32px; padding:0 6px; border-radius:7px; background:transparent; font-size:13px; opacity:.7; }
+    .x:hover, .x:focus-visible { background:#85889438; opacity:1; }
+    .sure { background:#a3263a !important; color:#fff; opacity:1; }
+    svg { width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; }
+    .error { padding:8px 11px; border-radius:8px; background:#a3263a28; opacity:1; }
+    .link { padding:0; background:transparent; text-decoration:underline; }
+    summary { cursor:pointer; padding:6px 0; font-weight:600; }
+    .problems { margin-bottom:12px; padding:4px 12px 8px; border-radius:9px; background:#85889426; }
+    .problems > button:not(.link) { display:block; width:100%; padding:6px 8px; border-radius:7px; background:transparent; text-align:left; }
+    .problems > button:not(.link):hover { background:#85889440; }
+    .problems b { font-weight:600; }
+    .check { display:flex; align-items:flex-start; gap:10px; margin:0 0 12px; cursor:pointer; }
+    .check input { width:17px; height:17px; margin-top:2px; accent-color:var(--action); }
+    .bar { height:4px; margin-top:7px; border-radius:2px; overflow:hidden; background:#8884; }
+    .bar div { height:100%; background:var(--ink); transition:width .2s; }
+    .more { margin-top:22px; }
+</style>
