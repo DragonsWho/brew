@@ -16,10 +16,21 @@
                 <b>5</b>
                 <input aria-label="Text after" value={wordsOf(point, false)[1]} oninput={(e) => words!.setAfter(e.currentTarget.value)} />
             </div>
-            {@render check('Can go below zero', !point.belowZeroNotAllowed, (on) => point.belowZeroNotAllowed = !on)}
-            {@render check('Player sees it on the bar', !point.isNotShownPointBar, (on) => point.isNotShownPointBar = !on)}
-            {@render check('Player sees it on cards', !point.isNotShownObjects, (on) => point.isNotShownObjects = !on)}
-            {@render check('Always on my bar while editing', !point.editorHidden, (on) => { if (on) delete point.editorHidden; else point.editorHidden = true; })}
+            <table>
+                <thead><tr><th>Who sees it</th><td>Player</td><td>Me</td></tr></thead>
+                <tbody>
+                    <tr><th>On the bar</th>
+                        {@render sees('Player sees it on the bar', !point.isNotShownPointBar, (on) => point.isNotShownPointBar = !on)}
+                        {@render sees('I see it on the bar', !point.editorHidden, (on) => { if (on) delete point.editorHidden; else point.editorHidden = true; }, 'Off: waits in the pocket of the bar')}
+                    </tr>
+                    <tr><th>On cards</th>
+                        {@render sees('Player sees it on cards', !point.isNotShownObjects, (on) => point.isNotShownObjects = !on)}
+                        {@render sees('I see it on cards', !point.isNotShownObjects || !point.editorHiddenOnCards, (on) => { if (on) delete point.editorHiddenOnCards; else point.editorHiddenOnCards = true; },
+                            point.isNotShownObjects ? 'Off: waits in the pocket of each card' : 'What the player sees, you see too', !point.isNotShownObjects)}
+                    </tr>
+                </tbody>
+            </table>
+            <label class="check"><input type="checkbox" checked={!point.belowZeroNotAllowed} onchange={(e) => point.belowZeroNotAllowed = !e.currentTarget.checked} /> Can go below zero</label>
             <div class="foot">
                 <button onclick={() => { pointEdit.advanced = point; close(); }}><i class="mdi mdi-cog"></i> All settings</button>
                 <button class="delete" class:sure={isSure} onclick={remove}><i class="mdi mdi-trash-can"></i> {isSure ? `Delete with ${used} ${used === 1 ? 'price' : 'prices'}?` : 'Delete'}</button>
@@ -39,8 +50,8 @@
     </Dialog>
 {/if}
 
-{#snippet check(label: string, isOn: boolean, set: (on: boolean) => void)}
-    <label class="check"><input type="checkbox" checked={isOn} onchange={(e) => set(e.currentTarget.checked)} /> {label}</label>
+{#snippet sees(label: string, isOn: boolean, set: (on: boolean) => void, title = '', disabled = false)}
+    <td><input type="checkbox" aria-label={label} {title} {disabled} checked={isOn} onchange={(e) => set(e.currentTarget.checked)} /></td>
 {/snippet}
 
 <script lang="ts">
@@ -102,13 +113,18 @@
     }
     .name, .start { display:grid; gap:3px; }
     input:not([type=checkbox]) { width:100%; min-width:0; height:34px; padding:0 9px; border:0; border-radius:6px; background:var(--input, #fff); color:inherit; font:inherit; }
-    .words, .check, .foot { grid-column:1 / -1; }
+    .words, table, .check, .foot { grid-column:1 / -1; }
     .words { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:9px; }
     .words span { grid-column:1 / -1; margin-bottom:-6px; }
     .words span + input { text-align:right; }
     .note { grid-column:1 / -1; margin:0; font-size:13px; opacity:.8; }
     .check { display:flex; align-items:center; gap:8px; cursor:pointer; }
-    .check input { width:17px; height:17px; accent-color:var(--action, #454955); }
+    table { margin:4px 0; }
+    thead { font-size:13px; opacity:.75; }
+    th { font-weight:400; text-align:left; }
+    td { width:64px; padding:4px 0; text-align:center; }
+    td input { vertical-align:middle; }
+    .check input, td input { width:17px; height:17px; accent-color:var(--action, #454955); }
     .foot { display:flex; justify-content:space-between; margin:4px -6px -6px; }
     .foot button { padding:7px 9px; border:0; border-radius:7px; background:transparent; color:inherit; }
     .foot button:hover { background:#85889438; }

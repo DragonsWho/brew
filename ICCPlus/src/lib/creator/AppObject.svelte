@@ -1,25 +1,25 @@
 {#if (row.isEditModeOn || choice.isEditModeOn) && own}
     <EditObject {row} {choice} {index} {bCreatorMode} {isBackpack} {mainDiv} {isSearch} />
 {:else if !row.isEditModeOn}
-    <PlayerObject {row} {choice} {windowWidth} {bCreatorMode} {preloadImages} {isBackpack} {mainDiv} {isSearch} tools={own && (app.useChoiceEditBtn || canEdit) ? tools : undefined} edit={canEdit ? { text, score, click: cardClick } : undefined} />
+    <PlayerObject {row} {choice} {windowWidth} {bCreatorMode} {preloadImages} {isBackpack} {mainDiv} {isSearch} tools={app.useChoiceEditBtn && own ? tools : undefined} edit={canEdit ? { text, score, pocket, click: cardClick } : undefined} />
 {/if}
 {#snippet tools()}
-    {#if app.useChoiceEditBtn}
-        <div class="choice-edit-button">
-            <IconButton onclickcapture={() => choice.isEditModeOn = true} size="button"><i class="mdi mdi-wrench"></i></IconButton>
-        </div>
-    {/if}
-    {#if canEdit && lab('quick-prices')}<HiddenPrices {choice} />{/if}
+    <div class="choice-edit-button">
+        <IconButton onclickcapture={() => choice.isEditModeOn = true} size="button"><i class="mdi mdi-wrench"></i></IconButton>
+    </div>
 {/snippet}
 {#snippet text(prop: 'title' | 'text')}
     <InPlaceText {choice} {prop} isOn={lab('in-place-text')} />
 {/snippet}
-{#snippet score(item: Score, view: Snippet<[Score]>)}
+{#snippet score(item: Score, view: Snippet<[Score, boolean?]>)}
     {#if lab('quick-prices')}
-        <InPlaceScore score={item} {choice}>{@render view(item)}</InPlaceScore>
+        {#if !inPocket(item)}<InPlaceScore score={item} {choice}>{@render view(item, isHidden(item))}</InPlaceScore>{/if}
     {:else}
         {@render view(item)}
     {/if}
+{/snippet}
+{#snippet pocket()}
+    {#if lab('quick-prices')}<HiddenPrices {row} {choice} />{/if}
 {/snippet}
 
 <script lang="ts">
@@ -34,6 +34,7 @@
     import InPlaceScore from './lab/InPlaceScore.svelte';
     import InPlaceText from './lab/InPlaceText.svelte';
     import { cardClick } from './lab/card-click';
+    import { inPocket, isHidden } from './lab/price.svelte';
 
     const { row, choice, index, windowWidth, bCreatorMode, preloadImages = false, isBackpack = false, mainDiv, isSearch = false }: { row: Row; choice: Choice; index: number; windowWidth: number; bCreatorMode: boolean; preloadImages?: boolean; isBackpack?: boolean; mainDiv?: HTMLDivElement; isSearch?: boolean } = $props();
     // Result and group rows show choices of other rows: those are edited where they are.

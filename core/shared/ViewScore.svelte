@@ -1,4 +1,4 @@
-{#if isScoreShown(score) && checkRequirements(score.requireds)}
+{#if (isForced || isScoreShown(score)) && checkRequirements(score.requireds)}
     <div class="row m-0">
         <div class="col-12 p-0 m-0 d-flex align-items-center justify-{textAlign}" style={scoreText}>
             {#key scoreWholeText}
@@ -26,7 +26,7 @@
     import { evaluate } from '@antv/expr';
     import { DISABLED, ACTIVE } from '../store/constants';
 
-    let { score, row, choice, data }: { score: Score; row?: Row; choice: Choice; data: Choice | SelectableAddon } = $props();
+    let { score, row, choice, data, isForced = false }: { score: Score; row?: Row; choice: Choice; data: Choice | SelectableAddon; /** The author sees it though the player does not. */ isForced?: boolean } = $props();
     let textStyle = $derived(getStyling('privateTextIsOn', row, choice));
     let filterStyle = $derived(getStyling('privateFilterIsOn', row, choice));
     let pointType = $derived(pointTypeMap.get(score.id));

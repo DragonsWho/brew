@@ -64,8 +64,9 @@ build without the lab query ignores the preferences.
     Random and calculated scores open the form; a selected choice must be deselected first.
 19. Double-click points on the bar for their everyday settings; "All settings" opens the rest, colors included. + adds a
     point type. The name is what the bar shows; the line under it is the text of a price on a card (ICC's default score
-    text). Prices whose words were not changed by hand follow both. Prices the player does not see take no room: a badge
-    in the corner of the card lists them while the mouse is on it. Deleting used points asks once
+    text). Prices whose words were not changed by hand follow both. A price hidden from the player
+    stays on the author's card with a crossed eye, or waits in the pocket of the card (a badge level with the prices).
+    The point type decides (`editorHiddenOnCards`); dragging moves one price of one card (`editorHidden` of the score). Deleting used points asks once
     and takes their prices along. Points the player does not see are dimmed; those taken off the author's bar
     (`editorHidden` in JSON) wait in the pocket at its end. Features → Points keeps the list with slots for big games.
 

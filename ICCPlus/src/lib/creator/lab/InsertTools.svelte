@@ -1,16 +1,16 @@
 <script lang="ts">
     import PlacementTargets from './PlacementTargets.svelte';
     import { app, choiceMap, pointTypeMap } from '$core/store/state/app.svelte';
-    import type { Choice } from '$core/store/types';
+    import type { Choice, Score } from '$core/store/types';
     import { addPrice } from '$lib/store/editor/objects';
     import { lab } from './flags.svelte';
-    import { price } from './price.svelte';
+    import { price, putInPocket } from './price.svelte';
     import { pasteRow } from '$lib/store/editor/rows';
     import { reqSentence } from './req-sentence';
 
     let { canvas, insertRow }: { canvas: HTMLDivElement; insertRow: (index: number) => void } = $props();
-    type Mode = 'row' | 'choice' | 'paste' | 'pasteRow' | 'price';
-    type Target = { row: number; choice?: number; card?: Choice; label: string; rect: DOMRect };
+    type Mode = 'row' | 'choice' | 'paste' | 'pasteRow' | 'price' | 'pocket';
+    type Target = { row: number; choice?: number; card?: Choice; label: string; rect: DOMRect; isPocket?: boolean };
     let mode = $state<Mode>();
     type Origin = { row: number; index?: number };
     let moving = $state<Origin>();
@@ -20,7 +20,10 @@
     let clipboard = $state(false);
     // Which points a dragged price is in; the tag of the palette takes those used last.
     let pointId: string | undefined;
-    const dragged = $derived(mode === 'price' ? (pointTypeMap.get(pointId ?? '') ?? app.pointTypes[0])?.name || 'Points' : '');
+    // A price the player does not see, taken to the pocket of its card or back.
+    let hidden: { choice: Choice; score: Score } | undefined;
+    let hiddenText = $state('');
+    const dragged = $derived(mode === 'pocket' ? hiddenText : mode === 'price' ? (pointTypeMap.get(pointId ?? '') ?? app.pointTypes[0])?.name || 'Points' : '');
     let target = $state<Target>();
     let pointer: { x: number; y: number } | undefined;
 
@@ -29,7 +32,7 @@
         moving = undefined;
         if (press && canvas.hasPointerCapture(press.id)) canvas.releasePointerCapture(press.id);
         press = drag = undefined;
-        target = pointer = undefined;
+        target = pointer = hidden = price.moving = undefined;
         clipboard = false;
     }
 
@@ -46,7 +49,15 @@
         if (!e.isPrimary || e.button !== 0) return;
         const origin = grip(e);
         const tool = origin ? (origin.index === undefined ? 'row' : 'choice') : e.target instanceof Element && e.target.closest<HTMLElement>('[data-drag-tool]')?.dataset.dragTool;
-        if (tool === 'row' || tool === 'choice' || tool === 'paste' || tool === 'price') {
+        if (tool === 'row' || tool === 'choice' || tool === 'paste' || tool === 'price' || tool === 'pocket') {
+            if (tool === 'pocket') {
+                const el = (e.target as Element).closest<HTMLElement>('[data-score]')!;
+                const choice = choiceMap.get(el.closest<HTMLElement>('[data-card]')?.dataset.card ?? '')?.choice as Choice | undefined;
+                const score = choice?.scores[Number(el.dataset.score)];
+                if (!choice || !score) return;
+                hidden = { choice, score };
+                hiddenText = el.textContent!.trim();
+            }
             if (tool === 'price') pointId = (e.target as Element).closest<HTMLElement>('[data-price-point]')?.dataset.pricePoint ?? price.lastPoint;
             press = { id:e.pointerId, x:e.clientX, y:e.clientY, tool, origin };
         }
@@ -60,17 +71,21 @@
             canvas.setPointerCapture(press.id);
             mode = press.tool;
             moving = press.origin;
+            if (mode === 'pocket') {
+                price.open = undefined;
+                price.moving = hidden?.choice;
+            }
             clipboard = false;
         }
         drag = { x:e.clientX, y:e.clientY };
-        if (mode === 'paste' || mode === 'price') aim(e);
+        if (mode === 'paste' || mode === 'price' || mode === 'pocket') aim(e);
     }
 
     function release(e: PointerEvent) {
         if (!press || e.pointerId !== press.id) return;
         press = undefined;
         if (!drag) return;
-        if (mode === 'paste' || mode === 'price') place(e);
+        if (mode === 'paste' || mode === 'price' || mode === 'pocket') place(e);
         else targets?.drop(e.clientX, e.clientY);
         if (drag) select();
     }
@@ -110,6 +125,7 @@
     function locate(x: number, y: number): Target | undefined {
         const elements = document.elementsFromPoint(x, y);
         if (mode === 'price') return locateCard(elements);
+        if (mode === 'pocket') return locatePocket(elements);
         const section = elements.find(el => el.hasAttribute('data-place-row'));
         if (!section || !canvas.contains(section)) return;
         const row = Number(section.getAttribute('data-place-row'));
@@ -131,6 +147,14 @@
         return { row, card: card.isActive ? undefined : card, label: card.isActive ? 'Deselect this choice first' : 'Drop the price here', rect: el.getBoundingClientRect() };
     }
 
+    // Only on its own card: into the pocket or out of it.
+    function locatePocket(elements: Element[]): Target | undefined {
+        const card = elements.find((el) => el.matches('[data-card]')) as HTMLElement | undefined;
+        if (!card || !hidden || choiceMap.get(card.dataset.card!)?.choice !== hidden.choice) return;
+        const pocket = elements.find((el) => el.matches('[data-pocket]'));
+        return { row: 0, isPocket: !!pocket, label: pocket ? 'Put into the pocket' : 'Keep on the card', rect: (pocket ?? card).getBoundingClientRect() };
+    }
+
     function aim(e: MouseEvent) {
         pointer = { x: e.clientX, y: e.clientY };
         target = locate(pointer.x, pointer.y);
@@ -145,6 +169,10 @@
         if (!hit) return;
         const action = mode;
         if (action === 'price' && !hit.card) return;
+        if (action === 'pocket') {
+            putInPocket(hidden!.score, !!hit.isPocket);
+            return select();
+        }
         select();
         if (action === 'price') {
             price.fresh = addPrice(hit.card!, pointId, 5);
@@ -171,7 +199,7 @@
         placeRow={mode === 'choice' ? undefined : mode === 'pasteRow' ? pasteRow : insertRow} />
 {:else if mode}
     <button class="aim" aria-label="Place item" onpointermove={aim} onclick={place}></button>
-    {#if mode === 'price' && drag}
+    {#if (mode === 'price' || mode === 'pocket') && drag}
         <span class="lifted" style:left={drag.x + 'px'} style:top={drag.y + 'px'}>{dragged}</span>
     {/if}
     {#if target}
@@ -180,7 +208,7 @@
             style:width={r.width+'px'} style:height={r.height+'px'}></div>
     {/if}
     <div class="hint">
-        {target?.label ?? (mode === 'price' ? 'Choose a card' : 'Choose a row or card in edit mode')}
+        {target?.label ?? (mode === 'price' ? 'Choose a card' : mode === 'pocket' ? 'Drop it on its card or into the pocket there' : 'Choose a row or card in edit mode')}
         <button aria-label="Cancel placement" onclick={() => select()}>Esc ×</button>
     </div>
 {/if}

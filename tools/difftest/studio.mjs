@@ -133,11 +133,39 @@ try {
         await settings.getByLabel('Text after').fill('coins (each)');
         assert.deepEqual((await objects())[0][2], [['Price:', 8, 'coins (each)']]);
         await settings.getByLabel('Player sees it on cards').uncheck();
-        assert.equal(await card(0).locator('.price p').count(), 0);
-        await settings.getByLabel('Always on my bar while editing').uncheck();
+        const onCard = card(0).locator('.unseen:not(.hidden-prices *) p'), inPocket = card(0).locator('.hidden-prices p');
+        const where = async () => [await onCard.count(), await inPocket.count()];
+        assert.deepEqual(await where(), [1, 0]);
+        await settings.getByLabel('I see it on the bar').uncheck();
         await page.keyboard.press('Escape');
+        // One price of one card: dragged into the pocket and back. It is the card's edge, level with the price.
+        const into = async (from, to) => {
+            const a = await from.boundingBox();
+            await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+            await page.mouse.down();
+            await page.mouse.move(a.x + a.width / 2 + 12, a.y + a.height / 2 + 12, { steps: 3 });
+            const b = await to.boundingBox();
+            await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 4 });
+            await page.mouse.up();
+        };
+        const count = card(0).locator('.hidden-prices .count');
+        const price0 = await onCard.boundingBox();
+        await into(onCard, count);
+        assert.deepEqual(await where(), [0, 1]);
         await card(0).hover();
-        await page.locator('.hidden-prices .count').hover();
+        assert.ok(Math.abs((await count.boundingBox()).y - price0.y) < 12, 'the pocket is level with the prices');
+        await count.hover();
+        await into(inPocket, card(0).locator('.in-place').first());
+        assert.deepEqual(await where(), [1, 0]);
+        assert.equal(await page.evaluate(() => 'editorHidden' in window.debugApp.rows[0].objects[0].scores[0]), false);
+        // All of a point type at once.
+        await page.getByLabel('Rarely used points').hover();
+        await page.locator('.bar-point', { hasText: 'Coins' }).dblclick();
+        await settings.getByLabel('I see it on cards').uncheck();
+        await page.keyboard.press('Escape');
+        assert.deepEqual(await where(), [0, 1]);
+        await card(0).hover();
+        await count.hover();
         await page.locator('.hidden-prices p', { hasText: 'Price: 8 coins (each)' }).dblclick();
         await amount.pressSequentially('9');
         await page.keyboard.press('Enter');

@@ -424,6 +424,8 @@ export type Score = {
     afterText: string,
     requireds: Requireds[],
     showScore: boolean,
+    /** Editor only, for a price hidden from the player: in the pocket of its card or not, whatever its point type says. */
+    editorHidden?: boolean,
     isActive?: boolean,
     isActiveMul?: boolean[],
     isActiveMulMinus?: boolean[],
@@ -847,7 +849,9 @@ export type PointType = {
     scoreBeforeText?: string,
     scoreAfterText?: string,
     /** Editor only: rarely used, waits in the pocket of the point bar. */
-    editorHidden?: boolean
+    editorHidden?: boolean,
+    /** Editor only: prices hidden from the player wait in the pocket of the card. */
+    editorHiddenOnCards?: boolean
 };
 export type Variable = {
     id: string,

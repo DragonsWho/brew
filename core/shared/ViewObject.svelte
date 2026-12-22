@@ -91,6 +91,7 @@
 
 {#snippet scores()}
     {#if !row.objectScoreRemoved && !choice.showScoreInAddon}
+        {@render edit?.pocket()}
         {#each choice.scores as score (score)}
             {#if edit}
                 {@render edit.score(score, view)}
@@ -101,8 +102,8 @@
     {/if}
 {/snippet}
 
-{#snippet view(score: Score)}
-    <ViewScore score={score} row={row} choice={choice} data={choice} />
+{#snippet view(score: Score, isForced?: boolean)}
+    <ViewScore score={score} row={row} choice={choice} data={choice} {isForced} />
 {/snippet}
 
 {#snippet requireds()}
@@ -196,7 +197,7 @@
     import type { Snippet } from 'svelte';
 
     /** The editor's own title, text and scores in a card; `click` decides whether a click on the card selects it. */
-    export type CardEdit = { text: Snippet<['title' | 'text']>; score: Snippet<[Score, Snippet<[Score]>]>; click: (e: MouseEvent, select: () => void) => void };
+    export type CardEdit = { text: Snippet<['title' | 'text']>; score: Snippet<[Score, Snippet<[Score, boolean?]>]>; pocket: Snippet; click: (e: MouseEvent, select: () => void) => void };
 </script>
 
 <script lang="ts">
