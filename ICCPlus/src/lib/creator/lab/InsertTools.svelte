@@ -53,6 +53,8 @@
         if (source && el.classList.contains('move-row')) return { row:Number(source.dataset.placeRow) };
         const card = el.closest<HTMLElement>('[data-place-choice]');
         if (source && card) return { row:Number(source.dataset.placeRow), index:Number(card.dataset.placeChoice) };
+        const id = el.closest<HTMLElement>('[data-card-tools]')?.dataset.cardTools;
+        if (source && id) return { row:Number(source.dataset.placeRow), index:app.rows[Number(source.dataset.placeRow)].objects.findIndex((choice) => choice.id === id) };
     }
 
     function pressTool(e: PointerEvent) {

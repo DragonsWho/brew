@@ -1,6 +1,6 @@
 <!-- The key of a card or a row: opens its requirements. On a card always there when it has some, otherwise while the mouse is on it. -->
 <button class="rule-key" class:on-card={!inBar} class:has={data.requireds.length} class:open={rule.data === data} aria-label="Requirements"
-    title={data.requireds.length ? data.requireds.map(reqSentence).join('\n') : inBar ? 'When is this row shown?' : 'What does this choice need?'}
+    title={data.requireds.length ? data.requireds.map(reqSentence).join('\n') : 'objects' in data ? 'When is this row shown?' : 'What does this choice need?'}
     onclickcapture={(e) => { e.stopPropagation(); rule.data = rule.data === data ? undefined : data; }}>
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="12" r="4.500"/><path d="M12.500 12H22M18 12v4M21.500 12v3"/></svg>{#if data.requireds.length > 1}{data.requireds.length}{/if}
 </button>

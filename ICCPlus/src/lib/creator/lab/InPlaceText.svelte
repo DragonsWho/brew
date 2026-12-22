@@ -3,7 +3,7 @@
 <!-- svelte-ignore a11y_click_events_have_key_events -->
 <span bind:this={node} class="in-place-text" class:in-place={canEdit} class:tight={canEdit && !hasBlocks} class:light-text={isLight} class:ghost={isGhost && isOn} contenteditable={isWriting} role={isWriting ? 'textbox' : undefined}
     aria-label="{kind} {prop === 'title' ? 'title' : 'text'}" data-hint={prop === 'title' ? 'Title' : 'Text'}
-    title={!isOn || isWriting ? undefined : canEdit ? 'Double-click to write' : 'This text has HTML of its own: open it with the wrench'}
+    title={!isOn || isWriting ? undefined : canEdit ? 'Double-click to write' : 'This text has HTML of its own: open the card for editing'}
     onclick={() => { if (canEdit && !item[prop]) start(); }} ondblclick={start} oninput={write} onblur={finish} onkeydown={key} onpaste={paste}></span>
 <svelte:window onpointerdowncapture={isWriting ? outside : undefined} />
 

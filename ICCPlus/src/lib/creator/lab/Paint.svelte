@@ -313,7 +313,7 @@
     // Everything the next change will reach lights up for a moment.
     const WHERE: Record<Part, string> = { page: '.row-bg', head: '.row-header', rowTitle: '.row-header h2', rowText: '.row-header p', rowImage: '.row-header img', card: '', title: 'h3', text: 'p.mb-0', price: '.price p', image: 'img', addonTitle: '.addon h3', addonText: '.addon p', bar: '.pointBar' };
     const marks = $derived.by(() => {
-        const base = '[data-place-row],[data-place-row] *{cursor:crosshair !important}[data-place-row] :is(.choice-edit-button,.row-edit-button,.rule-key.on-card,.add-card){display:none !important}@media(min-width:1000px){.ab-0{margin-right:330px}.ab-0 .pointBar{width:calc(100% - 330px) !important;right:330px !important}.lab-panel{right:342px !important}}';
+        const base = '[data-place-row],[data-place-row] *{cursor:crosshair !important}[data-place-row] :is(.choice-edit-button,.row-edit-button,.rule-key.on-card,.add-card,.card-tools,.row-tools){display:none !important}@media(min-width:1000px){.ab-0{margin-right:330px}.ab-0 .pointBar{width:calc(100% - 330px) !important;right:330px !important}.lab-panel{right:342px !important}}';
         if (!at || !part) return base;
         const row = app.rows.indexOf(at.row!);
         const card = scope === 'one' ? `[data-card="${CSS.escape(at.choice!.id)}"]` : '[data-card]';

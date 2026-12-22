@@ -99,6 +99,7 @@ body.lab-studio:has(.studio-home) .lab-panel:not(.lab-panel--open) { bottom:14px
 .studio-draft .mdc-card .row:is(.p-4,.px-4) { margin-inline:0; }
 
 .row-folded > .row-bg { display:none !important; }
+.row-form-open { padding-top:38px; } /* below the tools of the row */
 body.lab-row-heading .toolbar--row:has(.row-heading) {
     display:grid !important; grid-template-columns:minmax(0,1fr) minmax(160px,25%) minmax(0,1fr);
     gap:8px; overflow:visible;
@@ -139,7 +140,7 @@ body.lab-row-controls .mdc-card:has(.row-options) { container-type:inline-size; 
 body.lab-row-controls:not(.lab-studio):not(.lab-quiet-tools) { --input:#8882; --action:#454955; }
 
 body.lab-row-width :is(.studio-row-head,.studio-row-form) {
-    max-width:1280px; margin-inline:auto;
+    max-width:min(1280px, 100% - 104px); margin-inline:auto; /* beside the tools at both edges */
 }
 body.lab-insert-choice .toolbar:has(.insert-choice) { flex-wrap:wrap; height:auto; }
 .insert-choice {
@@ -194,3 +195,6 @@ body.lab-quiet-tools .s-main .compact-text .tiptap-wrapper[style*="min-height: 1
 /* The editor controls placement. Browser scroll anchoring would move the page twice. */
 .studio-main .row:has(> [data-place-row]) { overflow-x:clip; }
 html:not([data-forms-coming]) .studio-main .row:has(> [data-place-row]) { overflow-anchor:none; }
+@media (max-width:710px) { body.lab-row-width :is(.studio-row-head,.studio-row-form) { max-width:100%; } }
+/* Above the tools that lie on rows and cards. */
+body.lab-page-tools .studio-main .pointBar { z-index:5; }

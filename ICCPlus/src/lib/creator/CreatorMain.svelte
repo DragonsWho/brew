@@ -103,8 +103,11 @@
                 {/if}
                 {#each app.rows as row, i (lab('floating-tools') ? row : i)}
                     {@const heading = lab('row-heading') && bCreatorMode && !preview}
-                    <div data-place-row={floating ? i : undefined} class:row-folded={heading && folded.has(row)} class:studio-draft={studio && !preview && row.isEditModeOn} id={lab('first-row') || studio ? 'studio-row-' + i : undefined} class={rowWidthClass(row, $winWidth)} class:hidden={app.hideRowMenu && !checkRequirements(row.requireds)}>
-                        {#if bCreatorMode && !preview}
+                    {@const onPage = heading && floating && lab('page-tools') && !app.useToolbarBtn && !folded.has(row) && !row.isEditModeOn && checkRequirements(row.requireds)}
+                    <div data-place-row={floating ? i : undefined} class:row-folded={heading && folded.has(row)} class:position-relative={onPage} class:row-form-open={onPage && row.isSimpleEditMode} class:studio-draft={studio && !preview && row.isEditModeOn} id={lab('first-row') || studio ? 'studio-row-' + i : undefined} class={rowWidthClass(row, $winWidth)} class:hidden={app.hideRowMenu && !checkRequirements(row.requireds)}>
+                        {#if onPage}
+                            <RowTools {row} number={i + 1} onfold={() => folded.add(row)} />
+                        {:else if bCreatorMode && !preview}
                             <div class="p-2 col-12">
                                 <Card class="studio-row-head">
                                     <CardContent class="toolbar toolbar--row justify-space-between px-3 py-2">
@@ -285,6 +288,7 @@
 
     import MoveHandle from './lab/MoveHandle.svelte';
     import RowHeading from './lab/RowHeading.svelte';
+    import RowTools from './lab/RowTools.svelte';
     import { SvelteSet } from 'svelte/reactivity';
 
     const folded = new SvelteSet<Row>();

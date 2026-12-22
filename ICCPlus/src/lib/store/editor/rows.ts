@@ -1,12 +1,12 @@
-import { app, groupMap } from '$core/store/state/app.svelte';
+import { app, choiceMap, groupMap } from '$core/store/state/app.svelte';
 import { dlgVariables } from '$core/store/state/ui.svelte';
-import { copyOf, insertChoice, insertRow, moveChoices, removeRow } from '$lib/store/editor/objects';
+import { copyOf, insertChoice, insertRow, moveChoices, removeChoice, removeRow } from '$lib/store/editor/objects';
 import { openMenu, showSnack } from '$lib/store/editor/ui-misc';
 import { clearClipboard, leftOut } from '$lib/store/editor/clipboard';
 import { foreignId, settle, shareClip } from '$lib/store/editor/shared-clip';
 import { exportData } from '$lib/store/editor/import-export';
 import { lab } from '$lib/creator/lab/flags.svelte';
-import type { Row } from '$core/store/types';
+import type { Choice, Row } from '$core/store/types';
 
 // Row commands of the creator. `list` is app.rows or app.backpack; the bookkeeping is in objects.ts.
 
@@ -85,6 +85,19 @@ export function deleteRow(row: Row, num: number, list = app.rows) {
     dlgVariables.title = '';
     dlgVariables.cFunc = (e: CustomEvent) => {
         if (e.detail.action === 'accept') removeRow(list, num);
+    };
+}
+
+export function deleteChoice(row: Row, choice: Choice) {
+    // A result row shows choices of other rows.
+    const remove = () => removeChoice(choiceMap.get(choice.id)?.row ?? row, choice.index);
+    if (!app.checkDeleteObject) return remove();
+    dlgVariables.currentDialog = 'dlgCommon';
+    dlgVariables.row = row;
+    dlgVariables.context = 'Are you sure you want to delete this choice?<br>Be sure to deselect this choice before delete.';
+    dlgVariables.title = '';
+    dlgVariables.cFunc = (e: CustomEvent) => {
+        if (e.detail.action === 'accept') remove();
     };
 }
 

@@ -79,7 +79,7 @@ build without the lab query ignores the preferences.
 23. The brush opens paint mode: click a title, a price, a card, a heading, the page or the bar and change it for all cards, for
     the row or for that card (`store/editor/paint.svelte.ts`; a row or card gets its own copy of a design part when it is first
     needed). Without a selection: the palette of the
-    game (`store/editor/palette.ts`: a main color, a harmony, seven roles; the other color fields follow from them; problems are told with
+    game (`store/editor/palette.ts`: a main color, a harmony, a mood, eight roles; the other color fields follow from them; problems are told with
     a fix). Behind buttons: 20 ready looks (`lab/looks.ts`; `looks.test.ts` checks that every text can be read) and a task for the
     user's own AI with a field for its answer (`store/editor/agent.ts`; nothing is sent from here). A look
     keeps the author's pictures, widths and rules (hidden when taken…). Undo goes back step by step, also after Done.
@@ -114,3 +114,11 @@ build without the lab query ignores the preferences.
 Run the editor locally, then run
 `DIFFTEST_CHROME=/usr/bin/chromium node tools/difftest/studio.mjs http://localhost:8192/`.
 The test uses a fresh browser context and a generated example. It needs no catalog data.
+28. No bars between open rows (`RowTools.svelte`, `CardTools.svelte`, flag `page-tools`): a small panel beside the heading of a row and on
+    the corner of a card, at rest only the grip (and the key, if something is needed). Cards are moved by the grip without opening the
+    row. Collapsed rows and rows that wait for their requirement keep the bar.
+29. The palette keeps how it was made in the project (`editorPalette`), so the panel opens as it was left. One color is chosen in
+    `ColorPick.svelte`: hues of the palette, each large; hatched where a text could not be read; All colors for the rest.
+30. Fonts live in the project (`store/editor/fonts.ts`): a Google font becomes a `data:` style sheet in `customFonts`, which every viewer
+    loads. Only the scripts the texts use; `tidyFonts` before saving adds new ones and drops fonts nobody uses. Fonts an older game
+    links to are left as they are.

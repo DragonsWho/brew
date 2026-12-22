@@ -189,15 +189,15 @@
     import Tiptap from '$lib/store/Tiptap.svelte';
     import { Wrapper } from '$core/custom/tooltip/index';
 	import type { Choice, ChoiceOptions, Row } from '$core/store/types';
-	import { app, choiceMap, objectWidths, tmpActivatedMap, winWidth } from '$core/store/state/app.svelte';
+	import { app, objectWidths, tmpActivatedMap, winWidth } from '$core/store/state/app.svelte';
 	import { choiceTemplates as templates } from './options';
 	import { shownAddons } from '$core/shared/shown-addons';
 	import { responsiveColClass } from '$core/store/layout/columns';
 	import { dlgVariables } from '$core/store/state/ui.svelte';
 	import { selectObject, deselectObject, selectedOneMore, selectedOneLess } from '$core/store/engine/select';
     import MoveHandle from './lab/MoveHandle.svelte';
-    import { addChoice } from '../store/editor/rows';
-    import { addScore, commitChoiceId, insertChoice, joinGroup, leaveGroup, removeAddon, removeChoice, removeScore } from '$lib/store/editor/objects';
+    import { addChoice, deleteChoice } from '../store/editor/rows';
+    import { addScore, commitChoiceId, insertChoice, joinGroup, leaveGroup, removeAddon, removeScore } from '$lib/store/editor/objects';
     import { choiceContext, scoreContext, addonContext, requiredContext, groupContext, dGroupContext } from '$lib/store/editor/clipboard';
     
     const { row, choice, index, bCreatorMode, isBackpack, mainDiv, isSearch = false }: { row: Row, choice: Choice, index: number, bCreatorMode: boolean, isBackpack?: boolean, mainDiv?: HTMLDivElement, isSearch?: boolean } = $props();
@@ -206,7 +206,7 @@
         text: 'Move Left',
         icon: 'mdi mdi-chevron-left'
     }, {
-        action: () => { deleteObject() },
+        action: () => { deleteChoice(row, choice) },
         text: 'Delete Choice',
         icon: 'mdi mdi-delete-forever'
     }, {
@@ -291,22 +291,6 @@
     }
 
     const cloneObject = () => insertChoice(row, choice, index + 1);
-
-    function deleteObject() {
-        // A result row shows choices of other rows.
-        const remove = () => removeChoice(choiceMap.get(choice.id)?.row ?? row, choice.index);
-        if (!app.checkDeleteObject) {
-            remove();
-            return;
-        }
-        dlgVariables.currentDialog = 'dlgCommon';
-        dlgVariables.row = row;
-        dlgVariables.context = 'Are you sure you want to delete this choice?<br>Be sure to deselect this choice before delete.';
-        dlgVariables.title = '';
-        dlgVariables.cFunc = (e: CustomEvent) => {
-            if (e.detail.action === 'accept') remove();
-        };
-    }
 
     function moveChoiceLeft() {
         if (index > 0) {

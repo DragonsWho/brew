@@ -49,13 +49,13 @@ async function startOfGame(base) {
     const texts = () => page.evaluate(() => window.debugApp.rows.map((row) => [row.title, row.titleText, row.objects.map((x) => x.title)]));
     assert.deepEqual(await texts(), [['The lighthouse', 'A storm is coming.', ['', '', '', 'Climb up']]]);
 
-    // The demo is a cheat sheet: every card does what it says. It fits on two screens.
+    // The demo is a cheat sheet: every card does what it says. It fits on one large screen.
     const demo = await open('?lab=studio&demo');
     const card = (title) => demo.locator('[data-place-row]:not([data-place-row="6"]) [data-card]').filter({ has: demo.locator('h3', { hasText: new RegExp(`^\\s*${title}\\s*$`) }) }).first();
     const take = (title) => card(title).click({ position: { x: 8, y: 8 } });
     await card('Costs').waitFor();
     const height = await demo.evaluate(() => document.documentElement.scrollHeight);
-    assert.ok(height < 1600, `the cheat sheet is ${height} px long`);
+    assert.ok(height < 1150, `the cheat sheet is ${height} px long`);
     const taken = () => demo.evaluate(() => window.debugApp.rows.flatMap((row) => row.objects.filter((x) => x.isActive).map((x) => x.id)));
     const sums = () => demo.evaluate(() => window.debugApp.pointTypes.map((x) => x.startingSum));
     const does = async (titles, ids, points) => {
@@ -136,6 +136,45 @@ async function startOfGame(base) {
     await demo.keyboard.press('Escape');
     assert.deepEqual(await classes(), ['Warrior', 'Bard', 'Mage', 'Rogue', '']);
 
+    // The panels on the page: a card is moved by its grip, copied, deleted; a row has a note, folds into its bar and back.
+    const names = (row) => demo.evaluate((at) => window.debugApp.rows[at].objects.map((x) => x.title), row);
+    assert.equal(await demo.locator('.studio-row-head').count(), 0, 'no bars: every row is open and shown');
+    const lets = demo.locator('[data-place-row="4"]');
+    await card('Lets go').evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await card('Lets go').hover();
+    const grip = await lets.locator('.move-choice').nth(1).boundingBox(), sale = await card('Sale').boundingBox();
+    await demo.mouse.move(grip.x + 9, grip.y + 12);
+    await demo.mouse.down();
+    await demo.mouse.move(sale.x + sale.width - 15, sale.y + 30, { steps: 6 });
+    await demo.mouse.up();
+    assert.deepEqual(await names(4), ['Takes another', 'One more', 'Sale', 'Lets go', 'Asks a word', 'Own colors']);
+    await demo.waitForFunction(() => !document.getAnimations().some((a) => a.id.startsWith('studio-')));
+    const panel = lets.locator('.card-tools').nth(3);
+    await card('Lets go').hover();
+    await panel.hover();
+    await panel.getByRole('button', { name: 'Copy card' }).click();
+    assert.equal((await names(4))[4], 'Lets go');
+    await demo.waitForFunction(() => !document.getAnimations().some((a) => a.id.startsWith('studio-')));
+    await panel.hover();
+    await panel.getByRole('button', { name: 'Delete card' }).click();
+    if (await demo.locator('.mdc-dialog--open').count()) await demo.locator('.mdc-dialog--open').getByRole('button').last().click();
+    await demo.waitForFunction(() => window.debugApp.rows[4].objects.length === 6);
+    await lets.hover();
+    await lets.locator('.row-tools').hover();
+    await lets.getByRole('button', { name: 'Note' }).click();
+    await demo.keyboard.type('later');
+    await demo.keyboard.press('Enter');
+    assert.equal(await demo.evaluate(() => window.debugApp.rows[4].editorNote), 'later');
+    await lets.getByRole('button', { name: 'Collapse row' }).click();
+    await lets.locator('.studio-row-head').waitFor();
+    await lets.getByRole('button', { name: 'Expand row' }).click();
+    await lets.locator('.row-tools').waitFor();
+    // A text is written where the hint of an empty one stands, also on a card that has its title.
+    await card('Mage').getByLabel('Choice text').click();
+    await demo.keyboard.type('Knows things');
+    await demo.keyboard.press('Escape');
+    assert.equal(await demo.evaluate(() => window.debugApp.rows[1].objects.find((x) => x.title === 'Mage').text), 'Knows things');
+
     // The scroll bar: a click near its end shows the last rows.
     const map = await demo.getByRole('scrollbar', { name: 'Rows' }).boundingBox();
     await demo.mouse.click(map.x + map.width - 4, map.y + map.height * .95);
@@ -143,7 +182,9 @@ async function startOfGame(base) {
     await demo.mouse.move(300, 300);
 
     // Its companions go into the other game: points and the cards they need are known there or left out.
-    await demo.locator('[data-place-row="2"]').getByRole('button', { name: /content-copy|Clone/ }).or(demo.locator('[data-place-row="2"] .mdi-content-copy')).first().click();
+    await demo.locator('[data-place-row="2"]').hover();
+    await demo.locator('[data-place-row="2"] .row-tools').hover();
+    await demo.locator('[data-place-row="2"]').getByRole('button', { name: 'Copy row' }).click();
     await page.getByRole('button', { name: 'Clipboard' }).click();
     await page.getByRole('button', { name: 'Insert copied row' }).click();
     await page.locator('.slot').last().click();
@@ -166,7 +207,7 @@ try {
     await page.getByText(/Open Cyoa Creator/i).first().waitFor();
     assert.equal(await page.locator('.studio-home').count(), 0);
 
-    url.search = 'lab=studio&without=new-page,demo-game'; // these start in startOfGame
+    url.search = 'lab=studio&without=new-page,demo-game,page-tools'; // these start in startOfGame
     const start = startOfGame(url.origin + url.pathname);
     start.catch(() => {}); // told at the end
     await page.goto(url.href);

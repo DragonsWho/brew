@@ -1,7 +1,7 @@
 <PlayerRow {row} {windowWidth} {preloadImages} {isBackpack} {mainDiv} {card} {measure}
     open={row.isEditModeOn && bCreatorMode} rowClass={app.useChoiceEditBtn ? 'row-edit-button__wrapper' : ''}
     head={row.isEditModeOn || row.isSimpleEditMode ? head : undefined}
-    tools={app.useChoiceEditBtn ? tools : undefined}
+    tools={app.useChoiceEditBtn && !(lab('page-tools') && lab('floating-tools') && !isBackpack) ? tools : undefined}
     tail={!lab('insert-choice') && row.isEditModeOn && !row.isResultRow && !row.isGroupRow ? tail : plus ? add : undefined}
     edit={bCreatorMode && !isBackpack && lab('in-place-text') ? text : undefined}
 />
@@ -69,7 +69,7 @@
 </script>
 
 <style>
-    .add-card { position:absolute; left:50%; bottom:-15px; z-index:4; translate:-50% 0; width:30px; height:30px; padding:0; border:0; border-radius:50%; color:#fff; background:var(--action, #454955); box-shadow:0 2px 8px #0005; opacity:0; transition:opacity .15s, scale .15s; }
+    .add-card { position:absolute; left:50%; bottom:-15px; z-index:3; translate:-50% 0; width:30px; height:30px; padding:0; border:0; border-radius:50%; color:#fff; background:var(--action, #454955); box-shadow:0 2px 8px #0005; opacity:0; transition:opacity .15s, scale .15s; }
     :global([data-place-row]:hover) .add-card, .add-card:focus-visible { opacity:.55; }
     .add-card:hover { opacity:1 !important; scale:1.15; }
     .first { opacity:.55; }

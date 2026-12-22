@@ -122,10 +122,11 @@
                 const vertical = end === start + 1 && first.width > area.width * .9;
                 // Both gaps beside the source leave the order unchanged. Show one origin
                 // and let a drop anywhere on an adjacent card swap the pair.
-                const origin = moving?.row === row ? moving.index : undefined;
+                const place = moving?.row === row ? cards.findIndex(({ at }) => at === moving.index) : -1;
+                const origin = place < 0 ? undefined : place;
                 if (origin !== undefined && origin >= start && origin < end) {
                     const card = cards[origin];
-                    next.push({ row, index:origin, before:card.el, label:'Current position',
+                    next.push({ row, index:card.at, before:card.el, label:'Current position',
                         box:new DOMRect(card.rect.left, top, card.rect.width, base-top),
                         x:card.rect.width/2, y:Math.min(96, (base-top)/2) });
                 }
