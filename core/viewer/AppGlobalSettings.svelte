@@ -103,58 +103,7 @@
                             </div>
                             <div class="col-12">
                                 <FormField>
-                                    <Switch bind:checked={() => app.showMusicPlayer || false, (e) => app.showMusicPlayer = e} color="secondary" class="switch-scale" onchange={() => {
-                                        if (app.showMusicPlayer) {
-                                            const player = get(musicPlayer);
-
-                                            if (player) {
-                                                let bgmTime = 0;
-                                                let checkTime = 0;
-
-                                                stopTimer('bgmTitleInterval');
-                                                bgmVariables.bgmTitleInterval = window.setInterval(() => {
-                                                    if (bgmVariables.bgmObjectId !== '') {
-                                                        const cMap = choiceMap.get(bgmVariables.bgmObjectId);
-
-                                                        if (typeof cMap !== 'undefined') {
-                                                            const choice = cMap.choice;
-
-                                                            if (player.getId() === choice.bgmId && player.getTitle() !== '') {
-                                                                bgmVariables.bgmTitle = player.getTitle();
-                                                                bgmVariables.curBgmLength = player.getDuration();
-                                                                stopTimer('bgmTitleInterval');
-                                                            }
-                                                        }
-                                                    }
-                                                }, 1000);
-                                                stopTimer('bgmPlayInterval');
-                                                bgmVariables.bgmPlayInterval = window.setInterval(() => {
-                                                    if (!bgmVariables.isSeeking && player.isPlaying()) {
-                                                        const curTime = Math.floor(player.getCurrentTime());
-
-                                                        if (curTime !== bgmVariables.curBgmTime) {
-                                                            if (bgmTime !== curTime) {
-                                                                bgmVariables.curBgmTime = curTime
-                                                            } else {
-                                                                checkTime++;
-                                                                if (checkTime > bgmVariables.curBgmLength) checkTime = 1;
-                                                                bgmVariables.curBgmTime = checkTime;
-                                                            }
-                                                        } else {
-                                                            bgmTime = curTime;
-                                                            checkTime = curTime + 1;
-                                                            bgmVariables.curBgmTime = checkTime;
-                                                        }
-                                                    }
-                                                }, 1000);
-                                            }
-                                        } else {
-                                            if (bgmVariables.bgmIsPlaying) {
-                                                stopTimer('bgmTitleInterval');
-                                                stopTimer('bgmPlayInterval');
-                                            }
-                                        }
-                                    }} />
+                                    <Switch bind:checked={() => app.showMusicPlayer || false, (e) => app.showMusicPlayer = e} color="secondary" class="switch-scale" onchange={() => toggleMusicBar(!!app.showMusicPlayer)} />
                                     {#snippet label()}
                                         Show Background Music Player
                                     {/snippet}
@@ -216,12 +165,11 @@
     import Tab, { Label as TabLabel } from '@smui/tab';
     import TabBar from '@smui/tab-bar';
     import Textfield from '$core/custom/textfield/index';
-	import { app, choiceMap } from '$core/store/state/app.svelte';
+	import { app } from '$core/store/state/app.svelte';
 	import { appVersion } from '$core/store/constants';
-	import { musicPlayer, bgmVariables, stopTimer } from '$core/store/media/bgm.svelte';
+	import { toggleMusicBar } from '$core/store/media/bgm.svelte';
 	import { buildAutoSave, buildAbortController } from '$core/store/persist/saves.svelte';
 	import { viewerSettings } from '$core/store/state/ui.svelte';
-	import { get } from 'svelte/store';
     import { Wrapper } from '$core/custom/tooltip/index';
 
     let { open, onclose }: { open: boolean; onclose: () => void; } = $props();

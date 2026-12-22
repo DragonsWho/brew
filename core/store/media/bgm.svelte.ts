@@ -1,7 +1,7 @@
 import { writable, get } from 'svelte/store';
 import { type MusicPlayer, type BgmPlayer, type Choice, type SelectableAddon } from '../types';
 import { DISABLED } from '../constants';
-import { app } from '../state/app.svelte';
+import { app, choiceMap } from '../state/app.svelte';
 import { rt } from '../state/runtime';
 
 export const musicPlayer = writable<MusicPlayer | null>(null);
@@ -36,6 +36,49 @@ export function muteBgm(mute: boolean) {
         else player?.unMute?.();
     } catch (err) {
         console.error(err);
+    }
+}
+/** Shows the title and the length as soon as `playing` gives the player with the wanted track loaded. */
+export function followTitle(playing: () => MusicPlayer | null) {
+    stopTimer('bgmTitleInterval');
+    bgmVariables.bgmTitleInterval = window.setInterval(() => {
+        const player = playing();
+        const title = player?.getTitle();
+        if (!player || !title) return;
+        bgmVariables.bgmTitle = title;
+        bgmVariables.curBgmLength = player.getDuration();
+        stopTimer('bgmTitleInterval');
+    }, 1000);
+}
+/** Moves the progress bar every second; a stream that does not tell its time is counted instead. */
+export function followTime(playing: () => MusicPlayer) {
+    let stuckAt = 0, counted = 0;
+    stopTimer('bgmPlayInterval');
+    bgmVariables.bgmPlayInterval = window.setInterval(() => {
+        const player = playing();
+        if (bgmVariables.isSeeking || !player.isPlaying()) return;
+        const time = Math.floor(player.getCurrentTime());
+        if (time === bgmVariables.curBgmTime) {
+            stuckAt = time;
+            counted = time + 1;
+        } else if (time !== stuckAt) {
+            bgmVariables.curBgmTime = time;
+            return;
+        } else if (++counted > bgmVariables.curBgmLength) {
+            counted = 1;
+        }
+        bgmVariables.curBgmTime = counted;
+    }, 1000);
+}
+/** "Show Background Music Player" was switched. */
+export function toggleMusicBar(on: boolean) {
+    const player = get(musicPlayer);
+    if (on && player) {
+        followTitle(() => player.getId() === choiceMap.get(bgmVariables.bgmObjectId)?.choice.bgmId ? player : null);
+        followTime(() => player);
+    } else if (!on && bgmVariables.bgmIsPlaying) {
+        stopTimer('bgmTitleInterval');
+        stopTimer('bgmPlayInterval');
     }
 }
 export function wrapYoutubePlayer(player: YT.Player): MusicPlayer {
@@ -188,8 +231,6 @@ function bgmFadeIn(localChoice: Choice | SelectableAddon, bgmId: string, isFirst
     }
     function playProc () {
         let vol = 0;
-        let bgmTime = 0;
-        let checkTime = 0;
 
         if (isFirst) {
             player.load(bgmId, { loop: !localChoice.bgmNoLoop });
@@ -233,37 +274,9 @@ function bgmFadeIn(localChoice: Choice | SelectableAddon, bgmId: string, isFirst
         }
         bgmVariables.bgmObjectId = localChoice.id;
         if (app.showMusicPlayer) {
-            stopTimer('bgmTitleInterval');
+            followTitle(() => player.getId() === bgmId && (player.getDuration() !== 0 || bgmVariables.noCors) ? player : null);
 
-            bgmVariables.bgmTitleInterval = window.setInterval(() => {
-                if (player.getId() === bgmId && player.getTitle() !== '' && (player.getDuration() !== 0 || bgmVariables.noCors)) {
-                    bgmVariables.bgmTitle = player.getTitle();
-                    bgmVariables.curBgmLength = player.getDuration();
-                    stopTimer('bgmTitleInterval');
-                }
-            }, 1000);
-
-            stopTimer('bgmPlayInterval');
-
-            bgmVariables.bgmPlayInterval = window.setInterval(() => {
-                if (!bgmVariables.isSeeking && player.isPlaying()) {
-                    const curTime = Math.floor(player.getCurrentTime());
-
-                    if (curTime !== bgmVariables.curBgmTime) {
-                        if (bgmTime !== curTime) {
-                            bgmVariables.curBgmTime = curTime
-                        } else {
-                            checkTime++;
-                            if (checkTime > bgmVariables.curBgmLength) checkTime = 1;
-                            bgmVariables.curBgmTime = checkTime;
-                        }
-                    } else {
-                        bgmTime = curTime;
-                        checkTime = curTime + 1;
-                        bgmVariables.curBgmTime = checkTime;
-                    }
-                }
-            }, 1000);
+            followTime(() => player); // bgmPlay may put another one in its place
         }
     }
 
