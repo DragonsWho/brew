@@ -2,9 +2,12 @@
     import { app, currentComponent, currentTheme } from '$core/store/state/app.svelte';
     import { appVersion } from '$core/store/constants';
     import { lab } from './flags.svelte';
+    import Looks from './Looks.svelte';
+    import type { Look } from './looks';
     import { toggleTheme } from '$core/store/styling/styling';
 
-    const { start, load }: { start: (example: boolean) => void; load: () => void } = $props();
+    const { start, load }: { start: (example: boolean, look?: Look) => void; load: () => void } = $props();
+    let isChoosing = $state(false);
     const resume = $derived(app.rows.length > 0);
 </script>
 
@@ -13,7 +16,7 @@
         <i class="mdi mdi-theme-light-dark"></i>
         {currentTheme.value === 'dark' ? 'Light theme' : 'Dark theme'}
     </button>
-    <section>
+    <section class:wide={isChoosing}>
         <header>
             <svg viewBox="0 0 84 58" width="74" aria-hidden="true">
                 <path fill="currentColor" d="M42 53C27 41 19 33 24 22Q29 13 42 22Q55 13 60 22C65 33 57 41 42 53M20 28Q9 20 1 25Q6 9 21 7Q14 14 24 17ZM64 28Q75 20 83 25Q78 9 63 7Q70 14 60 17ZM29 15Q22 11 27 1Q28 10 39 17ZM55 15Q62 11 57 1Q56 10 45 17Z"/>
@@ -23,11 +26,17 @@
                 <p>Interactive CYOA Creator</p>
             </div>
         </header>
+        {#if isChoosing}
+            <div class="choosing">
+                <div class="lead"><button class="back" aria-label="Back" onclick={() => isChoosing = false}>←</button><b>Pick a look</b><span>Everything can be changed later.</span></div>
+                <Looks onpick={(look) => start(false, look)} blank={() => start(false)} />
+            </div>
+        {:else}
         <div class="workspace">
             <div class="actions">
-                <button onclick={() => start(false)}>
+                <button onclick={() => !resume && lab('new-page') ? isChoosing = true : start(false)}>
                     <i class="mdi {resume ? 'mdi-pencil' : 'mdi-plus'}"></i>
-                    <span>{resume ? 'Continue editing' : 'New project'}<small>{resume ? 'Return to your current story' : 'Start with a blank row'}</small></span>
+                    <span>{resume ? 'Continue editing' : 'New project'}<small>{resume ? 'Return to your current story' : lab('new-page') ? 'Pick a look and write' : 'Start with a blank row'}</small></span>
                     <i class="mdi mdi-chevron-right"></i>
                 </button>
                 <button onclick={load}>
@@ -71,10 +80,11 @@
                         {/each}
                         <path fill="#131321" d="M0 108L84 134L208 160H0ZM360 113L293 142L202 160H360Z"/>
                     </svg>
-                    <span>Try the demo <i class="mdi mdi-play"></i><small>Play a scene, then edit its choices.</small></span>
+                    <span>Try the demo <i class="mdi mdi-play"></i><small>{lab('demo-game') ? 'A short game that shows how everything is made.' : 'Play a scene, then edit its choices.'}</small></span>
                 </button>
             {/if}
         </div>
+        {/if}
         <footer>
             <span>ICC+ {appVersion} · MeanDelay &amp; Wahaha303</span>
             <a href="https://github.com/dragonswho/cafeicc" target="_blank" rel="noreferrer">GitHub ↗</a>
@@ -86,15 +96,21 @@
     main { min-height:100dvh; background:#999; color:#1b1d23; display:grid; place-items:center; padding:76px 22px; font:15px/1.45 system-ui,sans-serif; --tile:#c4c6cb; --muted:#454953; --accent:#9a122a; }
     .night { background:#121213; color:#eeeef0; --tile:#242425; --muted:#b5b5bb; --accent:#ff3048; }
     section { width:min(100%,760px); }
-    header, button, footer { display:flex; align-items:center; }
+    .wide { width:min(100%,880px); }
+    .lead { display:flex; align-items:baseline; gap:12px; margin-bottom:12px; font-size:19px; }
+    .lead span { font-size:15px; color:var(--muted); }
+    .back { padding:5px 12px; }
+    .choosing { --action:#454955; --looks:158px; }
+    .choosing :global(.moods) { max-width:380px; }
+    header, .actions button, .theme, .back, footer { display:flex; align-items:center; }
     header { gap:16px; margin-bottom:30px; }
     header svg, h1 span { color:var(--accent); }
     h1 { font:750 46px/1.1 system-ui; letter-spacing:-2.5px; margin:0; }
     p { margin:3px 0 0; font-size:16px; }
     .workspace { display:flex; gap:18px; }
     .actions { flex:1; display:grid; gap:10px; }
-    button { font:600 17px/1.35 system-ui; text-align:left; color:inherit; background:var(--tile); border:1px solid #83838940; border-radius:12px; padding:15px 20px; gap:16px; box-shadow:0 2px 5px #15121b10; transition:background .15s, border-color .15s; }
-    button:hover { background:color-mix(in srgb,var(--tile),white 8%); border-color:var(--accent); }
+    .actions button, .theme, .demo, .back { font:600 17px/1.35 system-ui; text-align:left; color:inherit; background:var(--tile); border:1px solid #83838940; border-radius:12px; padding:15px 20px; gap:16px; box-shadow:0 2px 5px #15121b10; transition:background .15s, border-color .15s; }
+    .actions button:hover, .theme:hover, .demo:hover, .back:hover { background:color-mix(in srgb,var(--tile),white 8%); border-color:var(--accent); }
     button:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
     .actions i { font-size:24px; }
     .actions i:last-child { margin-left:auto; color:var(--muted); font-size:19px; }

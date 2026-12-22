@@ -12,7 +12,7 @@
     {#if canEdit && lab('rules')}<RuleKey data={choice} />{/if}
 {/snippet}
 {#snippet text(prop: 'title' | 'text')}
-    <InPlaceText {choice} {prop} isOn={lab('in-place-text')} />
+    <InPlaceText item={choice} {prop} isOn={lab('in-place-text')} />
 {/snippet}
 {#snippet score(item: Score, view: Snippet<[Score, boolean?]>)}
     {#if lab('quick-prices')}

@@ -3,6 +3,7 @@ import { deleteDiscount } from '$core/store/engine/discount';
 import type { Row, Choice, SelectableAddon, Addon } from '$core/store/types';
 import { exportData } from './import-export';
 import { openMenu, showSnack } from './ui-misc';
+import { foreignId, settle, shareClip } from './shared-clip';
 import { copyOf, insertAddons, insertChoice, joinGroup, resetScores } from './objects';
 
 // The clipboards live in the project (app.tmp…), so they survive a save. Order: the numbers of clearClipboard.
@@ -24,6 +25,7 @@ function copy(key: Clipboard, list: unknown[] | undefined) {
         return;
     }
     (app as Record<string, unknown>)[key] = copyOf(list);
+    shareClip(key, list);
     showSnack('Copied to clipboard.');
 }
 
@@ -37,9 +39,15 @@ function pasted<K extends Clipboard>(key: K): NonNullable<typeof app[K]> | undef
     return copyOf(list) as NonNullable<typeof app[K]>;
 }
 
+export function leftOut(count: number) {
+    if (count) showSnack(`${count} ${count === 1 ? 'requirement names a choice' : 'requirements name choices'} this game does not have: left out.`);
+}
+
 export function pasteObject(row: Row, num: number) {
     const choices = pasted('tmpChoice');
-    if (choices) insertChoice(row, choices[0], num === -1 ? undefined : num);
+    if (!choices) return;
+    leftOut(settle(choices));
+    insertChoice(row, choices[0], num === -1 ? undefined : num, foreignId());
 }
 function copyObject(localChoice: Choice) {
     const choice = copyOf(localChoice);

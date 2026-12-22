@@ -1,5 +1,5 @@
 {#if isEnabled}
-    <div class="row gx-0 row-{row.id} row-header row-{row.id}-header row-header-{row.id}{backgroundStyle.isRowBackgroundOverlay ? ' bg-overlay' : ''}" style={row.title !== '' ? rowBackground : ''}>
+    <div class="row gx-0 row-{row.id} row-header row-{row.id}-header row-header-{row.id}{backgroundStyle.isRowBackgroundOverlay ? ' bg-overlay' : ''}" style={row.title !== '' || isBlank ? rowBackground : ''}>
         {#if row.template >= 4 || row.template === 1 || (app.minimizeTemplate && windowWidth <= app.smallerScreenPx)}
             <div class="col-12 m-0 p-0">
                 {#if (row.template === 1 || (app.minimizeTemplate && windowWidth <= app.smallerScreenPx))}
@@ -51,13 +51,17 @@
 {/snippet}
 
 {#snippet title()}
-    {#if row.title !== ''}
+    {#if edit}
+        <h2 class="mb-0" style={rowTitle}>{@render edit('title')}</h2>
+    {:else if row.title !== ''}
         {#key rowTitleKey}<h2 class="mb-0" style={rowTitle}>{@html clean(rowTitleKey)}</h2>{/key}
     {/if}
 {/snippet}
 
 {#snippet text()}
-    {#if row.titleText !== ''}
+    {#if edit}
+        <p class="mb-0" style={rowText}>{@render edit('titleText')}</p>
+    {:else if row.titleText !== ''}
         {#key rowTextKey}
             <p class="mb-0" style={rowText}>
                 {@html clean(rowTextKey)}
@@ -65,6 +69,11 @@
         {/key}
     {/if}
 {/snippet}
+
+<script module lang="ts">
+    import type { Snippet } from 'svelte';
+    export type RowEdit = Snippet<['title' | 'titleText']>;
+</script>
 
 <script lang="ts">
     import { clean } from '../store/text/html';
@@ -82,7 +91,7 @@
     import { SvelteMap } from 'svelte/reactivity';
     import type { Row, ChoiceOptions } from '../store/types';
 
-    const { row, windowWidth, preloadImages = false }: { row: Row, windowWidth: number, preloadImages?: boolean } = $props();
+    const { row, windowWidth, preloadImages = false, edit }: { row: Row, windowWidth: number, preloadImages?: boolean, /** The editor's own title and text. */ edit?: RowEdit } = $props();
 
     const blankOptions: ChoiceOptions = {linkedObjects: []};
     const deselectOptions: ChoiceOptions = {linkedObjects: [], isOverImg: true, isOverDlg: true};
@@ -95,6 +104,8 @@
     let rowImageBoxWidth = $derived(typeof rowImageStyle.rowImageBoxWidth !== 'undefined' ? rowImageStyle.rowImageBoxWidth : 50);
     let isEnabled = $derived(checkRequirements(row.requireds));
     let isButtonPressable = $derived(row.onlyIfNoChoices && row.currentChoices !== 0);
+    // An empty heading in the editor shows where it will be.
+    let isBlank = $derived(!!edit && row.titleText === '' && !row.image && !row.isButtonRow);
     let rowTitleKey = $derived(replaceText(row.title));
     let rowTextKey = $derived(replaceText(row.titleText));
 

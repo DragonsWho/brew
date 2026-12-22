@@ -13,7 +13,7 @@ import type { Addon, Choice, PointType, Row, Score, SelectableAddon } from '$cor
 type Kind = 'row' | 'choice' | 'addon';
 /** Gives the id of an added element; the default is a new random one, an import keeps the old one if it is free. */
 export type NewId = (old: string, kind: Kind) => string;
-const randomId: NewId = (_old, kind) => generateId(0, kind === 'row' ? app.rowIdLength : app.objectIdLength, kind);
+export const randomId: NewId = (_old, kind) => generateId(0, kind === 'row' ? app.rowIdLength : app.objectIdLength, kind);
 
 export const copyOf = <T>(value: T): T => JSON.parse(JSON.stringify(value));
 

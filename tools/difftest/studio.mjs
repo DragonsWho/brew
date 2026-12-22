@@ -23,6 +23,72 @@ const target = process.argv[2] || path.join(ROOT, 'ICCPlus/dist');
 const url = new URL(/^https?:/.test(target) ? target : await serve(path.resolve(target)));
 assert(['localhost', '127.0.0.1'].includes(url.hostname));
 const browser = await chromium.launch({ executablePath: CHROME, args: CHROME_ARGS });
+// The other half of the walk, at the same time in windows of its own: a new game from a look, the demo, a row copied between tabs.
+async function startOfGame(base) {
+    const context = await browser.newContext(), errors = [];
+    const open = async (search) => {
+        const page = await context.newPage();
+        page.on('pageerror', (error) => errors.push(error.message));
+        await page.goto(base + search);
+        return page;
+    };
+    const page = await open('?lab=studio');
+    await page.getByRole('button', { name: /New project/ }).click();
+    await page.getByRole('button', { name: 'Graphite', exact: true }).click();
+    await page.locator('[aria-label="Heading title"][contenteditable=true]').waitFor();
+    await page.keyboard.type('The lighthouse');
+    await page.keyboard.press('Enter');
+    await page.locator('[aria-label="Heading text"][contenteditable=true]').waitFor();
+    await page.keyboard.type('A storm is coming.');
+    await page.keyboard.press('Escape');
+    await page.locator('[data-place-row]').hover();
+    await page.getByRole('button', { name: 'New card' }).click();
+    await page.locator('[data-card] [contenteditable=true]').waitFor();
+    await page.keyboard.type('Climb up');
+    await page.keyboard.press('Escape');
+    const texts = () => page.evaluate(() => window.debugApp.rows.map((row) => [row.title, row.titleText, row.objects.map((x) => x.title)]));
+    assert.deepEqual(await texts(), [['The lighthouse', 'A storm is coming.', ['', '', '', 'Climb up']]]);
+
+    // The demo can be played to the end.
+    const demo = await open('?lab=studio&demo');
+    const card = (title) => demo.locator('[data-card]').filter({ has: demo.locator('h3', { hasText: new RegExp(`^\\s*${title}\\s*$`) }) }).first();
+    const take = async (title) => {
+        await card(title).click({ position: { x: 8, y: 8 } });
+        await demo.waitForTimeout(300); // a click on a picture waits for a second one
+    };
+    await card('The owl').waitFor();
+    const taken = () => demo.evaluate(() => window.debugApp.rows.flatMap((row) => row.objects.filter((x) => x.isActive).map((x) => x.id)));
+    const sums = () => demo.evaluate(() => window.debugApp.pointTypes.map((x) => x.startingSum));
+    await take('The owl'); // not yet: it lives in the forest
+    assert.deepEqual([await taken(), await sums()], [[], [10, 0]]);
+    await take('The forest');
+    await take('The owl');
+    await take('Nobody'); // not with the owl
+    assert.deepEqual([await taken(), await sums()], [['the-forest', 'the-owl'], [10, 1]]);
+    assert.equal(await card('The garden').count(), 0);
+    await take('A silver key');
+    await take('Open the gate');
+    await card('The garden').waitFor();
+    await take('Say your name');
+    await demo.locator('.mdc-dialog--open textarea').fill('Ada');
+    await demo.locator('.mdc-dialog--open').getByText('OK', { exact: true }).click();
+    await demo.getByText('“Good night, Ada,” says the moon.').first().waitFor();
+    assert.equal(await demo.locator('[data-place-row="8"] .choice').count(), 5);
+
+    // Its companions go into the other game: points and the cards they need are known there or left out.
+    await demo.locator('[data-place-row="4"]').getByRole('button', { name: /content-copy|Clone/ }).or(demo.locator('[data-place-row="4"] .mdi-content-copy')).first().click();
+    await page.getByRole('button', { name: 'Clipboard' }).click();
+    await page.getByRole('button', { name: 'Insert copied row' }).click();
+    await page.locator('.slot').last().click();
+    await page.waitForFunction(() => window.debugApp.rows.length === 2);
+    assert.deepEqual(await page.evaluate(() => {
+        const row = window.debugApp.rows.find((x) => x.title.startsWith('Who walks'));
+        return [row.objects.map((x) => x.requireds.map((req) => req.reqId)), window.debugApp.pointTypes.map((x) => [x.name, x.startingSum])];
+    }), [[[], [], [], ['the-owl', 'the-ferryman', 'the-miller-s-cat']], [['Courage', 0]]]);
+    assert.deepEqual(errors, []);
+    await context.close();
+}
+
 try {
     const page = await browser.newPage();
     const errors = [];
@@ -32,7 +98,9 @@ try {
     await page.getByText(/Open Cyoa Creator/i).first().waitFor();
     assert.equal(await page.locator('.studio-home').count(), 0);
 
-    url.search = 'lab=studio';
+    url.search = 'lab=studio&without=new-page,demo-game'; // these start in startOfGame
+    const start = startOfGame(url.origin + url.pathname);
+    start.catch(() => {}); // told at the end
     await page.goto(url.href);
     const menu = page.getByRole('button', { name: 'Menu', exact: true });
     await page.getByRole('button', { name: 'Dark theme' }).click();
@@ -609,6 +677,7 @@ try {
     await click('Close');
     await page.getByLabel('Row note').waitFor();
     assert.equal(await page.getByLabel('Row note').inputValue(), 'Revise later');
+    await start;
     assert.deepEqual(errors, []);
     console.log('same 1, DIFF 0; Studio walk-through passed');
 } catch (error) {

@@ -31,7 +31,8 @@ function initialFlags() {
     if (!labEnabled) return {};
     if (new URLSearchParams(location.search).get('lab') !== 'studio') return load();
     const flags: Record<string, boolean> = {};
-    for (const note of NOTES) flags[note.id] = recommended(note.id);
+    const without = new URLSearchParams(location.search).get('without')?.split(',') ?? [];
+    for (const note of NOTES) flags[note.id] = recommended(note.id) && !without.includes(note.id);
     return flags;
 }
 

@@ -4,7 +4,7 @@
         {@render head()}
     {:else}
         {@render tools?.()}
-        <ViewRow row={row} windowWidth={windowWidth} preloadImages={preloadImages} />
+        <ViewRow row={row} windowWidth={windowWidth} preloadImages={preloadImages} {edit} />
     {/if}
     {#if open || isEnabled}
         <div class="row gx-0 m-0 p-0{rowJustify}">
@@ -36,13 +36,13 @@
     import type { Snippet } from 'svelte';
     import type { Attachment } from 'svelte/attachments';
     import AppObject from './AppObject.svelte';
-    import ViewRow from '../shared/ViewRow.svelte';
+    import ViewRow, { type RowEdit } from '../shared/ViewRow.svelte';
     import { app, groupMap, rowDesignMap, globalReqMap, choiceMap, activatedMap } from '../store/state/app.svelte';
     import { getStyling, hexToRgba } from '../store/styling/styling';
     import { checkRequirements, checkActivated } from '../store/engine/requirements';
     import type { Choice, SelectableAddon, Row } from '../store/types';
 
-    const { row, windowWidth, preloadImages = false, isBackpack = false, mainDiv, open = false, rowClass = '', measure, head, tools, tail, card }: {
+    const { row, windowWidth, preloadImages = false, isBackpack = false, mainDiv, open = false, rowClass = '', measure, head, tools, tail, card, edit }: {
         row: Row; windowWidth: number; preloadImages?: boolean; isBackpack?: boolean; mainDiv?: HTMLDivElement;
         /** Editor only: shown with narrow margins even when its requirements are not met. */
         open?: boolean;
@@ -52,6 +52,7 @@
         head?: Snippet;
         tools?: Snippet;
         tail?: Snippet;
+        edit?: RowEdit;
         /** Instead of AppObject. */
         card?: Snippet<[Choice, number, boolean]>;
     } = $props();

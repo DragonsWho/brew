@@ -2,7 +2,8 @@ import { app, groupMap } from '$core/store/state/app.svelte';
 import { dlgVariables } from '$core/store/state/ui.svelte';
 import { copyOf, insertChoice, insertRow, moveChoices, removeRow } from '$lib/store/editor/objects';
 import { openMenu, showSnack } from '$lib/store/editor/ui-misc';
-import { clearClipboard } from '$lib/store/editor/clipboard';
+import { clearClipboard, leftOut } from '$lib/store/editor/clipboard';
+import { foreignId, settle, shareClip } from '$lib/store/editor/shared-clip';
 import { exportData } from '$lib/store/editor/import-export';
 import { lab } from '$lib/creator/lab/flags.svelte';
 import type { Row } from '$core/store/types';
@@ -11,13 +12,16 @@ import type { Row } from '$core/store/types';
 
 export function rowContext(e: MouseEvent, row: Row, num: number) {
     openMenu(e, {
-        copy: () => copyRow(row), paste: () => pasteRow(num), clear: () => clearClipboard(0), export: () => exportData(row, 'row'),
+        copy: () => copyRow(row), paste: () => pasteRow(num + 1), clear: () => clearClipboard(0), export: () => exportData(row, 'row'),
         importType: 'row', importNum: num + 1,
     });
 }
 
 export function cloneRow(row: Row, num: number, list = app.rows) {
     insertRow(list, row, num + 1);
+    if (!lab('demo-game')) return;
+    app.tmpRow = [copyOf(row)]; // and for another tab
+    shareClip('tmpRow', app.tmpRow);
 }
 
 /** An empty row in the author's default look, at `index` (-1: at the end). */
@@ -52,6 +56,7 @@ export function createNewRow(index: number, list = app.rows) {
 
 export function copyRow(row: Row) {
     app.tmpRow = [copyOf(row)];
+    shareClip('tmpRow', app.tmpRow);
     showSnack('Copied to clipboard.');
 }
 
@@ -61,9 +66,12 @@ export function pasteAction(e: MouseEvent, num: number) {
     (e.currentTarget as HTMLElement)?.blur();
 }
 
-export function pasteRow(num: number) {
-    if (!app.tmpRow?.length) showSnack('The clipboard is empty.');
-    else insertRow(app.rows, app.tmpRow[0], num === -1 ? undefined : num + 1);
+/** `at`: the place it takes; what is there moves down. */
+export function pasteRow(at: number) {
+    if (!app.tmpRow?.length) return showSnack('The clipboard is empty.');
+    const rows = copyOf(app.tmpRow);
+    leftOut(settle(rows));
+    insertRow(app.rows, rows[0], at, foreignId());
 }
 
 export function deleteRow(row: Row, num: number, list = app.rows) {

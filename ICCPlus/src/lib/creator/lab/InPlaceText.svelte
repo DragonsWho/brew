@@ -1,20 +1,26 @@
-<!-- The title or the text of a card, written where the player reads it. -->
+<!-- The title or the text of a card or a row, written where the player reads it. -->
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <!-- svelte-ignore a11y_click_events_have_key_events -->
-<span bind:this={node} class="in-place-text" class:in-place={canEdit} class:tight={canEdit && !hasBlocks} class:light-text={isLight} contenteditable={isWriting} role={isWriting ? 'textbox' : undefined}
-    aria-label={prop === 'title' ? 'Choice title' : 'Choice text'} data-hint={prop === 'title' ? 'Title' : 'Text'}
+<span bind:this={node} class="in-place-text" class:in-place={canEdit} class:tight={canEdit && !hasBlocks} class:light-text={isLight} class:ghost={isGhost && isOn} contenteditable={isWriting} role={isWriting ? 'textbox' : undefined}
+    aria-label="{kind} {prop === 'title' ? 'title' : 'text'}" data-hint={prop === 'title' ? 'Title' : 'Text'}
     title={!isOn || isWriting ? undefined : canEdit ? 'Double-click to write' : 'This text has HTML of its own: open it with the wrench'}
-    onclick={() => { if (canEdit && !choice[prop]) start(); }} ondblclick={start} oninput={write} onblur={finish} onkeydown={key} onpaste={paste}></span>
+    onclick={() => { if (canEdit && !item[prop]) start(); }} ondblclick={start} oninput={write} onblur={finish} onkeydown={key} onpaste={paste}></span>
 <svelte:window onpointerdowncapture={isWriting ? outside : undefined} />
 
 <script lang="ts">
-    import type { Choice } from '$core/store/types';
+    import type { Choice, Row } from '$core/store/types';
     import { clean } from '$core/store/text/html';
     import { replaceText } from '$core/store/text/words';
     import { tick } from 'svelte';
+    import { lab } from './flags.svelte';
     import { endEditingWithClick } from './card-click';
 
-    let { choice, prop, isOn }: { choice: Choice; prop: 'title' | 'text'; isOn: boolean } = $props();
+    let { item, prop, isOn }: { item: Choice | Row; prop: 'title' | 'text' | 'titleText'; isOn: boolean } = $props();
+    const kind = $derived('objects' in item ? 'Heading' : 'Choice');
+    // A new, empty card or row shows where to write; the player sees nothing there.
+    const isBlank = $derived(lab('new-page') && isOn && !item.title && !item.text && !item.titleText && !item.image && !item.scores?.length);
+    let isGhost = $state(false);
+    $effect(() => { if (isBlank) isGhost = true; });
     let node: HTMLElement;
     let isWriting = $state(false);
     let isLight = $state(false);
@@ -23,9 +29,9 @@
     let endsOpen = false;
 
     // What the HTML check takes away would be lost with the first letter typed here. Never decided while the author types.
-    const canEdit = $derived(isWriting || (isOn && asParsed(choice[prop]) === asParsed(clean(choice[prop]))));
+    const canEdit = $derived(isWriting || (isOn && asParsed(item[prop]) === asParsed(clean(item[prop]))));
     // Only the words take the click, the room beside them still selects the card. Blocks may be aligned: they keep the width.
-    const hasBlocks = $derived(/<(p|div|h\d|ul|ol|table|hr|section|article|blockquote|pre|center|figure)\b/i.test(choice[prop]));
+    const hasBlocks = $derived(/<(p|div|h\d|ul|ol|table|hr|section|article|blockquote|pre|center|figure)\b/i.test(item[prop]));
     function asParsed(html: string) {
         const template = document.createElement('template');
         template.innerHTML = html;
@@ -33,7 +39,7 @@
     }
 
     $effect(() => {
-        const html = clean(replaceText(choice[prop]));
+        const html = clean(replaceText(item[prop]));
         if (!isWriting && node.innerHTML !== asParsed(html)) node.innerHTML = html;
     });
 
@@ -51,10 +57,10 @@
         isLight = r * .3 + g * .59 + b * .11 > 140;
         isWriting = true;
         await tick();
-        hadBreaks = /<br/i.test(choice[prop]);
-        endsOpen = /(<br\s*\/?>|\n)$/i.test(choice[prop]);
-        const hasWords = replaceText(choice[prop]) !== choice[prop];
-        if (hasWords) node.innerHTML = clean(choice[prop]); // words show what they stand for: write with their ids
+        hadBreaks = /<br/i.test(item[prop]);
+        endsOpen = /(<br\s*\/?>|\n)$/i.test(item[prop]);
+        const hasWords = replaceText(item[prop]) !== item[prop];
+        if (hasWords) node.innerHTML = clean(item[prop]); // words show what they stand for: write with their ids
         written = node.innerHTML;
         node.focus({ preventScroll: true });
         const at = e && !hasWords ? document.caretRangeFromPoint?.(e.clientX, e.clientY) : null;
@@ -76,7 +82,7 @@
         // The browser holds a last empty line open with one more break, and leaves it there.
         const html = endsOpen ? written : written.replace(/(<br>|\n)$/, '');
         const text = hadBreaks ? html : html.replace(/<br>/g, '\n');
-        choice[prop] = isEmpty ? '' : text.replace(/&amp;(?!#?\w+;)/g, '&'); // a lone & needs no escape
+        item[prop] = isEmpty ? '' : text.replace(/&amp;(?!#?\w+;)/g, '&'); // a lone & needs no escape
     }
     function finish() {
         if (!isWriting) return;
@@ -88,7 +94,7 @@
         if (e.key === 'Escape') node.blur();
         else if (e.key === 'Enter') {
             e.preventDefault();
-            const text = node.closest('[data-card]')?.querySelector('[aria-label="Choice text"].in-place');
+            const text = node.closest('[data-card], .row-header')?.querySelector('[aria-label$=" text"].in-place');
             if (prop === 'title' && !e.shiftKey && text) {
                 node.blur();
                 text.dispatchEvent(new Event('write'));
@@ -120,6 +126,8 @@
         content:'+ ' attr(data-hint); position:absolute; left:50%; top:0; transform:translate(-50%, -50%); z-index:2; opacity:0; pointer-events:none;
         padding:2px 10px; border-radius:6px; background:var(--panel, #ddd); color:var(--ink, #222); font:500 13px/1.6 system-ui; white-space:nowrap; transition:opacity .12s;
     }
-    :global(:is(h2, h3, p):has(> .in-place-text:empty:not(:focus))) { padding:0 !important; }
-    :global([data-card]:hover) .in-place:empty::before { opacity:.9; pointer-events:auto; }
+    :global(:is(h2, h3, p):has(> .in-place-text:empty:not(:focus, .ghost))) { padding:0 !important; }
+    .ghost.in-place:empty:not(:focus) { height:auto; min-height:1.2em; }
+    .ghost.in-place:empty:not(:focus)::before { content:attr(data-hint); position:static; display:block; transform:none; padding:0; background:none; color:inherit; font:inherit; opacity:.38 !important; pointer-events:auto; cursor:text; }
+    :global(:is([data-card], .row-header):hover) .in-place:empty::before { opacity:.9; pointer-events:auto; }
 </style>

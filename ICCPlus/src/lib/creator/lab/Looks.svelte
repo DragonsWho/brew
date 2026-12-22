@@ -3,6 +3,7 @@
     {#each ['All', 'Light', 'Dark', 'Vivid'] as name (name)}<button aria-pressed={mood === name} onclick={() => mood = name}>{name}</button>{/each}
 </div>
 <div class="looks">
+    {#if blank && mood === 'All'}<button class="look none" onclick={blank}>Blank</button>{/if}
     {#each LOOKS.filter((look) => mood === 'All' || look.mood === mood) as look (look.name)}
         {@const { head, card, taken, bar, fonts: [titleFont, textFont] } = look}
         {@const frame = (color: string) => `border:${Math.min(card.width ?? 1, 2)}px ${card.style ?? 'solid'} ${color}; border-radius:${Math.min(look.radius, 12)}px; text-align:${look.align ?? 'center'}`}
@@ -27,7 +28,7 @@
     import { onMount } from 'svelte';
     import { loadFont, LOOKS, type Look } from './looks';
 
-    let { onpick, current }: { onpick: (look: Look) => void; current?: string } = $props();
+    let { onpick, current, blank }: { onpick: (look: Look) => void; current?: string; /** A tile for no look. */ blank?: () => void } = $props();
     let mood = $state('All');
     onMount(() => { for (const name of new Set(LOOKS.flatMap((look) => look.fonts))) loadFont(name); });
 </script>
@@ -37,8 +38,9 @@
     .moods button { flex:1; padding:5px 0; border:0; border-radius:7px; background:transparent; color:inherit; }
     .moods button:hover { background:#85889438; }
     .moods [aria-pressed=true] { background:var(--action) !important; color:#fff; }
-    .looks { display:grid; grid-template-columns:repeat(auto-fill, minmax(136px, 1fr)); gap:10px; }
+    .looks { display:grid; grid-template-columns:repeat(auto-fill, minmax(var(--looks, 136px), 1fr)); gap:10px; }
     .look { display:block; padding:0; border:0; border-radius:10px; background:none; overflow:hidden; box-shadow:0 1px 4px #0004; transition:transform .15s, box-shadow .15s; }
+    .none { height:132px; border:2px dashed #6d717c; box-shadow:none; color:inherit; font:500 15px system-ui; }
     .look:hover, .look:focus-visible { transform:translateY(-2px); box-shadow:0 6px 14px #0005; }
     .look[aria-pressed=true] { outline:3px solid var(--action); outline-offset:2px; }
     .page { display:flex; flex-direction:column; height:132px; padding-top:8px; }

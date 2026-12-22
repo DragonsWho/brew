@@ -255,7 +255,7 @@
 </Menu>
 <Tooltip />
 
-<svelte:window onkeydown={escapeMode} />
+<svelte:window onkeydown={escapeMode} onstorage={receive} />
 
 <script lang="ts">
     import { clean } from '$core/store/text/html';
@@ -269,6 +269,10 @@
     import Paint from './lab/Paint.svelte';
     import PictureTools from './lab/PictureTools.svelte';
     import { paint } from './lab/paint.svelte';
+    import { buildDemo } from './lab/demo';
+    import { styleOf, useFonts, type Look } from './lab/looks';
+    import { textFonts } from '$lib/store/editor/state.svelte';
+    import { receive } from '$lib/store/editor/shared-clip';
     import * as barPoints from './lab/BarPoints.svelte';
     import StudioNav from './lab/StudioNav.svelte';
     import FirstRow from './lab/FirstRow.svelte';
@@ -287,9 +291,17 @@
     const welcome = $derived((lab('studio') && currentComponent.value === 'appMain') ||
         (lab('first-row') && !app.rows.length));
 
-    function startProject(example: boolean) {
+    function startProject(example: boolean, look?: Look) {
         currentComponent.value = 'appCyoaCreator';
         if (app.rows.length) return;
+        if (example && lab('demo-game')) return buildDemo();
+        if (lab('new-page') && !example) {
+            Object.assign(app, { defaultRowTitle: '', defaultRowText: '', defaultChoiceTitle: '', defaultChoiceText: '' });
+            if (look) {
+                Object.assign(app.styling, styleOf(look));
+                useFonts(look.fonts, textFonts);
+            }
+        }
         if (lab('studio') && app.styling.backgroundColor === defaultApp.styling.backgroundColor) {
             app.styling.backgroundColor = '#999999FF';
         }
@@ -304,6 +316,9 @@
         if (preview) preview = false;
         else focus = false;
     }
+
+    // Examples, from the menu: the demo in a tab of its own.
+    if (lab('demo-game') && !app.rows.length && new URLSearchParams(location.search).has('demo')) startProject(true);
 
     $effect(() => {
         if (!lab('studio')) {
@@ -328,7 +343,16 @@
                 Object.assign(row.objects[row.objects.length - 1], { title, text, objectWidth: '' });
             }
         }
-        row.isEditModeOn = !example;
+        if (lab('new-page') && !example) {
+            // Not a form but the page as it will be, with room to write; the first row has a few cards to start with.
+            if (app.rows.length === 1) {
+                row.objectWidth = 'col-md-4';
+                for (let i = 0; i < 3; i++) addChoice(row);
+            }
+            await tick();
+            document.querySelector(`[data-place-row="${position}"] h2 > .in-place`)?.dispatchEvent(new Event('write'));
+        }
+        else row.isEditModeOn = !example;
         if (floating) {
             if (index === -1 && app.rows.length > 1) showPlacement(position);
             return;

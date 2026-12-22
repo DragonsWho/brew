@@ -46,6 +46,16 @@ export const NOTES: LabNote[] = [
         why: 'Nine games in ten use points, and most prices are just a number.',
     },
     {
+        id: 'new-page', group: 'Workspace', title: 'A new game starts as a page, not as a form',
+        what: 'New project: pick a look, then a page with a title, a text and three cards, all empty and ready to be written on. The round + under a row adds a card. Titles and texts of rows are written in place too.',
+        why: 'The first thing a newcomer saw was a form with nine controls and a paragraph of explanations that had to be deleted.',
+    },
+    {
+        id: 'demo-game', group: 'Workspace', title: 'A demo game to look things up in',
+        what: 'Try the demo is a whole short game: every row shows one thing – prices, several times, requirements, a row that waits, addons, a word of the player, the result – and its note says which. Examples in the menu opens it in a new tab: the copy button of a row there, Clipboard here; points and words come along.',
+        why: 'The old demo was one row of two cards. How a thing is made is seen fastest in a game that has it.',
+    },
+    {
         id: 'picture-edges', group: 'Look', title: 'Pictures: drag the edges',
         what: 'Point at the picture of a row or a card: its edges can be dragged. Above or below the text this is its width, beside the text the share between the two. Point at a heading: its own width. Ctrl+Z takes it back.',
         why: 'A picture of a row takes the whole width by default, or exactly half beside the text; both can be changed, but only by a number in the design menu.',
