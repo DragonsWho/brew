@@ -52,12 +52,20 @@ By hand:
 - An error inside a scripted step is a crash. Swallowed on both sides it looks like "same": that hid a broken selector once.
 
 ## Engine bench (`tools/engine/bench.mjs`)
-`node tools/engine/bench.mjs --ref <commit> [--tier all] [--steps 60] [--seed 1]` – run it after every change in `core/store/`.
+`node tools/engine/bench.mjs --ref <commit> [--tier all | --random 500] [--steps 60] [--seed 1]` – run it after every change in `core/store/`.
 Two versions of `core/` play the same seeded random actions on real games in Node, without a page (vitest compiles the
 modules, time is virtual), and the whole state of the game is hashed after every action: points, choices, words, styles,
 waiting activations. The quick tier (27 games, 1620 actions) took about 1 min next to a running gate, all 146 games
 (8760 actions) under 8 min. On a difference it prints the action and the first field that differs. It does not see the page: the
-viewer difftest stays the gate before a push. Commits before `98ca3e1` have no `core/store/engine/select.ts` and cannot be a `--ref`.
+viewer difftest stays the gate before a push.
+- `--random 500 --from 0`: games of `random-game.mjs` instead of the corpus, every mechanic in combinations no real game
+  has. The first run found 29 differences in 200 games where the corpus had none. Use it for any change in `engine/`.
+- `--coverage`: lists the lines of `engine/` that did not run, per file in `.difftest/engine/`. Look before changing a branch.
+- `--shrink LOOP` (or another regex on the trace) with `--random`: the smallest version of the game that keeps the trouble.
+- One more `await` on a path changes the order in which waits that are called off together end (a choice that cleans the
+  build while others are delayed): about 1 game in 500 differs without a difference in logic. To check, add `await null`
+  to the reference at that place and compare again.
+ Commits before `98ca3e1` have no `core/store/engine/select.ts` and cannot be a `--ref`.
 
 ## Planned suites (owner B unless noted)
 - **3a Format round-trip:** load each corpus project into the creator, export/save, compare the

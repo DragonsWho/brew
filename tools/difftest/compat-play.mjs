@@ -15,10 +15,13 @@ const GAME = 'https://game.test/g/';
 const o = args(process.argv.slice(2));
 const editorDir = path.resolve(o.editor || path.join(ROOT, 'ICCPlus/dist'));
 const seen = new Set();
+const timed = (g) => /"is(Select|Deselect)Delayed":\s*true|"isFadeTransition":\s*true/.test(fs.readFileSync(g.path, 'utf8'));
 const games = JSON.parse(fs.readFileSync(path.join(WORK, 'engine-print.json'), 'utf8'))
   .filter((g) => g.status === 'exact' && fs.existsSync(path.join(path.dirname(g.project), 'index.html')) && fs.statSync(g.project).size < 20e6)
   .map((g) => ({ id: path.relative(path.join(ROOT, '..'), path.dirname(g.project)).replace(/[\\/]/g, '__'), path: g.project, dir: path.dirname(g.project), version: g.embedded_version }))
   .filter((g) => !o.only || o.only.split('|').some((s) => g.id.includes(s)))
+  // A game that goes on by itself (delays, fades) is caught at another moment every time: only on request.
+  .filter((g) => o.tier === 'all' || o.only || !timed(g))
   .filter((g) => o.tier === 'all' || (!seen.has(g.version) && seen.add(g.version))); // one game per engine version
 
 async function enter(page, game) {

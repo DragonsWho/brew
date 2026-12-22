@@ -265,7 +265,7 @@ function loadDrawnOfUse(localChoice: AnyChoice, activateThisChoice: string, perU
 
     if (drawn) {
         const from = (use - 1) * perUse;
-        localChoice.activatedRandomMul.push(drawn.slice(from, 2 * from + perUse));
+        localChoice.activatedRandomMul.push(drawn.slice(from, from + perUse));
         forceDrawn(localChoice, localChoice.activatedRandomMul[use - 1], '/RON#', activatedIds);
     } else if (use === 1) {
         const list = guessDrawn(activateThisChoice, activatedIds);

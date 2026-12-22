@@ -211,6 +211,8 @@ export async function play(browser, buildDir, game, o) {
       const n = list ? list.length : await page.evaluate(P.clickables);
       if (!n) { action = 'stuck'; trace.steps.push({ action, snap }); break; }
       const k = list ? guidedPick(list, i, rnd, guide) : Math.floor(rnd() * n);
+      // What the page drew before (ids, animations) depends on its speed: a random activation starts afresh.
+      await page.evaluate(P.seedRandom, o.seed + i);
       await page.evaluate(P.clickables, k);
       action = `click ${k}/${n}`;
     }
