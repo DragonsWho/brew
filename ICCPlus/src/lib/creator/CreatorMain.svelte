@@ -106,7 +106,7 @@
                                     <CardContent class="toolbar toolbar--row justify-space-between px-3 py-2">
                                         {#if heading}
                                             {#key row}
-                                                <RowHeading {row} number={i+1} movable={floating} />
+                                                <RowHeading {row} number={i+1} movable={floating} folded={folded.has(row)} />
                                             {/key}
                                         {:else}
                                         {#if floating}<MoveHandle kind="row" number={i+1} />{/if}

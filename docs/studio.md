@@ -69,6 +69,9 @@ build without the lab query ignores the preferences.
     The point type decides (`editorHiddenOnCards`); dragging moves one price of one card (`editorHidden` of the score). Deleting used points asks once
     and takes their prices along. Points the player does not see are dimmed; those taken off the author's bar
     (`editorHidden` in JSON) wait in the pocket at its end. Features → Points keeps the list with slots for big games.
+20. Folded rows show their picture and the number of choices. "Row 3" stands only where a row has no title.
+21. A new game gets readable ids: `nameIds` (`store/editor/readable-ids.ts`) names rows and choices after their titles when
+    the project file is saved, once and for good (`editorReadableIds` in JSON). Older games: IDs & titles → Make ids readable.
 
 ## Design decisions
 

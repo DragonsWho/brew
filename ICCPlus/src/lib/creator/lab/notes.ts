@@ -46,6 +46,11 @@ export const NOTES: LabNote[] = [
         why: 'Nine games in ten use points, and most prices are just a number.',
     },
     {
+        id: 'readable-ids', group: 'Project', title: 'Ids made of the titles',
+        what: 'In a new game rows and choices get ids like the-forest when you save the file, once and for good. For an older game: IDs & titles, Make ids readable.',
+        why: 'Builds players share are lists of ids. In 100 of 146 real games these are random letters.',
+    },
+    {
         id: 'point-bar', group: 'Choice card', title: 'Points live on the point bar',
         what: 'Double-click points on the bar for their name, start, texts and visibility; the gear opens all settings. + adds new ones. Points you rarely need wait in a pocket at the end of the bar.',
         why: 'Points were two menus deep. Half of the games have two kinds of points or fewer; the few with dozens keep Features, Points.',

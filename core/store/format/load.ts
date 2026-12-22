@@ -97,12 +97,10 @@ function applyToApp(tempApp: any) {
     for (let i = 0; i < defaultKeys.length; i++) {
         const key = defaultKeys[i];
 
-        if (defaultApp.hasOwnProperty(key)) {
-            app[key] = defaultApp[key];
-        } else {
-            delete app[key];
-        }
+        app[key] = defaultApp[key];
     }
+    // What only the previous project had (its custom CSS, for one).
+    for (const key of Object.keys(app)) if (!(key in defaultApp) && !(key in tempApp)) delete app[key];
 
     const tempKeys = Object.keys(tempApp);
     for (let i = 0; i < tempKeys.length; i++) {

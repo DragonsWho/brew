@@ -101,7 +101,7 @@ export function getChoiceTitle(req: Requireds) {
 
     return `${req.beforeText} ${getReqText(req)} ${req.afterText}`;
 }
-function checkInitId(id: string) {
+export function checkInitId(id: string) {
     return rowMap.has(id) || choiceMap.has(id) || wordMap.has(id) || pointTypeMap.has(id) || rowDesignMap.has(id) || objectDesignMap.has(id) || groupMap.has(id) || variableMap.has(id) || scoreSet.has(id) || globalReqMap.has(id) || sfxMap.has(id);
 }
 export function generateId(repeated: number, strLength: number, type: string) {

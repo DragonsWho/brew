@@ -1061,6 +1061,8 @@ export type App = {
         data: string
     }[],
     customCSS?: string,
+    /** Editor only: ids of rows and choices are made of their titles (readable-ids.ts). */
+    editorReadableIds?: boolean,
     variables: Variable[],
     pointTypes: PointType[],
     activated: string[],

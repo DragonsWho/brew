@@ -183,7 +183,7 @@ try {
         await page.keyboard.press('Enter');
         assert.deepEqual((await objects())[0][2], [['Price:', 9, 'coins (each)']]);
         const coins = page.locator('.bar-point', { hasText: 'Coins' });
-        assert.equal(await coins.isVisible(), false);
+        await coins.waitFor({ state: 'hidden' });
         await page.getByLabel('Rarely used points').hover();
         await coins.dblclick();
         await settings.getByRole('button', { name: 'Delete' }).click();

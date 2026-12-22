@@ -121,6 +121,7 @@
 	import { getTimestamp, getSelectedObjectId } from '$core/store/text/labels';
 	import OpenFromCafe from './lab/OpenFromCafe.svelte';
 	import { initializeApp } from '$core/store/format/load';
+    import { nameIds } from '$lib/store/editor/readable-ids';
     import { loadFromDisk } from '$lib/store/editor/import-export';
     import AppViewerConfig from './AppViewerConfig.svelte';
     import JSZip from 'jszip';
@@ -142,6 +143,7 @@
     async function exportZip() {
         try {
             const zip = new JSZip();
+            nameIds();
             app.activated = getSelectedObjectId().split(',');
             const isOwn = !!compatSource.value;
             const project: App = isOwn ? projectToSave() : removeNulls(projectToSave());
@@ -200,6 +202,7 @@
             const indEl = doc.getElementById('indicator');
             const sizeEl = doc.getElementById('projectSize');
 
+            nameIds();
             app.activated = getSelectedObjectId().split(',');
             const tempApp: App = removeNulls(projectToSave());
             const title = tempApp.viewerConfig.title;

@@ -12,6 +12,12 @@
                 <div class="container-fluid p-0">
                     <div class="row">
                         You can use CTRL + F to find ID or Title.
+                        {#if lab('readable-ids') && !compatSource.value}
+                            <div class="col-12 p-2 names">
+                                <Button variant="outlined" onclickcapture={makeReadable}><Label>{isSure ? 'Yes, change them' : 'Make ids readable'}</Label></Button>
+                                {done ?? (isSure ? 'Is the game already published? Builds its players have saved will not find the renamed choices.' : 'Random ids become short titles: choice-k3f9 → the-forest. Requirements and groups follow.')}
+                            </div>
+                        {/if}
                         {#each app.rows as row}
                             <div class="col-12 p-2 break-text">
                                 <b>{@html clean(`${row.debugTitle || ''} ${removeParagraph(row.title)} / ${row.id}`)}</b>
@@ -66,8 +72,21 @@
     import Card, { Content as CardContent } from '@smui/card';
     import Dialog, { Title, Content, Actions } from '@smui/dialog';
     import { app } from '$core/store/state/app.svelte';
+    import { compatSource } from '$lib/compat/session.svelte';
+    import { nameIds } from '$lib/store/editor/readable-ids';
+    import { lab } from '../lab/flags.svelte';
     
     let { open, onclose }: { open: boolean; onclose: () => void } = $props();
+
+    let isSure = $state(false);
+    let done = $state<string>();
+    function makeReadable() {
+        if (isSure) {
+            const count = nameIds(true);
+            done = count ? `${count} ids changed.` : 'All ids are readable already.';
+        }
+        isSure = !isSure;
+    }
 
     function escapeCsv(str: string) {
         if (typeof str === 'undefined' || str === '') return '';
