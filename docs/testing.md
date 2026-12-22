@@ -113,3 +113,8 @@ viewer difftest stays the gate before a push.
 exact upstream viewer (`.difftest/engine-print.json`) is opened and saved by our editor, then played on its
 OWN viewer – original vs saved json, same seeded clicks. Not a commit gate; run it after changes to loading,
 saving or the format. 2026-12-21: 36/36 same (engines 2.0.8 … 2.10.13).
+
+## Speed
+
+`node tools/difftest/perf.mjs --build baseline-2.11.4 --build <dist>`: loading and clicks in the biggest games of the corpus, `--profile`
+shows where the time goes. Measure on an idle machine; build with `--minify false` for readable names.

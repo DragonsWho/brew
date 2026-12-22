@@ -8,6 +8,9 @@ export default defineConfig({
   plugins: [
     svelte(),
     legacy({
+      // The browsers the page lets into the modern build anyway (it asks for import.meta.resolve). By default the plugin
+      // adds es2020 to them, which turns the private fields of Svelte into WeakMaps: 20 % slower.
+      modernTargets: ['chrome >= 105', 'edge >= 105', 'firefox >= 106', 'safari >= 16.4', 'ios_saf >= 16.4'],
       targets: [
         'chrome >= 49',
         'firefox >= 45',

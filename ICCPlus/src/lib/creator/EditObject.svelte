@@ -1,6 +1,9 @@
 
 <div data-place-choice={lab('floating-tools') ? index : undefined} class={objectWidthClass()}>
     <div bind:clientWidth={width} class="container-fluid gx-0 position-relative">
+        {#if !isReady}
+            <div use:mountLater={() => isReady = true} style="height: 651px;"></div>
+        {:else}
         {#if row.isEditModeOn || choice.isEditModeOn}
             <div class="choice-active-button">
                 <IconButton disabled={row.infoRow || (choice.isActive ? choice.selectOnce || choice.forcedActivated : choice.isNotSelectable)} onclickcapture={toggleActive} size="button">
@@ -159,6 +162,7 @@
                 </Accordion>
             </CardContent>
         </Card>
+        {/if}
     </div>
 </div>
 
@@ -177,6 +181,7 @@
     import EditAddon from './Object/EditAddon.svelte';
     import EditGroup from './Object/EditGroup.svelte';
     import EditRequired from './Object/EditRequired.svelte';
+    import { mayMount, mountLater } from './mount-later';
     import ListPanel from './Object/ListPanel.svelte';
     import EditScore from './Object/EditScore.svelte';
     import Select, { Option } from '$core/custom/select/index';
@@ -255,6 +260,7 @@
     const options: ChoiceOptions = {linkedObjects: [], mainDiv: mainDiv, bCreatorMode: bCreatorMode, isBackpack: isBackpack, isOverDlg: false, isOverImg: false};
     const hasAddons = $derived(!!shownAddons(row, choice, true));
 
+    let isReady = $state(mayMount());
     let width = $state(0);
     let choiceId = '';
 

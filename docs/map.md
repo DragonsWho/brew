@@ -83,7 +83,7 @@ Per app (`src/lib/viewer/`): `ViewerMain` (point bar, menu, music; the editor's 
 download image / load project) and `AppGlobalSettings` (the viewer's saves reader settings to localStorage).
 
 ## `ICCPlus/src/lib/creator/` – editor UI (editor only)
-`CreatorMain`, `EditRow`, `EditObject` (choice form), `Object/*`, `Features/*` (points, groups, variables, words, templates, …),
+`CreatorMain`, `EditRow`, `EditObject` (choice form; `mount-later.ts` makes the forms of a big row in turn), `Object/*`, `Features/*` (points, groups, variables, words, templates, …),
 `Design/*`.
 - **`Toggle.svelte`** – one yes/no option of the project: `<Toggle of={choice} key="isNotResult" clear>Label</Toggle>`. `on` = fields
   set with it, `clear` = fields that leave with it. Every checkbox of the editor goes through it (`tools/refactor/toggles.mjs`

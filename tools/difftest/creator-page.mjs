@@ -53,7 +53,7 @@ export function uiSnap(root) {
 // 100 ms. Replaces fixed pauses, which were too long on a quiet machine and too short on a busy one.
 export function quiet() {
   return new Promise((resolve) => {
-    const end = performance.now() + 8000;
+    const end = performance.now() + 20000; // the forms of a big row are made one after another
     let last = performance.now();
     const seen = new MutationObserver(() => { last = performance.now(); });
     seen.observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true });
