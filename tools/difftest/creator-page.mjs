@@ -59,7 +59,7 @@ export function quiet() {
     seen.observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true });
     const look = () => {
       const now = performance.now();
-      const moving = document.querySelector('.mdc-dialog--opening, .mdc-dialog--closing, .mdc-menu-surface--animating-open, .mdc-menu-surface--animating-closed');
+      const moving = document.querySelector('html[data-forms-coming], .mdc-dialog--opening, .mdc-dialog--closing, .mdc-menu-surface--animating-open, .mdc-menu-surface--animating-closed');
       if (now < end && (moving || now - last < 100)) return setTimeout(() => requestAnimationFrame(look), 20);
       seen.disconnect();
       resolve();
