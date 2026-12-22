@@ -5,6 +5,8 @@
 import { app, activatedMap, choiceMap, groupMap, objectDesignMap, pointTypeMap, rowDesignMap, rowMap, scoreSet, tmpActivatedMap } from '$core/store/state/app.svelte';
 import { checkDupId, generateId } from '$core/store/text/labels';
 import { deleteDiscount } from '$core/store/engine/discount';
+import { rounded } from '$core/store/engine/recalculate';
+import { isCounted } from '$core/store/engine/targets';
 import { renameRefs } from './refs';
 import type { Addon, Choice, PointType, Row, Score, SelectableAddon } from '$core/store/types';
 
@@ -146,6 +148,36 @@ export function removePoint(point: PointType) {
     for (const [obj, score] of pricesIn(point)) removeScore(obj, obj.scores.indexOf(score));
     app.pointTypes.splice(app.pointTypes.indexOf(point), 1);
     pointTypeMap.delete(point.id);
+}
+
+type Priced = Choice | SelectableAddon;
+/** A price of a selected choice can change with it still selected: the old points go back, the new ones are taken.
+ *  Not when a discount works on the price, nor for uses below zero. */
+export const canReprice = (obj: Priced, score?: Score) => !obj.isActive || !(score?.discounts?.length || score?.appliedDiscount) && !(isCounted(obj) && obj.multipleUseVariable < 0);
+function chargeAgain(obj: Priced, score: Score, change: () => void) {
+    const times = isCounted(obj) ? (score.isActiveMul ?? []).reduce((sum, isOn, use) => sum + (isOn ? score.multiplyByTimes ? use + 1 : 1 : 0), 0) : Number(!!score.isActive);
+    const move = (sign: 1 | -1) => {
+        const point = pointTypeMap.get(score.id);
+        if (point && times) point.startingSum += sign * times * rounded(point, score.value);
+    };
+    move(1);
+    change();
+    move(-1);
+}
+export const repriceScore = (obj: Priced, score: Score, value: number, pointId?: string) => chargeAgain(obj, score, () => changePrice(score, value, pointId));
+export const dropPrice = (obj: Priced, score: Score) => {
+    chargeAgain(obj, score, () => { score.value = 0; });
+    removeScore(obj, obj.scores.indexOf(score));
+};
+/** addPrice for a choice that may be selected: it takes the points at once. */
+export function putPrice(obj: Priced, pointId: string | undefined, value: number) {
+    const score = addPrice(obj, pointId, 0);
+    if (obj.isActive) {
+        if (isCounted(obj)) score.isActiveMul = Array(obj.multipleUseVariable).fill(true);
+        else score.isActive = true;
+    }
+    repriceScore(obj, score, value);
+    return score;
 }
 
 /** A price on a card: `value` is what the choice takes, below 0 what it gives. */

@@ -2,7 +2,7 @@
     import PlacementTargets from './PlacementTargets.svelte';
     import { app, choiceMap, pointTypeMap } from '$core/store/state/app.svelte';
     import type { Choice, Score } from '$core/store/types';
-    import { addPrice } from '$lib/store/editor/objects';
+    import { canReprice, putPrice } from '$lib/store/editor/objects';
     import { lab } from './flags.svelte';
     import { price, putInPocket } from './price.svelte';
     import { pasteRow } from '$lib/store/editor/rows';
@@ -144,7 +144,7 @@
         const row = Number(el.closest<HTMLElement>('[data-place-row]')?.dataset.placeRow);
         const card = el.dataset.card === undefined ? app.rows[row]?.objects[Number(el.dataset.placeChoice)] : choiceMap.get(el.dataset.card)?.choice as Choice;
         if (!card) return;
-        return { row, card: card.isActive ? undefined : card, label: card.isActive ? 'Deselect this choice first' : 'Drop the price here', rect: el.getBoundingClientRect() };
+        return { row, card: canReprice(card) ? card : undefined, label: canReprice(card) ? 'Drop the price here' : 'Deselect this choice first', rect: el.getBoundingClientRect() };
     }
 
     // Only on its own card: into the pocket or out of it.
@@ -175,7 +175,7 @@
         }
         select();
         if (action === 'price') {
-            price.fresh = addPrice(hit.card!, pointId, 5);
+            price.fresh = putPrice(hit.card!, pointId, 5);
             price.lastPoint = price.fresh.id;
             return;
         }

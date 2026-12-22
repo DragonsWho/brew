@@ -2,8 +2,8 @@
 <svelte:window onscrollcapture={place} onresize={place} onpointerdowncapture={outside} />
 {#if open}
     <div bind:this={node} class="price-editor" role="dialog" aria-label="Price" style:left={x + 'px'} style:top={y + 'px'}>
-        {#if open.choice.isActive}
-            <span class="note">Deselect the choice to change its price</span>
+        {#if !canReprice(open.choice, open.score)}
+            <span class="note">A discount is working on this price: deselect the choice to change it</span>
         {:else}
             <button class="kind" title="Takes or gives; type - or + before the amount to change it" onclick={() => turn(!isGain)}>{isGain ? 'Gives' : 'Takes'}</button>
             <button aria-label="Less" onclick={() => set(Math.max(0, amount - 1))}>−</button>
@@ -11,7 +11,7 @@
                 onkeydown={(e) => { if (e.key === 'Enter' || e.key === 'Escape') { e.stopPropagation(); price.open = undefined; } }} />
             <button aria-label="More" onclick={() => set(amount + 1)}>+</button>
             {#if app.pointTypes.length > 0}
-                <select aria-label="Points" value={open.score.id} onchange={(e) => { price.lastPoint = e.currentTarget.value; changePrice(open.score, open.score.value, e.currentTarget.value); }}>
+                <select aria-label="Points" value={open.score.id} onchange={(e) => { price.lastPoint = e.currentTarget.value; repriceScore(open.choice, open.score, open.score.value, e.currentTarget.value); }}>
                     {#each app.pointTypes as type (type.id)}<option value={type.id}>{type.name || type.id}</option>{/each}
                 </select>
             {/if}
@@ -22,7 +22,7 @@
 
 <script lang="ts">
     import { app } from '$core/store/state/app.svelte';
-    import { changePrice, removeScore } from '$lib/store/editor/objects';
+    import { canReprice, dropPrice, repriceScore } from '$lib/store/editor/objects';
     import { endEditingWithClick } from './card-click';
     import { price } from './price.svelte';
 
@@ -37,7 +37,7 @@
     });
 
     const amount = $derived(open ? Math.abs(open.score.value) : 0);
-    const set = (value: number) => changePrice(open.score, isGain ? -value : value);
+    const set = (value: number) => repriceScore(open.choice, open.score, isGain ? -value : value);
     function turn(toGain: boolean) {
         const value = amount;
         isGain = toGain;
@@ -55,7 +55,7 @@
     function remove() {
         const { choice, score } = open;
         price.open = undefined;
-        removeScore(choice, choice.scores.indexOf(score));
+        dropPrice(choice, score);
     }
 
     function place() {

@@ -2,7 +2,7 @@
 // Ready prices of the palette (lab flag quick-prices).
 import { beforeEach, expect, it } from 'vitest';
 import { app, pointTypeMap } from '$core/store/state/app.svelte';
-import { addPrice, changePrice, editWords } from '$lib/store/editor/objects';
+import { addPrice, canReprice, changePrice, dropPrice, editWords, putPrice, repriceScore } from '$lib/store/editor/objects';
 
 const card = (): any => ({ id: 'a', scores: [] });
 const read = (s: any) => [s.beforeText, s.value, s.afterText];
@@ -52,4 +52,34 @@ it('name and price words: only what repeated them follows', () => {
     rest.rename('Other');
     expect([rest.barHasName, app.pointTypes[1].beforeText]).toEqual([false, 'Remaining:']);
     void [cost, gain];
+});
+
+it('a selected choice keeps its points right while its price changes', () => {
+    point('g', 'Gold', { startingSum: 100 }); point('m', 'Mana', { startingSum: 10 });
+    const sums = () => app.pointTypes.map((p) => p.startingSum);
+    const obj = { ...card(), isActive: true };
+    const score = putPrice(obj, 'g', 5);
+    expect(sums()).toEqual([95, 10]);
+    repriceScore(obj, score, -7);
+    expect(sums()).toEqual([107, 10]);
+    repriceScore(obj, score, 3, 'm');
+    expect(sums()).toEqual([100, 7]);
+    dropPrice(obj, score);
+    expect([sums(), obj.scores]).toEqual([[100, 10], []]);
+
+    const many = { ...card(), isActive: true, isSelectableMultiple: true, isMultipleUseVariable: true, multipleUseVariable: 3 };
+    const each = putPrice(many, 'g', 2);
+    expect(sums()).toEqual([94, 10]);
+    each.multiplyByTimes = true; // 1 + 2 + 3 times
+    app.pointTypes[0].startingSum = 100 - 12;
+    repriceScore(many, each, 1);
+    expect(sums()).toEqual([94, 10]);
+    expect([canReprice(many, each), canReprice({ ...many, multipleUseVariable: -1 }, each), canReprice(obj, { ...each, discounts: [{}] } as any)]).toEqual([true, false, false]);
+});
+
+it('a choice that is not selected takes nothing', () => {
+    point('g', 'Gold', { startingSum: 100 });
+    const obj = card(), score = putPrice(obj, 'g', 5);
+    repriceScore(obj, score, 9);
+    expect([app.pointTypes[0].startingSum, score.value, score.isActive]).toEqual([100, 9, undefined]);
 });

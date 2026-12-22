@@ -19,7 +19,7 @@
     {/if}
 {/snippet}
 {#snippet pocket()}
-    {#if lab('quick-prices')}<HiddenPrices {row} {choice} />{/if}
+    {#if lab('quick-prices')}<HiddenPrices {choice} />{/if}
 {/snippet}
 
 <script lang="ts">

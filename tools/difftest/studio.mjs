@@ -100,6 +100,18 @@ try {
         const shown = card(1).locator('.price p');
         await shown.click();
         await page.waitForFunction(() => window.debugApp.rows[0].objects[1].isActive);
+        // The price of a selected card changes with it still selected.
+        const sum = () => page.evaluate(() => window.debugApp.pointTypes[0].startingSum);
+        const before = await sum();
+        await shown.dblclick();
+        await amount.fill('');
+        await amount.pressSequentially('20');
+        assert.equal(await sum(), before + 7);
+        await amount.fill('');
+        await amount.pressSequentially('13');
+        await page.keyboard.press('Enter');
+        assert.deepEqual([await sum(), await active()], [before, [false, true]]);
+        await page.waitForTimeout(300);
         await shown.click();
         await page.waitForFunction(() => !window.debugApp.rows[0].objects[1].isActive);
         await shown.dblclick();
