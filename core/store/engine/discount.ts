@@ -56,6 +56,14 @@ function activateBest(discounts: Discount[], { stack, stackVal, single, singleVa
     return isSingle ? singleVal : stackVal;
 }
 
+/** Some discounts are still active: they stay unless a single one is better now. Returns the value. */
+function keepOrSwitch(discounts: Discount[], active: number[], activeVal: number, { single, singleVal }: Rivals) {
+    if (single === DISABLED || activeVal <= singleVal) return activeVal;
+    setState(discounts, active, INACTIVE);
+    setState(discounts, [single], ACTIVE);
+    return singleVal;
+}
+
 /** How many uses of the target a counting discount covers. */
 export const covered = (by: AnyChoice, target: AnyChoice) => by.appliedDisChoices?.filter((id) => id === target.id).length ?? 0;
 
@@ -151,11 +159,7 @@ export async function fillDiscount(localChoice: AnyChoice, targetChoice: AnyChoi
         if (active.length === 0) {
             best = activateBest(score.discounts, rivals);
         } else {
-            best = activeVal;
-            if (rivals.single !== DISABLED && activeVal > rivals.singleVal) {
-                setState(score.discounts, active, INACTIVE);
-                setState(score.discounts, [rivals.single], ACTIVE);
-            }
+            best = keepOrSwitch(score.discounts, active, activeVal, rivals);
         }
 
         if (best === undefined) {
@@ -230,12 +234,8 @@ export function deselectDiscount(localChoice: AnyChoice, targetChoice: AnyChoice
             const best = activateBest(score.discounts, rivals);
             if (best === undefined) delete score.appliedDiscount;
             else newVal = best;
-        } else if (rivals.single === DISABLED) {
-            newVal = activeVal;
-        } else if (activeVal > rivals.singleVal) {
-            setState(score.discounts, active, INACTIVE);
-            setState(score.discounts, [rivals.single], ACTIVE);
-            newVal = rivals.singleVal;
+        } else {
+            newVal = keepOrSwitch(score.discounts, active, activeVal, rivals);
         }
 
         if (targetChoice.isActive && oldVal !== newVal) {
@@ -297,9 +297,9 @@ export function selectDiscount(localChoice: AnyChoice, targetChoice: AnyChoice) 
                 const joined = fresh.stackable ? rivals.stack : [];
                 if (joined.length > 0) newVal = discounted(rivals.stackVal, fresh);
                 if (activeVal > newVal) {
+                    setState(score.discounts, active, INACTIVE);
                     setState(score.discounts, joined, ACTIVE);
                     fresh.state = ACTIVE;
-                    setState(score.discounts, active.map((_, i) => i), INACTIVE);
                 }
             }
             score.discounts.push(fresh);

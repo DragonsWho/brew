@@ -85,3 +85,10 @@ real game is 272.
   gives free points.
 - Division by zero: the check reads `dividedWithThis`, the field is `divideWithThis`.
 - "Clear Selected" removes the multiply and divide marks but not `setPointtypeIsOnCheck`.
+
+**14. Several discounts on one score.**
+- `deselectDiscount`: when some discounts are still active and the best non-stackable one is not better, `disVal` stays
+  `score.value`: the full price is charged. Two stackable −3 and one non-stackable −1 on a price of 20: select all, deselect
+  one −3 → 20 instead of 17. *Fix:* start from `actVal` in the `actNum.length > 0` branch.
+- `selectDiscount`: `score.discounts[j].state = INACTIVE` should be `score.discounts[actNum[j]]`.
+- `fillDiscount`: after the non-stackable one wins, `disVal = actVal` should be `nonStackVal`.
