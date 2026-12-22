@@ -10,7 +10,7 @@ import { checkRequirements } from '$core/store/engine/requirements';
 import { cleanActivated } from '$core/store/engine/activation';
 import { getSelectedObjectId } from '$core/store/text/labels';
 
-const o = JSON.parse(process.env.ENGINE_JOB!) as { games: { id: string; path: string }[]; steps: number; seed: number; flags: string[]; out: string; dump?: number; entry: string };
+const o = JSON.parse(process.env.ENGINE_JOB!) as { games: { id: string; path: string }[]; steps: number; seed: number; flags: string[]; out: string; dump?: number; cov?: boolean; entry: string };
 const a = app as any;
 
 function prng(seed: number) {
@@ -51,7 +51,28 @@ function strip(v: any) {
     else strip(v[k]);
   }
 }
+const light = () => JSON.stringify([a.pointTypes, a.words, a.variables, [...activatedMap], [...tmpActivatedMap]]);
 const state = () => JSON.stringify([a.rows, a.backpack, a.pointTypes, a.words, a.variables, a.groups, a.styling, a.showAllAddons, a.btnBackpackIsOn, a.hideBackpackBtn, a.fadeTransitionColor, a.fadeTransitionIsOn, a.fadeTransitionTime, [...activatedMap], [...tmpActivatedMap]]);
+
+/** Blocks of core/store/engine nobody has run, as the text of the compiled module: { file: [[start, end]], source }. */
+async function coverage() {
+  const session = new (await import('node:inspector')).default.Session();
+  session.connect();
+  const post = (method: string, params = {}) => new Promise<any>((ok, no) => session.post(method, params, (e, r) => (e ? no(e) : ok(r))));
+  await post('Profiler.enable');
+  await post('Debugger.enable');
+  await post('Profiler.startPreciseCoverage', { callCount: true, detailed: true });
+  return async () => {
+    const files: Record<string, { source: string; ranges: [number, number, number][] }> = {};
+    for (const s of (await post('Profiler.takePreciseCoverage')).result) {
+      const file = /core\/store\/engine\/([\w-]+\.ts)/.exec(s.url)?.[1];
+      if (!file) continue;
+      const source = (await post('Debugger.getScriptSource', { scriptId: s.scriptId })).scriptSource;
+      files[file] = { source, ranges: s.functions.flatMap((f: any) => f.ranges.map((r: any) => [r.startOffset, r.endOffset, r.count])) };
+    }
+    return files;
+  };
+}
 
 // No sound in Node: any property of the stub is a function that returns the stub.
 const silent: any = new Proxy(function () {}, { get: (_, k) => (k === 'then' || typeof k === 'symbol' ? undefined : silent), apply: () => silent, construct: () => silent, set: () => true });
@@ -62,6 +83,7 @@ let lost = 0;
 process.on('unhandledRejection', (e: any) => { lost++; if (lost < 4) fs.appendFileSync(`${o.out}.errors`, `${e?.stack ?? e}\n`); });
 
 it('plays', async () => {
+  const covered = o.cov ? await coverage() : undefined;
   const select = await import(/* @vite-ignore */ `$core/store/engine/select.ts`);
   const { loadActivated } = await import(/* @vite-ignore */ o.entry);
   for (const game of o.games) {
@@ -120,7 +142,8 @@ it('plays', async () => {
         error = '';
         lost = 0;
         const done = await settle(task);
-        const s = state();
+        // The whole state takes far longer to write down than the action itself.
+        const s = o.dump !== undefined || i % 4 === 3 ? state() : light();
         trace.push(`${name}${done ? '' : ' UNFINISHED'}${error ? ` ERROR ${error}` : ''}${lost ? ` LOST ${lost}` : ''} ${createHash('md5').update(s).digest('hex').slice(0, 12)}`);
         if (o.dump === i) fs.writeFileSync(`${o.out}.state`, s);
       }
@@ -129,4 +152,5 @@ it('plays', async () => {
     }
     fs.appendFileSync(o.out, JSON.stringify({ id: game.id, trace }) + '\n');
   }
+  if (covered) fs.writeFileSync(`${o.out}.cov`, JSON.stringify(await covered()));
 });

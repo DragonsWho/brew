@@ -3,6 +3,7 @@
 // state of the game is compared after every action. Much denser than the clicks of difftest, blind to the page.
 //
 //   node tools/engine/bench.mjs --ref <commit> [--cand <commit|dir with core/>] [--tier quick|all] [--steps 60] [--seed 1] [--jobs 8] [--only <substr>]
+//   node tools/engine/bench.mjs --coverage [--tier all]     lists the parts of core/store/engine no game has run
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync, spawn } from 'node:child_process';
@@ -28,11 +29,11 @@ const { games } = loadCorpus({ ...o, tier: o.tier || 'quick' });
 const jobs = Math.min(Number(o.jobs || 8), games.length);
 const run = fs.mkdtempSync(path.join(dir, 'run-'));
 
-function play(side, part, list, dump) {
+function play(side, part, list, dump, cov) {
   const out = path.join(run, `${side}-${part}`), core = sides[side];
   // loadActivated lived in select.ts before it got its own module.
   const entry = `$core/store/engine/${fs.existsSync(path.join(core, 'store/engine/load-build.ts')) ? 'load-build' : 'select'}.ts`.replace('$core', core);
-  const job = { games: list, steps: Number(o.steps || 60), seed: Number(o.seed || 1), flags: [...engineFlagNames()], out, dump, entry };
+  const job = { games: list, steps: Number(o.steps || 60), seed: Number(o.seed || 1), flags: [...engineFlagNames()], out, dump, cov, entry };
   return new Promise((resolve, reject) => {
     const p = spawn('npx', ['vitest', 'run', '--config', 'tools/engine/vitest.config.mts'], {
       cwd: ROOT, env: { ...process.env, ENGINE_CORE: core, ENGINE_JOB: JSON.stringify(job), ENGINE_CACHE: path.join(run, 'cache') }, stdio: ['ignore', 'pipe', 'pipe'],
@@ -45,6 +46,28 @@ function play(side, part, list, dump) {
 const read = (f) => fs.readFileSync(f, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
 
 const parts = Array.from({ length: jobs }, (_, i) => games.filter((_, k) => k % jobs === i));
+
+if (o.coverage) {
+  // A character is covered when the innermost range around it has run in some job.
+  const total = {};
+  for (const out of await Promise.all(parts.map((list, i) => play(1, i, list, undefined, true)))) {
+    for (const [file, { source, ranges }] of Object.entries(JSON.parse(fs.readFileSync(`${out}.cov`, 'utf8')))) {
+      const hit = new Uint8Array(source.length);
+      for (const [a, b, n] of ranges.sort((x, y) => x[0] - y[0] || y[1] - x[1])) hit.fill(n ? 1 : 0, a, b);
+      const t = (total[file] ??= { source, hit });
+      hit.forEach((h, i) => { if (h) t.hit[i] = 1; });
+    }
+  }
+  for (const [file, { source, hit }] of Object.entries(total)) {
+    const lines = source.split('\n');
+    let at = 0, missed = 0;
+    const out = lines.map((l) => { const code = l.trim().length > 1, miss = code && !hit[at + l.length - l.trimStart().length]; at += l.length + 1; missed += miss; return miss ? `- ${l}` : `  ${l}`; });
+    fs.writeFileSync(path.join(dir, `coverage-${file}.txt`), out.join('\n'));
+    console.log(`${file}: ${missed} of ${lines.length} lines not run – .difftest/engine/coverage-${file}.txt`);
+  }
+  fs.rmSync(run, { recursive: true, force: true });
+  process.exit(0);
+}
 const files = await Promise.all([0, 1].flatMap((side) => parts.map((list, i) => play(side, i, list))));
 const [ref, cand] = [0, 1].map((side) => new Map(files.slice(side * jobs, (side + 1) * jobs).flatMap(read).map((t) => [t.id, t.trace])));
 let bad = 0, steps = 0, odd = 0;
