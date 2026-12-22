@@ -184,7 +184,7 @@
 </div>
 
 <script lang="ts">
-    import Toggle from '../Toggle.svelte';
+    import Toggle from '$core/shared/Toggle.svelte';
     import Autocomplete from '$core/custom/autocomplete/Autocomplete.svelte';
     import Button, { Label } from '@smui/button';
     import ColorPicker, { ChromeVariant } from '$lib/custom/svelte-awesome-color-picker';

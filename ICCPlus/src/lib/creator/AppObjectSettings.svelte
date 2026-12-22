@@ -85,7 +85,7 @@
 {/if}
 
 <script lang="ts">
-    import Toggle from './Toggle.svelte';
+    import Toggle from '$core/shared/Toggle.svelte';
     import AppAddonDesign from './Design/AppAddonDesign.svelte';
     import AppAddonImage from './Design/AppAddonImage.svelte';
     import AppBackground from './Design/AppBackground.svelte';

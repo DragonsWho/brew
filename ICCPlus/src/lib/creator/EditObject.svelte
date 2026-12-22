@@ -258,7 +258,7 @@
 </div>
 
 <script lang="ts">
-    import Toggle from './Toggle.svelte';
+    import Toggle from '$core/shared/Toggle.svelte';
     import { showPlacement } from './lab/placement-motion';
     let advanced = $state(false);
     const simple = $derived(lab('simple-fields') && !advanced);

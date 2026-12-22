@@ -168,7 +168,7 @@
 </div>
 
 <script lang="ts">
-    import Toggle from '../Toggle.svelte';
+    import Toggle from '$core/shared/Toggle.svelte';
     import Functions from './Functions.svelte';
     import Accordion, { Panel, Header, Content as AcdContent} from '$lib/custom/accordion';
     import Button, { Label } from '@smui/button';

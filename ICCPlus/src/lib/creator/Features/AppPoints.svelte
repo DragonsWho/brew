@@ -83,7 +83,7 @@
 </SlotDialog>
 
 <script lang="ts">
-    import Toggle from '../Toggle.svelte';
+    import Toggle from '$core/shared/Toggle.svelte';
     import IconButton from '@smui/icon-button';
     import Textfield from '$core/custom/textfield/index';
     import { Wrapper } from '$core/custom/tooltip/index';

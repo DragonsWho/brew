@@ -1,7 +1,7 @@
 <Dialog
     bind:open
     surface$style="width: 600px; max-width: calc(100vw - 32px);"
-    onSMUIDialogClosed={appHooks.profile === 'viewer' ? beforeClose : onclose}
+    onSMUIDialogClosed={close}
 >
     <Title class="text-left dialog-title" tabindex={0} autofocus>
         Settings
@@ -22,7 +22,7 @@
                         <div class="row gy-3">
                             <div class="col-sm-6">
                                 <Select bind:value={app.objectsPerRow} label="Choices per row" variant="standard" alwaysFloat={true}>
-                                    {#each objectWidths as objectWidth (objectWidth.text)}
+                                    {#each PER_ROW_LIMITS as objectWidth (objectWidth.text)}
                                         <Option value={objectWidth.value}>{objectWidth.text}</Option>
                                     {/each}
                                     {#snippet helperText()}
@@ -38,32 +38,13 @@
                                 </Textfield>
                             </div>
                             <div class="col-12">
-                                <FormField>
-                                    <Switch bind:checked={() => app.minimizeTemplate ?? false, (e) => app.minimizeTemplate = e} color="secondary" class="switch-scale" />
-                                    {#snippet label()}
-                                        Place Image Template at Top on Small Screens
-                                    {/snippet}
-                                </FormField>
+                                <Toggle of={app} key="minimizeTemplate" switch>Place Image Template at Top on Small Screens</Toggle>
                             </div>
                             <div class="col-12">
-                                <FormField>
-                                    <Switch bind:checked={() => app.enableHalfRow ?? false, (e) => app.enableHalfRow = e} color="secondary" class="switch-scale" />
-                                    {#snippet label()}
-                                        Enable Half Row on Small Screens{appHooks.profile === 'editor' ? '.' : ''}
-                                    {/snippet}
-                                </FormField>
+                                <Toggle of={app} key="enableHalfRow" switch>Enable Half Row on Small Screens{appHooks.profile === 'editor' ? '.' : ''}</Toggle>
                             </div>
                             <div class="col-12">
-                                <FormField>
-                                    <Switch bind:checked={() => app.buildAutoSaveIsOn || false, (e) => app.buildAutoSaveIsOn = e} onSMUISwitchChange={() => {
-                                        if (app.buildAutoSaveIsOn) {
-                                            saveProcess();
-                                        }
-                                    }} color="secondary" class="switch-scale" />
-                                    {#snippet label()}
-                                        Enable Auto Save
-                                    {/snippet}
-                                </FormField>
+                                <Toggle of={app} key="buildAutoSaveIsOn" switch onchange={(on) => { if (on) saveProcess(); }}>Enable Auto Save</Toggle>
                             </div>
                             {#if app.buildAutoSaveIsOn}
                                 <div class="col-12 px-3 mt-0">
@@ -76,42 +57,22 @@
                                 </div>
                             {/if}
                             <div class="col-12">
-                                <FormField>
-                                    <Switch bind:checked={() => app.preloadImages || false, (e) => app.preloadImages = e} color="secondary" class="switch-scale" />
-                                    {#snippet label()}
-                                        Preload Images in Backpack
-                                    {/snippet}
-                                </FormField>
+                                <Toggle of={app} key="preloadImages" switch>Preload Images in Backpack</Toggle>
                             </div>
                             <div class="col-12">
-                                <FormField>
-                                    <Switch bind:checked={viewerSettings.allowDeselect} onSMUISwitchChange={allowDeselectInBackpack} color="secondary" class="switch-scale" />
-                                    {#snippet label()}
-                                        Allow Deselecting Choices in Backpack
-                                    {/snippet}
-                                </FormField>
+                                <Toggle of={viewerSettings} key="allowDeselect" switch onchange={applyAllowDeselect}>Allow Deselecting Choices in Backpack</Toggle>
                             </div>
                             <div class="col-12">
                                 <Wrapper text="Enabling this option may cause image downloads to fail or reduce the image resolution.">
-                                    <FormField>
-                                        <Switch bind:checked={viewerSettings.isSingleFile} color="secondary" class="switch-scale" />
-                                        {#snippet label()}
-                                            Download Images as Single File
-                                        {/snippet}
-                                    </FormField>
+                                    <Toggle of={viewerSettings} key="isSingleFile" switch>Download Images as Single File</Toggle>
                                 </Wrapper>
                             </div>
                             <div class="col-12">
-                                <FormField>
-                                    <Switch bind:checked={() => app.showMusicPlayer || false, (e) => app.showMusicPlayer = e} color="secondary" class="switch-scale" onchange={() => toggleMusicBar(!!app.showMusicPlayer)} />
-                                    {#snippet label()}
-                                        Show Background Music Player
-                                    {/snippet}
-                                </FormField>
+                                <Toggle of={app} key="showMusicPlayer" switch onchange={toggleMusicBar}>Show Background Music Player</Toggle>
                             </div>
                             <div class="col-12">
                                 <Select bind:value={app.cropperPosition} label="Image Cropper Position" variant="standard" alwaysFloat={true}>
-                                    {#each positions as position (position.text)}
+                                    {#each CROPPER_POSITIONS as position (position.text)}
                                         <Option value={position.value}>{position.text}</Option>
                                     {/each}
                                     {#snippet helperText()}
@@ -157,63 +118,22 @@
     import { appHooks } from '$core/store/state/app-hooks';
     import Button, { Label } from '@smui/button';
     import Dialog, { Title, Content, Actions } from '@smui/dialog';
-    import FormField from '@smui/form-field';
     import HelperText from '$core/custom/textfield/helper-text/HelperText.svelte';
     import Paper, { Title as PaperTitle, Content as PaperContent } from '@smui/paper';
     import Select, { Option } from '$core/custom/select/index';
-    import Switch from '@smui/switch';
+    import Toggle from '$core/shared/Toggle.svelte';
     import Tab, { Label as TabLabel } from '@smui/tab';
     import TabBar from '@smui/tab-bar';
     import Textfield from '$core/custom/textfield/index';
 	import { app } from '$core/store/state/app.svelte';
-	import { appVersion } from '$core/store/constants';
+	import { appVersion, CROPPER_POSITIONS, PER_ROW_LIMITS } from '$core/store/constants';
 	import { toggleMusicBar } from '$core/store/media/bgm.svelte';
+	import { applyAllowDeselect, currentSettings, keepChangedSettings } from '$core/store/persist/reader-settings';
 	import { buildAutoSave, buildAbortController } from '$core/store/persist/saves.svelte';
 	import { viewerSettings } from '$core/store/state/ui.svelte';
     import { Wrapper } from '$core/custom/tooltip/index';
 
     let { open, onclose }: { open: boolean; onclose: () => void; } = $props();
-    const objectWidths = [{
-        text: 'Default (Creator Setting)',
-        value: 'default'
-    }, {
-        text: "2 per row",
-        value: "col-6"
-    }, {
-        text: "3 per row",
-        value: "col-4"
-    }, {
-        text: "4 per row",
-        value: "col-3"
-    }];
-    const positions = [{
-        text: 'top-left',
-        value: 0
-    }, {
-        text: 'top-center',
-        value: 1
-    }, {
-        text: 'top-right',
-        value: 2
-    }, {
-        text: 'middle-left',
-        value: 3
-    }, {
-        text: 'center',
-        value: 4
-    }, {
-        text: 'middle-right',
-        value: 5
-    }, {
-        text: 'bottom-left',
-        value: 6
-    }, {
-        text: 'bottom-center',
-        value: 7
-    }, {
-        text: 'bottom-right',
-        value: 8
-    }];
     let active = $state('General');
 
     function saveProcess() {
@@ -223,35 +143,9 @@
         buildAutoSave();
     }
 
-    function allowDeselectInBackpack() {
-        const check = viewerSettings.allowDeselect;
-        for (let i = 0; i < app.backpack.length; i++) {
-            const row = app.backpack[i];
-
-            if (row.isResultRow) {
-                row.isInfoRow = !check;
-            }
-        }
-    }
-
-    // Viewer only: the reader's settings survive reloads (restored in initializeApp).
-    function beforeClose() {
-        const settings = {
-            objectsPerRow: app.objectsPerRow,
-            smallerScreenPx: app.smallerScreenPx,
-            minimizeTemplate: app.minimizeTemplate,
-            enableHalfRow: app.enableHalfRow,
-            buildAutoSaveIsOn: app.buildAutoSaveIsOn,
-            buildAutoSaveInterval: app.buildAutoSaveInterval,
-            preloadImages: app.preloadImages,
-            allowDeselect: app.allowDeselect,
-            isSingleFile: app.isSingleFile,
-            showMusicPlayer: app.showMusicPlayer,
-            cropperPosition: app.cropperPosition,
-            backPackWidth: app.backPackWidth
-        };
-
-        localStorage.setItem('settings', JSON.stringify(settings));
+    const before = currentSettings();
+    function close() {
+        if (appHooks.profile === 'viewer') keepChangedSettings(before);
         onclose();
     }
 </script>

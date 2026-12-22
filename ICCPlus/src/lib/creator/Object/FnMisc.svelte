@@ -132,7 +132,7 @@
 </div>
 
 <script lang="ts">
-    import Toggle from '../Toggle.svelte';
+    import Toggle from '$core/shared/Toggle.svelte';
     import Autocomplete from '$core/custom/autocomplete/Autocomplete.svelte';
     import CustomChipInput from '$lib/store/CustomChipInput.svelte';
     import Select, { Option } from '$core/custom/select/index';

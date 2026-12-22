@@ -2,6 +2,7 @@ import { forgetPlay } from '../engine/play-state';
 import { appHooks } from '../state/app-hooks';
 import { defaultApp, activatedMap, pointTypeMap, rowMap, choiceMap, groupMap, globalReqMap, wordMap, variableMap, rowDesignMap, objectDesignMap, mdObjects, scoreSet, sfxMap, app } from '../state/app.svelte';
 import { appVersion } from '../constants';
+import { restoreSettings } from '../persist/reader-settings';
 import { musicPlayer, bgmVariables, bgmPlayer, stopTimer } from '../media/bgm.svelte';
 import { buildAbortController, buildAutoSave } from '../persist/saves.svelte';
 import { rt } from '../state/runtime';
@@ -113,35 +114,6 @@ function applyToApp(tempApp: any) {
     appHooks.onFontsReset?.();
 }
 
-// Viewer: the reader's own settings (localStorage) override the project's.
-function applyViewerSettings() {
-    if (appHooks.profile === 'viewer') {
-        const s = localStorage.getItem('settings');
-        if (s) {
-            const settings: {
-                objectsPerRow: string,
-                smallerScreenPx: number,
-                minimizeTemplate: boolean,
-                enableHalfRow: boolean,
-                buildAutoSaveIsOn: boolean,
-                buildAutoSaveInterval: boolean,
-                preloadImages: boolean,
-                allowDeselect: boolean,
-                isSingleFile: boolean,
-                showMusicPlayer: boolean,
-                cropperPosition: boolean,
-                backPackWidth: number
-            } = JSON.parse(s);
-
-            for (const [key, val] of Object.entries(settings)) {
-                if (key in app) {
-                    app[key] = val;
-                }
-            }
-        }
-    }
-}
-
 // Font <link>s of the project (Google Fonts and custom font URLs), once per id.
 function loadFonts() {
     for (let i = 0; i < app.googleFonts.length; i++) {
@@ -231,7 +203,7 @@ export async function initializeApp(tempApp: any) {
 
     applyToApp(tempApp);
 
-    applyViewerSettings();
+    if (appHooks.profile === 'viewer') restoreSettings();
 
     loadFonts();
 

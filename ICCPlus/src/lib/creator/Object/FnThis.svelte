@@ -131,7 +131,7 @@
 </div>
 
 <script lang="ts">
-    import Toggle from '../Toggle.svelte';
+    import Toggle from '$core/shared/Toggle.svelte';
     import Autocomplete from '$core/custom/autocomplete/Autocomplete.svelte';
     import Textfield from '$core/custom/textfield/index';
     import { Wrapper } from '$core/custom/tooltip/index';

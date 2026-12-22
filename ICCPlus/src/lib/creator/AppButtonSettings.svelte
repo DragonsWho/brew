@@ -95,7 +95,7 @@
     </Actions>
 </Dialog>
 <script lang="ts">
-    import Toggle from './Toggle.svelte';
+    import Toggle from '$core/shared/Toggle.svelte';
     import Autocomplete from '$core/custom/autocomplete/index';
     import Button, { Label } from '@smui/button';
     import Card, { Content as CardContent } from '@smui/card';

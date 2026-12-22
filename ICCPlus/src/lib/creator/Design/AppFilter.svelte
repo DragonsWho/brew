@@ -269,7 +269,7 @@
 
 <script lang="ts">
     import DesignDialog, { stylingOf, type Designed } from './DesignDialog.svelte';
-    import Toggle from '../Toggle.svelte';
+    import Toggle from '$core/shared/Toggle.svelte';
     import Checkbox from '@smui/checkbox';
     import ColorPicker, { ChromeVariant } from '$lib/custom/svelte-awesome-color-picker';
     import FormField from '@smui/form-field';

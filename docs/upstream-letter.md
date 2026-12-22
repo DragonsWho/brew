@@ -92,3 +92,10 @@ real game is 272.
   one −3 → 20 instead of 17. *Fix:* start from `actVal` in the `actNum.length > 0` branch.
 - `selectDiscount`: `score.discounts[j].state = INACTIVE` should be `score.discounts[actNum[j]]`.
 - `fillDiscount`: after the non-stackable one wins, `disVal = actVal` should be `nonStackVal`.
+
+**15. Viewer, Settings.**
+- Closing the dialog writes every value to localStorage `settings`, and `initializeApp` lays them over the next game. Many games
+  on one site (GitHub Pages, neocities, a catalogue) share localStorage, so opening Settings in one game changes the look of
+  all others. *Fix:* store only what the reader has changed.
+- `app.allowDeselect`, `app.isSingleFile` and `app.backPackWidth` do not exist (they live in `viewerSettings` and
+  `app.styling`), so these three are never remembered.

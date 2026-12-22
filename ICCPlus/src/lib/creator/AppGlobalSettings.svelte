@@ -64,7 +64,7 @@
                             </div>
                             <div class="col-12">
                                 <Select bind:value={app.cropperPosition} label="Image Cropper Position" variant="standard" alwaysFloat={true}>
-                                    {#each positions as position (position.text)}
+                                    {#each CROPPER_POSITIONS as position (position.text)}
                                         <Option value={position.value}>{position.text}</Option>
                                     {/each}
                                     {#snippet helperText()}
@@ -135,7 +135,7 @@
                         <div class="row gy-3">
                             <div class="col-sm-6">
                                 <Select bind:value={app.objectsPerRow} label="Choices per row" variant="standard" alwaysFloat={true}>
-                                    {#each objectWidths as objectWidth (objectWidth.text)}
+                                    {#each PER_ROW_LIMITS as objectWidth (objectWidth.text)}
                                         <Option value={objectWidth.value}>{objectWidth.text}</Option>
                                     {/each}
                                     {#snippet helperText()}
@@ -175,7 +175,7 @@
                                 <Toggle of={app} key="hideRowMenu" switch>Hide Row Menu When Requirements Are Not Met</Toggle>
                             </div>
                             <div class="col-12">
-                                <Toggle of={app} key="showMusicPlayer" switch onchange={(on) => toggleMusicBar(!!on)}>Show Background Music Player</Toggle>
+                                <Toggle of={app} key="showMusicPlayer" switch onchange={toggleMusicBar}>Show Background Music Player</Toggle>
                             </div>
                             <div class="col-12">
                                 <Toggle of={useAltMenu} key="value" switch onchange={toggleAltMenu}>Show Menu on Top</Toggle>
@@ -266,7 +266,7 @@
     <AppCustomCSS open={currentDialog === 'appCustomCss'} onclose={() => (currentDialog = 'none')} />
 {/if}
 <script lang="ts">
-    import Toggle from './Toggle.svelte';
+    import Toggle from '$core/shared/Toggle.svelte';
     import { lab } from './lab/flags.svelte';
     import { watchSettingsScope } from './lab/settings-scope';
     // Lab 'settings-scope': tags controls in this dialog (see lab/settings-scope.ts).
@@ -288,6 +288,7 @@
     import Textfield from '$core/custom/textfield/index';
     import AppCustomCSS from './AppCustomCSS.svelte';
 	import { app } from '$core/store/state/app.svelte';
+	import { CROPPER_POSITIONS, PER_ROW_LIMITS } from '$core/store/constants';
 	import { toggleMusicBar } from '$core/store/media/bgm.svelte';
 	import { snackbarVariables } from '$core/store/state/ui.svelte';
     import { textFonts, useAltMenu } from '$lib/store/editor/state.svelte';
@@ -295,47 +296,6 @@
     import { toggleAltMenu } from '$lib/store/editor/ui-misc';
 
     let { open, onclose }: { open: boolean; onclose: () => void; } = $props();
-    const objectWidths = [{
-        text: 'Default (Creator Setting)',
-        value: 'default'
-    }, {
-        text: '2 per row',
-        value: 'col-6'
-    }, {
-        text: '3 per row',
-        value: 'col-4'
-    }, {
-        text: '4 per row',
-        value: 'col-3'
-    }];
-    const positions = [{
-        text: 'top-left',
-        value: 0
-    }, {
-        text: 'top-center',
-        value: 1
-    }, {
-        text: 'top-right',
-        value: 2
-    }, {
-        text: 'middle-left',
-        value: 3
-    }, {
-        text: 'center',
-        value: 4
-    }, {
-        text: 'middle-right',
-        value: 5
-    }, {
-        text: 'bottom-left',
-        value: 6
-    }, {
-        text: 'bottom-center',
-        value: 7
-    }, {
-        text: 'bottom-right',
-        value: 8
-    }];
     let active = $state('General');
     let importFromUrl = $state(false);
     let importField = $state('');

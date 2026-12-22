@@ -312,7 +312,7 @@
 {/snippet}
 
 <script lang="ts">
-    import Toggle from './Toggle.svelte';
+    import Toggle from '$core/shared/Toggle.svelte';
     import { showPlacement } from './lab/placement-motion';
     import AppRowSettings from './AppRowSettings.svelte';
     import RowLayout from './lab/RowLayout.svelte';

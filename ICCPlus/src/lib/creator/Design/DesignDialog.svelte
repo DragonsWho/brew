@@ -57,7 +57,7 @@
     import Dialog, { Title, Content, Actions } from '@smui/dialog';
     import FormField from '@smui/form-field';
     import DesignHint from '../lab/DesignHint.svelte';
-    import Toggle from '../Toggle.svelte';
+    import Toggle from '$core/shared/Toggle.svelte';
     import ImageUpload from '$core/store/ImageUpload.svelte';
 
     let { open, onclose, title, kind, styling = $bindable(), data, flag, defaults = {}, own = {}, disabled, children }: {

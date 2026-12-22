@@ -163,7 +163,7 @@
 
 <script lang="ts">
     import DesignDialog, { stylingOf, type Designed } from './DesignDialog.svelte';
-    import Toggle from '../Toggle.svelte';
+    import Toggle from '$core/shared/Toggle.svelte';
     import ColorPicker, { ChromeVariant } from '$lib/custom/svelte-awesome-color-picker';
     import Textfield from '$core/custom/textfield/Textfield.svelte';
     import Select, { Option } from '$core/custom/select/index';
