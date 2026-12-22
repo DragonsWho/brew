@@ -180,7 +180,7 @@ export async function fillDiscount(localChoice: AnyChoice, targetChoice: AnyChoi
 }
 
 export function deselectDiscount(localChoice: AnyChoice, targetChoice: AnyChoice) {
-    const freed: number[] = [];
+    const freed = new Set<number>(); // places in appliedDisChoices; the scores of a choice share them
     for (const score of targetChoice.scores) {
         const point = pointTypeMap.get(score.id);
         if (!point || !score.discounts) continue;
@@ -196,6 +196,7 @@ export function deselectDiscount(localChoice: AnyChoice, targetChoice: AnyChoice
         if (discount.stack > 1) {
             discount.stack -= 1;
             if (discount.state === INACTIVE || (discount.state === FULL && !targetChoice.isSelectableMultiple)) continue;
+            let losesPlace = false;
             if (!discount.stackable) {
                 const taken = localChoice.appliedDisChoices ?? [];
                 const left = discount.count * discount.stack;
@@ -204,10 +205,11 @@ export function deselectDiscount(localChoice: AnyChoice, targetChoice: AnyChoice
                 for (let i = left; i < taken.length; i++) {
                     if (taken[i] !== targetChoice.id) continue;
                     discount.state = FULL;
-                    freed.push(i);
+                    freed.add(i);
+                    losesPlace = true;
                 }
             }
-            if (freed.length === 0 && discount.state === FULL) continue;
+            if (!losesPlace && discount.state === FULL) continue;
         } else {
             score.discounts.splice(idx, 1);
             if (discount.state === INACTIVE || (discount.state === FULL && !inCount)) {
@@ -245,7 +247,7 @@ export function deselectDiscount(localChoice: AnyChoice, targetChoice: AnyChoice
             score.isChangeDiscount = true;
         }
     }
-    for (const i of freed.reverse()) localChoice.appliedDisChoices?.splice(i, 1);
+    if (freed.size > 0) localChoice.appliedDisChoices = localChoice.appliedDisChoices?.filter((_, i) => !freed.has(i));
 }
 
 export function selectDiscount(localChoice: AnyChoice, targetChoice: AnyChoice) {

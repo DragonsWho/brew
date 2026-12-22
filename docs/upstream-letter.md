@@ -113,3 +113,7 @@ real game is 272.
   are `id/RON#2`.
 - `cleanActivated`: rows lose `templateStack` / `widthStack`, but keep the changed template and width. For choices
   `defaultTemplate` / `defaultWidth` stay in the project, and a later "clear" undoes a value the author has set since.
+
+**18. `deselectDiscount`, limited discount used several times.** `deselectedIndexes` is filled once per score, so a choice with two
+scores removes two entries of `appliedDisChoices` per place, the second one belonging to another choice. That choice keeps its
+discount although the limit is exceeded. *Fix:* a set of indexes.
