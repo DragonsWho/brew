@@ -41,7 +41,7 @@
                 </button>
                 <button onclick={load}>
                     <i class="mdi mdi-folder-arrow-up"></i>
-                    <span>Open project<small>From a file or a browser save</small></span>
+                    <span>Open project<small>From a file or a draft</small></span>
                     <i class="mdi mdi-chevron-right"></i>
                 </button>
                 <button onclick={() => currentComponent.value = 'appInformation'}>
@@ -80,7 +80,7 @@
                         {/each}
                         <path fill="#131321" d="M0 108L84 134L208 160H0ZM360 113L293 142L202 160H360Z"/>
                     </svg>
-                    <span>Try the demo <i class="mdi mdi-play"></i><small>{lab('demo-game') ? 'A short game that shows how everything is made.' : 'Play a scene, then edit its choices.'}</small></span>
+                    <span>Try the demo <i class="mdi mdi-play"></i><small>{lab('demo-game') ? 'One page: every card says and does its own thing.' : 'Play a scene, then edit its choices.'}</small></span>
                 </button>
             {/if}
         </div>
