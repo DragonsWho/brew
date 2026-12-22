@@ -78,7 +78,10 @@ build without the lab query ignores the preferences.
     untouched; Classic form leads to the old fields. In 146 real games 95 % of the lists need only the first view.
 23. The brush opens paint mode: click a title, a price, a card, a heading, the page or the bar and change it for all cards, for
     the row or for that card (`store/editor/paint.svelte.ts`; a row or card gets its own copy of a design part when it is first
-    needed). Without a selection: 20 ready looks (`lab/looks.ts`; `looks.test.ts` checks that every text can be read). A look
+    needed). Without a selection: the palette of the
+    game (`store/editor/palette.ts`: a main color, a harmony, seven roles; the other color fields follow from them; problems are told with
+    a fix). Behind buttons: 20 ready looks (`lab/looks.ts`; `looks.test.ts` checks that every text can be read) and a task for the
+    user's own AI with a field for its answer (`store/editor/agent.ts`; nothing is sent from here). A look
     keeps the author's pictures, widths and rules (hidden when taken…). Undo goes back step by step, also after Done.
 24. Pictures on the page: drag their edges and the edges of the heading (`PictureTools.svelte`), drop a file on a card or a heading,
     Fit or a double click opens the picture in its frame (`PictureFrame.svelte`, `store/editor/crop.ts`): move, size, turn, shape,
@@ -90,7 +93,7 @@ build without the lab query ignores the preferences.
     `?lab=studio&without=new-page,demo-game` starts as before.
 26. Mark cards on the toolbar (`store/editor/stamps.ts`): several times, only a text, groups – dragged onto a card or clicked onto
     many. A ready look can be dragged from the paint panel onto one card or row.
-27. The scroll bar is a map of the rows (`ScrollMap.svelte`); not on touch screens.
+27. The scroll bar has the rows on it in colors (`ScrollMap.svelte`); not on touch screens.
 
 ## Design decisions
 

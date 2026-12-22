@@ -93,7 +93,7 @@ async function startOfGame(base) {
     assert.deepEqual(await demo.evaluate(() => [window.debugApp.groups.map((x) => [x.name, x.elements]), window.debugApp.rows[2].objects.map((x) => !!x.isSelectableMultiple)]),
         [[['Burdens', ['a-letter-you-never-sent']]], [false, false, true, false]]);
 
-    // The scroll bar as a map: a click near its end shows the last rows.
+    // The scroll bar: a click near its end shows the last rows.
     const map = await demo.getByRole('scrollbar', { name: 'Rows' }).boundingBox();
     await demo.mouse.click(map.x + map.width - 4, map.y + map.height * .95);
     assert.ok(await demo.evaluate(() => scrollY > document.documentElement.scrollHeight * .6));
@@ -252,11 +252,30 @@ try {
         assert.deepEqual((await rules()).flat(), []);
         await editor.getByRole('button', { name: 'Done' }).click();
 
-        // Paint mode: a ready look, one card painted differently, three steps back. The clicks select nothing.
+        // Paint mode: the palette of the game, a warning and its fix, the answer of an AI, a ready look, one card painted differently, three steps back. The clicks select nothing.
         const design = () => page.evaluate(() => JSON.stringify([window.debugApp.styling, window.debugApp.rows]));
         const plain = await design();
         await page.getByRole('button', { name: 'Paint', exact: true }).click();
         const brush = page.getByRole('complementary', { name: 'Paint' });
+        assert.equal(await brush.getByRole('button', { name: 'Grimoire', exact: true }).count(), 0, 'ready looks wait behind their button');
+        const styling = (field) => page.evaluate((name) => window.debugApp.styling[name], field);
+        await brush.getByRole('button', { name: 'Opposite' }).click();
+        await brush.getByText('Everything can be read').waitFor();
+        await brush.getByLabel('Cards', { exact: true }).fill('#2e7d32');
+        await brush.getByLabel('Text', { exact: true }).fill('#388e3c');
+        await brush.getByText('Text on a card almost cannot be read').waitFor();
+        while (await brush.getByRole('button', { name: 'Fix' }).count()) await brush.getByRole('button', { name: 'Fix' }).first().click();
+        assert.equal(await styling('objectBgColor'), '#2e7d32');
+        await brush.getByRole('button', { name: 'Ask your AI' }).click();
+        await brush.getByLabel('Paste its answer here').fill('nothing');
+        await brush.getByRole('alert').waitFor();
+        await brush.getByLabel('Paste its answer here').fill('Here:\n{"palette":{"card":"#101418","text":"#e8e8e8","title":"#ffffff"},"corners":3}');
+        await brush.getByRole('status').waitFor();
+        assert.deepEqual([await styling('objectBgColor'), await styling('objectBorderRadiusTopLeft')], ['#101418', 3]);
+        while (await brush.getByRole('button', { name: 'Undo' }).isEnabled()) await brush.getByRole('button', { name: 'Undo' }).click();
+        assert.equal(await design(), plain);
+        await brush.getByRole('button', { name: 'Back to the palette' }).click();
+        await brush.getByRole('button', { name: 'Ready looks' }).click();
         await brush.getByRole('button', { name: 'Grimoire', exact: true }).click();
         const fill = (i) => card(i).evaluate((el) => getComputedStyle(el).backgroundColor);
         assert.deepEqual([await fill(0), await fill(1)], ['rgb(42, 31, 24)', 'rgb(42, 31, 24)']);

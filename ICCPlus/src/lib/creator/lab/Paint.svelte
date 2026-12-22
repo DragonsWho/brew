@@ -9,10 +9,13 @@
 <aside bind:this={node} class="paint" aria-label="Paint">
     <header>
         {#if part}
-            <button aria-label="Back to the looks" title="Ready looks" onclick={() => at = undefined}>←</button>
+            <button aria-label="Back to the palette" title="Colors of the game" onclick={() => at = undefined}>←</button>
             <b>{NAME[part]}</b>
+        {:else if room !== 'palette'}
+            <button aria-label="Back to the palette" title="Colors of the game" onclick={() => room = 'palette'}>←</button>
+            <b>{room === 'looks' ? 'Ready looks' : 'Ask your AI'}</b>
         {:else}
-            <b>Paint</b>
+            <b>Colors of the game</b>
         {/if}
         <button class="undo" disabled={!canUndo()} title="Undo (Ctrl+Z)" aria-label="Undo" onclick={undo}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6L4 11L9 16M4 11H14a6 6 0 0 1 0 12" transform="translate(0 -3)"/></svg></button>
         <button class="done" onclick={() => paint.on = false}>Done</button>
@@ -81,11 +84,22 @@
             {/if}
             <button class="all" onclick={() => dialog = part}>All settings</button>
         {:else}
-            <p class="lead">Click anything on the page to paint it. Or take a ready look – dragged onto a card or a row, it goes only there:</p>
-            {#if worn && app.rows.some((row) => row.isPrivateStyling || row.objects.some((choice) => choice.isPrivateStyling))}
-                <p>Some rows or cards keep a look of their own. <button onclick={() => dropOwn(app.rows.flatMap((row) => [row, ...row.objects]).filter((item) => item.isPrivateStyling))}>Repaint them too</button></p>
+            {#if app.rows.some((row) => row.isPrivateStyling || row.objects.some((choice) => choice.isPrivateStyling)) && canUndo()}
+                <p class="own">Some rows or cards keep a look of their own. <button onclick={() => dropOwn(app.rows.flatMap((row) => [row, ...row.objects]).filter((item) => item.isPrivateStyling))}>Repaint them too</button></p>
             {/if}
-            <Looks onpick={wear} current={worn} />
+            {#if room === 'looks'}
+                <p class="lead">A click repaints the game. Dragged onto a card or a row, a look goes only there.</p>
+                <Looks onpick={wear} current={worn} />
+            {:else if room === 'agent'}
+                <AskAgent />
+            {:else}
+                <Palette />
+                <p class="more">To change one thing, click it on the page.</p>
+                <div class="doors">
+                    <button onclick={() => room = 'looks'}>Ready looks</button>
+                    <button onclick={() => room = 'agent'}>Ask your AI</button>
+                </div>
+            {/if}
         {/if}
     </div>
 </aside>
@@ -114,6 +128,8 @@
     import AppRowImage from '../Design/AppRowImage.svelte';
     import AppText from '../Design/AppText.svelte';
     import { isPicture, LOOKS, styleOf, useFonts, type Look } from './looks';
+    import AskAgent from './AskAgent.svelte';
+    import Palette from './Palette.svelte';
     import Looks, { LOOK } from './Looks.svelte';
     import { paint } from './paint.svelte';
 
@@ -130,6 +146,7 @@
     let look = $state('');
     let pulse = $state(0);
     let over = $state<{ part: Part; rect: DOMRect }>();
+    let room = $state<'palette' | 'looks' | 'agent'>('palette');
     let picture = $state('');
     let dialog = $state<Part>();
     const part = $derived(at?.part);
@@ -277,8 +294,9 @@
         if (e.key === 'Escape') {
             e.stopPropagation();
             if (at) at = undefined;
+            else if (room !== 'palette') room = 'palette';
             else paint.on = false;
-        } else if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ' && !(e.target as Element).closest('.hex')) {
+        } else if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ' && !(e.target as Element).closest('.hex, textarea')) {
             e.preventDefault();
             undo();
         }
@@ -333,6 +351,10 @@
     em { grid-column:2; font-size:13px; font-style:normal; color:#a11327; }
     :global(.studio-dark) em { color:#ff8f9b; }
     p { margin:12px 0; font-size:13px; }
+    .more { opacity:.85; }
+    .doors { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    .doors button { padding:9px 0; background:var(--input); }
+    .own { margin-top:0; }
     p.lead { margin-top:0; font-size:14px; }
     p button { padding:2px 6px; text-decoration:underline; }
     .all { margin:8px -6px; padding:7px 9px; }

@@ -3,7 +3,7 @@
 import { app, pointTypeMap, wordMap } from '$core/store/state/app.svelte';
 import type { Addon, Choice, Row, SelectableAddon } from '$core/store/types';
 import { addPoint, addPrice, editWords, insertAddons, setStart } from '$lib/store/editor/objects';
-import { paintOver } from '$lib/store/editor/paint.svelte';
+import { forgetSteps, paintOver } from '$lib/store/editor/paint.svelte';
 import { nameIds } from '$lib/store/editor/readable-ids';
 import { addChoice, createNewRow } from '$lib/store/editor/rows';
 import { wordsFor } from '$lib/store/editor/requirements';
@@ -106,5 +106,6 @@ export function buildDemo() {
     }
     const last = app.rows[app.rows.length - 1];
     paintOver('row', { row: last }, { ...styleOf(morning), bgColorIsOn: true, rowMargin: 14, rowBodyMarginSides: 0, rowBodyMarginBottom: 0 });
+    forgetSteps(); // the demo as it comes is not a step to take back
     pointTypeMap.set(moonlight.id, moonlight);
 }

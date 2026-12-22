@@ -62,7 +62,7 @@ export const NOTES: LabNote[] = [
     },
     {
         id: 'scroll-map', group: 'Workspace', title: 'The scroll bar shows the rows',
-        what: 'Instead of the scroll bar: a colored piece for every row, as long as the row; the frame is what is on the screen. Point at it for the names, click or drag to go there.',
+        what: 'Instead of the scroll bar: colored pieces, one for every row and as long as the row, under an ordinary thumb.',
         why: 'A game has dozens of rows of very different length; the plain bar says nothing about where they are.',
     },
     {
@@ -82,7 +82,7 @@ export const NOTES: LabNote[] = [
     },
     {
         id: 'paint', group: 'Look', title: 'Paint by clicking',
-        what: 'The brush on the toolbar: click a title, a price, a card, the page or the bar and change its color, font, corners – for all cards, for the row or only for that card. A taken and a locked card have their own colors. With nothing chosen: 20 ready looks. Ctrl+Z takes a step back.',
+        what: 'The brush on the toolbar: click a title, a price, a card, the page or the bar and change its color, font, corners – for all cards, for the row or only for that card. A taken and a locked card have their own colors. With nothing chosen: the colors of the whole game – a wheel, harmonies, seven roles, warnings about what cannot be read. Ready looks and a task for your own AI are behind buttons. Ctrl+Z takes a step back.',
         why: 'The same settings are spread over 12 dialogs of the Design menu, and a card that should differ is set up in other places than the rest. A newcomer starts from a page that already looks good.',
     },
     {
