@@ -67,9 +67,15 @@
             {#if sizes?.pictures && !compatSource.value}
                 <label class="check"><input type="checkbox" bind:checked={isLight} /><span>Lighter pictures<small>Not larger than the game shows them, as AVIF. Your project keeps its own.</small></span></label>
             {/if}
-            <button class="main" disabled={!!step} onclick={publish}>{step || 'Make the web page (.zip)'}</button>
+            {#if hasAccounts}
+                <button class="main" disabled={!!step || !!publishing.step} onclick={onCafe}>{publishing.step || (published ? 'Publish the changes' : 'Publish on cyoa.cafe')}</button>
+                {#if publishing.step}<div class="bar"><div style:width="{publishing.part * 100}%"></div></div>{/if}
+                {#if publishing.error}<p class="error" role="alert">{publishing.error}</p>{/if}
+                {#if published}<p>Published {ago(published.time)}: <a href={published.url} target="_blank" rel="noopener">{published.url.replace(/^https?:\/\/|\/$/g, '')}</a></p>{/if}
+            {/if}
+            <button class={hasAccounts ? 'wide' : 'main'} disabled={!!step || !!publishing.step} onclick={publish}>{step || 'Make the web page (.zip)'}</button>
             {#if step}<div class="bar"><div style:width="{part * 100}%"></div></div>{/if}
-            <p>Upload it to cyoa.cafe or any other host. <button class="link" onclick={() => dialog = 'page'}>Title and loading screen</button></p>
+            <p>{hasAccounts ? 'The .zip is for any other host.' : 'Upload it to cyoa.cafe or any other host.'} <button class="link" onclick={() => dialog = 'page'}>Title and loading screen</button></p>
         {/if}
 
         <details class="more">
@@ -92,6 +98,7 @@
     import { DEMO, drafts, gameId, isBefore, keepDraft, keepOpenGame, openDraft, removeDraft } from '$lib/store/editor/drafts.svelte';
     import { account, connect, disconnect, hasAccounts, isNewer, keepAsCopy, openFromAccount, removeFromAccount } from '$lib/store/editor/account.svelte';
     import { loadFromDisk } from '$lib/store/editor/import-export';
+    import { publishedAs, publishing, publishOnCafe } from '$lib/store/editor/publish.svelte';
     import { pictureBytes } from '$lib/store/editor/lighten';
     import AppSaveLoad from '../AppSaveLoad.svelte';
     import AppViewerConfig from '../AppViewerConfig.svelte';
@@ -109,6 +116,7 @@
     let anyway = $state.raw<() => unknown>();
     let step = $state('');
     let part = $state(0);
+    let published = $state.raw(publishedAs(gameId()));
     let sizes = $state.raw<{ all: number; pictures: number }>();
     let problems = $state.raw<Problem[]>([]);
 
@@ -129,6 +137,7 @@
     // Once a visit, after the panel is there: a large game takes a moment.
     const look = () => void setTimeout(() => untrack(() => {
         if (isEmpty) return void ([sizes, problems] = [undefined, []]);
+        published = publishedAs(gameId());
         problems = checkGame().sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind));
         sizes = { all: JSON.stringify(app).length, pictures: pictureBytes(app) };
     }), 250);
@@ -154,6 +163,7 @@
         error = 'The game that is open could not be kept: save its file first.';
         anyway = go;
     }
+    const onCafe = async () => { published = await publishOnCafe(isLight && !compatSource.value) ?? published; };
     async function publish() {
         step = 'Packing…';
         part = 0;
@@ -187,6 +197,7 @@
     .x { display:grid; place-items:center; min-width:30px; height:32px; padding:0 6px; border-radius:7px; background:transparent; font-size:13px; opacity:.7; }
     .x:hover, .x:focus-visible { background:#85889438; opacity:1; }
     .sure { background:#a3263a !important; color:#fff; opacity:1; }
+    a { color:inherit; }
     svg { width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; }
     .error { padding:8px 11px; border-radius:8px; background:#a3263a28; opacity:1; }
     .link { padding:0; background:transparent; text-decoration:underline; }

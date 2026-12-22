@@ -12,7 +12,7 @@ import { pack, unpack, unzip, zip, type Packed } from './pack';
 const SITE = 'https://cyoa.cafe';
 const isLocal = ['localhost', '127.0.0.1'].includes(location.hostname);
 /** Another server only for an editor on this computer: a link must not be able to send the key elsewhere. */
-const site = isLocal ? new URLSearchParams(location.search).get('site') ?? '' : SITE;
+export const site = isLocal ? new URLSearchParams(location.search).get('site') ?? '' : SITE;
 /** The server gives keys only to the editor on its own subdomains. */
 export const hasAccounts = isLocal ? !!site : location.hostname.endsWith('.cyoa.cafe');
 

@@ -157,3 +157,7 @@ The test uses a fresh browser context and a generated example. It needs no catal
     A page that closed too early is caught up by the next one (`sendAll`). Games with their own engine stay in the browser.
     Measured, 573 pictures: first save 20 s (AVIF), next 0.6 s, opening 0.9 s against a local server.
     On the site: `npm run build` in `ICCPlus/`, `node tools/pack-hosting.mjs`, the archive goes to the hosting as a game.
+41. Publishing on cyoa.cafe (`store/editor/publish.svelte.ts`; site repo, `PublishFromEditor.tsx`), shown where the account is. The editor
+    packs the game and hands the file to a window of the site; that window, logged in as the author, shows title and address and uploads to
+    the author's subdomain by the ordinary hosting routes, then offers a catalog card. No key of the editor can publish: a project opened
+    here may carry a script. The hosted game is remembered per game in this browser; elsewhere the site guesses it by the address.

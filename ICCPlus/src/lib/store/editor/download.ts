@@ -60,9 +60,7 @@ export async function exportZip() {
 }
 
 // A game that keeps its own engine is packed with its own viewer files and media.
-async function exportWithOwnViewer() {
-    const src = compatSource.value;
-    if (!src) return;
+async function packWithOwnViewer(src: NonNullable<typeof compatSource.value>): Promise<Packed> {
     snackbarVariables.labelText = `Collecting the game's own files…`;
     snackbarVariables.isOpen = true;
     const zip = new JSZip();
@@ -71,124 +69,136 @@ async function exportWithOwnViewer() {
     for (const [name, blob] of files) zip.file(name, blob);
     imagesToZip(zip, project, { folder: NEW_IMAGES });
     zip.file('project.json', JSON.stringify(project));
-    saveFile(await zip.generateAsync({ type: 'blob' }), `${src.title || 'game'}_${getTimestamp()}.zip`);
     if (missing.length) console.warn('Media missing from the package:', missing);
-    snackbarVariables.labelText = missing.length
-        ? `Packed with ${engineName(src)}. ${missing.length} images or sounds could not be fetched (list in the console).`
-        : `Packed with ${engineName(src)}.`;
-    snackbarVariables.isOpen = true;
+    return {
+        file: await zip.generateAsync({ type: 'blob' }),
+        title: src.title || 'game',
+        note: missing.length
+            ? `Packed with ${engineName(src)}. ${missing.length} images or sounds could not be fetched (list in the console).`
+            : `Packed with ${engineName(src)}.`,
+    };
 }
 
-export async function exportWithViewer({ isLight = false, onprogress }: Pictures = {}) {
+type Packed = { file: Blob; title: string; note: string };
+/** The game as a web page with its viewer: a .zip any host takes. */
+export async function packWithViewer({ isLight = false, onprogress }: Pictures = {}): Promise<Packed> {
+    if (compatSource.value) return packWithOwnViewer(compatSource.value);
+    const viewer = app.viewerConfig.useLocalViewer ? './local_viewer.zip' : './web_viewer.zip';
+    // The hosting of cyoa.cafe takes no .zip inside a game: there the file has another name (tools/pack-hosting.mjs).
+    let res = await fetch(viewer, { cache: 'no-store' });
+    if (!res.ok) res = await fetch(`${viewer}.txt`, { cache: 'no-store' });
+    if (!res.ok) throw new Error('Failed to load viewer.');
+
+    const buffer = await res.arrayBuffer();
+    const zip = await JSZip.loadAsync(buffer);
+    const index = zip.file('index.html');
+    const loading = zip.file('css/loading.css');
+
+    if (!index) throw new Error('Failed to load index.html.');
+    if (!loading) throw new Error('Failed to load loading.css.');
+
+    const html = await index.async('string');
+    const css = await loading.async('string');
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(html, 'text/html');
+    const indEl = doc.getElementById('indicator');
+    const sizeEl = doc.getElementById('projectSize');
+
+    await tidy();
+    app.activated = getSelectedObjectId().split(',');
+    const tempApp: App = removeNulls(projectToSave());
+    const title = tempApp.viewerConfig.title;
+    let light: Lightened | undefined;
+    // Without its worker the game still leaves, with the pictures as they are.
+    if (isLight) light = await lighten(tempApp, onprogress).catch((error) => void console.warn(error));
+
+    imagesToZip(zip, tempApp, { onlyViewer: !tempApp.viewerConfig.useSeparateImages });
+    if (tempApp.viewerConfig.favicon) {
+        const favi = doc.createElement('link');
+        favi.rel = 'icon';
+        favi.href = tempApp.viewerConfig.favicon;
+        doc.head.appendChild(favi);
+    }
+    for (let i = 0; i < tempApp.googleFonts.length; i++) {
+        const fontId = tempApp.googleFonts[i].replace(/ /g, '+');
+
+        if (!doc.getElementById(fontId)) {
+            const url = `https://fonts.googleapis.com/css2?family=${fontId}&display=swap`;
+            const link = document.createElement('link');
+
+            link.id = fontId;
+            link.rel = 'stylesheet';
+            link.href = url;
+            link.crossOrigin = 'anonymous';
+            doc.head.appendChild(link);
+        }
+    }
+
+    for (let i = 0; i < tempApp.customFonts.length; i++) {
+        const url = tempApp.customFonts[i];
+
+        if (!doc.getElementById(url)) {
+            const link = document.createElement('link');
+
+            link.id = url;
+            link.rel = 'stylesheet';
+            link.href = url;
+            link.crossOrigin = 'anonymous';
+            doc.head.appendChild(link);
+        }
+    }
+
+    const saveData = JSON.stringify(tempApp);
+    const blob = new Blob([saveData], { type: 'application/json' });
+
+    doc.title = title;
+    if (sizeEl) {
+        sizeEl.textContent = `${blob.size}`;
+    }
+    if (indEl) {
+        indEl.className = tempApp.viewerConfig.loadingType;
+        indEl.innerHTML = `<div>${DOMPurify.sanitize(tempApp.viewerConfig.loadingText)}</div>`;
+    }
+
+    const modHtml = beautify.html(`<!doctype html>\n${doc.documentElement.outerHTML}`);
+    const bgImg = tempApp.viewerConfig.loadingBgImage === '' ? 'none' : `url("../${tempApp.viewerConfig.loadingBgImage}")`;
+    const root = `:root {
+        --bg: ${tempApp.viewerConfig.loadingBgColor};
+        --bgImg: ${bgImg};
+        --track: ${tempApp.viewerConfig.loadingTrackColor};
+        --shadow: ${tempApp.viewerConfig.loadingTextShadow};
+        --color: ${tempApp.viewerConfig.loadingTextColor};
+        --circle: ${tempApp.viewerConfig.loadingCircleColor};
+        --font: ${tempApp.viewerConfig.loadingTextFont};
+    }`;
+    const newCss = css.replace(/:root\s*\{[\s\S]*?\}/, root);
+
+    zip.file('index.html', modHtml);
+    zip.file('css/loading.css', newCss);
+    if (tempApp.viewerConfig.useLocalViewer) {
+        const jsFile = zip.file('js/app.js');
+
+        if (!jsFile) throw new Error('Failed to load app.js.');
+
+        const oldJs = await jsFile.async('string');
+        const newJs = oldJs.replace(/(\n\/\*![\s\S]*?Delete and replace[\s\S]*?\*\/\n)(\{[\s\S]*?\})(\n\/\*! End \*\/)/, (_, p1, p2, p3) => `${p1}${saveData}${p3}`);
+        zip.file('js/app.js', newJs);
+    } else {
+        zip.file('project.json', blob);
+    }
+    const mega = (n: number) => `${(n / 1e6).toFixed(1)} MB`;
+    return {
+        file: await zip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 3 } }), title,
+        note: light?.count ? `Pictures for the players: ${mega(light.before)} → ${mega(light.after)}.` : '',
+    };
+}
+
+export async function exportWithViewer(pictures?: Pictures) {
     try {
-        if (compatSource.value) return await exportWithOwnViewer();
-        const viewer = app.viewerConfig.useLocalViewer ? './local_viewer.zip' : './web_viewer.zip';
-        // The hosting of cyoa.cafe takes no .zip inside a game: there the file has another name (tools/pack-hosting.mjs).
-        let res = await fetch(viewer, { cache: 'no-store' });
-        if (!res.ok) res = await fetch(`${viewer}.txt`, { cache: 'no-store' });
-        if (!res.ok) throw new Error('Failed to load viewer.');
-
-        const buffer = await res.arrayBuffer();
-        const zip = await JSZip.loadAsync(buffer);
-        const index = zip.file('index.html');
-        const loading = zip.file('css/loading.css');
-
-        if (!index) throw new Error('Failed to load index.html.');
-        if (!loading) throw new Error('Failed to load loading.css.');
-
-        const html = await index.async('string');
-        const css = await loading.async('string');
-        const parser = new DOMParser();
-        const doc = parser.parseFromString(html, 'text/html');
-        const indEl = doc.getElementById('indicator');
-        const sizeEl = doc.getElementById('projectSize');
-
-        await tidy();
-        app.activated = getSelectedObjectId().split(',');
-        const tempApp: App = removeNulls(projectToSave());
-        const title = tempApp.viewerConfig.title;
-        let light: Lightened | undefined;
-        // Without its worker the game still leaves, with the pictures as they are.
-        if (isLight) light = await lighten(tempApp, onprogress).catch((error) => void console.warn(error));
-
-        imagesToZip(zip, tempApp, { onlyViewer: !tempApp.viewerConfig.useSeparateImages });
-        if (tempApp.viewerConfig.favicon) {
-            const favi = doc.createElement('link');
-            favi.rel = 'icon';
-            favi.href = tempApp.viewerConfig.favicon;
-            doc.head.appendChild(favi);
-        }
-        for (let i = 0; i < tempApp.googleFonts.length; i++) {
-            const fontId = tempApp.googleFonts[i].replace(/ /g, '+');
-
-            if (!doc.getElementById(fontId)) {
-                const url = `https://fonts.googleapis.com/css2?family=${fontId}&display=swap`;
-                const link = document.createElement('link');
-
-                link.id = fontId;
-                link.rel = 'stylesheet';
-                link.href = url;
-                link.crossOrigin = 'anonymous';
-                doc.head.appendChild(link);
-            }
-        }
-
-        for (let i = 0; i < tempApp.customFonts.length; i++) {
-            const url = tempApp.customFonts[i];
-
-            if (!doc.getElementById(url)) {
-                const link = document.createElement('link');
-
-                link.id = url;
-                link.rel = 'stylesheet';
-                link.href = url;
-                link.crossOrigin = 'anonymous';
-                doc.head.appendChild(link);
-            }
-        }
-
-        const saveData = JSON.stringify(tempApp);
-        const blob = new Blob([saveData], { type: 'application/json' });
-
-        doc.title = title;
-        if (sizeEl) {
-            sizeEl.textContent = `${blob.size}`;
-        }
-        if (indEl) {
-            indEl.className = tempApp.viewerConfig.loadingType;
-            indEl.innerHTML = `<div>${DOMPurify.sanitize(tempApp.viewerConfig.loadingText)}</div>`;
-        }
-
-        const modHtml = beautify.html(`<!doctype html>\n${doc.documentElement.outerHTML}`);
-        const bgImg = tempApp.viewerConfig.loadingBgImage === '' ? 'none' : `url("../${tempApp.viewerConfig.loadingBgImage}")`;
-        const root = `:root {
-            --bg: ${tempApp.viewerConfig.loadingBgColor};
-            --bgImg: ${bgImg};
-            --track: ${tempApp.viewerConfig.loadingTrackColor};
-            --shadow: ${tempApp.viewerConfig.loadingTextShadow};
-            --color: ${tempApp.viewerConfig.loadingTextColor};
-            --circle: ${tempApp.viewerConfig.loadingCircleColor};
-            --font: ${tempApp.viewerConfig.loadingTextFont};
-        }`;
-        const newCss = css.replace(/:root\s*\{[\s\S]*?\}/, root);
-
-        zip.file('index.html', modHtml);
-        zip.file('css/loading.css', newCss);
-        if (tempApp.viewerConfig.useLocalViewer) {
-            const jsFile = zip.file('js/app.js');
-
-            if (!jsFile) throw new Error('Failed to load app.js.');
-
-            const oldJs = await jsFile.async('string');
-            const newJs = oldJs.replace(/(\n\/\*![\s\S]*?Delete and replace[\s\S]*?\*\/\n)(\{[\s\S]*?\})(\n\/\*! End \*\/)/, (_, p1, p2, p3) => `${p1}${saveData}${p3}`);
-            zip.file('js/app.js', newJs);
-        } else {
-            zip.file('project.json', blob);
-        }
-        saveFile(await zip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 3 } }), `${title}_${getTimestamp()}.zip`);
-        if (!light?.count) return;
-        const mega = (n: number) => `${(n / 1e6).toFixed(1)} MB`;
-        snackbarVariables.labelText = `Pictures for the players: ${mega(light.before)} → ${mega(light.after)}.`;
+        const { file, title, note } = await packWithViewer(pictures);
+        saveFile(file, `${title}_${getTimestamp()}.zip`);
+        if (!note) return;
+        snackbarVariables.labelText = note;
         snackbarVariables.isOpen = true;
     } catch (error) {
         snackbarVariables.labelText = 'Failed to export project.';

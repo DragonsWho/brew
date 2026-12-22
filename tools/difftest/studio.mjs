@@ -447,6 +447,16 @@ async function accounts(base) {
         if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
         if (isDown) return route.abort();
         const form = () => new Response(request.postDataBuffer(), { headers: { 'content-type': request.headers()['content-type'] } }).formData();
+        if (path === '/publish-from-editor') return route.fulfill({ contentType: 'text/html', body: `<button>Publish</button><script>
+            const query = new URLSearchParams(location.search), state = query.get('state'), tell = (data) => opener.postMessage({ ...data, state }, query.get('origin'));
+            onmessage = async ({ data }) => {
+                if (data.type !== 'cyoa-publish-game') return;
+                const head = new Uint8Array(await data.file.arrayBuffer()).slice(0, 2);
+                document.title = [data.title, data.hosted, String.fromCharCode(...head)].join('|');
+                document.querySelector('button').onclick = () => tell({ type: 'cyoa-published', id: 'hosted1', url: 'https://ann.cyoa.cafe/first/' });
+            };
+            tell({ type: 'cyoa-publish-ready' });
+        </script>` });
         const game = path.split('/game/')[1];
         if (path === '') return json({ name: 'Ann', projects: [...games].map(([id, { doc, ...rest }]) => ({ game: id, ...rest })) });
         if (path === '/pics/missing') return json({ missing: request.postDataJSON().hashes.filter((hash) => !pics.has(hash)) });
@@ -507,6 +517,18 @@ async function accounts(base) {
     await a.keep('First');
     await inAccount(['First']);
     assert.equal(pics.size, 2);
+
+    // Publishing: a window of the site gets the packed game; the next time it hears which game it was.
+    for (const [name, hosted] of [['Publish on cyoa.cafe', ''], ['Publish the changes', 'hosted1']]) {
+        const opened = a.page.waitForEvent('popup');
+        await a.drawer.getByRole('button', { name, exact: true }).click();
+        const site = await opened;
+        await site.waitForFunction((title) => document.title === title, `First|${hosted}|PK`);
+        await (hosted ? site.close() : site.getByRole('button').click());
+        await a.drawer.getByRole('button', { name: 'Publish the changes', exact: true }).waitFor();
+        await a.drawer.getByRole('link', { name: 'ann.cyoa.cafe/first' }).waitFor();
+        if (!site.isClosed()) await site.close();
+    }
 
     await b.go();
     await b.start(/Open project/);
