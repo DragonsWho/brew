@@ -191,4 +191,5 @@ body.lab-quiet-tools .s-main .compact-text .tiptap-wrapper[style*="min-height: 1
 .studio-main:not(.studio-focus) [data-place-row] .toolbar:has(> .move-choice) > .choice-arrow { display:none; }
 
 /* The editor controls placement. Browser scroll anchoring would move the page twice. */
-.studio-main .row:has(> [data-place-row]) { overflow-anchor:none; overflow-x:clip; }
+.studio-main .row:has(> [data-place-row]) { overflow-x:clip; }
+html:not([data-forms-coming]) .studio-main .row:has(> [data-place-row]) { overflow-anchor:none; }

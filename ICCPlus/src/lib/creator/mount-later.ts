@@ -15,6 +15,13 @@ export function mayMount() {
 const whenIdle: (work: (time?: IdleDeadline) => void) => void = typeof requestIdleCallback === 'function' ? requestIdleCallback : (work) => setTimeout(work, 16);
 let isWorking = false;
 
+// The forms made above the reader change the height of the page: the browser's scroll anchoring keeps the reader in place.
+// Studio switches it off for rows (lab.css), except while this attribute is there.
+function setWorking(value: boolean) {
+    isWorking = value;
+    document.documentElement.toggleAttribute('data-forms-coming', value);
+}
+
 function mountOne(node: HTMLElement) {
     const mount = waiting.get(node);
     forget(node);
@@ -25,7 +32,7 @@ function work(time?: IdleDeadline) {
     do {
         const [node] = waiting.keys();
         if (!node) {
-            isWorking = false;
+            setWorking(false);
             return;
         }
         mountOne(node);
@@ -47,7 +54,7 @@ export function mountLater(node: HTMLElement, mount: () => void) {
     waiting.set(node, mount);
     observer.observe(node);
     if (!isWorking) {
-        isWorking = true;
+        setWorking(true);
         whenIdle(work);
     }
     return { destroy: () => forget(node) };
