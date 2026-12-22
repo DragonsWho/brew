@@ -1,19 +1,20 @@
-// One click on a card selects it, a double click on its text writes there (InPlaceText.svelte).
+// One click on a card selects it; a double click on its text writes there (InPlaceText.svelte), on a price changes it
+// (InPlaceScore.svelte).
 
-const WAIT = 220; // ms for the second click; only on a text, elsewhere the card is selected at once
+const WAIT = 220; // ms for the second click; only on a text or a price, elsewhere the card is selected at once
 let first: ReturnType<typeof setTimeout> | undefined;
-let endsWriting = false;
+let endsEditing = false;
 
-/** The press that ends writing does nothing else: its click must not select the card under it. */
-export function endWritingWithClick() {
-    endsWriting = true;
-    addEventListener('pointerdown', () => { endsWriting = false; }, { capture: true, once: true });
+/** The press that ends writing or closes a price does nothing else: its click must not select the card under it. */
+export function endEditingWithClick() {
+    endsEditing = true;
+    addEventListener('pointerdown', () => { endsEditing = false; }, { capture: true, once: true });
 }
 
 export function cardClick(e: MouseEvent, select: () => void) {
     const target = e.target as Element;
-    if (endsWriting || target.closest('[contenteditable=true], .in-place:empty, .price p')) return;
-    if (!target.closest('.in-place')) return select();
+    if (endsEditing || target.closest('[contenteditable=true], .in-place:empty, .price.open p')) return;
+    if (!target.closest('.in-place, .price p')) return select();
 
     if (e.detail === 1) {
         first = setTimeout(() => {

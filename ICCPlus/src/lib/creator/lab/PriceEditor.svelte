@@ -24,6 +24,7 @@
 <script lang="ts">
     import { app, pointTypeMap } from '$core/store/state/app.svelte';
     import { changePrice, removeScore } from '$lib/store/editor/objects';
+    import { endEditingWithClick } from './card-click';
     import { price } from './price.svelte';
 
     const open = $derived(price.open!);
@@ -60,7 +61,10 @@
     });
     function outside(e: PointerEvent) {
         const at = e.target as Node;
-        if (open && !node?.contains(at) && !open.at.contains(at)) price.open = undefined;
+        if (open && !node?.contains(at) && !open.at.contains(at)) {
+            endEditingWithClick();
+            price.open = undefined;
+        }
     }
     function focus(input: HTMLInputElement) {
         input.focus({ preventScroll: true });

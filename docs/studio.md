@@ -59,8 +59,8 @@ build without the lab query ignores the preferences.
 17. Double-click the title or text of a card in a closed row and type. Enter goes from the title to the text, Escape ends.
     One click selects the card, also on its text; the click that ends writing does nothing else. The wrench stays for everything else. A text whose HTML
     the check would change is left to the wrench.
-18. Palette → Prices: drag "Costs 5" or "Gives 5" onto a card and type the amount. Click a price on a card to change,
-    turn or delete it. Random and calculated scores open the form; a selected choice must be deselected first.
+18. Palette → Prices: drag "Costs 5" or "Gives 5" onto a card and type the amount. Double-click a price on a card to
+    change, turn or delete it. Random and calculated scores open the form; a selected choice must be deselected first.
 
 ## Design decisions
 

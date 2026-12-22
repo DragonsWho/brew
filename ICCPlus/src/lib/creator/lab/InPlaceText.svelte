@@ -12,7 +12,7 @@
     import { clean } from '$core/store/text/html';
     import { replaceText } from '$core/store/text/words';
     import { tick } from 'svelte';
-    import { endWritingWithClick } from './card-click';
+    import { endEditingWithClick } from './card-click';
 
     let { choice, prop, isOn }: { choice: Choice; prop: 'title' | 'text'; isOn: boolean } = $props();
     let node: HTMLElement;
@@ -66,7 +66,7 @@
     }
     function outside(e: PointerEvent) {
         if (node.contains(e.target as Node)) return;
-        endWritingWithClick();
+        endEditingWithClick();
         node.blur();
     }
     function write() {

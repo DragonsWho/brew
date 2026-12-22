@@ -42,7 +42,7 @@ export const NOTES: LabNote[] = [
     },
     {
         id: 'quick-prices', group: 'Choice card', title: 'Prices to drag onto cards',
-        what: 'The palette on the right offers a "Costs 5" and a "Gives 5" for each point type. Drop one on a card and type the amount; click a price on a card to change it. Random and calculated scores open the form.',
+        what: 'The palette on the right offers a "Costs 5" and a "Gives 5" for each point type. Drop one on a card and type the amount; double-click a price on a card to change it. Random and calculated scores open the form.',
         why: 'Nine games in ten use points, and most prices are just a number.',
     },
     {

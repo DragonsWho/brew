@@ -82,6 +82,21 @@ try {
         assert.deepEqual((await objects())[1], [title1, text1, [['Cost:', 13, 'Points']], false]);
         await page.getByRole('button', { name: 'Costs', exact: true }).click();
         assert.deepEqual((await objects())[1][2], [['Gain:', -13, 'Points']]);
+        // A click beside it only closes it; one click on the price selects the card, a double click opens it again.
+        const beside = await card(0).boundingBox();
+        await page.mouse.click(beside.x + 6, beside.y + 6);
+        await page.waitForTimeout(400);
+        assert.equal(await page.getByLabel('Amount').count(), 0);
+        assert.deepEqual(await active(), [false, false]);
+        const shown = card(1).locator('.price p');
+        await shown.click();
+        await page.waitForFunction(() => window.debugApp.rows[0].objects[1].isActive);
+        await shown.click();
+        await page.waitForFunction(() => !window.debugApp.rows[0].objects[1].isActive);
+        await shown.dblclick();
+        await page.getByLabel('Amount').waitFor();
+        await page.waitForTimeout(400);
+        assert.deepEqual(await active(), [false, false]);
         await page.getByRole('button', { name: 'Delete price' }).click();
         assert.deepEqual((await objects())[1][2], []);
     }
