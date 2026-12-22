@@ -53,14 +53,18 @@ export function uiSnap(root) {
 // 100 ms. Replaces fixed pauses, which were too long on a quiet machine and too short on a busy one.
 export function quiet() {
   return new Promise((resolve) => {
-    const end = performance.now() + 20000; // the forms of a big row are made one after another
+    let end = performance.now() + 8000;
+    const giveUp = performance.now() + 180000;
     let last = performance.now();
     const seen = new MutationObserver(() => { last = performance.now(); });
     seen.observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true });
     const look = () => {
       const now = performance.now();
-      const moving = document.querySelector('html[data-forms-coming], .mdc-dialog--opening, .mdc-dialog--closing, .mdc-menu-surface--animating-open, .mdc-menu-surface--animating-closed');
-      if (now < end && (moving || now - last < 100)) return setTimeout(() => requestAnimationFrame(look), 20);
+      const moving = document.querySelector('.mdc-dialog--opening, .mdc-dialog--closing, .mdc-menu-surface--animating-open, .mdc-menu-surface--animating-closed');
+      // The forms of a big row are made while the page is idle: on a busy machine that takes as long as it takes.
+      const coming = now < giveUp && document.documentElement.hasAttribute('data-forms-coming');
+      if (coming) end = now + 8000;
+      if (coming || now < end && (moving || now - last < 100)) return setTimeout(() => requestAnimationFrame(look), 20);
       seen.disconnect();
       resolve();
     };

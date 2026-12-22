@@ -37,6 +37,7 @@ async function openSlots(page, app) {
   await page.waitForTimeout(400);
   await page.evaluate(C.clickNth, ['.mdc-drawer .mdc-deprecated-list-item:has(.mdi-content-save), .mdc-top-app-bar button:has(.mdi-content-save)', 0]);
   await page.locator(`${dialog} .mdi-menu-right`).waitFor();
+  await page.evaluate(C.quiet); // an opening dialog takes the focus: what is typed before that is lost
 }
 async function start(page, app) {
   await page.goto(BASE + 'index.html', { waitUntil: 'domcontentloaded' });
@@ -83,8 +84,21 @@ const suites = {
     assert.equal((await names(page))[1], 'Second');
     await page.locator(`${dialog} .mdc-switch, ${dialog} button[role=switch]`).first().click();
     await page.getByText('Oldest').waitFor({ timeout: 5000 });
-    const dbs = await page.evaluate(() => indexedDB.databases());
-    assert.equal(dbs.find((db) => db.name === 'cyoaDB').version, 1);
+    await page.waitForFunction(async () => (await indexedDB.databases()).find((db) => db.name === 'cyoaDB')?.version === 1);
+  }],
+  'viewer: save while another tab holds the old database': ['viewer', [], async (page) => {
+    const other = await page.context().newPage();
+    await other.goto(BASE + 'project.json');
+    await other.evaluate(() => new Promise((resolve, reject) => {
+      indexedDB.deleteDatabase('cyoaDB');
+      const request = indexedDB.open('cyoaDB', 3);
+      request.onupgradeneeded = () => { request.result.createObjectStore('cyoaStore'); request.result.createObjectStore('buildStore'); };
+      request.onsuccess = () => { window.held = request.result; resolve(); };
+      request.onerror = () => reject(request.error);
+    }));
+    await start(page, 'viewer');
+    await page.locator(`${dialog} button:has(.mdi-content-save)`).first().click();
+    await page.locator(`${dialog} .mdi-play`).waitFor({ timeout: 5000 });
   }],
   'editor: save, load': ['editor', [['cyoaPlusDB', 1, { buildStore: [undefined, []] }]], async (page) => { // the viewer had made the database without a place for projects
     await page.locator(`${dialog} button:has(.mdi-content-save)`).first().click();

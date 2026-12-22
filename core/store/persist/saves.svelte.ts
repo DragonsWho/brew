@@ -23,8 +23,8 @@ const OLD_STORES = { buildStore: { keyPath: 'title' } };
 /** Builds of an old engine on the same site: only the titles, see loadOldBuild. */
 export const oldSaveSlots = $state<SaveSlot[]>(emptySlots());
 
-/** The first ICC Plus 2 took `cyoaDB` over with a higher version, which locks the old engines out. Its slots move to
- *  the database of today, then the old one is made again. A slot that exists already is newer and stays. */
+/** The first ICC Plus 2 took `cyoaDB` over with a higher version, which locks the old engines out: its slots move to the
+ *  database of today. A slot that exists already is newer and stays. Returns the builds of the old engines in it. */
 async function moveSlots(from: IDBDatabase, to: IDBDatabase) {
     const isOld = ({ value }: { value: any }) => typeof value?.title !== 'undefined';
     const builds = await entries(from, 'buildStore');
@@ -34,22 +34,28 @@ async function moveSlots(from: IDBDatabase, to: IDBDatabase) {
             for (const { key, value } of items) if (!taken.has(key)) slots.put(value, key);
         });
     }
-    from.close();
+    return builds.filter(isOld);
+}
+
+/** Makes `cyoaDB` again for the old engines. Hangs as long as another tab holds it: nothing may wait for this. */
+async function remakeOldDB(builds: { value: any }[]) {
     await deleteDB(OLD_DB);
     const old = await openDB(OLD_DB, OLD_STORES);
-    await write(old, 'buildStore', (slots) => builds.filter(isOld).forEach(({ value }) => slots.put(value)));
-    return old;
+    await write(old, 'buildStore', (slots) => builds.forEach(({ value }) => slots.put(value)));
+    old.close();
 }
 
 async function openAll() {
     const db = await openDB('cyoaPlusDB', { cyoaStore: undefined, buildStore: undefined });
     try {
-        let old = await openDB(OLD_DB, OLD_STORES);
-        if (old.version > 1) old = await moveSlots(old, db);
-        (await entries(old, 'buildStore')).slice(0, SLOTS).forEach(({ value }, i) => {
+        const old = await openDB(OLD_DB, OLD_STORES);
+        const isTaken = old.version > 1;
+        const builds = isTaken ? await moveSlots(old, db) : await entries(old, 'buildStore');
+        old.close();
+        if (isTaken) remakeOldDB(builds).catch(console.error);
+        builds.slice(0, SLOTS).forEach(({ value }, i) => {
             Object.assign(oldSaveSlots[i], { stored: true, name: value.title, time: 'Unknown' });
         });
-        old.close();
     } catch (error) {
         console.error(error); // The slots of today work without the old ones.
     }
