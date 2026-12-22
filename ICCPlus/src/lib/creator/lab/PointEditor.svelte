@@ -1,0 +1,111 @@
+<!-- The everyday settings of a point type, over the point bar; the gear opens all of them. -->
+<svelte:window onpointerdowncapture={outside} onresize={place} onkeydown={(e) => { if (e.key === 'Escape') close(); }} />
+{#if open}
+    {@const point = open.point}
+    {#key point}
+        <div bind:this={node} class="point-editor" role="dialog" aria-label="Points" style:left={x + 'px'} style:bottom={y + 'px'}>
+            <label class="name">Name <input value={point.name} oninput={(e) => renamePoint(point, e.currentTarget.value)} use:focus={!!open.isNew} /></label>
+            <label class="start">Starts with <input type="number" step={point.allowFloat ? 'any' : 1} value={point.initValue ?? point.startingSum}
+                oninput={(e) => { const n = e.currentTarget.valueAsNumber; if (!Number.isNaN(n)) setStart(point, point.allowFloat ? n : Math.trunc(n)); }} /></label>
+            <div class="words" role="group" aria-label="On the bar">
+                <input aria-label="Text before" placeholder="before" bind:value={point.beforeText} />
+                <b>{point.startingSum}</b>
+                <input aria-label="Text after" placeholder="after" bind:value={point.afterText} />
+            </div>
+            {@render check('Can go below zero', !point.belowZeroNotAllowed, (on) => point.belowZeroNotAllowed = !on)}
+            {@render check('Player sees it on the bar', !point.isNotShownPointBar, (on) => point.isNotShownPointBar = !on)}
+            {@render check('Always on my bar while editing', !point.editorHidden, (on) => { if (on) delete point.editorHidden; else point.editorHidden = true; })}
+            <div class="foot">
+                <button onclick={() => { pointEdit.advanced = point; close(); }}><i class="mdi mdi-cog"></i> All settings</button>
+                <button class="delete" class:sure={isSure} onclick={remove}><i class="mdi mdi-trash-can"></i> {isSure ? `Delete with ${used} ${used === 1 ? 'price' : 'prices'}?` : 'Delete'}</button>
+            </div>
+        </div>
+    {/key}
+{/if}
+{#if pointEdit.advanced}
+    {@const point = pointEdit.advanced}
+    <Dialog open escapeKeyAction={dlgVariables.currentDialog === 'none' ? 'close' : ''} surface$style="width: 800px; max-width: calc(100vw - 32px);" onSMUIDialogClosed={() => pointEdit.advanced = undefined}>
+        <Title class="dialog-title" tabindex={0} autofocus>{point.name || 'Points'}</Title>
+        <Content class="pb-0">
+            <PointForm {point} />
+            <Button onclick={() => { dlgVariables.point = point; dlgVariables.currentDialog = 'appPointSettings'; }}><Label>Colors and icon</Label></Button>
+        </Content>
+        <Actions><Button action="close"><Label class="dialog-actions--btn">Close</Label></Button></Actions>
+    </Dialog>
+{/if}
+
+{#snippet check(label: string, isOn: boolean, set: (on: boolean) => void)}
+    <label class="check"><input type="checkbox" checked={isOn} onchange={(e) => set(e.currentTarget.checked)} /> {label}</label>
+{/snippet}
+
+<script lang="ts">
+    import Button, { Label } from '@smui/button';
+    import Dialog, { Actions, Content, Title } from '@smui/dialog';
+    import { dlgVariables } from '$core/store/state/ui.svelte';
+    import { pricesIn, removePoint, renamePoint, setStart } from '$lib/store/editor/objects';
+    import PointForm from '../Features/PointForm.svelte';
+    import { pointEdit } from './price.svelte';
+
+    const open = $derived(pointEdit.open);
+    let node = $state<HTMLElement>();
+    let x = $state(0);
+    let y = $state(0);
+    let isSure = $state(false);
+    let used = $state(0);
+
+    $effect(() => {
+        if (!open || !node) return;
+        isSure = false;
+        place();
+    });
+    function place() {
+        if (!open || !node) return;
+        const { width } = node.getBoundingClientRect();
+        x = Math.max(6, Math.min(innerWidth - width - 6, open.at.left + open.at.width / 2 - width / 2));
+        y = innerHeight - open.at.top + 14;
+    }
+    function close() {
+        pointEdit.open = undefined;
+    }
+    function outside(e: PointerEvent) {
+        if (open && !node?.contains(e.target as Node)) close();
+    }
+    // Points that are used take their prices with them: ask once more, in the same place.
+    function remove() {
+        used = pricesIn(open!.point).length;
+        if (used && !isSure) {
+            isSure = true;
+            return;
+        }
+        const { point } = open!;
+        close();
+        removePoint(point);
+    }
+    function focus(input: HTMLInputElement, isOn: boolean) {
+        if (!isOn) return;
+        input.focus({ preventScroll: true });
+        input.select();
+    }
+</script>
+
+<style>
+    .point-editor {
+        position:fixed; z-index:62; display:grid; grid-template-columns:1fr 92px; gap:8px; width:min(330px, calc(100vw - 12px)); padding:14px; border-radius:12px;
+        color:var(--ink, #202127); background:var(--panel, #d5d6da); border:1px solid #80838b66; box-shadow:0 6px 24px #0005; font:14px/1.4 system-ui;
+    }
+    .name, .start { display:grid; gap:3px; }
+    input:not([type=checkbox]) { width:100%; min-width:0; height:34px; padding:0 9px; border:0; border-radius:6px; background:var(--input, #fff); color:inherit; font:inherit; }
+    .words, .check, .foot { grid-column:1 / -1; }
+    .words { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:9px; }
+    .words input:first-child { text-align:right; }
+    .check { display:flex; align-items:center; gap:8px; cursor:pointer; }
+    .check input { width:17px; height:17px; accent-color:var(--action, #454955); }
+    .foot { display:flex; justify-content:space-between; margin:4px -6px -6px; }
+    .foot button { padding:7px 9px; border:0; border-radius:7px; background:transparent; color:inherit; }
+    .foot button:hover { background:#85889438; }
+    .foot .sure { background:#a3263a; color:#fff; }
+    @media (prefers-reduced-motion:no-preference) {
+        .point-editor { animation:rise .16s ease-out; transform-origin:50% 100%; }
+        @keyframes rise { from { opacity:0; transform:translateY(8px) scale(.96); } }
+    }
+</style>

@@ -78,15 +78,47 @@ const nameOf = (point: PointType) => point.name.trim() || 'points';
 const wordsOf = (point: PointType, isGain: boolean) => point.useScoreText ? [point.scoreBeforeText ?? '', point.scoreAfterText ?? '']
     : [point.plussOrMinusAdded ? '' : isGain ? 'Gain:' : app.defaultBeforePoint, nameOf(point)];
 
-/** A ready price: `value` is what the choice costs, below 0 what it gives. Without a point type the project gets its first one. */
-export function addPrice(obj: Choice | SelectableAddon, pointId: string | undefined, value: number): Score {
-    let point = pointTypeMap.get(pointId ?? '');
-    if (!point) {
-        const id = generateId(0, 4, 'point');
-        app.pointTypes.push({ id, name: 'Points', startingSum: 0, initValue: 0, activatedId: '', beforeText: 'Points:', afterText: '', category: -1 });
-        point = app.pointTypes[app.pointTypes.length - 1];
-        pointTypeMap.set(id, point);
+/** A new point type; the first one is simply "Points". */
+export function addPoint(): PointType {
+    const id = generateId(0, 4, 'point');
+    const names = new Set(app.pointTypes.map(({ name }) => name));
+    let name = 'Points';
+    for (let n = 2; names.has(name); n++) name = `Points ${n}`;
+    app.pointTypes.push({ id, name, startingSum: 0, initValue: 0, activatedId: '', beforeText: `${name}:`, afterText: '', category: -1 });
+    const point = app.pointTypes[app.pointTypes.length - 1];
+    pointTypeMap.set(id, point);
+    return point;
+}
+/** Every price in this point type: the choice or addon and the score. */
+export function pricesIn(point: PointType) {
+    const result: [Choice | SelectableAddon, Score][] = [];
+    for (const row of [...app.rows, ...app.backpack]) for (const choice of row.objects) for (const obj of [choice, ...choice.addons ?? []]) {
+        for (const score of (obj as Choice).scores ?? []) if (score.id === point.id) result.push([obj as Choice, score]);
     }
+    return result;
+}
+/** The words that repeat the old name follow: on the bar and in the prices. */
+export function renamePoint(point: PointType, name: string) {
+    const isBarName = point.beforeText === `${point.name}:`;
+    const prices = pricesIn(point).filter(([, score]) => score.afterText === wordsOf(point, false)[1]);
+    point.name = name;
+    if (isBarName) point.beforeText = `${name}:`;
+    if (!point.useScoreText) for (const [, score] of prices) score.afterText = nameOf(point);
+}
+/** What the game starts with; what the choices selected right now have changed stays. */
+export function setStart(point: PointType, value: number) {
+    point.startingSum += value - (point.initValue ?? point.startingSum);
+    point.initValue = value;
+}
+export function removePoint(point: PointType) {
+    for (const [obj, score] of pricesIn(point)) removeScore(obj, obj.scores.indexOf(score));
+    app.pointTypes.splice(app.pointTypes.indexOf(point), 1);
+    pointTypeMap.delete(point.id);
+}
+
+/** A price on a card: `value` is what the choice takes, below 0 what it gives. */
+export function addPrice(obj: Choice | SelectableAddon, pointId: string | undefined, value: number): Score {
+    const point = pointTypeMap.get(pointId ?? '') ?? app.pointTypes[0] ?? addPoint();
     addScore(obj);
     const score = obj.scores[obj.scores.length - 1];
     const [beforeText, afterText] = wordsOf(point, value < 0);

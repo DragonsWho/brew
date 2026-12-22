@@ -5,14 +5,15 @@
         </AppBarSection>
         <AppBarSection class="pointbar-center--{place}">
             {#each app.pointTypes as point}
-                {#if checkPointEnable(point)}
+                {#if edit ? edit.isOnBar(point) : checkPointEnable(point)}
                     <div class="py-0 justify-center" style={textStyle}>
-                        <AppPointBar {point} />
+                        {#if edit}{@render edit.point(point, view)}{:else}{@render view(point)}{/if}
                     </div>
                 {/if}
             {/each}
         </AppBarSection>
         <AppBarSection class="py-0 justify-center">
+            {@render edit?.end(iconStyle)}
             {#if app.backpack.length > 0 && (!app.hideBackpackBtn || app.hideBackpackBtn === app.btnBackpackIsOn)}
                 <IconButton class="pointbar-icons" onclickcapture={openBackpack} aria-label="Open Backpack Window" style={iconStyle}>
                     <i class="mdi mdi-checkbox-marked-circle-outline"></i>
@@ -21,6 +22,12 @@
         </AppBarSection>
     </AppBarRow>
 </TopAppBar>
+{#snippet view(point: PointType)}<AppPointBar {point} />{/snippet}
+
+<script module lang="ts">
+    /** The editor's own bar: which points are on it, what surrounds each of them, what stands at the end. */
+    export type BarEdit = { isOnBar: (point: PointType) => boolean; point: Snippet<[PointType, Snippet<[PointType]>]>; end: Snippet<[string]> };
+</script>
 
 <script lang="ts">
     // The bar with the points and the backpack button. The page draws the buttons on the left (`start`).
@@ -31,8 +38,9 @@
     import { app } from '../store/state/app.svelte';
     import { checkPointEnable } from '../store/engine/requirements';
     import { hexToRgba } from '../store/styling/styling';
+    import type { PointType } from '../store/types';
 
-    let { place, position, openBackpack, start }: { place: 'viewer' | 'creator', position: string, openBackpack: () => void, start: Snippet<[string]> } = $props();
+    let { place, position, openBackpack, start, edit }: { place: 'viewer' | 'creator', position: string, openBackpack: () => void, start: Snippet<[string]>, edit?: BarEdit } = $props();
 
     const barStyle = $derived.by(() => {
         const s = app.styling;

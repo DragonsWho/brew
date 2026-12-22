@@ -70,12 +70,13 @@
         </Drawer>
     {/if}
     {#if bCreatorMode && !preview && lab('quick-prices')}<PriceEditor />{/if}
+    {#if barEdit}<PointEditor />{/if}
     <div class="s-main" class:studio-main={studio || preview} class:studio-focus={studio && focus && !preview} style={mainStyle}>
         {#if app.showMusicPlayer}
             <MusicBar style={useAltMenu.value ? 'max-width: 100vw;' : 'max-width: calc(100vw - 56px);'} />
         {/if}
-        {#if pointBarIsOn()}
-            <PointBar place="creator" position="max-width: {useAltMenu.value ? '100%' : 'calc(100% - 56px)'}; bottom: 0;" openBackpack={() => currentDialog = 'dlgBackpack'}>
+        {#if pointBarIsOn() || barEdit}
+            <PointBar place="creator" position="max-width: {useAltMenu.value ? '100%' : 'calc(100% - 56px)'}; bottom: 0;" openBackpack={() => currentDialog = 'dlgBackpack'} edit={barEdit}>
                 {#snippet start(iconStyle)}
                     {#if app.importedChoicesIsOpen}
                         <IconButton class="pointbar-icons" onclickcapture={() => currentDialog = 'appBuildForm'} aria-label="Open Import Window" style={iconStyle}>
@@ -259,6 +260,8 @@
     import { lab } from './lab/flags.svelte';
     import InsertTools from './lab/InsertTools.svelte';
     import PriceEditor from './lab/PriceEditor.svelte';
+    import PointEditor from './lab/PointEditor.svelte';
+    import * as barPoints from './lab/BarPoints.svelte';
     import StudioNav from './lab/StudioNav.svelte';
     import FirstRow from './lab/FirstRow.svelte';
     import { addChoice } from '../store/editor/rows';
@@ -432,6 +435,7 @@
     
     let currentDialog = $state<'none' | 'appFeature' | 'appDesign' | 'appSaveLoad' | 'appBuildForm' | 'appIdSearch' | 'dlgBackpack' | 'appRowList' | 'appGlobalSettings' | 'appSearchForm'>('none');
     let { bCreatorMode }: { bCreatorMode: boolean } = $props();
+    const barEdit = $derived(bCreatorMode && !preview && lab('point-bar') ? { isOnBar: barPoints.isOnBar, point: barPoints.barPoint, end: barPoints.barEnd } : undefined);
     const floating = $derived(studio && bCreatorMode && !preview && lab('floating-tools'));
     let width = $state(0);
     let mainDiv = $state<HTMLDivElement>();

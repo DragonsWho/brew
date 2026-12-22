@@ -5,14 +5,13 @@
         {#if open.choice.isActive}
             <span class="note">Deselect the choice to change its price</span>
         {:else}
-            <button class="kind" title="Costs or gives" onclick={() => change(-open.score.value)}>{isGain ? 'Gives' : 'Costs'}</button>
-            <button aria-label="Less" onclick={() => step(-1)}>−</button>
-            <input type="number" min="0" step={point?.allowFloat ? 'any' : 1} aria-label="Amount" value={Math.abs(open.score.value)} use:focus
-                oninput={(e) => { const n = e.currentTarget.valueAsNumber; if (!Number.isNaN(n)) change(isGain ? -Math.abs(n) : Math.abs(n)); }}
+            <button class="kind" title="Takes or gives; type - or + before the amount to change it" onclick={() => turn(!isGain)}>{isGain ? 'Gives' : 'Takes'}</button>
+            <button aria-label="Less" onclick={() => set(Math.max(0, amount - 1))}>−</button>
+            <input inputmode="decimal" autocomplete="off" aria-label="Amount" value={amount} use:focus {oninput}
                 onkeydown={(e) => { if (e.key === 'Enter' || e.key === 'Escape') { e.stopPropagation(); price.open = undefined; } }} />
-            <button aria-label="More" onclick={() => step(1)}>+</button>
-            {#if app.pointTypes.length > 1 || !point}
-                <select aria-label="Points" value={open.score.id} onchange={(e) => changePrice(open.score, open.score.value, e.currentTarget.value)}>
+            <button aria-label="More" onclick={() => set(amount + 1)}>+</button>
+            {#if app.pointTypes.length > 0}
+                <select aria-label="Points" value={open.score.id} onchange={(e) => { price.lastPoint = e.currentTarget.value; changePrice(open.score, open.score.value, e.currentTarget.value); }}>
                     {#each app.pointTypes as type (type.id)}<option value={type.id}>{type.name || type.id}</option>{/each}
                 </select>
             {/if}
@@ -22,13 +21,12 @@
 {/if}
 
 <script lang="ts">
-    import { app, pointTypeMap } from '$core/store/state/app.svelte';
+    import { app } from '$core/store/state/app.svelte';
     import { changePrice, removeScore } from '$lib/store/editor/objects';
     import { endEditingWithClick } from './card-click';
     import { price } from './price.svelte';
 
     const open = $derived(price.open!);
-    const point = $derived(open && pointTypeMap.get(open.score.id));
     let node = $state<HTMLElement>();
     let x = $state(0);
     let y = $state(0);
@@ -38,10 +36,21 @@
         if (open && open.score.value !== 0) isGain = open.score.value < 0;
     });
 
-    const change = (value: number) => changePrice(open.score, value);
-    function step(by: number) {
-        const amount = Math.max(0, Math.abs(open.score.value) + by);
-        change(isGain ? -amount : amount);
+    const amount = $derived(open ? Math.abs(open.score.value) : 0);
+    const set = (value: number) => changePrice(open.score, isGain ? -value : value);
+    function turn(toGain: boolean) {
+        const value = amount;
+        isGain = toGain;
+        set(value);
+    }
+    function oninput(e: Event & { currentTarget: HTMLInputElement }) {
+        const [, sign, digits] = e.currentTarget.value.replace(',', '.').match(/^\s*([-−+]?)\s*(.*)$/)!;
+        if (sign) {
+            turn(sign === '+');
+            e.currentTarget.value = digits;
+        }
+        const value = parseFloat(digits);
+        if (value >= 0) set(value);
     }
     function remove() {
         const { choice, score } = open;
@@ -82,8 +91,7 @@
     button:hover { background:#85889438; }
     .kind { padding:0 10px; font-weight:600; }
     input, select { height:34px; border:0; border-radius:6px; background:var(--input, #fff); color:inherit; }
-    input { width:64px; text-align:center; font-size:17px; font-weight:600; appearance:textfield; }
-    input::-webkit-inner-spin-button { appearance:none; }
+    input { width:64px; text-align:center; font-size:17px; font-weight:600; }
     select { max-width:130px; padding:0 6px; }
     .note { padding:6px 10px; }
     @media (prefers-reduced-motion:no-preference) {

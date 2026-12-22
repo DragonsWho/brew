@@ -845,7 +845,9 @@ export type PointType = {
     category?: number,
     useScoreText?: boolean,
     scoreBeforeText?: string,
-    scoreAfterText?: string
+    scoreAfterText?: string,
+    /** Editor only: rarely used, waits in the pocket of the point bar. */
+    editorHidden?: boolean
 };
 export type Variable = {
     id: string,

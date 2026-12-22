@@ -69,19 +69,28 @@ try {
         assert.equal(await page.locator('[contenteditable=true]').count(), 0);
         assert.deepEqual(await active(), [false, false]);
         assert.deepEqual((await objects())[0], [`${title0} & more`, `${text0}\n1 &lt; 2`, [], false]);
-        await page.getByRole('button', { name: 'Prices' }).click();
-        const chip = await page.locator('[data-price="0"]').boundingBox(), to = await card(1).boundingBox();
-        await page.mouse.move(chip.x + 20, chip.y + 10);
-        await page.mouse.down();
-        await page.mouse.move(chip.x - 40, chip.y + 10, { steps: 4 });
-        await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 4 });
-        await page.mouse.up();
+        const drag = async (from, to) => {
+            const a = await from.boundingBox(), b = await to.boundingBox();
+            await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+            await page.mouse.down();
+            await page.mouse.move(a.x - 30, a.y - 20, { steps: 4 });
+            await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 4 });
+            await page.mouse.up();
+        };
+        await drag(page.getByRole('button', { name: 'Insert price' }), card(1));
         await page.getByLabel('Amount').waitFor();
         await page.keyboard.type('12');
         await page.getByRole('button', { name: 'More', exact: true }).click();
         assert.deepEqual((await objects())[1], [title1, text1, [['Cost:', 13, 'Points']], false]);
-        await page.getByRole('button', { name: 'Costs', exact: true }).click();
-        assert.deepEqual((await objects())[1][2], [['Gain:', -13, 'Points']]);
+        const amount = page.getByLabel('Amount');
+        const price = async () => (await objects())[1][2][0];
+        for (const [typed, expected] of [['+4', ['Gain:', -4, 'Points']], ['7', ['Gain:', -7, 'Points']], ['-13', ['Cost:', 13, 'Points']]]) {
+            await amount.fill('');
+            await amount.pressSequentially(typed);
+            assert.deepEqual(await price(), expected);
+        }
+        await page.getByRole('button', { name: 'Takes', exact: true }).click();
+        assert.deepEqual(await price(), ['Gain:', -13, 'Points']);
         // A click beside it only closes it; one click on the price selects the card, a double click opens it again.
         const beside = await card(0).boundingBox();
         await page.mouse.click(beside.x + 6, beside.y + 6);
@@ -99,6 +108,41 @@ try {
         assert.deepEqual(await active(), [false, false]);
         await page.getByRole('button', { name: 'Delete price' }).click();
         assert.deepEqual((await objects())[1][2], []);
+
+        // The points on the bar: new ones, their settings, a price dragged from there, the pocket, delete.
+        const points = () => page.evaluate(() => window.debugApp.pointTypes.map(p => [p.name, p.initValue, p.startingSum, p.beforeText, !!p.belowZeroNotAllowed, !!p.isNotShownPointBar, !!p.editorHidden]));
+        const settings = page.getByRole('dialog', { name: 'Points' });
+        await page.getByRole('button', { name: 'New points' }).click();
+        await page.keyboard.type('Gold');
+        await settings.getByLabel('Starts with').fill('50');
+        await settings.getByLabel('Can go below zero').uncheck();
+        await settings.getByLabel('Player sees it on the bar').uncheck();
+        assert.deepEqual((await points())[1], ['Gold', 50, 50, 'Gold:', true, true, false]);
+        await page.keyboard.press('Escape');
+        const gold = page.locator('.bar-point', { hasText: 'Gold' });
+        await drag(gold, card(0));
+        await amount.pressSequentially('8');
+        await page.keyboard.press('Enter');
+        assert.deepEqual((await objects())[0][2], [['Cost:', 8, 'Gold']]);
+        await gold.dblclick();
+        await settings.getByLabel('Name').fill('Coins');
+        assert.deepEqual((await objects())[0][2], [['Cost:', 8, 'Coins']]);
+        await settings.getByLabel('Always on my bar while editing').uncheck();
+        await page.keyboard.press('Escape');
+        const coins = page.locator('.bar-point', { hasText: 'Coins' });
+        assert.equal(await coins.isVisible(), false);
+        await page.getByLabel('Rarely used points').hover();
+        await coins.dblclick();
+        await settings.getByRole('button', { name: 'Delete' }).click();
+        assert.equal((await points()).length, 2);
+        await settings.getByRole('button', { name: 'Delete with 1 price?' }).click();
+        assert.deepEqual((await points()).map(p => p[0]), ['Points']);
+        assert.deepEqual((await objects())[0][2], []);
+        await page.locator('.bar-point').dblclick();
+        await settings.getByRole('button', { name: 'All settings' }).click();
+        await page.locator('.mdc-dialog--open').getByText('Add a + or - in front of the scores.').waitFor();
+        await page.keyboard.press('Escape');
+        await page.locator('.mdc-dialog--open').waitFor({ state: 'detached' }).catch(() => {});
     }
     // The rest of this walk starts from the untouched demo.
     await page.reload();

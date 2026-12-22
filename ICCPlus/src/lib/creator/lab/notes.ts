@@ -42,8 +42,13 @@ export const NOTES: LabNote[] = [
     },
     {
         id: 'quick-prices', group: 'Choice card', title: 'Prices to drag onto cards',
-        what: 'The palette on the right offers a "Costs 5" and a "Gives 5" for each point type. Drop one on a card and type the amount; double-click a price on a card to change it. Random and calculated scores open the form.',
+        what: 'Drag the tag from the palette, or the points themselves from the point bar, onto a card and type the amount: -4 takes, +4 gives. Double-click a price on a card to change the amount or the points. Random and calculated scores open the form.',
         why: 'Nine games in ten use points, and most prices are just a number.',
+    },
+    {
+        id: 'point-bar', group: 'Choice card', title: 'Points live on the point bar',
+        what: 'Double-click points on the bar for their name, start, texts and visibility; the gear opens all settings. + adds new ones. Points you rarely need wait in a pocket at the end of the bar.',
+        why: 'Points were two menus deep. Half of the games have two kinds of points or fewer; the few with dozens keep Features, Points.',
     },
     {
         id: 'insert-choice', group: 'Choice card', title: 'Insert after a choice',
