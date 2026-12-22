@@ -1,87 +1,44 @@
 import { plainText } from './html';
-import { type Requireds, type ExprNode, type PointType, type Row, type ChoiceMap, type Group, type Variable, type Word, type RowDesignGroup, type ObjectDesignGroup, type GlobalRequirement } from '../types';
+import { type Requireds, type PointType, type Row, type ChoiceMap, type Group, type Variable, type Word, type RowDesignGroup, type ObjectDesignGroup, type GlobalRequirement } from '../types';
 import { type SvelteMap } from 'svelte/reactivity';
 import { activatedMap, rowMap, variableMap, choiceMap, app, pointTypeMap, groupMap, wordMap, rowDesignMap, objectDesignMap, scoreSet, globalReqMap, sfxMap } from '../state/app.svelte';
 import { getMoreValue, evaluateNode } from '../engine/requirements';
 
+/** The build as text ("Export/Import Choices"): what is active, in the order it was activated. */
 export function getSelectedObjectId() {
-    let result: string[] = [];
+    const result: string[] = [];
 
     for (const [id, val] of activatedMap) {
         if (val.isRowButton) {
-            const rMap = rowMap.get(id);
-
-            if (typeof rMap !== 'undefined') {
-                let text = `${id}/RP#${val.rndPoint}/NUM#${val.pointNum}`;
-
-                result.push(text);
-            }
+            if (rowMap.has(id)) result.push(`${id}/RP#${val.rndPoint}/NUM#${val.pointNum}`);
         } else if (val.isVariable) {
-            const vMap = variableMap.get(id);
-
-            if (typeof vMap !== 'undefined') {
-                result.push(id);
-            }
+            if (variableMap.has(id)) result.push(id);
         } else {
-            const cMap = choiceMap.get(id);
-
-            if (typeof cMap !== 'undefined') {
-                const aChoice = cMap.choice;
-                let text = id;
-                let rnd: string[] = [];
-
-                if (val.multiple === 0) {
-                    for (let i = 0; i < aChoice.scores.length; i++) {
-                        const score = aChoice.scores[i];
-
-                        if (score.isRandom && score.setValue) {
-                            rnd.push(`${i}:${score.value}`);
-                        }
-                    }
-
-                    if (rnd.length > 0) {
-                        text += `/RS#${rnd.join('/AND#')}`;
-                    }
-
-                    if (aChoice.isActivateRandom && aChoice.activatedRandom) {
-                        text += `/RND#${aChoice.activatedRandom.join('/AND#').replace(/\/ON#/g, '/RON#')}`;
-                    }
-                    
-                    if (aChoice.textfieldIsOn && aChoice.customTextfieldIsOn && typeof aChoice.wordChangeSelect !== 'undefined') {
-                        text += `/WORD#${aChoice.wordChangeSelect.replace(/,/g, '/CHAR#')}`;
-                    }
-                    
-                    if (aChoice.isImageUpload && aChoice.image !== aChoice.defaultImage) {
-                        text += `/IMG#${aChoice.image.replace(/,/g, '/CHAR#')}`;
-                    }
-
-                    result.push(text);
-                } else {
-                    text += `/ON#${val.multiple}`;
-
-                    for (let i = 0; i < aChoice.scores.length; i++) {
-                        const score = aChoice.scores[i];
-
-                        if (score.isRandom && score.setValue) {
-                            rnd.push(`${i}:${score.value}`);
-                        }
-                    }
-
-                    if (rnd.length > 0) {
-                        text += `/RS#${rnd.join('/AND#')}`;
-                    }
-                    
-                    if (aChoice.isActivateRandom && aChoice.activatedRandomMul) {
-                        text += `/RND#${aChoice.activatedRandomMul.flat(2).join('/AND#').replace(/\/ON#/g, '/RON#')}`;
-                    }
-
-                    result.push(text);
-                }
-            }
+            const choice = choiceMap.get(id)?.choice;
+            if (choice) result.push(choiceEntry(id, choice, val.multiple));
         }
     }
 
     return result.join(',');
+}
+function choiceEntry(id: string, choice: ChoiceMap['choice'], multiple: number) {
+    const isSingle = multiple === 0;
+    let text = isSingle ? id : `${id}/ON#${multiple}`;
+
+    const rolled = choice.scores.flatMap((score, i) => score.isRandom && score.setValue ? [`${i}:${score.value}`] : []);
+    if (rolled.length > 0) text += `/RS#${rolled.join('/AND#')}`;
+
+    const random = isSingle ? choice.activatedRandom : choice.activatedRandomMul?.flat(2);
+    if (choice.isActivateRandom && random) text += `/RND#${random.join('/AND#').replace(/\/ON#/g, '/RON#')}`;
+
+    if (!isSingle) return text;
+    if (choice.textfieldIsOn && choice.customTextfieldIsOn && typeof choice.wordChangeSelect !== 'undefined') {
+        text += `/WORD#${choice.wordChangeSelect.replace(/,/g, '/CHAR#')}`;
+    }
+    if (choice.isImageUpload && choice.image !== choice.defaultImage) {
+        text += `/IMG#${choice.image.replace(/,/g, '/CHAR#')}`;
+    }
+    return text;
 }
 export function getTimestamp() {
     const now = new Date();
@@ -103,92 +60,37 @@ export function getChoiceLabel(str: string) {
     return '';
 }
 function getReqText(req: Requireds): string {
+    const needed = () => evaluateNode(getMoreValue(req.reqPoints, req.more));
+
     switch (req.type) {
         case 'id': {
-            const id = req.reqId.split('/ON#');
-            const cMap = choiceMap.get(id[0]);
-            if (typeof cMap !== 'undefined') {
-                const thisChoice = cMap.choice;
-
-                return `${id.length > 1 ? `${id[1]} ` : ''}${thisChoice.title}`;
-            }
-            break;
+            const [id, times] = req.reqId.split('/ON#');
+            const choice = choiceMap.get(id)?.choice;
+            return choice ? `${typeof times !== 'undefined' ? `${times} ` : ''}${choice.title}` : '';
         }
         case 'or': {
-            const val = [];
-            if (typeof req.orRequireds !== 'undefined') {
-                for (let i = 0 ; i < req.orRequireds.length; i++) {
-                    val.push(getReqText(req.orRequireds[i]));
-                }
-            }
-            if (app.orderOrReqText === '1') {
-                return `${val.join(', ')} ${typeof req.orNum !== 'undefined' ? `${app.defaultOrReq} ${req.orNum}` : `${app.defaultOrReq} 1`}`;
-            } else {
-                return `${typeof req.orNum !== 'undefined' ? `${req.orNum} ${app.defaultOrReq}` : `1 ${app.defaultOrReq}`} ${val.join(', ')}`;
-            }
+            const texts = (req.orRequireds ?? []).map(getReqText).join(', ');
+            const num = typeof req.orNum !== 'undefined' ? req.orNum : 1;
+            return app.orderOrReqText === '1' ? `${texts} ${app.defaultOrReq} ${num}` : `${num} ${app.defaultOrReq} ${texts}`;
         }
         case 'points': {
             const point = pointTypeMap.get(req.reqId);
-            if (typeof point !== 'undefined') {
-                const current: number | ExprNode = getMoreValue(req.reqPoints, req.more);
-                const result = evaluateNode(current);
-
-                return `${result} ${point.name}`;
-            }
-            break;
+            return point ? `${needed()} ${point.name}` : '';
         }
         case 'choice': {
-            const cMap = choiceMap.get(req.reqId);
-
-            if (typeof cMap !== 'undefined') {
-                const current: number | ExprNode = getMoreValue(req.reqPoints, req.more);
-                const result = evaluateNode(current);
-
-                return `${result} ${cMap.choice.title}`;
-            }
-            break;
+            const choice = choiceMap.get(req.reqId)?.choice;
+            return choice ? `${needed()} ${choice.title}` : '';
         }
         case 'selFromGroups':
         case 'selFromRows': {
-            const val = [];
-
-            if (req.type === 'selFromGroups' && typeof req.selGroups !== 'undefined') {
-                for (let i = 0; i < req.selGroups.length; i++) {
-                    const id = req.selGroups[i];
-                    const thisGroup = groupMap.get(id);
-                    if (typeof thisGroup !== 'undefined') {
-                        val.push(thisGroup.name);
-                    }
-                }
-            } else if (req.type === 'selFromRows' && typeof req.selRows !== 'undefined') {
-                for (let i = 0; i < req.selRows.length; i++) {
-                    const id = req.selRows[i];
-                    const thisRow = rowMap.get(id);
-                    if (typeof thisRow !== 'undefined') {
-                        val.push(thisRow.title);
-                    }
-                }
-            }
-
-            const current: number | ExprNode = getMoreValue(req.reqPoints, req.more);
-            const result = evaluateNode(current);
-
-            if (app.orderSelReqText === '1') {
-                return `${val.join(', ')} ${app.defaultOrReq} ${result}`;
-            } else {
-                return `${result} ${app.defaultOrReq} ${val.join(', ')}`;
-            }
+            const names = req.type === 'selFromGroups'
+                ? (req.selGroups ?? []).filter((id) => groupMap.has(id)).map((id) => groupMap.get(id)!.name)
+                : (req.selRows ?? []).filter((id) => rowMap.has(id)).map((id) => rowMap.get(id)!.title);
+            const texts = names.join(', ');
+            return app.orderSelReqText === '1' ? `${texts} ${app.defaultOrReq} ${needed()}` : `${needed()} ${app.defaultOrReq} ${texts}`;
         }
-        case 'selFromWhole': {
-            const current: number | ExprNode = getMoreValue(req.reqPoints, req.more);
-            const result = evaluateNode(current);
-
-            if (app.orderSelReqText === '1') {
-                return `${app.defaultOrReq} ${result}`;
-            } else {
-                return `${result} ${app.defaultOrReq}`;
-            }
-        }
+        case 'selFromWhole':
+            return app.orderSelReqText === '1' ? `${app.defaultOrReq} ${needed()}` : `${needed()} ${app.defaultOrReq}`;
     }
     return '';
 }

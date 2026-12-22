@@ -85,7 +85,7 @@ editor 2.9.6) – 10 fields from 2.9.0 (`viewerConfig`, loading screen, `smaller
   else offer the closest upstream build of the stamped version (built repo `wahaha303/ICCPlus`, per tag).
 - 1.x (vue-cli) games: not supported by "open from cafe" – the project is embedded in their bundle, and our loader
   upgrades 1.x on load, so patching the original needs its own check.
-- A web package (zip) made in this mode and opened again loads as a normal project: the mark is not read from zips.
+- A web package (zip) made in this mode opens again in this mode; only the images the author added (`images/new_…`) are read from it, the rest comes from the game's folder.
 
 ## Steps (plan 4.4)
 
