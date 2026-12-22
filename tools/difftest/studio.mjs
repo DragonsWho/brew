@@ -180,6 +180,33 @@ try {
         assert.equal(await design(), plain);
         await brush.getByRole('button', { name: 'Done' }).click();
 
+        // A picture dropped on a card, cut to a square in its frame, taken back.
+        await page.evaluate(async () => {
+            const canvas = Object.assign(document.createElement('canvas'), { width: 60, height: 40 });
+            canvas.getContext('2d').fillRect(0, 0, 30, 40);
+            const data = new DataTransfer();
+            data.items.add(new File([await new Promise((done) => canvas.toBlob(done))], 'a.png', { type: 'image/png' }));
+            for (const type of ['dragover', 'drop']) document.querySelector('[data-card]').dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: data }));
+        });
+        const frame = page.getByRole('dialog', { name: 'Fit the picture' });
+        await frame.getByRole('button', { name: '1:1' }).click();
+        await frame.getByRole('button', { name: 'Done' }).click();
+        const picture = page.locator('[data-card] img');
+        await page.waitForFunction(() => document.querySelector('[data-card] img')?.naturalWidth === 40);
+        assert.equal(await picture.evaluate((el) => el.naturalHeight), 40);
+        await page.waitForTimeout(500); // the page scrolls to the picture
+        await picture.hover();
+        const side = await page.getByRole('button', { name: 'Width of the picture, right' }).boundingBox();
+        await page.mouse.move(side.x + 7, side.y + 20);
+        await page.mouse.down();
+        await page.mouse.move(side.x - 93, side.y + 20, { steps: 4 });
+        await page.mouse.up();
+        assert.ok(await page.evaluate(() => window.debugApp.rows[0].styling.objectImageWidth < 90));
+        await page.keyboard.press('Control+z');
+        await page.keyboard.press('Control+z');
+        assert.equal(await design(), plain);
+        assert.deepEqual(await active(), [false, false]);
+
         // The points on the bar: new ones, their settings, a price dragged from there, the pocket, delete.
         const points = () => page.evaluate(() => window.debugApp.pointTypes.map(p => [p.name, p.initValue, p.startingSum, p.beforeText, !!p.belowZeroNotAllowed, !!p.isNotShownPointBar, !!p.editorHidden]));
         const settings = page.getByRole('dialog', { name: 'Points' });

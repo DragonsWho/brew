@@ -97,14 +97,13 @@
 {/if}
 
 <script lang="ts">
-    import { onDestroy } from 'svelte';
     import type { Component } from 'svelte';
     import ImageUpload from '$core/store/ImageUpload.svelte';
     import { app, choiceMap } from '$core/store/state/app.svelte';
     import { checkRequirements } from '$core/store/engine/requirements';
     import type { Choice, Row } from '$core/store/types';
     import { contrast, hexOf } from '$lib/store/editor/color';
-    import { canUndo, dropOwn, exceptions, forgetSteps, paintOver, scopeOf, styleFor, undo, type Scope, type Values } from '$lib/store/editor/paint.svelte';
+    import { canUndo, dropOwn, exceptions, paintOver, scopeOf, styleFor, undo, type Scope, type Values } from '$lib/store/editor/paint.svelte';
     import { textFonts } from '$lib/store/editor/state.svelte';
     import AppBackground from '../Design/AppBackground.svelte';
     import AppChoiceDesign from '../Design/AppChoiceDesign.svelte';
@@ -136,7 +135,6 @@
     const part = $derived(at?.part);
     const worn = $derived(LOOKS.find((x) => x.page === app.styling.backgroundColor && x.card.bg === app.styling.objectBgColor && x.taken.bg === app.styling.selFilterBgColor && x.fonts[0] === app.styling.objectTitle)?.name);
     const Dialog = $derived(dialog && (look && dialog !== 'image' ? AppFilter : DIALOG[dialog]));
-    onDestroy(forgetSteps);
 
     const isCard = $derived(!!at?.choice);
     const states = $derived(isCard && part !== 'image');

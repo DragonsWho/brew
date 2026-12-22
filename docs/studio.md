@@ -79,7 +79,10 @@ build without the lab query ignores the preferences.
 23. The brush opens paint mode: click a title, a price, a card, a heading, the page or the bar and change it for all cards, for
     the row or for that card (`store/editor/paint.svelte.ts`; a row or card gets its own copy of a design part when it is first
     needed). Without a selection: 20 ready looks (`lab/looks.ts`; `looks.test.ts` checks that every text can be read). A look
-    keeps the author's pictures, widths and rules (hidden when taken…). Undo goes back step by step until Done.
+    keeps the author's pictures, widths and rules (hidden when taken…). Undo goes back step by step, also after Done.
+24. Pictures on the page: drag their edges and the edges of the heading (`PictureTools.svelte`), drop a file on a card or a heading,
+    Fit or a double click opens the picture in its frame (`PictureFrame.svelte`, `store/editor/crop.ts`): move, size, turn, shape,
+    the same shape for all cards of the row. The cut replaces the picture, so every viewer shows the same.
 
 ## Design decisions
 

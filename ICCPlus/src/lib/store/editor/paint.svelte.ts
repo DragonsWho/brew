@@ -84,9 +84,12 @@ export function dropOwn(items: Holder[], fields?: string[]) {
 }
 
 type Before = { item?: Holder; values: Values };
-const steps = $state<{ list: Before[]; key?: string; at: number }[]>([]);
-const FLAGS = ['isPrivateStyling', 'styling', ...Object.keys(PARTS)];
-export const canUndo = () => steps.length > 0;
+const steps = $state<{ list: Before[]; game: Styling; key?: string; at: number }[]>([]);
+const FLAGS = ['isPrivateStyling', 'styling', 'image', 'imageLink', ...Object.keys(PARTS)];
+// Steps of a project that has been closed are not for this one.
+export const canUndo = () => steps.at(-1)?.game === app.styling;
+/** Before a picture is replaced. */
+export const rememberPicture = (items: Holder[]) => remember(items, []);
 export const forgetSteps = () => { steps.length = 0; };
 
 // Moving a slider is one step.
@@ -96,10 +99,12 @@ function remember(items: (Holder | undefined)[], fields: string[], key?: string)
         last.at = now;
         return;
     }
-    steps.push({ key, at: now, list: items.map((item) => ({ item, values: Object.fromEntries((item ? FLAGS : fields).map((name) => [name, $state.snapshot((item ?? app.styling)[name])])) })) });
+    if (!canUndo()) steps.length = 0;
+    steps.push({ game: app.styling, key, at: now, list: items.map((item) => ({ item, values: Object.fromEntries((item ? FLAGS : fields).map((name) => [name, $state.snapshot((item ?? app.styling)[name])])) })) });
     if (steps.length > 60) steps.shift();
 }
 export function undo() {
+    if (!canUndo()) return;
     for (const { item, values } of steps.pop()?.list ?? []) {
         const at = (item ?? app.styling) as Values;
         for (const [name, value] of Object.entries(values)) {

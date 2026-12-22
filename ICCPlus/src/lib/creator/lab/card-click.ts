@@ -1,7 +1,8 @@
 // One click on a card selects it; a double click on its text writes there (InPlaceText.svelte), on a price changes it
-// (InPlaceScore.svelte).
+// (InPlaceScore.svelte), on its picture opens the frame (PictureTools.svelte).
+import { lab } from './flags.svelte';
 
-const WAIT = 220; // ms for the second click; only on a text or a price, elsewhere the card is selected at once
+const WAIT = 220; // ms for the second click; only on a text, a price or a picture, elsewhere the card is selected at once
 let first: ReturnType<typeof setTimeout> | undefined;
 let endsEditing = false;
 
@@ -14,7 +15,7 @@ export function endEditingWithClick() {
 export function cardClick(e: MouseEvent, select: () => void) {
     const target = e.target as Element;
     if (endsEditing || target.closest('[contenteditable=true], .in-place:empty, .price.open p')) return;
-    if (!target.closest('.in-place, .price p')) return select();
+    if (!target.closest('.in-place, .price p') && !(lab('picture-frame') && target.closest('img'))) return select();
 
     if (e.detail === 1) {
         first = setTimeout(() => {

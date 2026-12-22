@@ -46,6 +46,21 @@ export const NOTES: LabNote[] = [
         why: 'Nine games in ten use points, and most prices are just a number.',
     },
     {
+        id: 'picture-edges', group: 'Look', title: 'Pictures: drag the edges',
+        what: 'Point at the picture of a row or a card: its edges can be dragged. Above or below the text this is its width, beside the text the share between the two. Point at a heading: its own width. Ctrl+Z takes it back.',
+        why: 'A picture of a row takes the whole width by default, or exactly half beside the text; both can be changed, but only by a number in the design menu.',
+    },
+    {
+        id: 'picture-frame', group: 'Look', title: 'Pictures: fit in a frame, on the page',
+        what: 'Fit over a picture (or a double click on it, or its lower edge) opens it in its frame at its place: drag it, make it larger, turn it, choose the shape – 1:1, 4:3… – for one card or for all of the row.',
+        why: 'The cropper of the image dialog shows the cut in a window of its own, one picture at a time, and the page only afterwards.',
+    },
+    {
+        id: 'picture-drop', group: 'Look', title: 'Pictures: drop a file on the page',
+        what: 'Drag a picture from a folder onto a card or a heading. If most pictures of the row have one shape, the new one gets it.',
+        why: 'A picture took four steps: edit, change image, choose the file, close.',
+    },
+    {
         id: 'paint', group: 'Look', title: 'Paint by clicking',
         what: 'The brush on the toolbar: click a title, a price, a card, the page or the bar and change its color, font, corners – for all cards, for the row or only for that card. A taken and a locked card have their own colors. With nothing chosen: 20 ready looks. Ctrl+Z takes a step back.',
         why: 'The same settings are spread over 12 dialogs of the Design menu, and a card that should differ is set up in other places than the rest. A newcomer starts from a page that already looks good.',

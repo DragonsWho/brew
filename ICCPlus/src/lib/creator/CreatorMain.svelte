@@ -71,7 +71,8 @@
     {/if}
     {#if bCreatorMode && !preview && lab('quick-prices')}<PriceEditor />{/if}
     {#if barEdit}<PointEditor />{/if}
-    {#if paint.on && bCreatorMode && !preview}<Paint />{/if}
+    {#if paint.on && bCreatorMode && !preview}<Paint />
+    {:else if bCreatorMode && !preview && !rule.data && (lab('picture-edges') || lab('picture-frame') || lab('picture-drop'))}<PictureTools />{/if}
     {#if rule.data && bCreatorMode && !preview}{#key rule.data}<RuleEditor data={rule.data} />{/key}{/if}
     <div class="s-main" class:studio-main={studio || preview} class:studio-focus={studio && focus && !preview} style={mainStyle}>
         {#if app.showMusicPlayer}
@@ -266,6 +267,7 @@
     import RuleEditor from './lab/RuleEditor.svelte';
     import { rule, takeOver } from './lab/rule.svelte';
     import Paint from './lab/Paint.svelte';
+    import PictureTools from './lab/PictureTools.svelte';
     import { paint } from './lab/paint.svelte';
     import * as barPoints from './lab/BarPoints.svelte';
     import StudioNav from './lab/StudioNav.svelte';
