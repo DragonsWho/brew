@@ -46,14 +46,28 @@ try {
         const card = n => page.locator('[data-card]').nth(n);
         const objects = () => page.evaluate(() => window.debugApp.rows[0].objects.map(o => [o.title, o.text, o.scores.map(s => [s.beforeText, s.value, s.afterText]), !!o.isActive]));
         const [[title0, text0], [title1, text1]] = await objects();
-        await card(0).getByLabel('Choice title').click();
+        const active = async () => (await objects()).map(o => o[3]);
+        const title = card(0).getByLabel('Choice title');
+        await title.click();
+        await page.waitForFunction(() => window.debugApp.rows[0].objects[0].isActive);
+        await title.click();
+        await page.waitForFunction(() => !window.debugApp.rows[0].objects[0].isActive);
+        // A click far below the cards opens nothing.
+        await page.mouse.click(300, 700);
+        assert.equal(await page.locator('[contenteditable=true]').count(), 0);
+        await title.dblclick();
         await page.keyboard.press('End');
         await page.keyboard.type(' & more');
         await page.keyboard.press('Enter');
         await page.keyboard.press('Control+End');
         await page.keyboard.press('Enter');
         await page.keyboard.type('1 < 2');
-        await page.keyboard.press('Escape');
+        // The click that ends writing does not select the card under it.
+        const other = await card(1).boundingBox();
+        await page.mouse.click(other.x + other.width / 2, other.y + 20);
+        await page.waitForTimeout(400);
+        assert.equal(await page.locator('[contenteditable=true]').count(), 0);
+        assert.deepEqual(await active(), [false, false]);
         assert.deepEqual((await objects())[0], [`${title0} & more`, `${text0}\n1 &lt; 2`, [], false]);
         await page.getByRole('button', { name: 'Prices' }).click();
         const chip = await page.locator('[data-price="0"]').boundingBox(), to = await card(1).boundingBox();
@@ -111,8 +125,8 @@ try {
         await advanced.nth(index).click();
     }
     await click('Preview');
-    // Beside the text: a click on the text writes in it.
-    await page.locator('[data-card]').first().click({ position: { x: 6, y: 6 } });
+    await click('The forest');
+    await page.waitForFunction(() => window.debugApp.rows[0].objects[0].isActive);
     const download = page.waitForEvent('download');
     await menu.hover();
     await click('Download JSON');

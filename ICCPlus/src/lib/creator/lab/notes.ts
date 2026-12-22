@@ -37,7 +37,7 @@ export const NOTES: LabNote[] = [
     },
     {
         id: 'in-place-text', group: 'Choice card', title: 'Write on the card',
-        what: 'Click the title or the text of a card and type, the row stays as the player sees it. Enter goes from the title to the text, Ctrl+B / I / U format, Esc ends. A click elsewhere on the card selects it as before; the wrench opens the full form.',
+        what: 'Double-click the title or the text of a card and type, the row stays as the player sees it. Enter goes from the title to the text, Ctrl+B / I / U format, Esc ends. One click selects the card as before; the wrench opens the full form.',
         why: 'Fixing one word in a long row should not turn the page into a form.',
     },
     {

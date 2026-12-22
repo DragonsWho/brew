@@ -1,6 +1,6 @@
 <!-- A price on a card: a click opens PriceEditor next to it. -->
 <!-- svelte-ignore a11y_click_events_have_key_events -->
-<div bind:this={node} class="in-place price" class:open={price.open?.score === score} role="button" tabindex="-1" aria-label="Change price" {onclick}>
+<div bind:this={node} class="price" class:open={price.open?.score === score} role="button" tabindex="-1" aria-label="Change price" {onclick}>
     {@render children()}
 </div>
 
@@ -12,7 +12,8 @@
     let { score, choice, children }: { score: Score; choice: Choice; children: Snippet } = $props();
     let node: HTMLElement;
 
-    function onclick() {
+    function onclick(e?: MouseEvent) {
+        if (e && !(e.target as Element).closest('p')) return;
         if (isSimple(score)) price.open = { score, choice, at: node };
         else choice.isEditModeOn = true;
     }

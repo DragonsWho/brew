@@ -1,6 +1,6 @@
 <!-- svelte-ignore a11y_click_events_have_key_events -->
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class="d-column choice row-{row.id} choice-{choice.id} {isActive ? 'choice-selected' : 'choice-unselected'} {isEnabled ? 'choice-enabled' : 'choice-disabled'} {(isActive && filterStyle.selOverlayOnImage) || (!isEnabled && filterStyle.reqOverlayOnImage) || (!isActive && backgroundStyle.isObjectBackgroundOverlay) ? 'bg-overlay ' : ''}w-100" style={objectBackground} data-card={edit ? choice.id : undefined} onclickcapture={activateObject}>
+<div class="d-column choice row-{row.id} choice-{choice.id} {isActive ? 'choice-selected' : 'choice-unselected'} {isEnabled ? 'choice-enabled' : 'choice-disabled'} {(isActive && filterStyle.selOverlayOnImage) || (!isEnabled && filterStyle.reqOverlayOnImage) || (!isActive && backgroundStyle.isObjectBackgroundOverlay) ? 'bg-overlay ' : ''}w-100" style={objectBackground} data-card={edit ? choice.id : undefined} onclickcapture={edit ? (e) => edit.click(e, () => activateObject(e)) : activateObject}>
     {#if choice.template >= 4 || choice.template === 1 || (app.minimizeTemplate && windowWidth <= app.smallerScreenPx) || row.choicesShareTemplate}
         <div class="d-column{sAddons ? '' : ' flex-fill'} w-100 p-0 align-items-center" style={sAddons ? objectFilter : undefined}>
             {@render oriTitle()}
@@ -195,8 +195,8 @@
 <script module lang="ts">
     import type { Snippet } from 'svelte';
 
-    /** The editor's own title, text and scores in a card. What is edited by a click has the class `in-place`. */
-    export type CardEdit = { text: Snippet<['title' | 'text']>; score: Snippet<[Score, Snippet<[Score]>]> };
+    /** The editor's own title, text and scores in a card; `click` decides whether a click on the card selects it. */
+    export type CardEdit = { text: Snippet<['title' | 'text']>; score: Snippet<[Score, Snippet<[Score]>]>; click: (e: MouseEvent, select: () => void) => void };
 </script>
 
 <script lang="ts">
@@ -361,7 +361,6 @@
         if (row.isInfoRow) return;
 
         const target = e && e.target ? e.target as HTMLElement : null
-        if (edit && target?.closest('.in-place')) return;
         const origRow = ownRow(row, choice.id);
 
         options.isOverDlg = false;

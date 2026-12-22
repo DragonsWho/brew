@@ -1,14 +1,18 @@
 <!-- The title or the text of a card, written where the player reads it. -->
-<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-<span bind:this={node} class:in-place={canEdit} class:tight={canEdit && !hasBlocks} class="in-place-text" contenteditable={canEdit} role={canEdit ? 'textbox' : undefined}
+<!-- svelte-ignore a11y_no_static_element_interactions -->
+<!-- svelte-ignore a11y_click_events_have_key_events -->
+<span bind:this={node} class="in-place-text" class:in-place={canEdit} class:tight={canEdit && !hasBlocks} contenteditable={isWriting} role={isWriting ? 'textbox' : undefined}
     aria-label={prop === 'title' ? 'Choice title' : 'Choice text'} data-hint={prop === 'title' ? 'Title' : 'Text'}
-    title={isOn && !canEdit ? 'This text has HTML of its own: open it with the wrench' : undefined}
-    onfocus={start} oninput={write} onblur={finish} onkeydown={key} onpaste={paste}></span>
+    title={!isOn || isWriting ? undefined : canEdit ? 'Double-click to write' : 'This text has HTML of its own: open it with the wrench'}
+    onclick={() => { if (canEdit && !choice[prop]) start(); }} ondblclick={start} oninput={write} onblur={finish} onkeydown={key} onpaste={paste}></span>
+<svelte:window onpointerdowncapture={isWriting ? outside : undefined} />
 
 <script lang="ts">
     import type { Choice } from '$core/store/types';
     import { clean } from '$core/store/text/html';
     import { replaceText } from '$core/store/text/words';
+    import { tick } from 'svelte';
+    import { endWritingWithClick } from './card-click';
 
     let { choice, prop, isOn }: { choice: Choice; prop: 'title' | 'text'; isOn: boolean } = $props();
     let node: HTMLElement;
@@ -32,17 +36,35 @@
         if (!isWriting && node.innerHTML !== asParsed(html)) node.innerHTML = html;
     });
 
-    function start() {
+    // Sent by the title of the same card (Enter).
+    $effect(() => {
+        const write = () => { start(); };
+        node.addEventListener('write', write);
+        return () => node.removeEventListener('write', write);
+    });
+
+    // Open for typing only now: the browser puts the caret into the nearest open field, however far from the click.
+    async function start(e?: MouseEvent) {
+        if (isWriting || !canEdit) return;
         isWriting = true;
+        await tick();
         hadBreaks = /<br/i.test(choice[prop]);
         endsOpen = /(<br\s*\/?>|\n)$/i.test(choice[prop]);
-        const html = clean(choice[prop]);
-        if (replaceText(choice[prop]) !== choice[prop]) { // words show what they stand for: write with their ids
-            node.innerHTML = html;
+        const hasWords = replaceText(choice[prop]) !== choice[prop];
+        if (hasWords) node.innerHTML = clean(choice[prop]); // words show what they stand for: write with their ids
+        written = node.innerHTML;
+        node.focus({ preventScroll: true });
+        const at = e && !hasWords ? document.caretRangeFromPoint?.(e.clientX, e.clientY) : null;
+        if (at && node.contains(at.startContainer)) getSelection()?.collapse(at.startContainer, at.startOffset);
+        else {
             getSelection()?.selectAllChildren(node);
             getSelection()?.collapseToEnd();
         }
-        written = node.innerHTML;
+    }
+    function outside(e: PointerEvent) {
+        if (node.contains(e.target as Node)) return;
+        endWritingWithClick();
+        node.blur();
     }
     function write() {
         if (node.innerHTML === written) return;
@@ -54,6 +76,7 @@
         choice[prop] = isEmpty ? '' : text.replace(/&amp;(?!#?\w+;)/g, '&'); // a lone & needs no escape
     }
     function finish() {
+        if (!isWriting) return;
         write();
         isWriting = false;
     }
@@ -62,8 +85,11 @@
         if (e.key === 'Escape') node.blur();
         else if (e.key === 'Enter') {
             e.preventDefault();
-            const text = node.closest('[data-card]')?.querySelector<HTMLElement>('[aria-label="Choice text"].in-place');
-            if (prop === 'title' && !e.shiftKey && text) text.focus();
+            const text = node.closest('[data-card]')?.querySelector('[aria-label="Choice text"].in-place');
+            if (prop === 'title' && !e.shiftKey && text) {
+                node.blur();
+                text.dispatchEvent(new Event('write'));
+            }
             else document.execCommand('insertLineBreak');
         }
     }
@@ -78,8 +104,9 @@
 <style>
     .in-place-text { display:block; }
     .tight:not(:empty) { display:inline-block; max-width:100%; vertical-align:top; }
-    .in-place { cursor:text; border-radius:4px; min-height:1em; outline:1px solid transparent; outline-offset:-1px; transition:outline-color .12s; }
-    .in-place:hover { outline-color:#8889; }
+    .in-place { border-radius:4px; min-height:1em; outline:1px solid transparent; outline-offset:-1px; transition:outline-color .12s; }
+    .in-place:hover { outline-color:#8886; }
+    .in-place[contenteditable=true] { cursor:text; }
     .in-place:focus { outline:2px solid var(--accent, #6b2fb3); outline-offset:-2px; }
     /* An empty one takes no room, the page stays as the player sees it. */
     .in-place:empty:not(:focus) { min-height:0; height:0; position:relative; outline:none; }

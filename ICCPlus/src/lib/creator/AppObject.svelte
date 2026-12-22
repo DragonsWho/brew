@@ -1,7 +1,7 @@
 {#if (row.isEditModeOn || choice.isEditModeOn) && own}
     <EditObject {row} {choice} {index} {bCreatorMode} {isBackpack} {mainDiv} {isSearch} />
 {:else if !row.isEditModeOn}
-    <PlayerObject {row} {choice} {windowWidth} {bCreatorMode} {preloadImages} {isBackpack} {mainDiv} {isSearch} tools={app.useChoiceEditBtn && own ? tools : undefined} edit={canEdit ? { text, score } : undefined} />
+    <PlayerObject {row} {choice} {windowWidth} {bCreatorMode} {preloadImages} {isBackpack} {mainDiv} {isSearch} tools={app.useChoiceEditBtn && own ? tools : undefined} edit={canEdit ? { text, score, click: cardClick } : undefined} />
 {/if}
 {#snippet tools()}
     <div class="choice-edit-button">
@@ -29,6 +29,7 @@
     import { lab } from './lab/flags.svelte';
     import InPlaceScore from './lab/InPlaceScore.svelte';
     import InPlaceText from './lab/InPlaceText.svelte';
+    import { cardClick } from './lab/card-click';
 
     const { row, choice, index, windowWidth, bCreatorMode, preloadImages = false, isBackpack = false, mainDiv, isSearch = false }: { row: Row; choice: Choice; index: number; windowWidth: number; bCreatorMode: boolean; preloadImages?: boolean; isBackpack?: boolean; mainDiv?: HTMLDivElement; isSearch?: boolean } = $props();
     // Result and group rows show choices of other rows: those are edited where they are.
