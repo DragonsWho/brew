@@ -127,6 +127,7 @@
         padding:2px 10px; border-radius:6px; background:var(--panel, #ddd); color:var(--ink, #222); font:500 13px/1.6 system-ui; white-space:nowrap; transition:opacity .12s;
     }
     :global(:is(h2, h3, p):has(> .in-place-text:empty:not(:focus, .ghost))) { padding:0 !important; }
+    .in-place:empty:focus::before { content:attr(data-hint); opacity:.38; pointer-events:none; }
     .ghost.in-place:empty:not(:focus) { height:auto; min-height:1.2em; }
     .ghost.in-place:empty:not(:focus)::before { content:attr(data-hint); position:static; display:block; transform:none; padding:0; background:none; color:inherit; font:inherit; opacity:.38 !important; pointer-events:auto; cursor:text; }
     :global(:is([data-card], .row-header):hover) .in-place:empty::before { opacity:.9; pointer-events:auto; }
