@@ -1,4 +1,4 @@
-import { type PointType, type ActivatedMap, type ExprNode, type MoreReq, type Requireds } from '../types';
+import { type PointType, type ActivatedMap, type ExprNode, type MoreReq, type Requireds, type Score } from '../types';
 import { evalFormula } from './formula';
 import { NUMBER, POINT, CHOICE, GROUP, ROW } from '../constants';
 import { type SvelteMap } from 'svelte/reactivity';
@@ -13,6 +13,18 @@ export function checkPointEnable(point: PointType) {
     if (!point.activatedId) return false;
     return globalReqMap.has(point.activatedId) ? checkGlobal(point.activatedId, activatedMap) ?? false
         : variableMap.get(point.activatedId)?.isTrue ?? checkActivated(point.activatedId);
+}
+/** Whether the player sees the score on its card, requirements of the score aside. */
+export function isScoreShown(score: Score) {
+    if (!score.showScore) return false;
+    const point = pointTypeMap.get(score.id);
+    if (!point?.isNotShownObjects) return true;
+    const id = point.activatedId;
+    if (!id) return false;
+    const globalReq = globalReqMap.get(id);
+    if (globalReq) return checkRequirements(globalReq.requireds);
+    const variable = variableMap.get(id);
+    return variable ? variable.isTrue : checkActivated(id);
 }
 export function checkActivated(str: string, actMap: ActiveMap = activatedMap) {
     const [key, val = '0'] = str.split('/ON#');

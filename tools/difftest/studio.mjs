@@ -133,10 +133,15 @@ try {
         await settings.getByLabel('Text after').fill('coins (each)');
         assert.deepEqual((await objects())[0][2], [['Price:', 8, 'coins (each)']]);
         await settings.getByLabel('Player sees it on cards').uncheck();
-        await card(0).locator('.score-hidden', { hasText: 'Price: 8 coins (each)' }).waitFor();
-        await settings.getByLabel('Always on my bar while editing').uncheck();
         assert.equal(await card(0).locator('.price p').count(), 0);
+        await settings.getByLabel('Always on my bar while editing').uncheck();
         await page.keyboard.press('Escape');
+        await card(0).hover();
+        await page.locator('.hidden-prices .count').hover();
+        await page.locator('.hidden-prices p', { hasText: 'Price: 8 coins (each)' }).dblclick();
+        await amount.pressSequentially('9');
+        await page.keyboard.press('Enter');
+        assert.deepEqual((await objects())[0][2], [['Price:', 9, 'coins (each)']]);
         const coins = page.locator('.bar-point', { hasText: 'Coins' });
         assert.equal(await coins.isVisible(), false);
         await page.getByLabel('Rarely used points').hover();

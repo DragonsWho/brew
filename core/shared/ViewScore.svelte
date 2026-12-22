@@ -1,5 +1,5 @@
-{#if (showHidden || isPointtypeActivated()) && checkRequirements(score.requireds)}
-    <div class="row m-0" class:score-hidden={showHidden && !isPointtypeActivated()}>
+{#if isScoreShown(score) && checkRequirements(score.requireds)}
+    <div class="row m-0">
         <div class="col-12 p-0 m-0 d-flex align-items-center justify-{textAlign}" style={scoreText}>
             {#key scoreWholeText}
                 <p class="m-0 d-flex text-prewrap align-items-center">
@@ -19,14 +19,14 @@
 
 <script lang="ts">
     import { clean } from '../store/text/html';
-    import { checkRequirements, checkActivated } from '../store/engine/requirements';
+    import { checkRequirements, isScoreShown } from '../store/engine/requirements';
     import { getStyling, hexToRgba } from '../store/styling/styling';
-    import { pointTypeMap, globalReqMap, variableMap } from '../store/state/app.svelte';
+    import { pointTypeMap } from '../store/state/app.svelte';
     import type { Choice, Row, Score, SelectableAddon } from '../store/types';
     import { evaluate } from '@antv/expr';
     import { DISABLED, ACTIVE } from '../store/constants';
 
-    let { score, row, choice, data, showHidden = false }: { score: Score; row?: Row; choice: Choice; data: Choice | SelectableAddon; /** For the author: also what the player does not see. */ showHidden?: boolean } = $props();
+    let { score, row, choice, data }: { score: Score; row?: Row; choice: Choice; data: Choice | SelectableAddon } = $props();
     let textStyle = $derived(getStyling('privateTextIsOn', row, choice));
     let filterStyle = $derived(getStyling('privateFilterIsOn', row, choice));
     let pointType = $derived(pointTypeMap.get(score.id));
@@ -272,27 +272,4 @@
     let iconAfterTextL = $derived(imageSidePlacement && !imageOnSide);
     let iconAfterTextR = $derived(imageSidePlacement && imageOnSide);
     let scoreWholeText = $derived(`${scoreBeforeText} ${scoreValueText} ${scoreAfterText}`);
-
-    function isPointtypeActivated() {
-        if (score.showScore) {
-            if (typeof pointType !== 'undefined') {
-                if (pointType.isNotShownObjects) {
-                    if (typeof pointType.activatedId !== 'undefined' && pointType.activatedId !== '') {
-                        let globalReq = globalReqMap.get(pointType.activatedId);
-                        let variable = variableMap.get(pointType.activatedId);
-                        if (typeof globalReq !== 'undefined') {
-                            return checkRequirements(globalReq.requireds);
-                        }
-                        if (typeof variable !== 'undefined') {
-                            return variable.isTrue;
-                        }
-                        return checkActivated(pointType.activatedId);
-                    }
-                    return false;
-                }
-            }
-            return true;
-        }
-        return false;
-    }
 </script>
