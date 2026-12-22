@@ -1,4 +1,4 @@
-import { type Row, type Choice, type SelectableAddon } from '../types';
+import { type Row, type Choice, type Addon } from '../types';
 
 export function objectWidthToNum(str: string) {
     switch(str) {
@@ -56,7 +56,7 @@ export function fixedWidth(str: string) {
         default: return str;
     }
 }
-export function applyWidth(target: Row | Choice | SelectableAddon, id: string, width: string) {
+export function applyWidth(target: Row | Choice | Addon, id: string, width: string) {
     const key = target.isSelectable ? 'addonWidth' : 'objectWidth';
 
     if (typeof target.widthStack === 'undefined') {
@@ -66,10 +66,10 @@ export function applyWidth(target: Row | Choice | SelectableAddon, id: string, w
     target.widthStack.push({ id: id, data: width });
     target[key] = width;
 }
-export function revertWidth(target: Row | Choice | SelectableAddon, id: string) {
+export function revertWidth(target: Row | Choice | Addon, id: string) {
     const key = target.isSelectable ? 'addonWidth' : 'objectWidth';
     if (typeof target.widthStack !== 'undefined') {
-        const idx = target.widthStack.findIndex(item => item.id === id);
+        const idx = target.widthStack.findIndex((item: { id: string }) => item.id === id);
         if (idx !== -1) target.widthStack.splice(idx, 1);
 
         const leng = target.widthStack.length;

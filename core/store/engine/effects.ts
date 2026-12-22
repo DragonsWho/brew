@@ -1,15 +1,15 @@
 import { playSet } from './play-state';
-import { get } from 'svelte/store';
-import { type Choice, type SelectableAddon, type ChoiceOptions, type Row } from '../types';
+import { type ChoiceOptions } from '../types';
 import { DISABLED } from '../constants';
 import { tick } from 'svelte';
-import { choiceMap, groupMap, activatedMap, tmpActivatedMap, rowMap, app, currentComponent } from '../state/app.svelte';
-import { musicPlayer, playBgm, waitingBgmList, bgmVariables, initYoutubePlayer } from '../media/bgm.svelte';
+import { choiceMap, activatedMap, tmpActivatedMap, rowMap, app, currentComponent } from '../state/app.svelte';
+import { musicPlayer, playBgm, waitingBgmList, bgmVariables, initYoutubePlayer, muteBgm, stopTimer } from '../media/bgm.svelte';
 import { wordDialog, imgDialog } from '../state/ui.svelte';
 import { rt } from '../state/runtime';
 import { revertWidth, applyWidth } from '../layout/width';
 import { revertTemplate, applyTemplate } from '../styling/styling';
 import { checkRequirements } from './requirements';
+import { type AnyChoice, type Place, isCounted, listed, styledBy } from './targets';
 import { deselectTempActivate, deselectForceActivate, selectForceActivate, selectForceRandomActivate } from './activation';
 import { cancelPendingForcedSelection, registerPendingForcedDeselect, releasePendingForcedDeselect, runDetachedChoiceTask, registerPendingForcedSelection, releasePendingForcedSelection } from './selection-queue';
 import { selectedOneLess, deselectObject } from './select';
@@ -25,7 +25,7 @@ const STYLE: Record<'bgImage' | 'bgColor' | 'barBg' | 'barIcon' | 'barText', Sty
     barText: { field: 'barTextColor', stack: 'barTextColorStack', own: 'defaultBarTextColor', fallback: '#000000' }
 };
 
-function styleEffects(localChoice: Choice | SelectableAddon): [StyleEffect, string | undefined][] {
+function styleEffects(localChoice: AnyChoice): [StyleEffect, string | undefined][] {
     const out: [StyleEffect, string | undefined][] = [];
     if (localChoice.changeBackground) {
         if (localChoice.changeBgImage) out.push([STYLE.bgImage, localChoice.bgImage]);
@@ -65,6 +65,14 @@ function revertStyle({ field, stack, own, fallback }: StyleEffect, id: string) {
     }
 }
 
+export function clearStyles() {
+    for (const { field, stack, own } of Object.values(STYLE)) {
+        if (typeof app[own] !== 'undefined') app.styling[field] = app[own];
+        delete app[own];
+        delete app[stack];
+    }
+}
+
 function clearWordDialog() {
     wordDialog.currentDialog = 'none';
     wordDialog.context = '';
@@ -82,7 +90,7 @@ function clearImgDialog() {
     imgDialog.isDeselect = false;
     imgDialog.isForced = false;
 }
-export function openWordDialog(localChoice: Choice | SelectableAddon, options: {isWord?: boolean, isDeselect?: boolean, isForced?: boolean}): Promise<{ status: 'accept'; wordText: string } | { status: 'cancel' } | { status: 'deselect' }> {
+export function openWordDialog(localChoice: AnyChoice, options: {isWord?: boolean, isDeselect?: boolean, isForced?: boolean}): Promise<{ status: 'accept'; wordText: string } | { status: 'cancel' } | { status: 'deselect' }> {
     return new Promise((resolve) => {
         let done = false;
         wordDialog.context = localChoice.wordPromptText || '';
@@ -105,7 +113,7 @@ export function openWordDialog(localChoice: Choice | SelectableAddon, options: {
         };
     });
 }
-export function openImgDialog(localChoice: Choice | SelectableAddon, options: {isDeselect?: boolean, isForced?: boolean}): Promise<{ status: 'accept'; wordText: string } | { status: 'cancel' } | { status: 'deselect' }> {
+export function openImgDialog(localChoice: AnyChoice, options: {isDeselect?: boolean, isForced?: boolean}): Promise<{ status: 'accept'; wordText: string } | { status: 'cancel' } | { status: 'deselect' }> {
     return new Promise((resolve) => {
         let done = false;
         imgDialog.currentDialog = 'appImageUpload';
@@ -125,266 +133,123 @@ export function openImgDialog(localChoice: Choice | SelectableAddon, options: {i
         }
     });
 }
-export async function deselectActivateOther(localChoice: Choice | SelectableAddon, options: ChoiceOptions) {
+export async function deselectActivateOther(localChoice: AnyChoice, options: ChoiceOptions) {
     if (!localChoice.activateOtherChoice || typeof localChoice.activateThisChoice === 'undefined') return;
     const isAct = rt.isActivating;
     if (!isAct) rt.isActivating = true;
 
     try {
-        const selNum = Math.abs(localChoice.multipleUseVariable - 1);
-        const forceAct = new Map<string, {choice: Choice | SelectableAddon, row: Row, num: number}>();
-        if (localChoice.isActivateRandom) {
-            if (typeof localChoice.activatedRandomMul !== 'undefined' && typeof localChoice.activatedRandomMul[selNum] !== 'undefined') {
-                for (let i = 0; i < localChoice.activatedRandomMul[selNum].length; i++) {
-                    const cID = localChoice.activatedRandomMul[selNum][i].split('/ON#');
-                    const cMap = choiceMap.get(cID[0]);
-                    if (typeof cMap !== 'undefined') {
-                        const fRow = cMap.row;
-                        const fChoice = cMap.choice;
-                        const forceNum = cID.length > 1 ? Number(cID[1]) : 0;
-                        if (fChoice.isActive) {
-                            forceAct.set(fChoice.id, {choice: fChoice, row: fRow, num: forceNum});
-                        } else {
-                            await deselectTempActivate(localChoice, fChoice, forceNum);
-                        }
-                    }
+        const use = Math.abs(localChoice.multipleUseVariable - 1);
+        const takesUses = (choice: AnyChoice, uses: number) => isCounted(choice) && uses > 0 && !localChoice.isNotDeactivate;
+        const active = new Map<string, Place & { uses: number }>();
+
+        if (!localChoice.isActivateRandom) {
+            for (const { choice, row, uses = 0 } of listed(localChoice.activateThisChoice)) {
+                if (takesUses(choice, uses) || choice.isActive) {
+                    active.set(choice.id, { choice, row, uses });
+                } else {
+                    await cancelPendingForcedSelection(localChoice.id, choice.id);
+                    await deselectTempActivate(localChoice, choice, uses);
                 }
-                localChoice.activatedRandomMul.splice(selNum, 1);
-            } else if (typeof localChoice.activatedRandom !== 'undefined') {
-                for (let i = 0; i < localChoice.activatedRandom.length; i++) {
-                    const cMap = choiceMap.get(localChoice.activatedRandom[i]);
-                    if (typeof cMap !== 'undefined') {
-                        const fRow = cMap.row;
-                        const fChoice = cMap.choice;
-                        if (fChoice.isActive) {
-                            forceAct.set(fChoice.id, {choice: fChoice, row: fRow, num: 0});
-                        } else {
-                            await deselectTempActivate(localChoice, fChoice, 0);
-                        }
-                    }
-                }
-                delete localChoice.activatedRandom;
             }
         } else {
-            const list = localChoice.activateThisChoice.split(',');
-            for (let i = 0; i < list.length; i++) {
-                const item = list[i].split('/ON#');
-                const forceNum = item.length > 1 ? parseInt(item[1]) : 0;
-                const cMap = choiceMap.get(item[0]);
-                if (typeof cMap !== 'undefined') {
-                    const fRow = cMap.row;
-                    const fChoice = cMap.choice;
-                    const isPositiveMultiple = fChoice.isSelectableMultiple && fChoice.isMultipleUseVariable && forceNum > 0 && !localChoice.isNotDeactivate;
-
-                    if (isPositiveMultiple || fChoice.isActive) {
-                        forceAct.set(fChoice.id, { choice: fChoice, row: fRow, num: forceNum });
-                    } else {
-                        await cancelPendingForcedSelection(localChoice.id, fChoice.id);
-                        await deselectTempActivate(localChoice, fChoice, forceNum);
-                    }
-                } else {
-                    const groupData = groupMap.get(item[0]);
-                    if (typeof groupData !== 'undefined') {
-                        const groupEle = groupData.elements;
-                        for (let j = 0; j < groupEle.length; j++) {
-                            const cMap = choiceMap.get(groupEle[j]);
-                            if (typeof cMap !== 'undefined') {
-                                const fRow = cMap.row;
-                                const fChoice = cMap.choice;
-                                const isPositiveMultiple = fChoice.isSelectableMultiple && fChoice.isMultipleUseVariable && forceNum > 0 && !localChoice.isNotDeactivate;
-
-                                if (isPositiveMultiple || fChoice.isActive) {
-                                    forceAct.set(fChoice.id, { choice: fChoice, row: fRow, num: forceNum });
-                                } else {
-                                    await cancelPendingForcedSelection(localChoice.id, fChoice.id);
-                                    await deselectTempActivate(localChoice, fChoice, forceNum);
-                                }
-                            }
-                        }
-                    }
-                }
+            const drawn = localChoice.activatedRandomMul?.[use];
+            for (const item of drawn ?? localChoice.activatedRandom ?? []) {
+                const [id, n] = drawn ? item.split('/ON#') : [item];
+                const place = choiceMap.get(id);
+                if (!place) continue;
+                const uses = n === undefined ? 0 : Number(n);
+                if (place.choice.isActive) active.set(id, { choice: place.choice, row: place.row, uses });
+                else await deselectTempActivate(localChoice, place.choice, uses);
             }
+            if (drawn) localChoice.activatedRandomMul!.splice(use, 1);
+            else delete localChoice.activatedRandom;
         }
 
-        for (const [_, val] of forceAct) {
+        for (const { choice, row, uses } of active.values()) {
             const newOptions = {...options, linkedObjects: [...options.linkedObjects]};
-            const isPositiveMultiple = val.choice.isSelectableMultiple && val.choice.isMultipleUseVariable && val.num > 0 && !localChoice.isNotDeactivate;
-
-            if (isPositiveMultiple) {
-                const pending = registerPendingForcedDeselect(localChoice.id, val.choice.id, val.num);
-                const task = (async () => {
-                    const selectedSteps = await cancelPendingForcedSelection(localChoice.id, val.choice.id);
-
-                    pending.selectionCompleted = selectedSteps ?? (val.choice.isActive ? val.num : 0);
-
-                    if (pending.controller.signal.aborted) return;
-                    if (!val.choice.isActive) {
-                        await deselectTempActivate(localChoice, val.choice, val.num);
-                        return;
-                    }
-                    if (pending.selectionCompleted <= 0) return;
-                    await deselectForceActivate(localChoice, val.choice, val.row, pending.selectionCompleted, newOptions, pending.controller.signal, () => {
-                        pending.completed += 1;
-                    });
-                })().finally(() => {
-                    releasePendingForcedDeselect(localChoice.id, val.choice.id, pending);
-                });
-
-                pending.task = task;
-
-                if (val.choice.isDeselectDelayed || val.choice.isFadeTransition) {
-                    runDetachedChoiceTask(task, 'deselect', val.choice.id);
-                } else {
-                    await task;
-                }
-
+            const waits = choice.isDeselectDelayed || choice.isFadeTransition;
+            const counted = takesUses(choice, uses);
+            if (!counted && !waits) {
+                await deselectForceActivate(localChoice, choice, row, uses, newOptions);
                 continue;
             }
 
-            if (val.choice.isDeselectDelayed || val.choice.isFadeTransition) {
-                const pending = registerPendingForcedDeselect(localChoice.id, val.choice.id);
+            const pending = registerPendingForcedDeselect(localChoice.id, choice.id, counted ? uses : undefined);
+            const { signal } = pending.controller;
+            const onStep = () => { pending.completed += 1; };
+            const takeBack = async () => {
+                const selectedSteps = await cancelPendingForcedSelection(localChoice.id, choice.id);
+                pending.selectionCompleted = selectedSteps ?? (choice.isActive ? uses : 0);
+                if (signal.aborted) return;
+                if (!choice.isActive) await deselectTempActivate(localChoice, choice, uses);
+                else if (pending.selectionCompleted > 0) await deselectForceActivate(localChoice, choice, row, pending.selectionCompleted, newOptions, signal, onStep);
+            };
+            const task = (counted ? takeBack() : deselectForceActivate(localChoice, choice, row, uses, newOptions, signal, onStep))
+                .finally(() => releasePendingForcedDeselect(localChoice.id, choice.id, pending));
+            pending.task = task;
 
-                const task = deselectForceActivate(localChoice, val.choice, val.row, val.num, newOptions, pending.controller.signal, () => {
-                    pending.completed += 1;
-                }).finally(() => {
-                    releasePendingForcedDeselect(localChoice.id, val.choice.id, pending);
-                });
-
-                pending.task = task;
-                runDetachedChoiceTask(task, 'deselect', val.choice.id);
-            } else {
-                await deselectForceActivate(localChoice, val.choice, val.row, val.num, newOptions);
-            }
+            if (waits) runDetachedChoiceTask(task, 'deselect', choice.id);
+            else await task;
         }
     } finally {
         if (!isAct) rt.isActivating = false;
     }
 }
-export async function selectActivateOther(localChoice: Choice | SelectableAddon, options: ChoiceOptions) {
+
+export async function selectActivateOther(localChoice: AnyChoice, options: ChoiceOptions) {
     if (!localChoice.activateOtherChoice || typeof localChoice.activateThisChoice === 'undefined') return;
     const isAct = rt.isActivating;
     if (!isAct) rt.isActivating = true;
 
     try {
-        const newOptions = {...options};
-        newOptions.isOverDlg = false;
-        newOptions.isOverImg = false;
-        newOptions.isForced = true;
-
-        const activateTarget = async (fChoice: Choice | SelectableAddon, fRow: Row, forceNum: number) => {
-            const forceOptions = {...newOptions, linkedObjects: [...newOptions.linkedObjects]};
-            const isPositiveMultiple = fChoice.isSelectableMultiple && fChoice.isMultipleUseVariable && forceNum > 0;
-
-            if (isPositiveMultiple || fChoice.isSelectDelayed || fChoice.isFadeTransition) {
-                const pending = registerPendingForcedSelection(localChoice.id, fChoice.id);
-
-                const task = selectForceActivate(localChoice, fChoice, fRow, forceNum, forceOptions, pending.controller.signal, () => {
-                    pending.completed += 1;
-                }).finally(() => {
-                    releasePendingForcedSelection(localChoice.id, fChoice.id, pending);
-                });
-
-                pending.task = task;
-
-                if (fChoice.isSelectDelayed || fChoice.isFadeTransition ) {
-                    runDetachedChoiceTask(task, 'select', fChoice.id);
-                } else {
-                    await task;
-                }
-            } else {
-                await selectForceActivate(localChoice, fChoice, fRow, forceNum, forceOptions);
-            }
-        };
-
+        const newOptions = {...options, isOverDlg: false, isOverImg: false, isForced: true};
         if (localChoice.isActivateRandom) {
             await selectForceRandomActivate(localChoice, newOptions);
-        } else {
-            const list = localChoice.activateThisChoice.split(',');
-            for (let i = 0; i < list.length; i++) {
-                const item = list[i].split('/ON#');
-                const isMul = item.length > 1;
-                const forceNum = isMul ? parseInt(item[1]) : 0;
-                const cMap = choiceMap.get(item[0]);
-                if (typeof cMap !== 'undefined') {
-                    await activateTarget(cMap.choice, cMap.row, forceNum);
-
-                    continue;
-                }
-
-                const groupData = groupMap.get(item[0]);
-                if (typeof groupData === 'undefined') continue;
-
-                for (let j = 0; j < groupData.elements.length; j++) {
-                    const cMap = choiceMap.get(groupData.elements[j]);
-                    if (typeof cMap === 'undefined') continue;
-
-                    await activateTarget(cMap.choice, cMap.row, forceNum);
-                }
-            }
+            return;
         }
+
+        const activate = async ({ choice, row, uses = 0 }: Place & { uses?: number }) => {
+            const forceOptions = {...newOptions, linkedObjects: [...newOptions.linkedObjects]};
+            const waits = choice.isSelectDelayed || choice.isFadeTransition;
+            if (!waits && !(isCounted(choice) && uses > 0)) {
+                await selectForceActivate(localChoice, choice, row, uses, forceOptions);
+                return;
+            }
+
+            const pending = registerPendingForcedSelection(localChoice.id, choice.id);
+            const task = selectForceActivate(localChoice, choice, row, uses, forceOptions, pending.controller.signal, () => { pending.completed += 1; })
+                .finally(() => releasePendingForcedSelection(localChoice.id, choice.id, pending));
+            pending.task = task;
+
+            if (waits) runDetachedChoiceTask(task, 'select', choice.id);
+            else await task;
+        };
+        for (const target of listed(localChoice.activateThisChoice)) await activate(target);
     } finally {
         if (!isAct) rt.isActivating = false;
     }
 }
+
 export const deactivateSelf = new Map<string, number>();
-export async function selectDeactivateOther(localChoice : Choice | SelectableAddon, options: ChoiceOptions) {
+export async function selectDeactivateOther(localChoice : AnyChoice, options: ChoiceOptions) {
     if (!localChoice.deactivateOtherChoice || typeof localChoice.deactivateThisChoice === 'undefined') return;
 
-    const list = localChoice.deactivateThisChoice.split(',');
-    const newOptions = {...options};
-    newOptions.isOverDlg = true;
-    newOptions.isOverImg = true;
+    const newOptions = {...options, isOverDlg: true, isOverImg: true};
+    for (const { choice, row, uses = -1 } of listed(localChoice.deactivateThisChoice)) {
+        if (!choice.isActive || choice.forcedActivated) continue;
 
-    for (let i = 0; i < list.length; i++) {
-        const item = list[i].split('/ON#');
-        const deactiveNum = item.length > 1 ? parseInt(item[1]) : -1;
-        const cMap = choiceMap.get(item[0]);
-        if (typeof cMap !== 'undefined') {
-            const dRow = cMap.row;
-            const dChoice = cMap.choice;
-            if (dChoice.isActive && !dChoice.forcedActivated) {
-                if (localChoice.id === dChoice.id) {
-                    deactivateSelf.set(localChoice.id, deactiveNum);
-                    continue;
-                }
-                if (dChoice.isSelectableMultiple && dChoice.isMultipleUseVariable) {
-                    const num = deactiveNum === -1 ? dChoice.multipleUseVariable : deactiveNum;
-                    for (let j = 0; j < num; j++) {
-                        await selectedOneLess(dChoice, dRow, newOptions);
-                    }
-                } else {
-                    await deselectObject(dChoice, dRow, newOptions);
-                }
-            }
+        if (localChoice.id === choice.id) {
+            deactivateSelf.set(localChoice.id, uses);
+        } else if (isCounted(choice)) {
+            const num = uses === -1 ? choice.multipleUseVariable : uses;
+            for (let i = 0; i < num; i++) await selectedOneLess(choice, row, newOptions);
         } else {
-            const groupData = groupMap.get(item[0]);
-            if (typeof groupData !== 'undefined') {
-                const groupEle = groupData.elements;
-                for (let j = 0; j < groupEle.length; j++) {
-                    const cMap = choiceMap.get(groupEle[j]);
-                    if (typeof cMap !== 'undefined') {
-                        const dRow = cMap.row;
-                        const dChoice = cMap.choice;
-                        if (dChoice.isActive && !dChoice.forcedActivated) {
-                            if (localChoice.id === dChoice.id) {
-                                deactivateSelf.set(localChoice.id, deactiveNum);
-                                continue;
-                            }
-                            if (dChoice.isSelectableMultiple && dChoice.isMultipleUseVariable) {
-                                const num = deactiveNum === -1 ? dChoice.multipleUseVariable : deactiveNum;
-                                for (let k = 0; k < num; k++) {
-                                    await selectedOneLess(dChoice, dRow, newOptions);
-                                }
-                            } else {
-                                await deselectObject(dChoice, dRow, newOptions);
-                            }
-                        }
-                    }
-                }
-            }
+            await deselectObject(choice, row, newOptions);
         }
     }
 }
+
 export async function deselectMissingReq(localID: string, options: ChoiceOptions) {
     const newOptions = {...options};
     newOptions.linkedObjects = [];
@@ -431,7 +296,7 @@ export async function deselectMissingReq(localID: string, options: ChoiceOptions
         }
     }
 }
-export function addAllowedChoice(localChoice: Choice | SelectableAddon, options: ChoiceOptions, direction: number) {
+export function addAllowedChoice(localChoice: AnyChoice, options: ChoiceOptions, direction: number) {
     const newOptions = {...options};
     newOptions.linkedObjects = [];
     newOptions.isOverDlg = false;
@@ -465,7 +330,7 @@ export function addAllowedChoice(localChoice: Choice | SelectableAddon, options:
         }
     }
 }
-export function deselectEffectProc(localChoice: Choice | SelectableAddon) {
+export function deselectEffectProc(localChoice: AnyChoice) {
     if (localChoice.setBgmIsOn && musicPlayer) {
         if (localChoice.bgmId) {
             playBgm(localChoice, localChoice.bgmId, 0, false, ++rt.requestId);
@@ -482,18 +347,14 @@ export function deselectEffectProc(localChoice: Choice | SelectableAddon) {
                     const wId = wChoice.bgmId;
 
                     if (!bgmVariables.bgmIsPlaying && wId) {
-                        if (bgmVariables.bgmWaitTimer !== 0) {
-                            window.clearTimeout(bgmVariables.bgmWaitTimer);
-                            bgmVariables.bgmWaitTimer = 0;
-                        }
+                        stopTimer('bgmWaitTimer');
 
                         bgmVariables.bgmWaitTimer = window.setTimeout(() => {
                             if (!bgmVariables.bgmIsPlaying && wChoice.isActive) {
                                 waitingBgmList.splice(idx, 1);
                                 playBgm(wChoice, wId, 0, true, ++rt.requestId);
                             }
-                            window.clearTimeout(bgmVariables.bgmWaitTimer);
-                            bgmVariables.bgmWaitTimer = 0;
+                            stopTimer('bgmWaitTimer');
                         }, 1000);
                     }
                 }
@@ -501,130 +362,24 @@ export function deselectEffectProc(localChoice: Choice | SelectableAddon) {
         }
     }
 
-    if (localChoice.muteBgm && musicPlayer) {
-        const player = get(musicPlayer);
-
-        app.isMute = false;
-        if (player && typeof player.unMute === 'function') {
-            try {
-                player.unMute();
-            } catch (err) {
-                console.error(err);
-            }
-        }
-    }
+    if (localChoice.muteBgm) muteBgm(false);
 
     for (const [effect] of styleEffects(localChoice)) revertStyle(effect, localChoice.id);
 
-    if (localChoice.changeTemplates) {
-        if (localChoice.changeTemplatesList && localChoice.changeToThisTemplate) {
-            const list = localChoice.changeTemplatesList.split(',');
-            
-            for (let i = 0; i < list.length; i++) {
-                const item = list[i];
-                const cMap = choiceMap.get(item);
-                if (typeof cMap !== 'undefined') {
-                    const tChoice = cMap.choice;
-                    revertTemplate(tChoice, localChoice.id);
-
-                    if (localChoice.changeAddonTemplate) {
-                        for (let j = 0; j < tChoice.addons.length; j++) {
-                            const tAddon = tChoice.addons[j];
-                            revertTemplate(tAddon, localChoice.id);
-                        }
-                    }
-                    continue;
-                }
-
-                const tRow = rowMap.get(item);
-                if (typeof tRow !== 'undefined') {
-                    revertTemplate(tRow, localChoice.id);
-                    continue;
-                }
-
-                const groupData = groupMap.get(item);
-                if (typeof groupData !== 'undefined') {
-                    const groupRowEle = groupData.rowElements;
-
-                    for (let j = 0; j < groupRowEle.length; j++) {
-                        const gtRow = rowMap.get(groupRowEle[j]);
-                        if (typeof gtRow !== 'undefined') {
-                            revertTemplate(gtRow, localChoice.id);
-                        }
-                    }
-                    const groupEle = groupData.elements;                                    
-                    for (let j = 0; j < groupEle.length; j++) {
-                        const gcMap = choiceMap.get(groupEle[j]);
-                        if (typeof gcMap !== 'undefined') {
-                            const gtChoice = gcMap.choice;
-                            revertTemplate(gtChoice, localChoice.id);
-
-                            if (localChoice.changeAddonTemplate) {
-                                for (let k = 0; k < gtChoice.addons.length; k++) {
-                                    const gtAddon = gtChoice.addons[k];
-                                    revertTemplate(gtAddon, localChoice.id);
-                                }
-                            }
-                        }
-                    }
-                    continue;
-                }
-            }
-        }
+    const { changeTemplatesList, changeToThisTemplate, changeWidthList, changeToThisWidth } = localChoice;
+    if (localChoice.changeTemplates && changeTemplatesList && changeToThisTemplate) {
+        for (const target of styledBy(changeTemplatesList, localChoice.changeAddonTemplate)) revertTemplate(target, localChoice.id);
     }
-
-    if (localChoice.changeWidth) {
-        if (localChoice.changeWidthList && localChoice.changeToThisWidth) {
-            const list = localChoice.changeWidthList.split(',');
-            
-            for (let i = 0; i < list.length; i++) {
-                const item = list[i];
-                const cMap = choiceMap.get(item);
-                if (typeof cMap !== 'undefined') {
-                    const tChoice = cMap.choice;
-                    revertWidth(tChoice, localChoice.id);
-                    continue;
-                }
-
-                const tRow = rowMap.get(item);
-                if (typeof tRow !== 'undefined') {
-                    revertWidth(tRow, localChoice.id);
-                    continue;
-                }
-
-                const groupData = groupMap.get(item);
-                if (typeof groupData !== 'undefined') {
-                    const groupRowEle = groupData.rowElements;
-
-                    for (let j = 0; j < groupRowEle.length; j++) {
-                        const gtRow = rowMap.get(groupRowEle[j]);
-                        if (typeof gtRow !== 'undefined') {
-                            revertWidth(gtRow, localChoice.id);
-                        }
-                    }
-                    const groupEle = groupData.elements;                                    
-                    for (let j = 0; j < groupEle.length; j++) {
-                        const gcMap = choiceMap.get(groupEle[j]);
-                        if (typeof gcMap !== 'undefined') {
-                            const gtChoice = gcMap.choice;
-                            revertWidth(gtChoice, localChoice.id);
-                        }
-                    }
-                    continue;
-                }
-            }
-        }
+    if (localChoice.changeWidth && changeWidthList && changeToThisWidth) {
+        for (const target of styledBy(changeWidthList)) revertWidth(target, localChoice.id);
     }
 }
-export function selectEffectProc(localChoice: Choice | SelectableAddon, isLoad: boolean = false) {
+export function selectEffectProc(localChoice: AnyChoice, isLoad: boolean = false) {
     if (localChoice.setBgmIsOn && localChoice.bgmId) {
         const play = () => {
             if (!localChoice.bgmId) return;
 
-            if (bgmVariables.bgmWaitTimer !== 0) {
-                window.clearTimeout(bgmVariables.bgmWaitTimer);
-                bgmVariables.bgmWaitTimer = 0;
-            }
+            stopTimer('bgmWaitTimer');
             if (bgmVariables.isBgmInit || localChoice.useAudioURL) {
                 playBgm(localChoice, localChoice.bgmId, 0, true, ++rt.requestId);
             } else {
@@ -643,115 +398,16 @@ export function selectEffectProc(localChoice: Choice | SelectableAddon, isLoad: 
         }
     }
 
-    if (localChoice.muteBgm && musicPlayer) {
-        const player = get(musicPlayer);
-
-        app.isMute = true;
-        if (player && typeof player.mute === 'function') {
-            player.mute();
-        }
-    }
+    if (localChoice.muteBgm) muteBgm(true);
 
     for (const [effect, value] of styleEffects(localChoice)) applyStyle(effect, localChoice.id, value);
 
-    if (localChoice.changeTemplates) {
-        if (localChoice.changeTemplatesList && localChoice.changeToThisTemplate) {
-            const list = localChoice.changeTemplatesList.split(',');
-            
-            for (let i = 0; i < list.length; i++) {
-                const item = list[i];
-                const cMap = choiceMap.get(item);
-                if (typeof cMap !== 'undefined') {
-                    const tChoice = cMap.choice;
-                    applyTemplate(tChoice, localChoice.id, localChoice.changeToThisTemplate);
-
-                    if (localChoice.changeAddonTemplate) {
-                        for (let j = 0; j < tChoice.addons.length; j++) {
-                            const tAddon = tChoice.addons[j];
-                            applyTemplate(tAddon, localChoice.id, localChoice.changeToThisTemplate);
-                        }
-                    }
-                    continue;
-                }
-
-                const tRow = rowMap.get(item);
-                if (typeof tRow !== 'undefined') {
-                    applyTemplate(tRow, localChoice.id, localChoice.changeToThisTemplate);
-                    continue;
-                }
-
-                const groupData = groupMap.get(item);
-                if (typeof groupData !== 'undefined') {
-                    const groupRowEle = groupData.rowElements;
-
-                    for (let j = 0; j < groupRowEle.length; j++) {
-                        const gtRow = rowMap.get(groupRowEle[j]);
-                        if (typeof gtRow !== 'undefined') {
-                            applyTemplate(gtRow, localChoice.id, localChoice.changeToThisTemplate);
-                        }
-                    }
-                    const groupEle = groupData.elements;                                    
-                    for (let j = 0; j < groupEle.length; j++) {
-                        const gcMap = choiceMap.get(groupEle[j]);
-                        if (typeof gcMap !== 'undefined') {
-                            const gtChoice = gcMap.choice;
-                            applyTemplate(gtChoice, localChoice.id, localChoice.changeToThisTemplate);
-
-                            if (localChoice.changeAddonTemplate) {
-                                for (let k = 0; k < gtChoice.addons.length; k++) {
-                                    const gtAddon = gtChoice.addons[k];
-                                    applyTemplate(gtAddon, localChoice.id, localChoice.changeToThisTemplate);
-                                }
-                            }
-                        }
-                    }
-                    continue;
-                }
-            }
-        }
+    const { changeTemplatesList, changeToThisTemplate, changeWidthList, changeToThisWidth } = localChoice;
+    if (localChoice.changeTemplates && changeTemplatesList && changeToThisTemplate) {
+        for (const target of styledBy(changeTemplatesList, localChoice.changeAddonTemplate)) applyTemplate(target, localChoice.id, changeToThisTemplate);
     }
-
-    if (localChoice.changeWidth) {
-        if (localChoice.changeWidthList && localChoice.changeToThisWidth) {
-            const list = localChoice.changeWidthList.split(',');
-            
-            for (let i = 0; i < list.length; i++) {
-                const item = list[i];
-                const cMap = choiceMap.get(item);
-                if (typeof cMap !== 'undefined') {
-                    const tChoice = cMap.choice;
-                    applyWidth(tChoice, localChoice.id, localChoice.changeToThisWidth);
-                    continue;
-                }
-
-                const tRow = rowMap.get(item);
-                if (typeof tRow !== 'undefined') {
-                    applyWidth(tRow, localChoice.id, localChoice.changeToThisWidth);
-                    continue;
-                }
-
-                const groupData = groupMap.get(item);
-                if (typeof groupData !== 'undefined') {
-                    const groupRowEle = groupData.rowElements;
-
-                    for (let j = 0; j < groupRowEle.length; j++) {
-                        const gtRow = rowMap.get(groupRowEle[j]);
-                        if (typeof gtRow !== 'undefined') {
-                            applyWidth(gtRow, localChoice.id, localChoice.changeToThisWidth);
-                        }
-                    }
-                    const groupEle = groupData.elements;                                    
-                    for (let j = 0; j < groupEle.length; j++) {
-                        const gcMap = choiceMap.get(groupEle[j]);
-                        if (typeof gcMap !== 'undefined') {
-                            const gtChoice = gcMap.choice;
-                            applyWidth(gtChoice, localChoice.id, localChoice.changeToThisWidth);
-                        }
-                    }
-                    continue;
-                }
-            }
-        }
+    if (localChoice.changeWidth && changeWidthList && changeToThisWidth) {
+        for (const target of styledBy(changeWidthList)) applyWidth(target, localChoice.id, changeToThisWidth);
     }
 }
 // hiddenContentsType -> the row flag that hides it.
@@ -760,7 +416,7 @@ const HIDDEN_FLAG: Record<string, string> = {
     '5': 'objectRequirementRemoved', '6': 'addonTitleRemoved', '7': 'addonImageRemoved', '8': 'addonTextRemoved',
     '9': 'unselAddonRemoved', '10': 'unmetAddonRemoved'
 };
-function setHiddenContent(localChoice: Choice | SelectableAddon, hide: boolean) {
+function setHiddenContent(localChoice: AnyChoice, hide: boolean) {
     if (!localChoice.isContentHidden || !localChoice.hiddenContentsRow || !localChoice.hiddenContentsType) return;
     for (const id of localChoice.hiddenContentsRow) {
         const hRow = rowMap.get(id);
@@ -772,9 +428,9 @@ function setHiddenContent(localChoice: Choice | SelectableAddon, hide: boolean) 
         }
     }
 }
-export const selectHideContent = (localChoice: Choice | SelectableAddon) => setHiddenContent(localChoice, true);
-export const deselectHideContent = (localChoice: Choice | SelectableAddon) => setHiddenContent(localChoice, false);
-export function selectScroll(localChoice: Choice | SelectableAddon, options: ChoiceOptions) {
+export const selectHideContent = (localChoice: AnyChoice) => setHiddenContent(localChoice, true);
+export const deselectHideContent = (localChoice: AnyChoice) => setHiddenContent(localChoice, false);
+export function selectScroll(localChoice: AnyChoice, options: ChoiceOptions) {
     if (localChoice.scrollToRow) {
         tick().then(() => {
             setTimeout(() => {

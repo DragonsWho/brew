@@ -2,7 +2,7 @@ import { forgetPlay } from '../engine/play-state';
 import { appHooks } from '../state/app-hooks';
 import { defaultApp, activatedMap, pointTypeMap, rowMap, choiceMap, groupMap, globalReqMap, wordMap, variableMap, rowDesignMap, objectDesignMap, mdObjects, scoreSet, sfxMap, app } from '../state/app.svelte';
 import { appVersion } from '../constants';
-import { musicPlayer, bgmVariables, bgmPlayer } from '../media/bgm.svelte';
+import { musicPlayer, bgmVariables, bgmPlayer, stopTimer } from '../media/bgm.svelte';
 import { buildAbortController, buildAutoSave } from '../persist/saves.svelte';
 import { rt } from '../state/runtime';
 import { applyCustomCSS } from '../styling/styling';
@@ -46,22 +46,10 @@ function resetEditorState() {
         appHooks.onProjectReset?.();
         sfxMap.clear();
 
-        if (bgmVariables.bgmTitleInterval !== 0) {
-            window.clearInterval(bgmVariables.bgmTitleInterval);
-            bgmVariables.bgmTitleInterval = 0;
-        }
-        if (bgmVariables.bgmPlayInterval !== 0) {
-            window.clearInterval(bgmVariables.bgmPlayInterval);
-            bgmVariables.bgmPlayInterval = 0;
-        }
-        if (bgmVariables.bgmFadeInterval !== 0) {
-            window.clearInterval(bgmVariables.bgmFadeInterval);
-            bgmVariables.bgmFadeInterval = 0;
-        }
-        if (bgmVariables.bgmFadeTimer !== 0) {
-            window.clearTimeout(bgmVariables.bgmFadeTimer);
-            bgmVariables.bgmFadeTimer = 0;
-        }
+        stopTimer('bgmTitleInterval');
+        stopTimer('bgmPlayInterval');
+        stopTimer('bgmFadeInterval');
+        stopTimer('bgmFadeTimer');
 
         bgmVariables.isBgmInit = 0;
         bgmVariables.bgmIsPlaying = false;

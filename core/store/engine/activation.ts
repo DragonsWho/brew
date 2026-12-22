@@ -1,22 +1,23 @@
 import { playSet } from './play-state';
 import { get } from 'svelte/store';
-import { type Choice, type SelectableAddon, type Row, type ChoiceOptions } from '../types';
+import { type Row, type ChoiceOptions } from '../types';
 import { DISABLED, ACTIVE, FULL } from '../constants';
 import { wordMap, activatedMap, tmpActivatedMap, choiceMap, variableMap, rowMap, app, mdObjects, groupMap } from '../state/app.svelte';
-import { musicPlayer, bgmVariables, waitingBgmList } from '../media/bgm.svelte';
+import { musicPlayer, bgmVariables, waitingBgmList, muteBgm, stopTimer } from '../media/bgm.svelte';
 import { rt } from '../state/runtime';
 import { checkRequirements } from './requirements';
 import { deleteDiscount, emptyDiscount, fillDiscount } from './discount';
 import { setVariables } from './points';
 import { cancelDelayProc, activateTempChoices, cancelPendingForcedDeselect, cancelPendingDeselect } from './selection-queue';
-import { deselectHideContent, deactivateSelf } from './effects';
+import { clearStyles, deselectHideContent, deactivateSelf } from './effects';
+import { type AnyChoice, discountedBy, inGroup, named } from './targets';
 import { deselectQue, selectedOneMore, selectedOneLess, selectObject, deselectObject } from './select';
 import { activateProc } from './load-build';
 
 export async function cleanActivated(isReset: boolean = true) {
     const autoActiveSet = new Set<string>();
 
-    function deselectProc(cChoice: Choice | SelectableAddon) {
+    function deselectProc(cChoice: AnyChoice) {
         delete cChoice.activatedRandom;
         delete cChoice.activatedRandomMul;
 
@@ -41,96 +42,50 @@ export async function cleanActivated(isReset: boolean = true) {
         activatedMap.delete(cChoice.id);
     }
 
-    function clearProc(cRow: Row, idx: number) {
-        cRow.isEditModeOn = false;
-        cRow.currentChoices = 0;
-        cRow.index = idx;
-        rt.isActivating = false;
-        delete cRow.isSimpleEditMode;
-        delete cRow.templateStack;
-        delete cRow.widthStack;
+    function clearChoice(choice: AnyChoice) {
+        const width = choice.isSelectable ? 'addonWidth' : 'objectWidth';
+        if (typeof choice.defaultTemplate !== 'undefined') choice.template = choice.defaultTemplate;
+        if (typeof choice.defaultWidth !== 'undefined') (choice as any)[width] = choice.defaultWidth;
+        if (choice.isAutoActive) autoActiveSet.add(choice.id);
 
-        for (let i = 0; i < cRow.objects.length; i++) {
-            const cChoice = cRow.objects[i];
-            cChoice.index = i;
-            delete cChoice.isEditModeOn;
+        choice.isActive = false;
+        choice.multipleUseVariable = 0;
+        if (!choice.isSelectable && typeof choice.initMultipleTimesMinus !== 'undefined') choice.numMultipleTimesMinus = choice.initMultipleTimesMinus;
+        delete choice.forcedActivated;
+        delete choice.activatedFrom;
+        delete choice.numDiscountChoices;
+        delete choice.appliedDisChoices;
+        delete choice.templateStack;
+        delete choice.widthStack;
 
-            if (typeof cChoice.defaultTemplate !== 'undefined') {
-                cChoice.template = cChoice.defaultTemplate
+        for (const score of choice.scores) {
+            if (choice.isSelectableMultiple) {
+                delete score.isActiveMul;
+                delete score.isActiveMulMinus;
+                delete score.mulValue;
+            } else {
+                delete score.isActive;
             }
-
-            if (typeof cChoice.defaultWidth !== 'undefined') {
-                cChoice.objectWidth = cChoice.defaultWidth;
-            }
-
-            if (cChoice.isAutoActive) {
-                autoActiveSet.add(cChoice.id);
-            }
-
-            cChoice.isActive = false;
-            cChoice.multipleUseVariable = 0;
-            if (typeof cChoice.initMultipleTimesMinus !== 'undefined') cChoice.numMultipleTimesMinus = cChoice.initMultipleTimesMinus;
-            delete cChoice.forcedActivated;
-            delete cChoice.activatedFrom;
-            delete cChoice.numDiscountChoices;
-            delete cChoice.appliedDisChoices;
-            delete cChoice.templateStack;
-            delete cChoice.widthStack;
-
-            for (let j = 0; j < cChoice.scores.length; j++) {
-                const cScore = cChoice.scores[j];
-
-                if (cChoice.isSelectableMultiple) {
-                    delete cScore.isActiveMul;
-                    delete cScore.isActiveMulMinus;
-                    delete cScore.mulValue;
-                } else {
-                    delete cScore.isActive;
-                }
-                if (!cChoice.notDeselectedByClean) delete cScore.setValue;
-                deleteDiscount(cScore);
-            }
-
-            for (let j = 0; j < cChoice.addons.length; j++) {
-                const cAddon = cChoice.addons[j];
-
-                if (!cAddon.isSelectable) continue;
-                if (typeof cAddon.defaultTemplate !== 'undefined') {
-                    cAddon.template = cAddon.defaultTemplate
-                }
-
-                if (typeof cAddon.defaultWidth !== 'undefined') {
-                    cAddon.addonWidth = cAddon.defaultWidth;
-                }
-
-                if (cAddon.isAutoActive) {
-                    autoActiveSet.add(cAddon.id);
-                }
-
-                cAddon.isActive = false;
-                cAddon.multipleUseVariable = 0;
-                delete cAddon.forcedActivated;
-                delete cAddon.activatedFrom;
-                delete cAddon.numDiscountChoices;
-                delete cAddon.appliedDisChoices;
-                delete cAddon.templateStack;
-                delete cAddon.widthStack;
-
-                for (let k = 0; k < cAddon.scores.length; k++) {
-                    const cScore = cAddon.scores[k];
-
-                    if (cAddon.isSelectableMultiple) {
-                        delete cScore.isActiveMul;
-                        delete cScore.isActiveMulMinus;
-                        delete cScore.mulValue;
-                    } else {
-                        delete cScore.isActive;
-                    }
-                    if (!cAddon.notDeselectedByClean) delete cScore.setValue;
-                    deleteDiscount(cScore);
-                }
-            }
+            if (!choice.notDeselectedByClean) delete score.setValue;
+            deleteDiscount(score);
         }
+    }
+
+    function clearRow(row: Row, index: number) {
+        row.isEditModeOn = false;
+        row.currentChoices = 0;
+        row.index = index;
+        rt.isActivating = false;
+        delete row.isSimpleEditMode;
+        delete row.templateStack;
+        delete row.widthStack;
+
+        row.objects.forEach((choice, i) => {
+            choice.index = i;
+            delete choice.isEditModeOn;
+            clearChoice(choice);
+            for (const addon of choice.addons) if (addon.isSelectable) clearChoice(addon);
+        });
     }
 
     cancelDelayProc();
@@ -138,34 +93,16 @@ export async function cleanActivated(isReset: boolean = true) {
     deselectQue.clear();
     deactivateSelf.clear();
     const reactivateCode: string[] = [];
-    if (musicPlayer) {
-        const player = get(musicPlayer);
-
-        if (player) {
-            player.stop();
-        }
-    }
-    if (bgmVariables.bgmFadeInterval !== 0) {
-        window.clearInterval(bgmVariables.bgmFadeInterval);
-        bgmVariables.bgmFadeInterval = 0;
-    }
-    if (bgmVariables.bgmTitleInterval !== 0) {
-        window.clearInterval(bgmVariables.bgmTitleInterval);
-        bgmVariables.bgmTitleInterval = 0;
-    }
-    if (bgmVariables.bgmPlayInterval !== 0) {
-        window.clearInterval(bgmVariables.bgmPlayInterval);
-        bgmVariables.bgmPlayInterval = 0;
-    }
+    get(musicPlayer)?.stop();
+    stopTimer('bgmFadeInterval');
+    stopTimer('bgmTitleInterval');
+    stopTimer('bgmPlayInterval');
     bgmVariables.lastFadeTime = 0;
     bgmVariables.isFadingOut = false;
     bgmVariables.bgmTitle = 'No Audio Title';
     bgmVariables.curBgmTime = 0;
     bgmVariables.curBgmLength = 0;
-    if (bgmVariables.bgmWaitTimer !== 0) {
-        window.clearTimeout(bgmVariables.bgmWaitTimer);
-        bgmVariables.bgmWaitTimer = 0;
-    }
+    stopTimer('bgmWaitTimer');
     if (rt.tempEffectTimer !== 0) {
         window.clearTimeout(rt.tempEffectTimer);
         rt.tempEffectTimer = 0;
@@ -185,63 +122,25 @@ export async function cleanActivated(isReset: boolean = true) {
         const aChoice = cMap.choice;
 
         if (aChoice.notDeselectedByClean) {
-            let text = id;
+            const isMultiple = aChoice.isSelectableMultiple;
+            let text = isMultiple ? `${id}/ON#${aChoice.multipleUseVariable}` : id;
             let fText = '';
-            let rnd: string[] = [];
 
-            if (aChoice.isSelectableMultiple) {
-                text += `/ON#${aChoice.multipleUseVariable}`;
+            const rolled = aChoice.scores.flatMap((score, i) => score.isRandom && score.setValue ? [`${i}:${score.value}`] : []);
+            if (rolled.length > 0) text += `/RS#${rolled.join('/AND#')}`;
 
-                for (let i = 0; i < aChoice.scores.length; i++) {
-                    const score = aChoice.scores[i];
-
-                    if (score.isRandom && score.setValue) {
-                        rnd.push(`${i}:${score.value}`);
-                    }
-                }
-
-                if (rnd.length > 0) {
-                    text += `/RS#${rnd.join('/AND#')}`;
-                }
-
-                if (aChoice.activateOtherChoice && aChoice.activateThisChoice && (!aChoice.isAllowDeselect || aChoice.activateAfterReset)) {
-                    if (aChoice.isActivateRandom) {
-                        if (aChoice.activatedRandomMul) {
-                            text += `/RND#${aChoice.activatedRandomMul.flat(2).join('/AND#').replace(/\/ON#/g, '/RON#')}`;
-                            fText = aChoice.activatedRandomMul.flat(2).join(',');
-                        }
-                    } else {
-                        fText = aChoice.activateThisChoice;
-                    }
-                }
-            } else {
-                for (let i = 0; i < aChoice.scores.length; i++) {
-                    const score = aChoice.scores[i];
-
-                    if (score.isRandom && score.setValue) {
-                        rnd.push(`${i}:${score.value}`);
-                    }
-                }
-
-                if (rnd.length > 0) {
-                    text += `/RS#${rnd.join('/AND#')}`;
-                }
-
-                if (aChoice.activateOtherChoice && aChoice.activateThisChoice && (!aChoice.isAllowDeselect || aChoice.activateAfterReset)) {
-                    if (aChoice.isActivateRandom) {
-                        if (aChoice.activatedRandom) {
-                            text += `/RND#${aChoice.activatedRandom.join('/AND#').replace(/\/ON#/g, '/RON#')}`;
-                            fText = aChoice.activatedRandom.join(',');
-                        }
-                    } else {
-                        fText = aChoice.activateThisChoice;
-                    }
+            if (aChoice.activateOtherChoice && aChoice.activateThisChoice && (!aChoice.isAllowDeselect || aChoice.activateAfterReset)) {
+                const drawn = isMultiple ? aChoice.activatedRandomMul?.flat(2) : aChoice.activatedRandom;
+                if (!aChoice.isActivateRandom) {
+                    fText = aChoice.activateThisChoice;
+                } else if (drawn) {
+                    text += `/RND#${drawn.join('/AND#').replace(/\/ON#/g, '/RON#')}`;
+                    fText = drawn.join(',');
                 }
             }
             if (aChoice.textfieldIsOn && aChoice.customTextfieldIsOn && typeof aChoice.wordChangeSelect !== 'undefined') {
                 text += `/WORD#${aChoice.wordChangeSelect.replace(/,/g, '/CHAR#')}`;
             }
-            
             if (aChoice.isImageUpload && aChoice.image !== aChoice.defaultImage) {
                 text += `/IMG#${aChoice.image.replace(/,/g, '/CHAR#')}`;
             }
@@ -265,119 +164,26 @@ export async function cleanActivated(isReset: boolean = true) {
                 }
             }
         }
-
-        if (aChoice.muteBgm && musicPlayer) {
-            const player = get(musicPlayer);
-
-            app.isMute = false;
-            if (player && typeof player.unMute === 'function') {
-                try {
-                    player.unMute();
-                } catch (err) {
-                    console.error(err);
-                }
-            }
-        }
     }
 
-    for (let i = 0; i < app.pointTypes.length; i++) {
-        const point = app.pointTypes[i];
-
-        point.startingSum = point.initValue;
-    }
-
-    for (let i = 0; i < app.rows.length; i++) {
-        const cRow = app.rows[i];
-        
-        clearProc(cRow, i);
-    }
-
-    for (let i = 0; i < app.backpack.length; i++) {
-        const cRow = app.backpack[i];
-
-        clearProc(cRow, i);
-    }
-
-    if (typeof app.defaultBgColor !== 'undefined') {
-        app.styling.backgroundColor = app.defaultBgColor;
-        delete app.defaultBgColor;
-    }
-    if (typeof app.defaultBgImage !== 'undefined') {
-        app.styling.backgroundImage = app.defaultBgImage;
-        delete app.defaultBgImage;
-    }
-    if (typeof app.defaultBarBgColor !== 'undefined') {
-        app.styling.barBackgroundColor = app.defaultBarBgColor;
-        delete app.defaultBarBgColor;
-    }
-    if (typeof app.defaultBarIconColor !== 'undefined') {
-        app.styling.barIconColor = app.defaultBarIconColor;
-        delete app.defaultBarIconColor;
-    }
-    if (typeof app.defaultBarTextColor !== 'undefined') {
-        app.styling.barTextColor = app.defaultBarTextColor;
-        delete app.defaultBarTextColor;
-    }
-    delete app.bgColorStack;
-    delete app.bgImageStack;
-    delete app.barBgColorStack;
-    delete app.barIconColorStack;
-    delete app.barTextColorStack;
+    for (const point of app.pointTypes) point.startingSum = point.initValue;
+    app.rows.forEach(clearRow);
+    app.backpack.forEach(clearRow);
+    clearStyles();
     app.btnBackpackIsOn = 0;
     app.showAllAddons = 0;
-    app.isMute = false;
     app.curVolume = 100;
-
-    if (musicPlayer) {
-        const player = get(musicPlayer);
-
-        if (player && typeof player.unMute === 'function') {
-            try {
-                player.unMute();
-            } catch (err) {
-                console.error(err);
-            }
-        }
-    }
-
+    muteBgm(false);
     mdObjects.splice(0);
 
-    const keys = [...activatedMap.keys()];
-
-    for (let i = 0; i < keys.length; i++) {
-        const cMap = choiceMap.get(keys[i]);
-
-        if (typeof cMap === 'undefined') continue;
-        const aChoice = cMap.choice;
-
-        delete aChoice.forcedActivated;
-        delete aChoice.activatedFrom;
-        delete aChoice.numDiscountChoices;
-        delete aChoice.appliedDisChoices;
-        deselectProc(aChoice);
+    for (const id of [...activatedMap.keys()]) {
+        const choice = choiceMap.get(id)?.choice;
+        if (choice) deselectProc(choice);
+        activatedMap.delete(id);
     }
 
-    for (let i = 0; i < keys.length; i++) {
-        const cMap = choiceMap.get(keys[i]);
+    for (const id of autoActiveSet) if (choiceMap.has(id)) tmpActivatedMap.set(id, {multiple: 0});
 
-        if (typeof cMap !== 'undefined') {
-            const aChoice = cMap.choice;
-            activatedMap.delete(aChoice.id);
-        } else {
-            activatedMap.delete(keys[i]);
-        }
-    }
-
-    if (autoActiveSet.size > 0) {
-        for (const id of autoActiveSet) {
-            const cMap = choiceMap.get(id);
-            if (typeof cMap === 'undefined') continue;
-            
-            const aChoice = cMap.choice;
-            tmpActivatedMap.set(aChoice.id, {multiple: 0});
-        }
-    }
-    
     if (isReset) {
         await activateTempChoices({linkedObjects: []});
         if (reactivateCode.length > 0) {
@@ -385,7 +191,10 @@ export async function cleanActivated(isReset: boolean = true) {
         }
     }
 }
-export async function selectForceActivate(localChoice: Choice | SelectableAddon, fChoice: Choice | SelectableAddon, fRow: Row, num: number, options: ChoiceOptions, signal?: AbortSignal, onStepCompleted?: () => void) {
+const activates = (by: AnyChoice, choice: AnyChoice) => by.activateOtherChoice && by.activateThisChoice?.split(',').some((item) => item.split('/ON#')[0] === choice.id);
+
+// "/ON#-1" (a number below zero) selects and takes back nothing, as in upstream.
+export async function selectForceActivate(localChoice: AnyChoice, fChoice: AnyChoice, fRow: Row, num: number, options: ChoiceOptions, signal?: AbortSignal, onStepCompleted?: () => void) {
     if (signal?.aborted) return;
     if (fChoice.isNotSelectable && localChoice.isNotActiveUnselectable) return;
 
@@ -393,7 +202,7 @@ export async function selectForceActivate(localChoice: Choice | SelectableAddon,
     options.isForced = true;
     options.isAllowDeselect = localChoice.isAllowDeselect;
 
-    if (fChoice.activateOtherChoice && typeof fChoice.activateThisChoice !== 'undefined' && options.linkedObjects.indexOf(localChoice.id) === -1 && fChoice.activateThisChoice.split(',').some(item => item.split('/ON#')[0] === localChoice.id)) {
+    if (activates(fChoice, localChoice) && options.linkedObjects.indexOf(localChoice.id) === -1) {
         options.linkedObjects.push(localChoice.id);
         options.isLinked = true;
     }
@@ -414,30 +223,11 @@ export async function selectForceActivate(localChoice: Choice | SelectableAddon,
 
                         if (!didApply) break;
                     }
-                } else if (num < 0) {
-                    for (let i = 0; i < canceledSteps; i++) {
-                        if (signal?.aborted) break;
-
-                        if (!options.isAllowDeselect) {
-                            fChoice.numMultipleTimesPluss -= 1;
-                            fChoice.numMultipleTimesMinus -= 1;
-                        }
-
-                        const before = fChoice.multipleUseVariable;
-
-                        await selectedOneLess(fChoice, fRow, restoreOptions, signal);
-
-                        if (before === fChoice.multipleUseVariable) break;
-                    }
                 }
             } else {
                 if (num > 0) {
                     for (let i = 0; i < num; i++) {
                         await selectedOneMore(fChoice, fRow, options, signal, onStepCompleted);
-                    }
-                } else if (num < 0) {
-                    for (let i = 0; i > (num * -1); i++) {
-                        await selectedOneLess(fChoice, fRow, options);
                     }
                 }
             }
@@ -455,7 +245,7 @@ export async function selectForceActivate(localChoice: Choice | SelectableAddon,
         }
     }
 }
-export async function deselectTempActivate(localChoice: Choice | SelectableAddon, fChoice: Choice | SelectableAddon, num: number) {
+export async function deselectTempActivate(localChoice: AnyChoice, fChoice: AnyChoice, num: number) {
     const tmpAct = tmpActivatedMap.get(fChoice.id);
     if (typeof tmpAct === 'undefined') return;
     
@@ -481,12 +271,12 @@ export async function deselectTempActivate(localChoice: Choice | SelectableAddon
         }
     }
 }
-export async function deselectForceActivate(localChoice: Choice | SelectableAddon, fChoice: Choice | SelectableAddon, fRow: Row, num: number, options: ChoiceOptions, signal?: AbortSignal, onStepCompleted?: () => void) {
+export async function deselectForceActivate(localChoice: AnyChoice, fChoice: AnyChoice, fRow: Row, num: number, options: ChoiceOptions, signal?: AbortSignal, onStepCompleted?: () => void) {
     if (signal?.aborted) return;
 
     options.isOverDlg = true;
     options.isOverImg = true;
-    if (fChoice.activateOtherChoice && typeof fChoice.activateThisChoice !== 'undefined' && options.linkedObjects.indexOf(localChoice.id) === -1 && fChoice.activateThisChoice.split(',').some(item => item.split('/ON#')[0] === localChoice.id)) {
+    if (activates(fChoice, localChoice) && options.linkedObjects.indexOf(localChoice.id) === -1) {
         options.linkedObjects.push(localChoice.id);
     }
     if (fChoice.isActive) {
@@ -506,23 +296,6 @@ export async function deselectForceActivate(localChoice: Choice | SelectableAddo
                             onStepCompleted?.();
                         } else if (!localChoice.isAllowDeselect && !localChoice.isNotDeactivate) {
                             fChoice.numMultipleTimesMinus += 1;
-                        }
-                        if (signal?.aborted) break;
-                    }
-                } else if (num < 0) {
-                    for (let i = 0; i > (num * -1); i++) {
-                        if (signal?.aborted) break;
-
-                        const before = fChoice.multipleUseVariable;
-
-                        if (!localChoice.isAllowDeselect) fChoice.numMultipleTimesPluss += 1;
-                        if (!localChoice.isNotDeactivate) {
-                            await selectedOneMore(fChoice, fRow, options, signal);
-                        }
-                        if (before !== fChoice.multipleUseVariable) {
-                            onStepCompleted?.();
-                        } else if (!localChoice.isAllowDeselect && !localChoice.isNotDeactivate) {
-                            fChoice.numMultipleTimesMinus -= 1;
                         }
                         if (signal?.aborted) break;
                     }
@@ -549,37 +322,17 @@ export async function deselectForceActivate(localChoice: Choice | SelectableAddo
         await deselectTempActivate(localChoice, fChoice, num);
     }
 }
-export async function selectForceRandomActivate(localChoice: Choice | SelectableAddon, options: ChoiceOptions) {
+export async function selectForceRandomActivate(localChoice: AnyChoice, options: ChoiceOptions) {
     if (typeof localChoice.activateThisChoice !== 'undefined') {
         let forceList = localChoice.activateThisChoice.split(',');
         let listMap = new Map<string, number>();
-        for (let i = 0; i < forceList.length; i++) {
-            let [key, val = '0'] = forceList[i].split('/ON#');
-            let num = parseInt(val);
-            let group = groupMap.get(key);
-            if (typeof group !== 'undefined') {
-                for (let j = 0; j < group.elements.length; j++) {
-                    const cMap = choiceMap.get(group.elements[j]);
-
-                    if (typeof cMap !== 'undefined') {
-                        const gChoice = cMap.choice;
-                        const reqCheck = gChoice.isSelectableMultiple && gChoice.isMultipleUseVariable && typeof gChoice.numMultipleTimesPluss !== 'undefined' && gChoice.numMultipleTimesPluss >= gChoice.multipleUseVariable + num && !gChoice.isInfoRow && !gChoice.isNotSelectable && checkRequirements(gChoice.requireds);
-                        if (!activatedMap.has(gChoice.id) || reqCheck) {
-                            listMap.set(gChoice.id, num);
-                        }
-                    }
-                }
-            } else {
-                const cMap = choiceMap.get(key);
-
-                if (typeof cMap !== 'undefined') {
-                    const lChoice = cMap.choice;
-                    const reqCheck = lChoice.isSelectableMultiple && lChoice.isMultipleUseVariable && typeof lChoice.numMultipleTimesPluss !== 'undefined' && lChoice.numMultipleTimesPluss >= lChoice.multipleUseVariable + num && !lChoice.isInfoRow && !lChoice.isNotSelectable && checkRequirements(lChoice.requireds);
-
-                    if (!activatedMap.has(key) || reqCheck) {
-                        listMap.set(key, num);
-                    }
-                }
+        for (const item of forceList) {
+            const [id, n = '0'] = item.split('/ON#');
+            const uses = parseInt(n);
+            for (const { choice } of groupMap.has(id) ? inGroup(id) : named(id)) {
+                const hasUsesLeft = choice.isSelectableMultiple && choice.isMultipleUseVariable && typeof choice.numMultipleTimesPluss !== 'undefined'
+                    && choice.numMultipleTimesPluss >= choice.multipleUseVariable + uses && !choice.isInfoRow && !choice.isNotSelectable && checkRequirements(choice.requireds);
+                if (!activatedMap.has(choice.id) || hasUsesLeft) listMap.set(choice.id, uses);
             }
         }
         let listArray = [...listMap.keys()];
@@ -626,7 +379,7 @@ export async function selectForceRandomActivate(localChoice: Choice | Selectable
         }
     }
 }
-export async function removeCount(localChoice: Choice | SelectableAddon, dChoice: Choice | SelectableAddon) {
+export async function removeCount(localChoice: AnyChoice, dChoice: AnyChoice) {
     if (typeof dChoice.appliedDisChoices === 'undefined') return;
     
     const idx = dChoice.appliedDisChoices.indexOf(localChoice.id);
@@ -634,55 +387,12 @@ export async function removeCount(localChoice: Choice | SelectableAddon, dChoice
 
     dChoice.appliedDisChoices.splice(idx, 1);
     const dList = new Set(dChoice.appliedDisChoices);
-    const nList = new Set();
-    if (dChoice.isDisChoices) {
-        if (typeof dChoice.discountRows !== 'undefined') {
-            for (let i = 0; i < dChoice.discountRows.length; i++) {
-                const tRow = rowMap.get(dChoice.discountRows[i]);
-                if (typeof tRow !== 'undefined') {
-                    for (let j = 0; j < tRow.objects.length; j++) {
-                        const tChoice = tRow.objects[j];
-                        if (!dList.has(tChoice.id) || (tChoice.isSelectableMultiple && dChoice.countPerSelection)) {
-                            await emptyDiscount(dChoice, tChoice);
-                            nList.add(tChoice.id);
-                        }
-                    }
-                }
-            }
-        }
-        if (typeof dChoice.discountChoices !== 'undefined') {
-            for (let i = 0; i < dChoice.discountChoices.length; i++) {
-                const cMap = choiceMap.get(dChoice.discountChoices[i]);
-                if (typeof cMap !== 'undefined') {
-                    const tChoice = cMap.choice;
-
-                    if (!nList.has(tChoice.id) && !dList.has(tChoice.id) || (tChoice.isSelectableMultiple && dChoice.countPerSelection)) {
-                        await emptyDiscount(dChoice, tChoice);
-                    }
-                }
-            }
-        }
-    } else {
-        if (typeof dChoice.discountGroups !== 'undefined') {
-            for (let i = 0; i < dChoice.discountGroups.length; i++) {
-                const groupData = groupMap.get(dChoice.discountGroups[i]);
-                if (typeof groupData !== 'undefined') {
-                    for (let j = 0; j < groupData.elements.length; j++) {
-                        const cMap = choiceMap.get(groupData.elements[j]);
-                        if (typeof cMap !== 'undefined') {
-                            const tChoice = cMap.choice;
-
-                            if (!dList.has(tChoice.id) || (tChoice.isSelectableMultiple && dChoice.countPerSelection)) {
-                                await emptyDiscount(dChoice, tChoice);
-                            }
-                        }
-                    }
-                }
-            }
-        }
+    for (const { choice, again } of discountedBy(dChoice)) {
+        const perUse = choice.isSelectableMultiple && dChoice.countPerSelection;
+        if (perUse || (!again && !dList.has(choice.id))) await emptyDiscount(dChoice, choice);
     }
 }
-export async function addCount(localChoice: Choice | SelectableAddon, dChoice: Choice | SelectableAddon) {
+export async function addCount(localChoice: AnyChoice, dChoice: AnyChoice) {
     if (!dChoice.discountCount) return;
 
     let count = dChoice.discountCount * (dChoice.isSelectableMultiple && dChoice.isMultipleUseVariable ? dChoice.multipleUseVariable : 1);
@@ -701,55 +411,12 @@ export async function addCount(localChoice: Choice | SelectableAddon, dChoice: C
     if (dChoice.appliedDisChoices.length < count) return;
 
     const dList = new Set(dChoice.appliedDisChoices);
-    const nList = new Set();
-    if (dChoice.isDisChoices) {
-        if (typeof dChoice.discountRows !== 'undefined') {
-            for (let i = 0; i < dChoice.discountRows.length; i++) {
-                const tRow = rowMap.get(dChoice.discountRows[i]);
-                if (typeof tRow !== 'undefined') {
-                    for (let j = 0; j < tRow.objects.length; j++) {
-                        const tChoice = tRow.objects[j];
-                        if (!dList.has(tChoice.id) || (tChoice.isSelectableMultiple && dChoice.countPerSelection)) {
-                            await fillDiscount(dChoice, tChoice);
-                            nList.add(tChoice.id);
-                        }
-                    }
-                }
-            }
-        }
-        if (typeof dChoice.discountChoices !== 'undefined') {
-            for (let i = 0; i < dChoice.discountChoices.length; i++) {
-                const cMap = choiceMap.get(dChoice.discountChoices[i]);
-                if (typeof cMap !== 'undefined') {
-                    const tChoice = cMap.choice;
-
-                    if (!nList.has(tChoice.id) && !dList.has(tChoice.id) || (tChoice.isSelectableMultiple && dChoice.countPerSelection)) {
-                        await fillDiscount(dChoice, tChoice);
-                    }
-                }
-            }
-        }
-    } else {
-        if (typeof dChoice.discountGroups !== 'undefined') {
-            for (let i = 0; i < dChoice.discountGroups.length; i++) {
-                const groupData = groupMap.get(dChoice.discountGroups[i]);
-                if (typeof groupData !== 'undefined') {
-                    for (let j = 0; j < groupData.elements.length; j++) {
-                        const cMap = choiceMap.get(groupData.elements[j]);
-                        if (typeof cMap !== 'undefined') {
-                            const tChoice = cMap.choice;
-
-                            if (!dList.has(tChoice.id) || (tChoice.isSelectableMultiple && dChoice.countPerSelection)) {
-                                await fillDiscount(dChoice, tChoice);
-                            }
-                        }
-                    }
-                }
-            }
-        }
+    for (const { choice, again } of discountedBy(dChoice)) {
+        const perUse = choice.isSelectableMultiple && dChoice.countPerSelection;
+        if (perUse || (!again && !dList.has(choice.id))) await fillDiscount(dChoice, choice);
     }
 }
-export async function updateCount(localChoice: Choice | SelectableAddon, dChoice: Choice | SelectableAddon) {
+export async function updateCount(localChoice: AnyChoice, dChoice: AnyChoice) {
     if (typeof dChoice.appliedDisChoices === 'undefined') return;
 
     let totalNum = 0;

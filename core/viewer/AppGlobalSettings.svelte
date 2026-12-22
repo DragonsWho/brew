@@ -111,10 +111,7 @@
                                                 let bgmTime = 0;
                                                 let checkTime = 0;
 
-                                                if (bgmVariables.bgmTitleInterval !== 0) {
-                                                    clearInterval(bgmVariables.bgmTitleInterval);
-                                                    bgmVariables.bgmTitleInterval = 0;
-                                                }
+                                                stopTimer('bgmTitleInterval');
                                                 bgmVariables.bgmTitleInterval = window.setInterval(() => {
                                                     if (bgmVariables.bgmObjectId !== '') {
                                                         const cMap = choiceMap.get(bgmVariables.bgmObjectId);
@@ -125,16 +122,12 @@
                                                             if (player.getId() === choice.bgmId && player.getTitle() !== '') {
                                                                 bgmVariables.bgmTitle = player.getTitle();
                                                                 bgmVariables.curBgmLength = player.getDuration();
-                                                                clearInterval(bgmVariables.bgmTitleInterval);
-                                                                bgmVariables.bgmTitleInterval = 0;
+                                                                stopTimer('bgmTitleInterval');
                                                             }
                                                         }
                                                     }
                                                 }, 1000);
-                                                if (bgmVariables.bgmPlayInterval !== 0) {
-                                                    clearInterval(bgmVariables.bgmPlayInterval);
-                                                    bgmVariables.bgmPlayInterval = 0;
-                                                }
+                                                stopTimer('bgmPlayInterval');
                                                 bgmVariables.bgmPlayInterval = window.setInterval(() => {
                                                     if (!bgmVariables.isSeeking && player.isPlaying()) {
                                                         const curTime = Math.floor(player.getCurrentTime());
@@ -157,14 +150,8 @@
                                             }
                                         } else {
                                             if (bgmVariables.bgmIsPlaying) {
-                                                if (bgmVariables.bgmTitleInterval !== 0) {
-                                                    clearInterval(bgmVariables.bgmTitleInterval);
-                                                    bgmVariables.bgmTitleInterval = 0;
-                                                }
-                                                if (bgmVariables.bgmPlayInterval !== 0) {
-                                                    clearInterval(bgmVariables.bgmPlayInterval);
-                                                    bgmVariables.bgmPlayInterval = 0;
-                                                }
+                                                stopTimer('bgmTitleInterval');
+                                                stopTimer('bgmPlayInterval');
                                             }
                                         }
                                     }} />
@@ -231,7 +218,7 @@
     import Textfield from '$core/custom/textfield/index';
 	import { app, choiceMap } from '$core/store/state/app.svelte';
 	import { appVersion } from '$core/store/constants';
-	import { musicPlayer, bgmVariables } from '$core/store/media/bgm.svelte';
+	import { musicPlayer, bgmVariables, stopTimer } from '$core/store/media/bgm.svelte';
 	import { buildAutoSave, buildAbortController } from '$core/store/persist/saves.svelte';
 	import { viewerSettings } from '$core/store/state/ui.svelte';
 	import { get } from 'svelte/store';

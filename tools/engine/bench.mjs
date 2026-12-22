@@ -114,6 +114,7 @@ for (const g of games) {
   odd += a.filter((s) => /ERROR|LOST|UNFINISHED|CRASH/.test(s)).length;
   if ([...a, ...b].some((s) => /HANG|LOOP/.test(s))) { hung++; if (!o.random) console.log(`endless: ${g.id}: ${[a, b].map((t) => t.find((s) => /HANG|LOOP/.test(s)) ?? 'ends').join(' | ')}`); continue; }
   if (firstDiff(a, b) < 0) continue;
+  if (bad >= 12) { console.log('… 12 games differ, stopped here'); break; }
   // Games before it in the same process leave things behind when they break off: only a game played alone counts.
   [[a], [b]] = (await Promise.all([0, 1].map((side) => play(side, `alone${++alone}`, [g])))).map(([f]) => read(f).map((t) => t.trace));
   const i = firstDiff(a, b);

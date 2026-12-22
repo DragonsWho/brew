@@ -1,5 +1,5 @@
 import { playSet } from './play-state';
-import { type Choice, type Row, type SelectableAddon, type ActivatedMap, type PointType, type ChoiceOptions, type Addon } from '../types';
+import { type Choice, type Row, type ActivatedMap, type PointType, type ChoiceOptions, type Addon } from '../types';
 import { DISABLED, SUBTRACT, ADD } from '../constants';
 import { SvelteMap } from 'svelte/reactivity';
 import { activatedMap, pointTypeMap, choiceMap, wordMap, app, tmpActivatedMap } from '../state/app.svelte';
@@ -13,8 +13,7 @@ import { deselectUpdateScore, selectUpdateScore } from './recalculate';
 import { cancelPendingDeselect, beginSelectionMutation, isEndless, registerPendingDeselect, activateTempChoices, waitForSelectionDelay, releasePendingDeselect, endSelectionMutation, addTempActivationRequest, applyForcedActivation } from './selection-queue';
 import { deselectActivateOther, deselectMissingReq, addAllowedChoice, deselectEffectProc, deselectHideContent, openWordDialog, openImgDialog, selectActivateOther, selectDeactivateOther, selectEffectProc, selectHideContent, selectScroll, deactivateSelf } from './effects';
 import { duplicateRow } from '../editing/rows';
-
-type AnyChoice = Choice | SelectableAddon;
+import { type AnyChoice } from './targets';
 
 /** Does the choice take one of the allowed choices of its row? */
 export const countsInRow = (c: AnyChoice) => typeof c.parentId === 'undefined' ? !c.isCountDisabled : c.countAsChoice;

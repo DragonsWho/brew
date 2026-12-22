@@ -1,8 +1,9 @@
-import { type Score, type Choice, type SelectableAddon, type Discount, type PointType } from '../types';
+import { type Score, type Discount, type PointType } from '../types';
 import { DISABLED, FULL, ACTIVE, INACTIVE } from '../constants';
-import { pointTypeMap, choiceMap, rowMap, groupMap } from '../state/app.svelte';
+import { pointTypeMap, choiceMap } from '../state/app.svelte';
 import { setScoreValue } from './points';
 import { removeCount } from './activation';
+import { type AnyChoice, discountedBy } from './targets';
 
 export function calcStackDiscount(scoreVal: number, operator: string = '', value: number = 0) {
     switch (operator) {
@@ -66,8 +67,8 @@ export function deleteDiscount(score: Score) {
     delete score.discountNum;
     delete score.discounts;
 }
-export async function emptyDiscount(localChoice: Choice | SelectableAddon, targetChoice: Choice | SelectableAddon) {
-    const countSet = new Set<Choice | SelectableAddon>();
+export async function emptyDiscount(localChoice: AnyChoice, targetChoice: AnyChoice) {
+    const countSet = new Set<AnyChoice>();
     for (let i = 0; i < targetChoice.scores.length; i++) {
         const score = targetChoice.scores[i];
         const point = pointTypeMap.get(score.id);
@@ -161,7 +162,7 @@ export async function emptyDiscount(localChoice: Choice | SelectableAddon, targe
         }
     }
 }
-export async function fillDiscount(localChoice: Choice | SelectableAddon, targetChoice: Choice | SelectableAddon) {
+export async function fillDiscount(localChoice: AnyChoice, targetChoice: AnyChoice) {
     for (let i = 0; i < targetChoice.scores.length; i++) {
         const score = targetChoice.scores[i];
         const point = pointTypeMap.get(score.id);
@@ -252,7 +253,7 @@ export async function fillDiscount(localChoice: Choice | SelectableAddon, target
         }
     }
 }
-export function deselectDiscount(localChoice: Choice | SelectableAddon, targetChoice: Choice | SelectableAddon) {
+export function deselectDiscount(localChoice: AnyChoice, targetChoice: AnyChoice) {
     const countNum: number[] = [];
     for (let i = 0; i < targetChoice.scores.length; i++) {
         const score = targetChoice.scores[i];
@@ -381,7 +382,7 @@ export function deselectDiscount(localChoice: Choice | SelectableAddon, targetCh
         }
     }
 }
-export function selectDiscount(localChoice: Choice | SelectableAddon, targetChoice: Choice | SelectableAddon) {
+export function selectDiscount(localChoice: AnyChoice, targetChoice: AnyChoice) {
     if (typeof localChoice.discountOperator === 'undefined' || typeof localChoice.discountValue === 'undefined') return;
     for (let i = 0; i < targetChoice.scores.length; i++) {
         const score = targetChoice.scores[i];
@@ -539,53 +540,15 @@ export function expDiscount(point: PointType, score: Score) {
     score.discountScore = disVal;
 }
 // Runs apply (select/deselect discount) on every choice this choice discounts: rows+choices, or groups.
-function applyDiscountOther(localChoice: Choice | SelectableAddon, apply: (localChoice: Choice | SelectableAddon, targetChoice: Choice | SelectableAddon) => void) {
+function applyDiscountOther(localChoice: AnyChoice, apply: (localChoice: AnyChoice, targetChoice: AnyChoice) => void) {
     if (!localChoice.discountOther) return;
     if (typeof localChoice.discountOperator === 'undefined' || typeof localChoice.discountValue === 'undefined') return;
 
-    if (localChoice.isDisChoices) {
-        const dList = new Set<string>();
-        if (typeof localChoice.discountRows !== 'undefined') {
-            for (let i = 0; i < localChoice.discountRows.length; i++) {
-                const dRow = rowMap.get(localChoice.discountRows[i]);
-                if (typeof dRow !== 'undefined') {
-                    for (let j = 0; j < dRow.objects.length; j++) {
-                        const dChoice = dRow.objects[j];
-                        apply(localChoice, dChoice);
-                        dList.add(dChoice.id);
-                    }
-                }
-            }
-        }
-        if (typeof localChoice.discountChoices !== 'undefined') {
-            for (let i = 0; i < localChoice.discountChoices.length; i++) {
-                if (!dList.has(localChoice.discountChoices[i])) {
-                    const cMap = choiceMap.get(localChoice.discountChoices[i]);
-                    if (typeof cMap !== 'undefined') {
-                        apply(localChoice, cMap.choice);
-                    }
-                }
-            }
-        }
-    } else {
-        if (typeof localChoice.discountGroups !== 'undefined') {
-            for (let i = 0; i < localChoice.discountGroups.length; i++) {
-                const groupData = groupMap.get(localChoice.discountGroups[i]);
-                if (typeof groupData !== 'undefined') {
-                    for (let j = 0; j < groupData.elements.length; j++) {
-                        const cMap = choiceMap.get(groupData.elements[j]);
-                        if (typeof cMap !== 'undefined') {
-                            apply(localChoice, cMap.choice);
-                        }
-                    }
-                }
-            }
-        }
-    }
+    for (const { choice, again } of discountedBy(localChoice)) if (!again) apply(localChoice, choice);
 }
-export function deselectDiscountOther(localChoice: Choice | SelectableAddon) {
+export function deselectDiscountOther(localChoice: AnyChoice) {
     applyDiscountOther(localChoice, deselectDiscount);
 }
-export function selectDiscountOther(localChoice: Choice | SelectableAddon) {
+export function selectDiscountOther(localChoice: AnyChoice) {
     applyDiscountOther(localChoice, selectDiscount);
 }

@@ -1,20 +1,19 @@
 // Loading a build code: puts the saved choices back without their dialogs, sounds, delays and requirement checks.
 import { playSet } from './play-state';
-import { type Choice, type Row, type SelectableAddon, type ActivatedMap, type PointType, type Score, type TempScore } from '../types';
+import { type Row, type ActivatedMap, type PointType, type Score, type TempScore } from '../types';
 import { ADD, DISABLED, SUBTRACT } from '../constants';
 import { SvelteMap } from 'svelte/reactivity';
-import { activatedMap, app, choiceMap, groupMap, pointTypeMap, rowMap, tmpActivatedMap, variableMap, wordMap } from '../state/app.svelte';
+import { activatedMap, app, choiceMap, pointTypeMap, rowMap, tmpActivatedMap, variableMap, wordMap } from '../state/app.svelte';
 import { checkRequirements } from './requirements';
 import { selectDiscountOther } from './discount';
 import { setVariables, selectCalculateScore, selectModifyPoint, setScoreValue } from './points';
 import { cleanActivated } from './activation';
-import { type At, applyDiscountSets, discounters, hasUses, isCounted, rounded, setCharged, shiftUses, shiftValue } from './recalculate';
+import { type At, applyDiscountSets, discounters, hasUses, rounded, setCharged, shiftUses, shiftValue } from './recalculate';
 import { activateTempChoices } from './selection-queue';
 import { deselectMissingReq, selectEffectProc, selectHideContent } from './effects';
 import { countsInRow } from './select';
 import { duplicateRow } from '../editing/rows';
-
-type AnyChoice = Choice | SelectableAddon;
+import { type AnyChoice, isCounted, listed } from './targets';
 
 // Build code: stored random score values of one choice, "<score index>:<value>" joined by /AND#.
 // A bad index is skipped, a bad value reads as 0.
@@ -108,14 +107,6 @@ function loadForced(target: AnyChoice, force: boolean, n: number, reps: number =
     target.activatedFrom += 1;
 }
 
-/** The choices an "activate other choices" item (`<choice or group id>[/ON#n]`) names, and n. */
-function targetsOf(item: string): [AnyChoice[], number] {
-    const [id, n] = item.split('/ON#');
-    const choice = choiceMap.get(id)?.choice;
-    const choices = choice ? [choice] : (groupMap.get(id)?.elements ?? []).flatMap((e) => choiceMap.get(e)?.choice ?? []);
-    return [choices, n === undefined ? 0 : parseInt(n)];
-}
-
 // "Activate other choices" of a loaded choice: targets already in the build are forced now (loadForced), the rest
 // wait in tmpActivatedMap until they load.
 function loadActivateOthers(localChoice: AnyChoice, activateThisChoice: string, activatedIds: Set<string>) {
@@ -125,8 +116,7 @@ function loadActivateOthers(localChoice: AnyChoice, activateThisChoice: string, 
     const inBuild = (item: string) => activatedIds.has(item.split('/ON#')[0]);
 
     for (const item of list.filter(inBuild)) {
-        const [targets, n] = targetsOf(item);
-        for (const target of targets) loadForced(target, force, n, reps);
+        for (const { choice, uses = 0 } of listed(item)) loadForced(choice, force, uses, reps);
     }
 
     if (!force) return;

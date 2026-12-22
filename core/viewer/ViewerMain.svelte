@@ -163,7 +163,7 @@
     import TopAppBar, { Row as AppBarRow, Section as AppBarSection } from '@smui/top-app-bar';
     import { app, currentTheme, winWidth } from '$core/store/state/app.svelte';
     import { dlgVariables, wordDialog, imgDialog } from '$core/store/state/ui.svelte';
-    import { bgmVariables, musicPlayer } from '$core/store/media/bgm.svelte';
+    import { bgmVariables, musicPlayer, stopTimer } from '$core/store/media/bgm.svelte';
     import { cleanActivated } from '$core/store/engine/activation';
     import { checkPointEnable } from '$core/store/engine/requirements';
     import { hexToRgba } from '$core/store/styling/styling';
@@ -337,18 +337,12 @@
                 player.pause();
                 bgmVariables.bgmIsPlaying = false;
 
-                if (bgmVariables.bgmPlayInterval !== 0) {
-                    clearInterval(bgmVariables.bgmPlayInterval);
-                    bgmVariables.bgmPlayInterval = 0;
-                }
+                stopTimer('bgmPlayInterval');
             } else {
                 let bgmTime = 0;
                 let checkTime = 0;
 
-                if (bgmVariables.bgmPlayInterval !== 0) {
-                    clearInterval(bgmVariables.bgmPlayInterval);
-                    bgmVariables.bgmPlayInterval = 0;
-                }
+                stopTimer('bgmPlayInterval');
 
                 player.play();
                 bgmVariables.bgmIsPlaying = true;
@@ -383,10 +377,7 @@
             bgmVariables.bgmIsPlaying = false;
             bgmVariables.curBgmTime = 0;
             
-            if (bgmVariables.bgmPlayInterval !== 0) {
-                clearInterval(bgmVariables.bgmPlayInterval);
-                bgmVariables.bgmPlayInterval = 0;
-            }
+            stopTimer('bgmPlayInterval');
         }
     }
 

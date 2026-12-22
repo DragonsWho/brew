@@ -24,6 +24,20 @@ export const bgmVariables = $state<BgmPlayer>({
     noCors: false
 });
 export const waitingBgmList: string[] = [];
+export function stopTimer(name: 'bgmPlayInterval' | 'bgmTitleInterval' | 'bgmFadeInterval' | 'bgmFadeTimer' | 'bgmWaitTimer') {
+    window.clearInterval(bgmVariables[name]); // the same as clearTimeout
+    bgmVariables[name] = 0;
+}
+export function muteBgm(mute: boolean) {
+    app.isMute = mute;
+    const player = get(musicPlayer);
+    try {
+        if (mute) player?.mute?.();
+        else player?.unMute?.();
+    } catch (err) {
+        console.error(err);
+    }
+}
 export function wrapYoutubePlayer(player: YT.Player): MusicPlayer {
     return {
         type: 'youtube',
@@ -188,15 +202,9 @@ function bgmFadeIn(localChoice: Choice | SelectableAddon, bgmId: string, isFirst
             player.setVolume(0);
             bgmPlay();
             
-            if (bgmVariables.bgmFadeInterval !== 0) {
-                window.clearInterval(bgmVariables.bgmFadeInterval);
-                bgmVariables.bgmFadeInterval = 0;
-            }
+            stopTimer('bgmFadeInterval');
             
-            if (bgmVariables.bgmPlayInterval !== 0) {
-                window.clearInterval(bgmVariables.bgmPlayInterval);
-                bgmVariables.bgmPlayInterval = 0;
-            }
+            stopTimer('bgmPlayInterval');
             
             if (bgmVariables.isFadingOut) {
                 bgmVariables.isFadingOut = false;
@@ -210,8 +218,7 @@ function bgmFadeIn(localChoice: Choice | SelectableAddon, bgmId: string, isFirst
                         bgmVariables.lastFadeTime = bgmVariables.lastFadeTime - stepSec;
                     } else {
                         player.setVolume(app.curVolume);
-                        window.clearInterval(bgmVariables.bgmFadeInterval);
-                        bgmVariables.bgmFadeInterval = 0;
+                        stopTimer('bgmFadeInterval');
                         bgmVariables.lastFadeTime = 0;
                     }
                 }
@@ -219,32 +226,24 @@ function bgmFadeIn(localChoice: Choice | SelectableAddon, bgmId: string, isFirst
         } else {
             if (bgmVariables.isFadingOut) {
                 bgmVariables.isFadingOut = false;
-                window.clearInterval(bgmVariables.bgmFadeInterval);
-                bgmVariables.bgmFadeInterval = 0;
+                stopTimer('bgmFadeInterval');
             }
             bgmPlay();
             player.setVolume(app.curVolume);
         }
         bgmVariables.bgmObjectId = localChoice.id;
         if (app.showMusicPlayer) {
-            if (bgmVariables.bgmTitleInterval !== 0) {
-                window.clearInterval(bgmVariables.bgmTitleInterval);
-                bgmVariables.bgmTitleInterval = 0;
-            }
+            stopTimer('bgmTitleInterval');
 
             bgmVariables.bgmTitleInterval = window.setInterval(() => {
                 if (player.getId() === bgmId && player.getTitle() !== '' && (player.getDuration() !== 0 || bgmVariables.noCors)) {
                     bgmVariables.bgmTitle = player.getTitle();
                     bgmVariables.curBgmLength = player.getDuration();
-                    window.clearInterval(bgmVariables.bgmTitleInterval);
-                    bgmVariables.bgmTitleInterval = 0;
+                    stopTimer('bgmTitleInterval');
                 }
             }, 1000);
 
-            if (bgmVariables.bgmPlayInterval !== 0) {
-                window.clearInterval(bgmVariables.bgmPlayInterval);
-                bgmVariables.bgmPlayInterval = 0;
-            }
+            stopTimer('bgmPlayInterval');
 
             bgmVariables.bgmPlayInterval = window.setInterval(() => {
                 if (!bgmVariables.isSeeking && player.isPlaying()) {
@@ -271,10 +270,7 @@ function bgmFadeIn(localChoice: Choice | SelectableAddon, bgmId: string, isFirst
     if (bgmVariables.isFadingOut) {
         const lastTime = bgmVariables.lastFadeTime;
 
-        if (bgmVariables.bgmFadeTimer !== 0) {
-            window.clearTimeout(bgmVariables.bgmFadeTimer);
-            bgmVariables.bgmFadeTimer = 0;
-        }
+        stopTimer('bgmFadeTimer');
 
         bgmVariables.bgmFadeTimer = window.setTimeout(() => {
             playProc();
@@ -293,10 +289,7 @@ function bgmFadeOut(localChoice: Choice | SelectableAddon, player: MusicPlayer) 
         bgmVariables.lastFadeTime = localChoice.bgmFadeOutSec;
         bgmVariables.isFadingOut = true;
 
-        if (bgmVariables.bgmFadeInterval !== 0) {
-            window.clearInterval(bgmVariables.bgmFadeInterval);
-            bgmVariables.bgmFadeInterval = 0;
-        }
+        stopTimer('bgmFadeInterval');
 
         bgmVariables.bgmFadeInterval = window.setInterval(() => {
             if (typeof player.setVolume !== 'undefined') {
@@ -308,20 +301,13 @@ function bgmFadeOut(localChoice: Choice | SelectableAddon, player: MusicPlayer) 
                     if (bgmVariables.isFadingOut) {
                         player.pause();
                         player.setVolume(app.curVolume);
-                        window.clearInterval(bgmVariables.bgmFadeInterval);
-                        bgmVariables.bgmFadeInterval = 0;
+                        stopTimer('bgmFadeInterval');
                         bgmVariables.lastFadeTime = 0;
                         bgmVariables.isFadingOut = false;
 
-                        if (bgmVariables.bgmTitleInterval !== 0) {
-                            window.clearInterval(bgmVariables.bgmTitleInterval);
-                            bgmVariables.bgmTitleInterval = 0;
-                        }
+                        stopTimer('bgmTitleInterval');
 
-                        if (bgmVariables.bgmPlayInterval !== 0) {
-                            window.clearInterval(bgmVariables.bgmPlayInterval);
-                            bgmVariables.bgmPlayInterval = 0;
-                        }
+                        stopTimer('bgmPlayInterval');
 
                         bgmVariables.bgmTitle = 'No Audio Title';
                         bgmVariables.curBgmTime = 0;
@@ -333,15 +319,9 @@ function bgmFadeOut(localChoice: Choice | SelectableAddon, player: MusicPlayer) 
     } else {
         player.pause();
 
-        if (bgmVariables.bgmTitleInterval !== 0) {
-            window.clearInterval(bgmVariables.bgmTitleInterval);
-            bgmVariables.bgmTitleInterval = 0;
-        }
+        stopTimer('bgmTitleInterval');
 
-        if (bgmVariables.bgmPlayInterval !== 0) {
-            window.clearInterval(bgmVariables.bgmPlayInterval);
-            bgmVariables.bgmPlayInterval = 0;
-        }
+        stopTimer('bgmPlayInterval');
 
         bgmVariables.bgmTitle = 'No Audio Title';
         bgmVariables.curBgmTime = 0;
@@ -400,10 +380,7 @@ export function playBgm(localChoice: Choice | SelectableAddon, bgmId: string, co
                     waitingBgmList.push(bgmVariables.bgmObjectId);
                 }
 
-                if (bgmVariables.bgmWaitTimer !== 0) {
-                    window.clearTimeout(bgmVariables.bgmWaitTimer);
-                    bgmVariables.bgmWaitTimer = 0;
-                }
+                stopTimer('bgmWaitTimer');
                 bgmFadeIn(localChoice, bgmId, true, player);
                 bgmVariables.bgmIsPlaying = true;
             }

@@ -2,7 +2,7 @@
 // Points of a score are taken ("charged") per use; `score.isActive` / `score.isActiveMul[use]` say whether they are.
 import { ACTIVE, DISABLED, FULL, INACTIVE } from '../constants';
 import { SvelteMap } from 'svelte/reactivity';
-import { type ActivatedMap, type Choice, type ChoiceOptions, type PointType, type Row, type Score, type SelectableAddon, type TempScore } from '../types';
+import { type ActivatedMap, type ChoiceOptions, type PointType, type Row, type Score, type TempScore } from '../types';
 import { activatedMap, app, choiceMap, pointTypeMap, tmpActivatedMap } from '../state/app.svelte';
 import { snackbarVariables } from '../state/ui.svelte';
 import { addCount, updateCount } from './activation';
@@ -10,13 +10,11 @@ import { deleteDiscount } from './discount';
 import { setScoreValue, setVariables } from './points';
 import { checkRequirements } from './requirements';
 import { deselectObject, deselectQue, selectedOneLess } from './select';
-
-type AnyChoice = Choice | SelectableAddon;
+import { type AnyChoice, isCounted } from './targets';
 
 /** One score of a selected choice. While a build loads, points may go below zero on the way. */
 export interface At { choice: AnyChoice; row: Row; score: Score; point: PointType; isLoad?: boolean }
 
-export const isCounted = (c: AnyChoice) => !!(c.isSelectableMultiple && c.isMultipleUseVariable);
 export const hasUses = (c: AnyChoice) => isCounted(c) && typeof c.numMultipleTimesMinus !== 'undefined';
 const forUse = (score: Score, use: number, value: number) => score.multiplyByTimes ? value * (use + 1) : value;
 export const rounded = (point: PointType, value: number) => point.allowFloat ? value : Math.floor(value);
