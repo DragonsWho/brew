@@ -5,126 +5,50 @@
                 aria-expanded={showTools} onmousedown={(event) => event.preventDefault()} onclick={() => showTools = !showTools}>Aa</button>
         {/if}
         <div class:disabled={isRaw} class="d-flex flex-wrap p-0">
-            <button onclick={toggleBold} use:tooltip={{text: 'Bold (Ctrl + B)', delay: 0}} class:tiptap-active={isBold && !isRaw} class="rich-button" aria-label="bold">
-                <i class="mdi mdi-format-bold"></i>
-            </button>
-            <button onclick={toggleItalic} use:tooltip={{text: 'Italic (Ctrl + I)', delay: 0}} class:tiptap-active={isItalic && !isRaw} class="rich-button" aria-label="italic">
-                <i class="mdi mdi-format-italic"></i>
-            </button>
-            <button onclick={toggleUnderline} use:tooltip={{text: 'Underline (Ctrl + U)', delay: 0}} class:tiptap-active={isUnderline && !isRaw} class="rich-button" aria-label="underline">
-                <i class="mdi mdi-format-underline"></i>
-            </button>
-            <button onclick={toggleStrike} use:tooltip={{text: 'Strike (Ctrl + Shift + S)', delay: 0}} class:tiptap-active={isStrike && !isRaw} class="rich-button" aria-label="strike">
-                <i class="mdi mdi-format-strikethrough-variant"></i>
-            </button>
-            <button bind:this={fontSizeBtn} onclick={toggleFontSize} use:tooltip={{text: 'Font Size', delay: 0}} class:tiptap-active={!!fontSize && !isRaw} class="rich-button" aria-label="font-size">
-                <i class="mdi mdi-format-size"></i>
-            </button>
-            <button bind:this={textColorBtn} onclick={toggleTextColor} use:tooltip={{text: 'Text Color', delay: 0}} class:tiptap-active={hasTextColor && !isRaw} class="rich-button" aria-label="text-color">
-                <i class="mdi mdi-format-color-text"></i>
-            </button>
-            <button bind:this={backgroundColorBtn} onclick={toggleBackgroundColor} use:tooltip={{text: 'Background Color', delay: 0}} class:tiptap-active={hasBackgroundColor && !isRaw} class="rich-button" aria-label="background-color">
-                <i class="mdi mdi-format-color-fill"></i>
-            </button>
-            <button bind:this={lineHeightBtn} onclick={toggleLineHeight} use:tooltip={{text: 'Line Height', delay: 0}} class:tiptap-active={!!lineHeight && !isRaw} class="rich-button" aria-label="line-height">
-                <i class="mdi mdi-format-line-spacing"></i>
-            </button>
-            <button bind:this={linkBtn} onclick={toggleLink} use:tooltip={{text: 'Link', delay: 0}} class:tiptap-active={isLinked && !isRaw} class="rich-button" aria-label="link">
-                <i class="mdi mdi-link"></i>
-            </button>
-            <button bind:this={alignBtn} onclick={toggleAlignBox} use:tooltip={{text: 'Text Align', delay: 0}} class:tiptap-active={(isLeft || isCenter || isRight || isJustify) && !isRaw} class="rich-button" aria-label="link">
-                <i class="mdi mdi-format-pilcrow"></i>
-            </button>
+            {@render tool('bold', 'Bold (Ctrl + B)', 'mdi-format-bold', is.bold, () => run((c) => c.toggleBold()))}
+            {@render tool('italic', 'Italic (Ctrl + I)', 'mdi-format-italic', is.italic, () => run((c) => c.toggleItalic()))}
+            {@render tool('underline', 'Underline (Ctrl + U)', 'mdi-format-underline', is.underline, () => run((c) => c.toggleUnderline()))}
+            {@render tool('strike', 'Strike (Ctrl + Shift + S)', 'mdi-format-strikethrough-variant', is.strike, () => run((c) => c.toggleStrike()))}
+            {@render tool('font-size', 'Font Size', 'mdi-format-size', !!is.fontSize, toggleMenu)}
+            {@render tool('text-color', 'Text Color', 'mdi-format-color-text', !!is.color, toggleMenu)}
+            {@render tool('background-color', 'Background Color', 'mdi-format-color-fill', !!is.backgroundColor, toggleMenu)}
+            {@render tool('line-height', 'Line Height', 'mdi-format-line-spacing', !!is.lineHeight, toggleMenu)}
+            {@render tool('link', 'Link', 'mdi-link', is.link, toggleMenu)}
+            {@render tool('text-align', 'Text Align', 'mdi-format-pilcrow', !!is.align, toggleMenu)}
         </div>
         <button onclick={toggleRawHTML} use:tooltip={{text: 'HTML', delay: 0}} class:tiptap-active={isRaw} class="rich-button" aria-label="html">
             <i class="mdi mdi-code-tags"></i>
         </button>
-        {#if isFontSize}
-            <div class="tiptap-submenu font-size" use:clickOutside={{ callback: () => (isFontSize = false), exclude: fontSizeBtn }} style={fontSizeBoxStyle}>
-                <List class="p-0">
-                    {#each fontSizes as size (size.text)}
-                        <Item onclick={() => setFontSize(size.value)} style="height: 32px;">
-                            <Text class="w-100 list-text text-center{fontSize === size.value ? ' tiptap-active' : ''}">{size.text}</Text>
-                        </Item>
-                    {/each}
-                </List>
-            </div>
-        {/if}
-        {#if isTextColor}
-            <div class="tiptap-submenu pt-2" use:clickOutside={{ callback: () => (isTextColor = false), exclude: textColorBtn }} style={textColorBoxStyle}>
-                <ColorPicker bind:hex={textColor} components={ChromeVariant} sliderDirection="horizontal" isDialog={false}  --picker-height="100px"/>
-                <div class="row g-0">
-                    <div class="col-6">
-                        <Button onclick={applyTextColor}>
-                            <Label class="dialog-actions--btn">Apply</Label>
-                        </Button>
+        {#if menu}
+            <div class="tiptap-submenu {MENUS[menu.name].class}" use:clickOutside={menu.button} style={menu.style}>
+                {#if menu.name === 'font-size'}
+                    {@render sizes(FONT_SIZES.map((size) => [String(size), `${size}px`]), is.fontSize, (c, size) => size === is.fontSize ? c.extendMarkRange('textStyle').clearFontSize() : c.setFontSize(size))}
+                {:else if menu.name === 'line-height'}
+                    {@render sizes(LINE_HEIGHTS.map((height) => [height.toFixed(1), String(height)]), is.lineHeight, (c, height) => height === is.lineHeight ? c.extendMarkRange('textStyle').clearLineHeight() : c.toggleTextStyle({ lineHeight: height }))}
+                {:else if menu.name === 'text-color'}
+                    <ColorPicker bind:hex={textColor} components={ChromeVariant} sliderDirection="horizontal" isDialog={false}  --picker-height="100px"/>
+                    {@render applyUnset((c) => c.setColor(textColor), (c) => c.extendMarkRange('textStyle').clearColor())}
+                {:else if menu.name === 'background-color'}
+                    <ColorPicker bind:hex={backgroundColor} components={ChromeVariant} sliderDirection="horizontal" isDialog={false}  --picker-height="100px"/>
+                    {@render applyUnset((c) => c.setBackgroundColor(backgroundColor), (c) => c.extendMarkRange('textStyle').clearBackgroundColor())}
+                {:else if menu.name === 'link'}
+                    <div class="row g-0">
+                        <div class="col-12 p-2">
+                            <Textfield bind:value={linkText} label="URL" variant="outlined" />
+                        </div>
+                        <div class="col-12">
+                            <Button onclick={() => run((c) => linkText ? c.extendMarkRange('link').setLink({ href: linkText }) : c.extendMarkRange('link').unsetLink())}>
+                                <Label class="dialog-actions--btn">Apply</Label>
+                            </Button>
+                        </div>
                     </div>
-                    <div class="col-6">
-                        <Button onclick={unsetTextColor}>
-                            <Label>Unset</Label>
-                        </Button>
+                {:else}
+                    <div class="d-flex flex-wrap align-item-center">
+                        {#each [['left', 'L'], ['center', 'E'], ['right', 'R'], ['justify', 'J']] as [align, key] (align)}
+                            {@render tool(`align-${align}`, `${align[0].toUpperCase()}${align.slice(1)} (Ctrl + Shift + ${key})`, `mdi-format-align-${align}`, is.align === align, () => run((c) => c.customToggleTextAlign(align)))}
+                        {/each}
                     </div>
-                </div>
-            </div>
-        {/if}
-        {#if isBackgroundColor}
-            <div class="tiptap-submenu pt-2" use:clickOutside={{ callback: () => (isBackgroundColor = false), exclude: backgroundColorBtn }} style={backgroundColorBoxStyle}>
-                <ColorPicker bind:hex={backgroundColor} components={ChromeVariant} sliderDirection="horizontal" isDialog={false}  --picker-height="100px"/>
-                <div class="row g-0">
-                    <div class="col-6">
-                        <Button onclick={applyBackgroundColor}>
-                            <Label class="dialog-actions--btn">Apply</Label>
-                        </Button>
-                    </div>
-                    <div class="col-6">
-                        <Button onclick={unsetBackgroundColor}>
-                            <Label>Unset</Label>
-                        </Button>
-                    </div>
-                </div>
-            </div>
-        {/if}
-        {#if openLineHeight}
-            <div class="tiptap-submenu line-height" use:clickOutside={{ callback: () => (openLineHeight = false), exclude: lineHeightBtn }} style={lineHeightBoxStyle}>
-                <List class="p-0">
-                    {#each lineHeights as height (height.text)}
-                        <Item onclick={() => setLineHeight(height.value)} style="height: 32px;">
-                            <Text class="w-100 list-text text-center{lineHeight === height.value ? ' tiptap-active' : ''}">{height.text}</Text>
-                        </Item>
-                    {/each}
-                </List>
-            </div>
-        {/if}
-        {#if openLink}
-            <div class="tiptap-submenu link-menu" use:clickOutside={{ callback: () => {openLink = false; linkText = '';}, exclude: linkBtn }} style={linkBoxStyle}>
-                <div class="row g-0">
-                    <div class="col-12 p-2">
-                        <Textfield bind:value={linkText} label="URL" variant="outlined" />
-                    </div>
-                    <div class="col-12">
-                        <Button onclick={applyLink}>
-                            <Label class="dialog-actions--btn">Apply</Label>
-                        </Button>
-                    </div>
-                </div>
-            </div>
-        {/if}
-        {#if openAlign}
-            <div class="tiptap-submenu align-menu" use:clickOutside={{ callback: () => (openAlign = false), exclude: alignBtn }} style={alignBoxStyle}>
-                <div class="d-flex flex-wrap align-item-center">
-                    <button onclick={() => toggleAlign('left')} use:tooltip={{text: 'Left (Ctrl + Shift + L)', delay: 0}} class:tiptap-active={isLeft && !isRaw} class="rich-button" aria-label="align-left">
-                        <i class="mdi mdi-format-align-left"></i>
-                    </button>
-                    <button onclick={() => toggleAlign('center')} use:tooltip={{text: 'Center (Ctrl + Shift + E)', delay: 0}} class:tiptap-active={isCenter && !isRaw} class="rich-button" aria-label="align-center">
-                        <i class="mdi mdi-format-align-center"></i>
-                    </button>
-                    <button onclick={() => toggleAlign('right')} use:tooltip={{text: 'Right (Ctrl + Shift + R)', delay: 0}} class:tiptap-active={isRight && !isRaw} class="rich-button" aria-label="align-right">
-                        <i class="mdi mdi-format-align-right"></i>
-                    </button>
-                    <button onclick={() => toggleAlign('justify')} use:tooltip={{text: 'Justify (Ctrl + Shift + J)', delay: 0}} class:tiptap-active={isJustify && !isRaw} class="rich-button" aria-label="align-justify">
-                        <i class="mdi mdi-format-align-justify"></i>
-                    </button>
-                </div>
+                {/if}
             </div>
         {/if}
     </div>
@@ -134,7 +58,37 @@
 {:else}
     <Textfield bind:value={data[dataProp]} class={isRaw ? '' : 'hidden'} label={label} variant="filled" />
 {/if}
-<div bind:this={element} class:hidden={isRaw} class:tiptap-wrapper--focused={isFocused} class="tiptap-wrapper" style={tiptapStyle}></div>
+<div bind:this={element} class:hidden={isRaw} class:tiptap-wrapper--focused={isFocused} class="tiptap-wrapper" style={textarea ? `height: ${24 * (rows + 1) + 11}px; min-height: 155px;` : 'max-height: 83px; min-height: 40px;'}
+    onfocusin={() => isFocused = true} onfocusout={leave}></div>
+
+{#snippet tool(name: string, text: string, icon: string, isOn: boolean, onclick: (e: MouseEvent, name: string) => void)}
+    <button onclick={(e) => onclick(e, name)} use:tooltip={{ text, delay: 0 }} class:tiptap-active={isOn && !isRaw} class="rich-button" aria-label={name}>
+        <i class="mdi {icon}"></i>
+    </button>
+{/snippet}
+{#snippet sizes(list: string[][], current: string | null, set: (c: any, value: string) => any)}
+    <List class="p-0">
+        {#each list as [text, value] (value)}
+            <Item onclick={() => run((c) => set(c, value))} style="height: 32px;">
+                <Text class="w-100 list-text text-center{current === value ? ' tiptap-active' : ''}">{text}</Text>
+            </Item>
+        {/each}
+    </List>
+{/snippet}
+{#snippet applyUnset(apply: (c: any) => any, unset: (c: any) => any)}
+    <div class="row g-0">
+        <div class="col-6">
+            <Button onclick={() => run(apply)}>
+                <Label class="dialog-actions--btn">Apply</Label>
+            </Button>
+        </div>
+        <div class="col-6">
+            <Button onclick={() => run(unset)}>
+                <Label>Unset</Label>
+            </Button>
+        </div>
+    </div>
+{/snippet}
 
 <script lang="ts">
     import Button, { Label } from '@smui/button';
@@ -145,205 +99,69 @@
     import TextAlign from '@tiptap/extension-text-align'
     import Textfield from '$core/custom/textfield/Textfield.svelte';
     import { tooltip } from '$core/custom/tooltip/store.svelte';
-	import { onMount } from 'svelte';
-	import { Editor } from '@tiptap/core';
+    import { onMount } from 'svelte';
+    import { Editor } from '@tiptap/core';
     import { TableKit } from '@tiptap/extension-table'
     import { BackgroundColor, Color, FontSize, LineHeight } from '@tiptap/extension-text-style';
     import type { Addon, Choice, Row } from '$core/store/types';
     import { SanitizeExtensions, CustomParagraph, CustomImage, CustomHeading, CustomTextStyle, CustomBulletList, CustomOrderList, CustomListItem, CustomStrong, CustomItalic, CustomStrike, CustomUnderline, CustomCode, CustomDiv } from './SanitizeExtensions';
+    import { convertBrToNewlines, convertNewlinesToBr } from './editor/rich-text';
     import { rgbToHex } from './editor/ui-misc';
 
-    type Params = {
-        callback: () => void;
-        exclude?: HTMLElement;
+    const FONT_SIZES = [8, 9, 10, 11, 12, 14, 16, 18, 20, 22, 24, 28, 30, 36, 50, 72, 96];
+    const LINE_HEIGHTS = [1, 1.2, 1.4, 1.5, 1.6, 1.8, 2, 3];
+    // The menus under the buttons; a menu that would not fit to the right of its button starts at the left edge.
+    const MENUS: Record<string, { class: string; width: number }> = {
+        'font-size': { class: 'font-size', width: 80 }, 'line-height': { class: 'line-height', width: 100 },
+        'text-color': { class: 'pt-2', width: 282 }, 'background-color': { class: 'pt-2', width: 282 },
+        'link': { class: 'link-menu', width: 300 }, 'text-align': { class: 'align-menu', width: 120 },
     };
 
-    let showTools = $state(false);
     let { data, dataProp, textarea = false, rows = 5, label }: { data: Choice | Row | Addon, dataProp: string, textarea?: boolean, rows?: number, label: string } = $props();
 
-	let element = $state<HTMLElement>();
+    let showTools = $state(false);
+    let element = $state<HTMLElement>();
     let header = $state<HTMLElement>();
-    let fontSizeBtn = $state<HTMLElement>();
-    let textColorBtn = $state<HTMLElement>();
-    let backgroundColorBtn = $state<HTMLElement>();
-    let lineHeightBtn = $state<HTMLElement>();
-    let linkBtn = $state<HTMLElement>();
-    let alignBtn = $state<HTMLElement>();
-	let editor = $state<Editor>();
+    let editor = $state<Editor>();
     let loadedDocument: Editor['state']['doc'] | undefined;
-    let isBold = $state(false);
-    let isItalic = $state(false);
-    let isUnderline = $state(false);
-    let isStrike = $state(false);
-    let isFontSize = $state(false);
-    let isTextColor = $state(false);
-    let isBackgroundColor = $state(false);
-    let isLinked = $state(false);
-    let isLeft = $state(false);
-    let isCenter = $state(false);
-    let isRight = $state(false);
-    let isJustify = $state(false);
-    let openLink = $state(false);
-    let openLineHeight = $state(false);
-    let openAlign = $state(false);
+    let menu = $state<{ name: string; button: HTMLElement; style: string } | null>(null);
     let linkText = $state('');
     let textColor = $state('#000000');
     let backgroundColor = $state('#FFFFFF');
     let isRaw = $state(false);
     let isFocused = $state(false);
-    let hasTextColor = $state(false);
-    let hasBackgroundColor = $state(false);
-    let fontSize = $state<string | null>(null);
-    let lineHeight = $state<string | null>(null);
+    /** The formats under the cursor. */
+    let is = $state({ bold: false, italic: false, underline: false, strike: false, link: false, align: '', fontSize: null as string | null, lineHeight: null as string | null, color: '', backgroundColor: '' });
 
-    let tiptapStyle = $derived.by(() => {
-        if (!textarea) return 'max-height: 83px; min-height: 40px;';
-        return `height: ${24 * (rows + 1) + 11}px; min-height: 155px;`;
-    });
-    let fontSizeBoxStyle = $derived.by(() => {
-        if (!fontSizeBtn) return '';
-        if (window.innerWidth < fontSizeBtn.offsetLeft + 80) {
-            return `top: ${fontSizeBtn.offsetTop + fontSizeBtn.offsetHeight}px;`;
-        }
-        return `left: ${fontSizeBtn.offsetLeft}px; top: ${fontSizeBtn.offsetTop + fontSizeBtn.offsetHeight}px;`;
-    });
-    let textColorBoxStyle = $derived.by(() => {
-        if (!textColorBtn) return '';
-        if (window.innerWidth < textColorBtn.offsetLeft + 282) {
-            return `top: ${textColorBtn.offsetTop + textColorBtn.offsetHeight}px;`;
-        }
-        return `left: ${textColorBtn.offsetLeft}px; top: ${textColorBtn.offsetTop + textColorBtn.offsetHeight}px;`;
-    });
-    let backgroundColorBoxStyle = $derived.by(() => {
-        if (!backgroundColorBtn) return '';
-        if (window.innerWidth < backgroundColorBtn.offsetLeft + 282) {
-            return `top: ${backgroundColorBtn.offsetTop + backgroundColorBtn.offsetHeight}px;`;
-        }
-        return `left: ${backgroundColorBtn.offsetLeft}px; top: ${backgroundColorBtn.offsetTop + backgroundColorBtn.offsetHeight}px;`;
-    });
-    let lineHeightBoxStyle = $derived.by(() => {
-        if (!lineHeightBtn) return '';
-        if (window.innerWidth < lineHeightBtn.offsetLeft + 100) {
-            return `top: ${lineHeightBtn.offsetTop + lineHeightBtn.offsetHeight}px;`;
-        }
-        return `left: ${lineHeightBtn.offsetLeft}px; top: ${lineHeightBtn.offsetTop + lineHeightBtn.offsetHeight}px;`;
-    });
-    let linkBoxStyle = $derived.by(() => {
-        if (!linkBtn) return '';
-        if (window.innerWidth < linkBtn.offsetLeft + 300) {
-            return `top: ${linkBtn.offsetTop + linkBtn.offsetHeight}px;`;
-        }
-        return `left: ${linkBtn.offsetLeft}px; top: ${linkBtn.offsetTop + linkBtn.offsetHeight}px;`;
-    });
-    let alignBoxStyle = $derived.by(() => {
-        if (!alignBtn) return '';
-        if (window.innerWidth < alignBtn.offsetLeft + 120) {
-            return `top: ${alignBtn.offsetTop + alignBtn.offsetHeight}px;`;
-        }
-        return `left: ${alignBtn.offsetLeft}px; top: ${alignBtn.offsetTop + alignBtn.offsetHeight}px;`;
-    });
-
-    const fontSizes = [{
-        text: '8',
-        value: '8px'
-    }, {
-        text: '9',
-        value: '9px'
-    }, {
-        text: '10',
-        value: '10px'
-    }, {
-        text: '11',
-        value: '11px'
-    }, {
-        text: '12',
-        value: '12px'
-    }, {
-        text: '14',
-        value: '14px'
-    }, {
-        text: '16',
-        value: '16px'
-    }, {
-        text: '18',
-        value: '18px'
-    }, {
-        text: '20',
-        value: '20px'
-    }, {
-        text: '22',
-        value: '22px'
-    }, {
-        text: '24',
-        value: '24px'
-    }, {
-        text: '28',
-        value: '28px'
-    }, {
-        text: '30',
-        value: '30px'
-    }, {
-        text: '36',
-        value: '36px'
-    }, {
-        text: '50',
-        value: '50px'
-    }, {
-        text: '72',
-        value: '72px'
-    }, {
-        text: '96',
-        value: '96px'
-    }];
-    const lineHeights = [{
-        text: '1.0',
-        value: '1'
-    }, {
-        text: '1.2',
-        value: '1.2'
-    }, {
-        text: '1.4',
-        value: '1.4'
-    }, {
-        text: '1.5',
-        value: '1.5'
-    }, {
-        text: '1.6',
-        value: '1.6'
-    }, {
-        text: '1.8',
-        value: '1.8'
-    }, {
-        text: '2.0',
-        value: '2'
-    }, {
-        text: '3.0',
-        value: '3'
-    }];
-
-    function isEmpty(editor: Editor | undefined): boolean {
-        if (!editor) return true
-
-        const json = editor.getJSON()
-        const content = json.content ?? []
-
-        if (content.length === 0) return true
-
-        if (
-            content.length === 1 &&
-            content[0].type === 'paragraph' &&
-            (!content[0].content || content[0].content.length === 0)
-        ) {
-            return true
-        }
-
-        return false
+    function readFormats(editor: Editor) {
+        const { fontSize, lineHeight, color, backgroundColor } = editor.getAttributes('textStyle');
+        is = {
+            bold: editor.isActive('bold'), italic: editor.isActive('italic'), underline: editor.isActive('underline'), strike: editor.isActive('strike'),
+            link: editor.isActive('link'), align: ['left', 'center', 'right', 'justify'].find((textAlign) => editor.isActive({ textAlign })) ?? '',
+            fontSize, lineHeight, color, backgroundColor,
+        };
     }
 
-	onMount(() => {
-        const content = convertNewlinesToBr(data[dataProp]);
-		editor = new Editor({
-            element: element,
+    function isEmpty({ content = [] }: { content?: any[] }) {
+        return content.length === 0 || (content.length === 1 && content[0].type === 'paragraph' && !content[0].content?.length);
+    }
+
+    // The editor reads HTML in its own way: write back only what the author changed, never on opening a field.
+    function keep() {
+        if (!editor || isRaw || editor.state.doc === loadedDocument) return;
+        data[dataProp] = isEmpty(editor.getJSON()) ? '' : convertBrToNewlines(editor.getHTML());
+    }
+
+    function leave(e: FocusEvent) {
+        const to = e.relatedTarget as HTMLElement | null;
+        if (to && (element?.contains(to) || header?.contains(to))) return;
+        isFocused = false;
+        keep();
+    }
+
+    onMount(() => {
+        const made = new Editor({
+            element,
             editorProps: { attributes: { 'aria-label': label, role: 'textbox' } },
 			extensions: [
                 StarterKit.configure({
@@ -386,67 +204,17 @@
                 }),
                 ...SanitizeExtensions,
             ],
-			content,
-			onTransaction: () => {
-                if (editor) {
-                    const attrs = editor.getAttributes('textStyle');
-
-                    isBold = editor.isActive('bold');
-                    isItalic = editor.isActive('italic');
-                    isUnderline = editor.isActive('underline');
-                    isStrike = editor.isActive('strike');
-                    fontSize = attrs.fontSize;
-                    hasTextColor = !!attrs.color;
-                    hasBackgroundColor = !!attrs.backgroundColor;
-                    lineHeight = attrs.lineHeight;
-                    isLinked = editor.isActive('link');
-                    isLeft = editor.isActive({ textAlign: 'left' });
-                    isCenter = editor.isActive({ textAlign: 'center' });
-                    isRight = editor.isActive({ textAlign: 'right' });
-                    isJustify = editor.isActive({ textAlign: 'justify' });
-                }
-			},
-		});
-
-        loadedDocument = editor.state.doc;
-        // The editor reads HTML in its own way: write back only what the author changed, never on opening a field.
-        const unchanged = () => isRaw || editor?.state.doc === loadedDocument;
-
-        element?.addEventListener('focusin', () => { isFocused = true; });
-
-        element?.addEventListener('focusout', (event: FocusEvent) => {
-            const relatedTarget = event.relatedTarget as HTMLElement;
-
-            if (relatedTarget && (element?.contains(relatedTarget) || header?.contains(relatedTarget))) {
-                return;
-            }
-
-            isFocused = false;
-            if (unchanged()) return;
-            if (isEmpty(editor)) {
-                data[dataProp] = '';
-            } else {
-                let str = editor?.getHTML();
-                
-                str = convertBrToNewlines(str);
-                data[dataProp] = str;
-            }
+            content: convertNewlinesToBr(data[dataProp]),
+            onTransaction: ({ editor }) => readFormats(editor),
         });
+        editor = made;
+        loadedDocument = made.state.doc;
 
         return () => {
-            if (editor) {
-                if (!unchanged()) {
-                    if (isEmpty(editor)) data[dataProp] = '';
-                    else if (!isRaw) data[dataProp] = convertBrToNewlines(editor.getHTML());
-                }
-                editor.destroy();
-            }
-            if (element) {
-                element.removeEventListener('focusin', () => {});
-                element.removeEventListener('focusout', () => {});
-            }
-        }
-	});
+            keep();
+            made.destroy();
+        };
+    });
 
     $effect(() => {
         if (editor && !isRaw) {
@@ -458,253 +226,42 @@
         }
     })
 
-    function removeNewlinesInsideList(html: string): string {
-        let tempInserted = false;
-
-        if (html.startsWith('\n')) {
-            html = '__TEMP_NEWLINE__' + html;
-            tempInserted = true;
-        }
-
-        const parser = new DOMParser();
-        const doc = parser.parseFromString(html, 'text/html');
-
-        for (const li of doc.querySelectorAll('li')) {
-            for (const node of li.childNodes) {
-                if (node.nodeType === Node.TEXT_NODE && node.textContent) {
-                    node.textContent = node.textContent.replace(/\n/g, '__KEEP_NEWLINE__');
-                }
-            }
-        }
-
-        for (const list of doc.querySelectorAll('ul, ol')) {
-            list.innerHTML = list.innerHTML.replace(/\n/g, '');
-
-            const next = list.nextSibling;
-            const parent = list.parentNode;
-
-            if (next && parent && parent.lastChild === next) {
-                if (next.nodeType === Node.TEXT_NODE && /^\s*$/.test(next.textContent || '')) {
-                    next.remove();
-                }
-
-                if (next.nodeType === Node.ELEMENT_NODE) {
-                    const el = next as HTMLElement;
-                    if (el.tagName === 'P' && el.innerHTML.trim() === '') {
-                        el.remove();
-                    }
-                }
-            }
-        }
-
-        let result = doc.body.innerHTML;
-
-        if (tempInserted) {
-            result = result.replace('__TEMP_NEWLINE__\n', '');
-        }
-
-        return result;
-    }
-
-    function convertNewlinesToBr(str?: string) {
-        if (!str) return '';
-        let result = str;
-
-        //result = result.replace(/>(\s+)</g, (_m, gap) => {return `>__KEEP_TAG__${btoa(gap)}__<`;});
-        result = removeNewlinesInsideList(result);
-        result = result.replace(/\n/g, '<br>');
-        result = result.replace(/<p([^>]*)><br><\/p>/gi, '<p></p>');
-        result = result.replace(/<\/p><br><p([^>]*)>/gi, '</p><p></p><p$1>');
-        result = result.replace(/<\/p>(\s*<br\s*\/?>\s*)+(?=<p[^>]*>)/gi, (match) => {
-            const count = (match.match(/<br\s*\/?>/gi) || []).length;
-            return '</p>' + '<p></p>'.repeat(count);
-        });
-        result = result.replace(/ {2,}/g, spaces => spaces.split('').map(() => '&nbsp;').join(''));
-        result = result.replace(/__KEEP_NEWLINE__/g, '<br>');
-
-        //result = result.replace(/>__KEEP_TAG__(.*?)__</g,(_m, encoded) => `>${atob(encoded)}<`);
-        return result;
-    }
-
-    function convertBrToNewlines(str?: string) {
-        if (!str) return '';
-        let result = str;
-
-        result = result.replace(/<p[^>]*><\/p>/gi, '<br>');
-        result = result.replace(/<br\s?>/gi, '\n');
-        result = result.replace(/&nbsp;/g, ' ');
-
-        return result;
-    }
-
-    function clickOutside(node: HTMLElement, params: Params): { destroy: () => void } {
-        const { callback, exclude } = params;
-        const handleClick = (event: MouseEvent) => {
+    function clickOutside(node: HTMLElement, button: HTMLElement) {
+        const close = (event: MouseEvent) => {
             const target = event.target as HTMLElement;
-            if (!node.contains(target) && !exclude?.contains(target)) {
-                callback();
-            }
+            if (!node.contains(target) && !button.contains(target)) menu = null;
         };
-
-        document.addEventListener('click', handleClick, true);
-
-        return {
-            destroy() {
-                document.removeEventListener('click', handleClick, true);
-            }
-        };
+        document.addEventListener('click', close, true);
+        return { destroy: () => document.removeEventListener('click', close, true) };
     }
 
-    function toggleBold() {
-        if (editor) {
-            editor.chain().focus().toggleBold().run();
+    // `any`: our own commands (SanitizeExtensions) have no types.
+    function run(change: (chain: any) => any) {
+        if (editor) change(editor.chain().focus()).run();
+        menu = null;
+    }
+
+    function toggleMenu(e: MouseEvent, name: string) {
+        if (menu?.name === name) {
+            menu = null;
+            return;
         }
-    }
-
-    function toggleItalic() {
-        if (editor) {
-            editor.chain().focus().toggleItalic().run();
-        }
-    }
-
-    function toggleUnderline() {
-        if (editor) {
-            editor.chain().focus().toggleUnderline().run();
-        }
-    }
-
-    function toggleStrike() {
-        if (editor) {
-            editor.chain().focus().toggleStrike().run();
-        }
-    }
-
-    function applyTextColor() {
-        if (editor && isTextColor) {
-            editor.chain().focus().setColor(textColor).run();
-            isTextColor = false;
-        }
-    }
-
-    function unsetTextColor() {
-        if (editor && isTextColor) {
-            (editor.chain() as any).focus().extendMarkRange('textStyle').clearColor().run();
-            isTextColor = false;
-        }
-    }
-
-    function applyBackgroundColor() {
-        if (editor && isBackgroundColor) {
-            editor.chain().focus().setBackgroundColor(backgroundColor).run();
-            isBackgroundColor = false;
-        }
-    }
-
-    function unsetBackgroundColor() {
-        if (editor && isBackgroundColor) {
-            (editor.chain() as any).focus().extendMarkRange('textStyle').clearBackgroundColor().run();
-            isBackgroundColor = false;
-        }
-    }
-
-    function toggleFontSize() {
-        isFontSize = !isFontSize;
-    }
-
-    function setFontSize(size: string = '16px') {
-        if (editor) {
-            if (size === fontSize) {
-                (editor.chain() as any).focus().extendMarkRange('textStyle').clearFontSize().run();
-            } else {
-                editor.chain().focus().setFontSize(size).run();
-            }
-            isFontSize = !isFontSize;
-        }
-    }
-
-    function toggleTextColor() {
-        if (editor) {
-            textColor = rgbToHex(editor.getAttributes('textStyle').color) || textColor;
-        }
-        isTextColor = !isTextColor;
-    }
-
-    function toggleBackgroundColor() {
-        if (editor) {
-            backgroundColor = rgbToHex(editor.getAttributes('textStyle').backgroundColor) || backgroundColor;
-        }
-        isBackgroundColor = !isBackgroundColor;
+        const button = e.currentTarget as HTMLElement;
+        const fits = window.innerWidth >= button.offsetLeft + MENUS[name].width;
+        textColor = rgbToHex(is.color) || textColor;
+        backgroundColor = rgbToHex(is.backgroundColor) || backgroundColor;
+        linkText = editor?.getAttributes('link').href ?? '';
+        menu = { name, button, style: `${fits ? `left: ${button.offsetLeft}px; ` : ''}top: ${button.offsetTop + button.offsetHeight}px;` };
     }
 
     function toggleRawHTML() {
-        if (editor) {
-            if (!isRaw) {
-                if (isEmpty(editor)) {
-                    data[dataProp] = '';
-                } else {
-                    let str = editor.getHTML();
-                    
-                    str = convertBrToNewlines(str)
-                    data[dataProp] = str;
-                }
-                isFocused = false;
-            } else {
-                let str = data[dataProp];
-
-                str = convertNewlinesToBr(data[dataProp]);
-                editor.commands.setContent(str);
-            }
+        if (isRaw) {
+            editor?.commands.setContent(convertNewlinesToBr(data[dataProp]));
+            loadedDocument = editor?.state.doc;
+        } else {
+            keep();
         }
+        isFocused = false;
         isRaw = !isRaw;
-    }
-
-    function toggleLineHeight() {
-        openLineHeight = !openLineHeight;
-    }
-
-    function setLineHeight(height: string = '1.0') {
-        if (editor) {
-            if (height === lineHeight) {
-                (editor.chain() as any).focus().extendMarkRange('textStyle').clearLineHeight().run();
-            } else {
-                editor.chain().focus().toggleTextStyle({ lineHeight: height }).run();
-            }
-            openLineHeight = !openLineHeight;
-        }
-    }
-
-    function toggleLink() {
-        if (editor) {
-            if (!openLink) {
-                const prevLink = editor.getAttributes('link').href;
-                if (prevLink) linkText = prevLink;
-            } else {
-                linkText = '';
-            }
-            openLink = !openLink;
-        }
-    }
-
-    function applyLink() {
-        if (editor) {
-            if (linkText === '') {
-                editor.chain().focus().extendMarkRange('link').unsetLink().run();
-            } else {
-                editor.chain().focus().extendMarkRange('link').setLink({ href: linkText }).run();
-            }
-            linkText = '';
-            openLink = !openLink;
-        }
-    }
-
-    function toggleAlignBox() {
-        openAlign = !openAlign;
-    }
-
-    function toggleAlign(str: string) {
-        if (editor) {
-            (editor.chain() as any).focus().customToggleTextAlign(str).run();
-            openAlign = !openAlign;
-        }
     }
 </script>

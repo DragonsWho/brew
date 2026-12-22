@@ -60,7 +60,7 @@ map `tools/refactor/maps/store.json`); importers import from the module directly
 Other files: `core/store/types.ts` (TS types of the format, ~1300 lines), `core/store/constants.ts`,
 `core/store/ImageUpload.svelte`, `core/store/PictureInput.svelte`; editor-only in `ICCPlus/src/lib/store/`: `editor/` (editor only, split from the former `editor.svelte.ts` by `maps/editor.json`):
 `state.svelte.ts` (fonts list, categories, menu state), `id-lists.svelte.ts` (derived id lists for
-pickers), `labels.ts`, `project-slots.ts` (project slots, auto save), `zip-images.ts` (images as files of a zip), `import-export.ts` (load from disk,
+pickers), `labels.ts`, `project-slots.ts` (project slots, auto save), `zip-images.ts` (images as files of a zip), `rich-text.ts` (project text <-> text editor), `import-export.ts` (load from disk,
 export, import rows/choices from other projects), `clipboard.ts` (copy/paste of choices, scores,
 addons, requirements, groups), `ui-misc.ts` (shortcuts, dates, scrolling), `install.ts`
 (`installEditorHooks`, called by `src/main.ts`), `download.ts` (save to disk, exports), **`objects.ts`** (the only place that adds,
