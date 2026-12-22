@@ -3,7 +3,8 @@ import { DISABLED, FULL, ACTIVE, INACTIVE } from '../constants';
 import { pointTypeMap, choiceMap } from '../state/app.svelte';
 import { setScoreValue } from './points';
 import { removeCount } from './activation';
-import { type AnyChoice, discountedBy } from './targets';
+import { rounded } from './recalculate';
+import { type AnyChoice, discountedBy, isCounted } from './targets';
 
 export function calcStackDiscount(scoreVal: number, operator: string = '', value: number = 0) {
     switch (operator) {
@@ -15,35 +16,49 @@ export function calcStackDiscount(scoreVal: number, operator: string = '', value
         default: return scoreVal;
     }
 }
-// Activates the better of the stacked discounts and the best single one (ties: lower index); returns the discounted value.
-function activateBestDiscount(discounts: Discount[], stackNum: number[], stackVal: number, nonStackNum: number, nonStackVal: number) {
-    let disVal: number;
-    if (stackNum.length > 0) {
-        if (nonStackVal > stackVal) {
-            for (let j = 0; j < stackNum.length; j++) {
-                discounts[stackNum[j]].state = ACTIVE;
-            }
-            disVal = stackVal;
-        } else if (stackVal > nonStackVal) {
-            discounts[nonStackNum].state = ACTIVE;
-            disVal = nonStackVal;
-        } else {
-            if (stackNum[0] > nonStackNum) {
-                discounts[nonStackNum].state = ACTIVE;
-                disVal = nonStackVal;
-            } else {
-                for (let j = 0; j < stackNum.length; j++) {
-                    discounts[stackNum[j]].state = ACTIVE;
-                }
-                disVal = stackVal;
-            }
-        }
-    } else {
-        discounts[nonStackNum].state = ACTIVE;
-        disVal = nonStackVal;
+/** The value after `times` uses of a discount, each kept above its lower limit. */
+function discounted(value: number, dc: Discount, times = 1) {
+    for (; times > 0; times--) {
+        value = calcStackDiscount(value, dc.operator, dc.value);
+        if (dc.useLowLimit) value = Math.max(value, dc.lowLimit);
     }
-    return disVal;
+    return value;
 }
+
+/** Inactive discounts of a score, by index: all stackable ones together against the best single one. */
+interface Rivals { stack: number[]; stackVal: number; single: number; singleVal: number }
+
+const noRivals = (score: Score): Rivals => ({ stack: [], stackVal: score.value, single: DISABLED, singleVal: score.value });
+
+function addRival(rivals: Rivals, score: Score, index: number) {
+    const dc = score.discounts![index];
+    if (dc.stackable) {
+        rivals.stackVal = discounted(rivals.stackVal, dc, dc.stack);
+        rivals.stack.push(index);
+        return;
+    }
+    const value = discounted(score.value, dc);
+    if (rivals.single === DISABLED || rivals.singleVal > value) {
+        rivals.singleVal = value;
+        rivals.single = index;
+    }
+}
+
+function setState(discounts: Discount[], indexes: number[], state: number) {
+    for (const index of indexes) discounts[index].state = state;
+}
+
+/** Activates the side with the lower value (equal: the one that came first) and returns the value; undefined = no rivals. */
+function activateBest(discounts: Discount[], { stack, stackVal, single, singleVal }: Rivals) {
+    if (single === DISABLED && stack.length === 0) return undefined;
+    const isSingle = stack.length === 0 || (single !== DISABLED && !(singleVal > stackVal) && (stackVal > singleVal || stack[0] > single));
+    setState(discounts, isSingle ? [single] : stack, ACTIVE);
+    return isSingle ? singleVal : stackVal;
+}
+
+/** How many uses of the target a counting discount covers. */
+const covered = (by: AnyChoice, target: AnyChoice) => by.appliedDisChoices?.filter((id) => id === target.id).length ?? 0;
+
 export function deleteDiscount(score: Score) {
     delete score.tmpDiscount;
     delete score.discountTextA;
@@ -67,478 +82,272 @@ export function deleteDiscount(score: Score) {
     delete score.discountNum;
     delete score.discounts;
 }
+/** A counting discount has places again: its target may take it back. */
 export async function emptyDiscount(localChoice: AnyChoice, targetChoice: AnyChoice) {
-    const countSet = new Set<AnyChoice>();
-    for (let i = 0; i < targetChoice.scores.length; i++) {
-        const score = targetChoice.scores[i];
+    const dropped = new Set<AnyChoice>();
+    for (const score of targetChoice.scores) {
         const point = pointTypeMap.get(score.id);
-        if (typeof point === 'undefined') continue;
-        if (typeof score.discounts === 'undefined') continue;
+        if (!point || !score.discounts) continue;
 
-        let scoreVal = score.discountIsOn && score.appliedDiscount && typeof score.discountScore !== 'undefined' ? score.discountScore : score.value;
-        let disVal = score.value;
-        let actVal = score.value;
-        const actNum: number[] = [];
-        let stackVal = score.value;
-        const stackNum: number[] = [];
-        let nonStackVal = score.value;
-        let nonStackNum = DISABLED;
-        let isDiscounted = false;
+        let oldVal = score.discountIsOn && score.appliedDiscount && typeof score.discountScore !== 'undefined' ? score.discountScore : score.value;
+        const wasActive: Discount[] = [];
+        const rivals = noRivals(score);
 
-        for (let j = 0; j < score.discounts.length; j++) {
-            const dc = score.discounts[j];
+        score.discounts.forEach((dc, i) => {
+            if (dc.state === FULL && dc.id !== localChoice.id) return;
 
-            if (dc.state !== FULL || dc.id === localChoice.id) {
-                const inCount = dc.state === FULL && targetChoice.isSelectableMultiple && typeof localChoice.appliedDisChoices !== 'undefined' && localChoice.useDiscountCount && localChoice.countPerSelection && targetChoice.multipleUseVariable === localChoice.appliedDisChoices.filter(id => id === targetChoice.id).length;
-
-                if ((inCount || dc.state === ACTIVE) && typeof score.discountScore !== 'undefined') {
-                    scoreVal = score.discountScore;
-                }
-
-                if (dc.state === ACTIVE || inCount) {
-                    actVal = calcStackDiscount(actVal, dc.operator, dc.value);
-                    if (dc.useLowLimit) actVal = Math.max(actVal, dc.lowLimit);
-                    actNum.push(j);
-                }
-                dc.state = INACTIVE;
-                if (dc.stackable) {
-                    for (let k = 0; k < dc.stack; k++) {
-                        stackVal = calcStackDiscount(stackVal, dc.operator, dc.value);
-                        if (dc.useLowLimit) stackVal = Math.max(stackVal, dc.lowLimit);
-                    }
-                    stackNum.push(j);
-                } else {
-                    let dcVal = calcStackDiscount(score.value, dc.operator, dc.value);
-                    if (dc.useLowLimit) dcVal = Math.max(dcVal, dc.lowLimit);
-                    if (nonStackNum === DISABLED || nonStackVal > dcVal) {
-                        nonStackVal = dcVal;
-                        nonStackNum = j;
-                    }
-                }
+            const coversAll = dc.state === FULL && targetChoice.isSelectableMultiple && localChoice.appliedDisChoices && localChoice.useDiscountCount
+                && localChoice.countPerSelection && targetChoice.multipleUseVariable === covered(localChoice, targetChoice);
+            if (dc.state === ACTIVE || coversAll) {
+                if (typeof score.discountScore !== 'undefined') oldVal = score.discountScore;
+                wasActive.push(dc);
             }
-        }
+            dc.state = INACTIVE;
+            addRival(rivals, score, i);
+        });
 
-        if (nonStackNum !== DISABLED) {
-            disVal = activateBestDiscount(score.discounts, stackNum, stackVal, nonStackNum, nonStackVal);
-            isDiscounted = true;
-        } else if (stackNum.length > 0) {
-            for (let j = 0; j < stackNum.length; j++) {
-                score.discounts[stackNum[j]].state = ACTIVE;
-            }
-            disVal = stackVal;
-            isDiscounted = true;
-        }
-
-        if (isDiscounted) {
-            disVal = point.allowFloat ? disVal : Math.floor(disVal);
-            score.discountScore = disVal;
-            if (targetChoice.isActive && disVal !== scoreVal) {
-                if (actNum.length > 0) {
-                    for (let j = 0; j < actNum.length; j++) {
-                        const dc = score.discounts[actNum[j]];
-                        if (dc.state !== ACTIVE) {
-                            const cMap = choiceMap.get(dc.id);
-
-                            if (typeof cMap !== 'undefined') {
-                                countSet.add(cMap.choice);
-                            }
-                        }
-                    }
-                }
-                score.tmpDisScore = scoreVal - disVal;
-                score.isChangeDiscount = true;
-            }
-            score.appliedDiscount = true;
-        } else {
+        const best = activateBest(score.discounts, rivals);
+        if (best === undefined) {
             delete score.appliedDiscount;
+            continue;
+        }
+        const newVal = rounded(point, best);
+        score.discountScore = newVal;
+        score.appliedDiscount = true;
+        if (targetChoice.isActive && newVal !== oldVal) {
+            for (const dc of wasActive) {
+                const by = dc.state !== ACTIVE && choiceMap.get(dc.id)?.choice;
+                if (by) dropped.add(by);
+            }
+            score.tmpDisScore = oldVal - newVal;
+            score.isChangeDiscount = true;
         }
     }
-    if (countSet.size > 0) {
-        const arr = Array.from(countSet);
-        for (let i = 0; i < arr.length; i++) {
-            const dChoice = arr[i];
-
-            await removeCount(targetChoice, dChoice);
-        }
-    }
+    for (const by of dropped) await removeCount(targetChoice, by);
 }
+
+/** All places of a counting discount are taken: a target without a place goes on with its other discounts. */
 export async function fillDiscount(localChoice: AnyChoice, targetChoice: AnyChoice) {
-    for (let i = 0; i < targetChoice.scores.length; i++) {
-        const score = targetChoice.scores[i];
+    for (const score of targetChoice.scores) {
         const point = pointTypeMap.get(score.id);
-        if (typeof point === 'undefined') continue;
-        if (typeof score.discounts === 'undefined') continue;
+        if (!point || !score.discounts) continue;
 
-        let disVal = score.value;
-        let actVal = score.value;
-        const actNum: number[] = [];
-        let stackVal = score.value;
-        const stackNum: number[] = [];
-        let nonStackVal = score.value;
-        let nonStackNum = DISABLED;
-        let isDiscounted = false;
+        let activeVal = score.value;
+        const active: number[] = [];
+        const rivals = noRivals(score);
 
-        for (let j = 0; j < score.discounts.length; j++) {
-            const dc = score.discounts[j];
+        score.discounts.forEach((dc, i) => {
             if (dc.id === localChoice.id) {
                 dc.state = FULL;
-            } else {
-                if (dc.state === ACTIVE) {
-                    for (let k = 0; k < dc.stack; k++) {
-                        actVal = calcStackDiscount(actVal, dc.operator, dc.value);
-                        if (dc.useLowLimit) actVal = Math.max(actVal, dc.lowLimit);
-                    }
-                    actNum.push(j);
-                } else if (dc.state === INACTIVE) {
-                    if (dc.stackable) {
-                        for (let k = 0; k < dc.stack; k++) {
-                            stackVal = calcStackDiscount(stackVal, dc.operator, dc.value);
-                            if (dc.useLowLimit) stackVal = Math.max(stackVal, dc.lowLimit);
-                        }
-                        stackNum.push(j);
-                    } else {
-                        let dcVal = calcStackDiscount(score.value, dc.operator, dc.value);
-                        if (dc.useLowLimit) dcVal = Math.max(dcVal, dc.lowLimit);
-                        if (nonStackNum === DISABLED || nonStackVal > dcVal) {
-                            nonStackVal = dcVal;
-                            nonStackNum = j;
-                        }
-                    }
-                }
+            } else if (dc.state === ACTIVE) {
+                activeVal = discounted(activeVal, dc, dc.stack);
+                active.push(i);
+            } else if (dc.state === INACTIVE) {
+                addRival(rivals, score, i);
+            }
+        });
+
+        let best: number | undefined;
+        if (active.length === 0) {
+            best = activateBest(score.discounts, rivals);
+        } else {
+            best = activeVal;
+            if (rivals.single !== DISABLED && activeVal > rivals.singleVal) {
+                setState(score.discounts, active, INACTIVE);
+                setState(score.discounts, [rivals.single], ACTIVE);
             }
         }
 
-        if (actNum.length > 0) {
-            disVal = actVal;
-            isDiscounted = true;
-            if (nonStackNum !== DISABLED) {
-                if (actVal > nonStackVal) {
-                    for (let j = 0; j < actNum.length; j++) {
-                        const aDis = score.discounts[actNum[j]];
-
-                        aDis.state = INACTIVE;
-                    }
-                    score.discounts[nonStackNum].state = ACTIVE;
-                    disVal = actVal;
-                }
-            }
-        } else {
-            if (nonStackNum !== DISABLED) {
-                disVal = activateBestDiscount(score.discounts, stackNum, stackVal, nonStackNum, nonStackVal);
-                isDiscounted = true;
-            } else if (stackNum.length > 0) {
-                for (let j = 0; j < stackNum.length; j++) {
-                    score.discounts[stackNum[j]].state = ACTIVE;
-                }
-                disVal = stackVal;
-                isDiscounted = true;
-            }
-        }
-
-        if (isDiscounted) {
-            disVal = point.allowFloat ? disVal : Math.floor(disVal);
-            if (score.discountScore !== disVal) {
-                if (targetChoice.isActive) {
-                    const scoreVal = typeof score.discountScore !== 'undefined' ? score.discountScore : score.value;
-                    score.isChangeDiscount = true;
-                    score.tmpDisScore = scoreVal - disVal;
-                }
-                score.discountScore = disVal;
-                score.appliedDiscount = true;
-            }
-        } else {
+        if (best === undefined) {
             delete score.appliedDiscount;
             delete score.isChangeDiscount;
             delete score.tmpDisScore;
+            continue;
         }
+        const newVal = rounded(point, best);
+        if (score.discountScore === newVal) continue;
+        if (targetChoice.isActive) {
+            score.isChangeDiscount = true;
+            score.tmpDisScore = (score.discountScore ?? score.value) - newVal;
+        }
+        score.discountScore = newVal;
+        score.appliedDiscount = true;
     }
 }
-export function deselectDiscount(localChoice: AnyChoice, targetChoice: AnyChoice) {
-    const countNum: number[] = [];
-    for (let i = 0; i < targetChoice.scores.length; i++) {
-        const score = targetChoice.scores[i];
-        const point = pointTypeMap.get(score.id);
-        if (typeof point === 'undefined') continue;
-        if (typeof score.discounts === 'undefined') continue;
 
-        const idx = score.discounts.findIndex(item => item.id === localChoice.id);
+export function deselectDiscount(localChoice: AnyChoice, targetChoice: AnyChoice) {
+    const freed: number[] = [];
+    for (const score of targetChoice.scores) {
+        const point = pointTypeMap.get(score.id);
+        if (!point || !score.discounts) continue;
+
+        const idx = score.discounts.findIndex((dc) => dc.id === localChoice.id);
         if (idx === -1) continue;
 
         const discount = score.discounts[idx];
-        const checkMul = targetChoice.isSelectableMultiple && localChoice.useDiscountCount && localChoice.countPerSelection;
-        const appliedNum = typeof localChoice.appliedDisChoices !== 'undefined' ? localChoice.appliedDisChoices.filter(id => id === targetChoice.id).length : 0;
-        const inCount = discount.state === FULL && checkMul && appliedNum > 0;
-        let scoreVal = (score.appliedDiscount || discount.state === ACTIVE || inCount) && typeof score.discountScore !== 'undefined' ? score.discountScore : score.value;
-        let disVal = score.value;
-        let actVal = score.value;
-        let actNum: number[] = [];
-        let stackVal = score.value;
-        let stackNum: number[] = [];
-        let nonStackVal = score.value;
-        let nonStackNum = DISABLED;
+        const places = covered(localChoice, targetChoice);
+        const inCount = discount.state === FULL && targetChoice.isSelectableMultiple && localChoice.useDiscountCount && localChoice.countPerSelection && places > 0;
+        const oldVal = (score.appliedDiscount || discount.state === ACTIVE || inCount) && typeof score.discountScore !== 'undefined' ? score.discountScore : score.value;
 
         if (discount.stack > 1) {
             discount.stack -= 1;
             if (discount.state === INACTIVE || (discount.state === FULL && !targetChoice.isSelectableMultiple)) continue;
             if (!discount.stackable) {
-                if (discount.count === DISABLED) continue;
-                const leng = discount.count * discount.stack;
+                const taken = localChoice.appliedDisChoices ?? [];
+                const left = discount.count * discount.stack;
+                if (discount.count === DISABLED || taken.length <= left) continue;
 
-                if (typeof localChoice.appliedDisChoices !== 'undefined' && localChoice.appliedDisChoices.length > leng) {
-                    for (let j = leng; j < localChoice.appliedDisChoices.length; j++) {
-                        const id = localChoice.appliedDisChoices[j];
-
-                        if (id === targetChoice.id) {
-                            discount.state = FULL;
-                            countNum.push(j);
-                        }
-                    }
-                } else {
-                    continue;
+                for (let i = left; i < taken.length; i++) {
+                    if (taken[i] !== targetChoice.id) continue;
+                    discount.state = FULL;
+                    freed.push(i);
                 }
             }
-            if (countNum.length === 0 && discount.state === FULL) continue;
+            if (freed.length === 0 && discount.state === FULL) continue;
         } else {
             score.discounts.splice(idx, 1);
             if (discount.state === INACTIVE || (discount.state === FULL && !inCount)) {
                 if (score.discounts.length === 0) deleteDiscount(score);
                 continue;
             }
-            if (checkMul && discount.state === FULL) {
-                if (inCount && typeof localChoice.appliedDisChoices !== 'undefined') {
-                    const leng = localChoice.appliedDisChoices.filter(id => id === targetChoice.id).length;
-                    if (leng > 0) score.discountNum = leng;
-                } else {
-                    scoreVal = score.value;
-                }
-            }
+            if (inCount) score.discountNum = places;
         }
 
-        for (let j = 0; j < score.discounts.length; j++) {
-            const dc = score.discounts[j];
-
+        let activeVal = score.value;
+        const active: number[] = [];
+        const rivals = noRivals(score);
+        score.discounts.forEach((dc, i) => {
             if (dc.state === ACTIVE) {
-                const num = dc.stackable ? dc.stack : 1;
-                for (let k = 0; k < num; k++) {
-                    actVal = calcStackDiscount(actVal, dc.operator, dc.value);
-                    if (dc.useLowLimit) actVal = Math.max(actVal, dc.lowLimit);
-                }
-                actNum.push(j);
+                activeVal = discounted(activeVal, dc, dc.stackable ? dc.stack : 1);
+                active.push(i);
             } else if (dc.state === INACTIVE) {
-                if (dc.stackable) {
-                    for (let k = 0; k < dc.stack; k++) {
-                        stackVal = calcStackDiscount(stackVal, dc.operator, dc.value);
-                        if (dc.useLowLimit) stackVal = Math.max(stackVal, dc.lowLimit);
-                    }
-                    stackNum.push(j);
-                } else {
-                    let dcVal = calcStackDiscount(score.value, dc.operator, dc.value);
-                    if (dc.useLowLimit) dcVal = Math.max(dcVal, dc.lowLimit);
-                    if (nonStackVal > dcVal || nonStackNum === DISABLED) {
-                        nonStackVal = dcVal;
-                        nonStackNum = j;
-                    }
-                }
+                addRival(rivals, score, i);
             }
+        });
+
+        let newVal = score.value;
+        if (active.length === 0) {
+            const best = activateBest(score.discounts, rivals);
+            if (best === undefined) delete score.appliedDiscount;
+            else newVal = best;
+        } else if (rivals.single === DISABLED) {
+            newVal = activeVal;
+        } else if (activeVal > rivals.singleVal) {
+            setState(score.discounts, active, INACTIVE);
+            setState(score.discounts, [rivals.single], ACTIVE);
+            newVal = rivals.singleVal;
         }
 
-        if (actNum.length > 0) {
-            if (nonStackNum !== -1) {
-                if (actVal > nonStackVal) {
-                    for (let j = 0; j < actNum.length; j++) {
-                        const aDis = score.discounts[actNum[j]];
-
-                        aDis.state = INACTIVE;
-                    }
-                    score.discounts[nonStackNum].state = ACTIVE;
-                    disVal = nonStackVal;
-                }
-            } else {
-                disVal = actVal;
-            }
-        } else {
-            if (nonStackNum !== DISABLED) {
-                disVal = activateBestDiscount(score.discounts, stackNum, stackVal, nonStackNum, nonStackVal);
-            } else if (stackNum.length > 0) {
-                for (let j = 0; j < stackNum.length; j++) {
-                    score.discounts[stackNum[j]].state = ACTIVE;
-                }
-                disVal = stackVal;
-            } else {
-                delete score.appliedDiscount;
-            }
-        }
-        if (targetChoice.isActive && scoreVal !== disVal) {
-            disVal = point.allowFloat ? disVal : Math.floor(disVal);
-            score.discountScore = disVal;
-            score.tmpDisScore = scoreVal - disVal;
+        if (targetChoice.isActive && oldVal !== newVal) {
+            newVal = rounded(point, newVal);
+            score.discountScore = newVal;
+            score.tmpDisScore = oldVal - newVal;
             score.isChangeDiscount = true;
         }
     }
-    for (let i = countNum.length - 1; i >= 0; i--) {
-        const idx = countNum[i];
-        if (typeof localChoice.appliedDisChoices !== 'undefined') {
-            localChoice.appliedDisChoices.splice(idx, 1);
-        }
-    }
+    for (const i of freed.reverse()) localChoice.appliedDisChoices?.splice(i, 1);
 }
+
 export function selectDiscount(localChoice: AnyChoice, targetChoice: AnyChoice) {
     if (typeof localChoice.discountOperator === 'undefined' || typeof localChoice.discountValue === 'undefined') return;
-    for (let i = 0; i < targetChoice.scores.length; i++) {
-        const score = targetChoice.scores[i];
+    const types = localChoice.discountPointTypes;
+    for (const score of targetChoice.scores) {
         const point = pointTypeMap.get(score.id);
-        if (typeof point === 'undefined') continue;
-        if (score.isNotDiscountable) continue;
-        if (typeof localChoice.discountPointTypes !== 'undefined' && localChoice.discountPointTypes.length > 0 && localChoice.discountPointTypes.indexOf(score.id) === -1) continue;
-        if (typeof score.discounts === 'undefined') score.discounts = [];
+        if (!point || score.isNotDiscountable) continue;
+        if (types && types.length > 0 && !types.includes(score.id)) continue;
+        if (!score.discounts) score.discounts = [];
         if (!score.setValue && (score.isRandom || score.useExpression)) {
-            setScoreValue(point, score, targetChoice.isSelectableMultiple && targetChoice.isMultipleUseVariable, targetChoice.multipleUseVariable);
+            setScoreValue(point, score, isCounted(targetChoice), targetChoice.multipleUseVariable);
             score.setValue = false;
         }
         score.discountIsOn = true;
 
-        let discount: Discount = {
-            id: localChoice.id,
-            state: INACTIVE,
-            operator: localChoice.discountOperator,
-            value: localChoice.discountValue,
-            stackable: !!localChoice.stackableDiscount,
-            stack: 1,
-            count: localChoice.useDiscountCount && localChoice.discountCount ? localChoice.discountCount : DISABLED,
-            useLowLimit: !!localChoice.discountLowLimitIsOn,
-            lowLimit: localChoice.discountLowLimitIsOn && typeof localChoice.discountLowLimit !== 'undefined' ? localChoice.discountLowLimit : DISABLED,
-            showDiscount: !!localChoice.discountShow,
-            replaceText: !!localChoice.replaceScoreText,
-            afterText: localChoice.discountAfterText || '',
-            beforeText: localChoice.discountBeforeText || '',
-            consolidate: !!localChoice.discountTextDuplicated,
-            hideIcon: !!localChoice.hideScoreIcon,
-            hideValue: !!localChoice.hideScoreValue,
-            showOrig: !!localChoice.showOrigScore,
-        }
-        let scoreVal = score.appliedDiscount && typeof score.discountScore !== 'undefined' ? score.discountScore : score.value;
-        const idx = score.discounts.findIndex(item => item.id === localChoice.id);
-        let disVal = calcStackDiscount(score.value, discount.operator, discount.value);
-        if (discount.useLowLimit) disVal = Math.max(disVal, discount.lowLimit);
-        let actVal = score.value;
-        let actNum: number[] = [];
-        let stackVal = score.value;
-        let stackNum: number[] = [];
-        for (let j = 0; j < score.discounts.length; j++) {
-            const dc = score.discounts[j];
-
+        const oldVal = score.appliedDiscount && typeof score.discountScore !== 'undefined' ? score.discountScore : score.value;
+        let activeVal = score.value;
+        const active: number[] = [];
+        const rivals = noRivals(score);
+        score.discounts.forEach((dc, i) => {
             if (dc.state === ACTIVE) {
-                const stack = dc.stackable ? dc.stack : 1
-                for (let k = 0; k < stack; k++) {
-                    actVal = calcStackDiscount(actVal, dc.operator, dc.value);
-                    if (dc.useLowLimit) actVal = Math.max(actVal, dc.lowLimit);
-                }
-                actNum.push(j);
-            } else if (dc.state === INACTIVE) {
-                if (dc.stackable) {
-                    for (let k = 0; k < dc.stack; k++) {
-                        stackVal = calcStackDiscount(stackVal, dc.operator, dc.value);
-                        if (dc.useLowLimit) stackVal = Math.max(stackVal, dc.lowLimit);
-                    }
-                    stackNum.push(j);
-                }
+                activeVal = discounted(activeVal, dc, dc.stackable ? dc.stack : 1);
+                active.push(i);
+            } else if (dc.state === INACTIVE && dc.stackable) {
+                addRival(rivals, score, i);
             }
-        }
+        });
 
-        if (idx !== DISABLED) {
-            const dc = score.discounts[idx];
-
-            if (dc.stackable) {
-                for (let j = 0; j < dc.stack; j++) {
-                    disVal = calcStackDiscount(disVal, dc.operator, dc.value);
-                    if (dc.useLowLimit) disVal = Math.max(disVal, dc.lowLimit);
-                }
-                if (dc.state === INACTIVE) {
-                    if (actVal > disVal) {
-                        dc.state = ACTIVE;
-                        discount.state = ACTIVE;
-                    }
-                }
-            } else {
-                if (dc.state === FULL) {
-                    dc.state = ACTIVE;
-                    discount.state = ACTIVE;
-                }
+        const fresh = newDiscount(localChoice, localChoice.discountOperator, localChoice.discountValue);
+        let newVal = discounted(score.value, fresh);
+        const same = score.discounts.find((dc) => dc.id === localChoice.id);
+        if (same) {
+            if (same.stackable) {
+                newVal = discounted(newVal, same, same.stack);
+                if (same.state === INACTIVE && activeVal > newVal) same.state = ACTIVE;
+            } else if (same.state === FULL) {
+                same.state = ACTIVE;
             }
-            dc.stack += 1;
-            discount = dc;
+            same.stack += 1;
         } else {
-            if (actNum.length > 0) {
-                if (discount.stackable) {
-                    if (score.discounts[actNum[0]].stackable) {
-                        disVal = calcStackDiscount(actVal, discount.operator, discount.value);
-                        if (discount.useLowLimit) disVal = Math.max(disVal, discount.lowLimit);
-                        discount.state = ACTIVE;
-                    } else {
-                        if (stackNum.length > 0) {
-                            disVal = calcStackDiscount(stackVal, discount.operator, discount.value);
-                            if (discount.useLowLimit) disVal = Math.max(disVal, discount.lowLimit);
-                            
-                            if (actVal > disVal) {
-                                for (let j = 0; j < stackNum.length; j++) {
-                                    score.discounts[stackNum[j]].state = ACTIVE;
-                                }
-                                discount.state = ACTIVE;
-                            }
-                        } else {
-                            if (actVal > disVal) {
-                                discount.state = ACTIVE;
-                            }
-                        }
-                    }
-                } else {
-                    if (actVal > disVal) {
-                        discount.state = ACTIVE;
-                    }
-                }
-                if (discount.state === ACTIVE) {
-                    if (!score.discounts[actNum[0]].stackable || !discount.stackable) {
-                        for (let j = 0; j < actNum.length; j++) {
-                            score.discounts[j].state = INACTIVE;
-                        }
-                    }
-                }
+            const first = score.discounts[active[0]];
+            if (!first) {
+                fresh.state = ACTIVE;
+            } else if (fresh.stackable && first.stackable) {
+                newVal = discounted(activeVal, fresh);
+                fresh.state = ACTIVE;
             } else {
-                discount.state = ACTIVE;
-            }
-
-            score.discounts.push(discount);
-        }
-
-        if (discount.state === ACTIVE) {
-            disVal = point.allowFloat ? disVal : Math.floor(disVal);
-            score.discountScore = disVal;
-            score.appliedDiscount = true;
-            if (targetChoice.isActive) {
-                score.tmpDisScore = scoreVal - disVal;
-                score.isChangeDiscount = true;
-                if (targetChoice.isSelectableMultiple && targetChoice.multipleUseVariable && !localChoice.countPerSelection) {
-                    score.discountNum = targetChoice.multipleUseVariable;
+                const joined = fresh.stackable ? rivals.stack : [];
+                if (joined.length > 0) newVal = discounted(rivals.stackVal, fresh);
+                if (activeVal > newVal) {
+                    setState(score.discounts, joined, ACTIVE);
+                    fresh.state = ACTIVE;
+                    setState(score.discounts, active.map((_, i) => i), INACTIVE);
                 }
             }
+            score.discounts.push(fresh);
+        }
+
+        if ((same ?? fresh).state !== ACTIVE) continue;
+        newVal = rounded(point, newVal);
+        score.discountScore = newVal;
+        score.appliedDiscount = true;
+        if (targetChoice.isActive) {
+            score.tmpDisScore = oldVal - newVal;
+            score.isChangeDiscount = true;
+            if (targetChoice.isSelectableMultiple && targetChoice.multipleUseVariable && !localChoice.countPerSelection) {
+                score.discountNum = targetChoice.multipleUseVariable;
+            }
         }
     }
 }
+
+function newDiscount(by: AnyChoice, operator: string, value: number): Discount {
+    return {
+        id: by.id,
+        state: INACTIVE,
+        operator,
+        value,
+        stackable: !!by.stackableDiscount,
+        stack: 1,
+        count: by.useDiscountCount && by.discountCount ? by.discountCount : DISABLED,
+        useLowLimit: !!by.discountLowLimitIsOn,
+        lowLimit: by.discountLowLimitIsOn && typeof by.discountLowLimit !== 'undefined' ? by.discountLowLimit : DISABLED,
+        showDiscount: !!by.discountShow,
+        replaceText: !!by.replaceScoreText,
+        afterText: by.discountAfterText || '',
+        beforeText: by.discountBeforeText || '',
+        consolidate: !!by.discountTextDuplicated,
+        hideIcon: !!by.hideScoreIcon,
+        hideValue: !!by.hideScoreValue,
+        showOrig: !!by.showOrigScore,
+    };
+}
+
+/** The discounted value of a score whose formula gives another value now. */
 export function expDiscount(point: PointType, score: Score) {
-    if (typeof score.discounts === 'undefined') return;
-
-    let disVal = score.value;
-    for (let i = 0; i < score.discounts.length; i++) {
-        const discount = score.discounts[i];
-
-        if (discount.state === ACTIVE) {
-            disVal = calcStackDiscount(disVal, discount.operator, discount.value);
-            if (discount.useLowLimit) disVal = Math.max(disVal, discount.lowLimit);
-        }
-    }
-    disVal = point.allowFloat ? disVal : Math.floor(disVal);
-    score.discountScore = disVal;
+    if (!score.discounts) return;
+    const value = score.discounts.reduce((val, dc) => dc.state === ACTIVE ? discounted(val, dc) : val, score.value);
+    score.discountScore = rounded(point, value);
 }
+
 // Runs apply (select/deselect discount) on every choice this choice discounts: rows+choices, or groups.
 function applyDiscountOther(localChoice: AnyChoice, apply: (localChoice: AnyChoice, targetChoice: AnyChoice) => void) {
     if (!localChoice.discountOther) return;
