@@ -1,292 +1,94 @@
-import { type Row, type Choice, type Addon } from '../types';
+import type { Addon, Choice, Row, Styling } from '../types';
 import { app, objectDesignMap, globalReqMap, groupMap, rowDesignMap, currentTheme } from '../state/app.svelte';
 import { filterStyling, textStyling, objectImageStyling, objectStyling, addonImageStyling, addonStyling, backgroundStyling, rowImageStyling, rowStyling } from '../state/styling-defaults';
 import { checkActivated, checkRequirements } from '../engine/requirements';
 import { isMediaSupport } from '../export/image';
 
-export function getStyling(prop: string, row?: Row, choice?: Choice) {
-    if (typeof choice !== 'undefined') {
-        if (typeof choice.styling !== 'undefined' && choice.isPrivateStyling && choice[prop]) return choice.styling;
-        if (typeof app.objectDesignGroups !== 'undefined') {
-            if (choice.objectDesignGroups) {
-                for (let i = 0; i < choice.objectDesignGroups.length; i++) {
-                    const objectDesignGroup = objectDesignMap.get(choice.objectDesignGroups[i]);
-                    if (typeof objectDesignGroup !== 'undefined') {
-                        if (objectDesignGroup[prop]) {
-                            const id = objectDesignGroup.activatedId;
-                            const globalReq = globalReqMap.get(id);
-                            if (id === '' || checkActivated(objectDesignGroup.activatedId)) {
-                                return objectDesignGroup.styling;
-                            } else if (typeof app.globalRequirements !== 'undefined' && typeof globalReq !== 'undefined') {
-                                if (checkRequirements(globalReq.requireds)) return objectDesignGroup.styling;
-                            }
-                        }
-                    }
-                }
-            }
-            if (choice.groups) {
-                for (let i = 0; i < choice.groups.length; i++) {
-                    const group = groupMap.get(choice.groups[i]);
-                    if (typeof group !== 'undefined') {
-                        if (typeof group.designGroups !== 'undefined') {
-                            for (let j = 0; j < group.designGroups.length; j++) {
-                                const objectDesignGroup = objectDesignMap.get(group.designGroups[j]);
-                                if (typeof objectDesignGroup !== 'undefined') {
-                                    if (objectDesignGroup[prop]) {
-                                        const id = objectDesignGroup.activatedId;
-                                        const globalReq = globalReqMap.get(id);
-                                        if (id === '' || checkActivated(objectDesignGroup.activatedId)) {
-                                            return objectDesignGroup.styling;
-                                        } else if (typeof app.globalRequirements !== 'undefined' && typeof globalReq !== 'undefined') {
-                                            if (checkRequirements(globalReq.requireds)) return objectDesignGroup.styling;
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
+type DesignMap = typeof objectDesignMap | typeof rowDesignMap;
+
+/** Styling of the first of these design groups that covers `prop` and whose condition holds: an id or a global requirement. */
+function designOf(ids: string[] | undefined, prop: string, designs: DesignMap) {
+    if (!ids) return undefined;
+    for (const id of ids) {
+        const design = designs.get(id);
+        if (!design?.[prop]) continue;
+        const when = design.activatedId;
+        const globalReq = globalReqMap.get(when);
+        if (when === '' || checkActivated(when) || (globalReq && checkRequirements(globalReq.requireds))) return design.styling;
     }
-    if (typeof row !== 'undefined') {
-        if (typeof row.styling !== 'undefined' && row.isPrivateStyling && row[prop]) return row.styling;
-        if (typeof app.rowDesignGroups !== 'undefined') {
-            if (row.rowDesignGroups) {
-                for (let i = 0; i < row.rowDesignGroups.length; i++) {
-                    const rowDesignGroup = rowDesignMap.get(row.rowDesignGroups[i]);
-                    if (typeof rowDesignGroup !== 'undefined') {
-                        if (rowDesignGroup[prop]) {
-                            const id = rowDesignGroup.activatedId;
-                            const globalReq = globalReqMap.get(id);
-                            if (id === '' || checkActivated(rowDesignGroup.activatedId)) {
-                                return rowDesignGroup.styling;
-                            } else if (typeof app.globalRequirements !== 'undefined' && typeof globalReq !== 'undefined') {
-                                if (checkRequirements(globalReq.requireds)) return rowDesignGroup.styling;
-                            }
-                        }
-                    }
-                }
-            }
-            if (row.groups) {
-                for (let i = 0; i < row.groups.length; i++) {
-                    const group = groupMap.get(row.groups[i]);
-                    if (typeof group !== 'undefined') {
-                        if (typeof group.designGroups !== 'undefined') {
-                            for (let j = 0; j < group.designGroups.length; j++) {
-                                const rowDesignGroup = rowDesignMap.get(group.designGroups[j]);
-                                if (typeof rowDesignGroup !== 'undefined') {
-                                    if (rowDesignGroup[prop]) {
-                                        const id = rowDesignGroup.activatedId;
-                                        const globalReq = globalReqMap.get(id);
-                                        if (id === '' || checkActivated(rowDesignGroup.activatedId)) {
-                                            return rowDesignGroup.styling;
-                                        } else if (typeof app.globalRequirements !== 'undefined' && typeof globalReq !== 'undefined') {
-                                            if (checkRequirements(globalReq.requireds)) return rowDesignGroup.styling;
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-    return app.styling;
 }
+
+/** Its own design, then its design groups, then those of the groups it is in. */
+function stylingOf(item: Row | Choice, prop: string, ids: string[] | undefined, designs: DesignMap) {
+    if (item.styling && item.isPrivateStyling && item[prop]) return item.styling;
+    if (designs.size === 0) return undefined;
+
+    const own = designOf(ids, prop, designs);
+    if (own || !item.groups) return own;
+    for (const id of item.groups) {
+        const styling = designOf(groupMap.get(id)?.designGroups, prop, designs);
+        if (styling) return styling;
+    }
+}
+
+/** The design that sets this part (`privateTextIsOn`, `privateFilterIsOn`, …) of a choice: the choice's, its row's or the project's. */
+export function getStyling(prop: string, row?: Row, choice?: Choice): Styling {
+    return (choice && stylingOf(choice, prop, choice.objectDesignGroups, objectDesignMap))
+        ?? (row && stylingOf(row, prop, row.rowDesignGroups, rowDesignMap))
+        ?? app.styling;
+}
+const CORNERS = ['TopLeft', 'TopRight', 'BottomLeft', 'BottomRight'];
+const RADII = ['addon', 'addonImg', 'object', 'objectImg', 'row', 'rowImg'].flatMap((kind) => CORNERS.map((corner) => `${kind}BorderRadius${corner}`));
+// Colors that old editors kept as an object of the color picker.
+const COLORS = [
+    ...['sel', 'req'].flatMap((look) => ['Bg', 'Border', 'CTitle', 'CText', 'ATitle', 'AText', 'SText'].map((what) => `${look}Filter${what}Color`)),
+    ...['rowTitle', 'rowText', 'objectTitle', 'objectText', 'addonTitle', 'addonText', 'scoreText', 'objectImgBorder', 'rowImgBorder', 'addonImgBorder',
+        'background', 'rowBg', 'objectBg', 'objectDropShadow', 'objectBorder', 'rowDropShadow', 'rowBorder', 'addonDropShadow', 'addonBorder', 'addonBg',
+        'barText', 'barIcon', 'barBackground', 'backpackBg'].map((what) => `${what}Color`),
+    'barPointNeg', 'barPointPos',
+];
+
 export function initStyling(styling: any, oldVersion: boolean, isMain = false) {
-    if (typeof styling !== 'undefined') {
-        if (oldVersion) {
-            const keysToMultiply = ['addonBorderRadiusTopLeft', 'addonBorderRadiusTopRight', 'addonBorderRadiusBottomLeft', 'addonBorderRadiusBottomRight', 'addonImgBorderRadiusTopLeft', 'addonImgBorderRadiusTopRight', 'addonImgBorderRadiusBottomLeft', 'addonImgBorderRadiusBottomRight', 'objectBorderRadiusTopLeft', 'objectBorderRadiusTopRight', 'objectBorderRadiusBottomLeft', 'objectBorderRadiusBottomRight', 'objectImgBorderRadiusTopLeft', 'objectImgBorderRadiusTopRight', 'objectImgBorderRadiusBottomLeft', 'objectImgBorderRadiusBottomRight', 'rowBorderRadiusTopLeft', 'rowBorderRadiusTopRight', 'rowBorderRadiusBottomLeft', 'rowBorderRadiusBottomRight', 'rowImgBorderRadiusTopLeft', 'rowImgBorderRadiusTopRight', 'rowImgBorderRadiusBottomLeft', 'rowImgBorderRadiusBottomRight']
-            
-            for (let i = 0; i < keysToMultiply.length; i++) {
-                const key = keysToMultiply[i];
-
-                if (typeof styling[key] !== 'undefined') {
-                    styling[key] = styling[key] * 10;
-                }
-            }
-        }
-        
-        const keysToChange = ['selFilterBgColor', 'selFilterBorderColor', 'selFilterCTitleColor', 'selFilterCTextColor', 'selFilterATitleColor', 'selFilterATextColor', 'selFilterSTextColor', 'reqFilterBgColor', 'reqFilterBorderColor', 'reqFilterCTitleColor', 'reqFilterCTextColor', 'reqFilterATitleColor', 'reqFilterATextColor', 'reqFilterSTextColor', 'rowTitleColor', 'rowTextColor', 'objectTitleColor', 'objectTextColor', 'addonTitleColor', 'addonTextColor', 'scoreTextColor', 'objectImgBorderColor', 'rowImgBorderColor', 'addonImgBorderColor', 'backgroundColor', 'rowBgColor', 'objectBgColor', 'objectDropShadowColor', 'objectBorderColor', 'rowDropShadowColor', 'rowBorderColor', 'addonDropShadowColor', 'addonBorderColor', 'addonBgColor', 'barTextColor', 'barIconColor', 'barBackgroundColor', 'backpackBgColor', 'barPointNeg', 'barPointPos'];
-
-        for (let i = 0; i < keysToChange.length; i++) {
-            const key = keysToChange[i];
-
-            if (typeof styling[key] === 'object') {
-                styling[key] = styling[key].hexa;
-            }
-        }
-
-        if (isMain) {
-            if (typeof styling.customMultiTextFont === 'undefined') styling.customMultiTextFont = false;
-            if (typeof styling.multiChoiceCounterPosition === 'undefined') styling.multiChoiceCounterPosition = 0;
-            if (typeof styling.multiChoiceCounterSize === 'undefined') styling.multiChoiceCounterSize = 170;
-            if (typeof styling.multiChoiceTextFont === 'undefined') styling.multiChoiceTextFont = 'Times New Roman';
-            if (typeof styling.multiChoiceTextSize === 'undefined') styling.multiChoiceTextSize = 100;
-        }
+    if (!styling) return;
+    if (oldVersion) {
+        for (const key of RADII) if (styling[key] !== undefined) styling[key] *= 10;
+    }
+    for (const key of COLORS) if (typeof styling[key] === 'object') styling[key] = styling[key]?.hexa;
+    if (isMain) {
+        styling.customMultiTextFont ??= false;
+        styling.multiChoiceCounterPosition ??= 0;
+        styling.multiChoiceCounterSize ??= 170;
+        styling.multiChoiceTextFont ??= 'Times New Roman';
+        styling.multiChoiceTextSize ??= 100;
     }
 }
+/** Filters of choices that are not selected came later than the others: designs without them get neutral values. */
 export function initFilterStyling(data: any) {
-    if (data.isPrivateStyling && data.privateFilterIsOn && typeof data.styling !== 'undefined') {
-        if (typeof data.styling.unselFilterBlurIsOn === 'undefined') data.styling.unselFilterBlurIsOn = false;
-        if (typeof data.styling.unselFilterBlur === 'undefined') data.styling.unselFilterBlur = 0;
-        if (typeof data.styling.unselFilterBrightIsOn === 'undefined') data.styling.unselFilterBrightIsOn = false;
-        if (typeof data.styling.unselFilterBright === 'undefined') data.styling.unselFilterBright = 100;
-        if (typeof data.styling.unselFilterCont === 'undefined') data.styling.unselFilterCont = 100;
-        if (typeof data.styling.unselFilterGrayIsOn === 'undefined') data.styling.unselFilterGrayIsOn = false;
-        if (typeof data.styling.unselFilterGray === 'undefined') data.styling.unselFilterGray = 0;
-        if (typeof data.styling.unselFilterHueIsOn === 'undefined') data.styling.unselFilterHueIsOn = false;
-        if (typeof data.styling.unselFilterHue === 'undefined') data.styling.unselFilterHue = 0;
-        if (typeof data.styling.unselFilterInvertIsOn === 'undefined') data.styling.unselFilterInvertIsOn = false;
-        if (typeof data.styling.unselFilterInvert === 'undefined') data.styling.unselFilterInvert = 0;
-        if (typeof data.styling.unselFilterOpacIsOn === 'undefined') data.styling.unselFilterOpacIsOn = false;
-        if (typeof data.styling.unselFilterOpac === 'undefined') data.styling.unselFilterOpac = 100;
-        if (typeof data.styling.unselFilterSaturIsOn === 'undefined') data.styling.unselFilterSaturIsOn = false;
-        if (typeof data.styling.unselFilterSatur === 'undefined') data.styling.unselFilterSatur = 0;
-        if (typeof data.styling.unselFilterSepiaIsOn === 'undefined') data.styling.unselFilterSepiaIsOn = false;
-        if (typeof data.styling.unselFilterSepia === 'undefined') data.styling.unselFilterSepia = 0;
+    if (!data.isPrivateStyling || !data.privateFilterIsOn || !data.styling) return;
+    for (const [key, value] of Object.entries(filterStyling)) {
+        if (!key.startsWith('unselFilter') || key === 'unselFilterVisibleIsOn' || key === 'unselFilterContIsOn') continue;
+        data.styling[key] ??= key === 'unselFilterSatur' ? 0 : value;
     }
 }
+const PARTS = {
+    privateFilterIsOn: filterStyling,
+    privateTextIsOn: textStyling,
+    privateObjectImageIsOn: objectImageStyling,
+    privateObjectIsOn: objectStyling,
+    privateAddonImageIsOn: addonImageStyling,
+    privateAddonIsOn: addonStyling,
+    privateBackgroundIsOn: backgroundStyling,
+};
+const ROW_PARTS = { ...PARTS, privateRowImageIsOn: rowImageStyling, privateRowIsOn: rowStyling };
+
+/** Old projects do not say which parts a private design covers: a part is on if any of its fields is there. */
 export function initPrivateStyling(data: any, isRow: boolean) {
-    if (data.isPrivateStyling && typeof data.privateFilterIsOn === 'undefined') {
-        if (typeof data.styling !== 'undefined') {
-            const keys = Object.keys(filterStyling);
-            for (let i = 0; i < keys.length; i++) {
-                const key = keys[i];
-                if (data.styling.hasOwnProperty(key)) {
-                    data.privateFilterIsOn = true;
-                    break;
-                } else {
-                    data.privateFilterIsOn = false;
-                }
-            }
+    if (data.isPrivateStyling && data.styling) {
+        for (const [flag, fields] of Object.entries(isRow ? ROW_PARTS : PARTS)) {
+            data[flag] ??= Object.keys(fields).some((key) => Object.hasOwn(data.styling, key));
         }
     }
 
-    if (data.isPrivateStyling && typeof data.privateTextIsOn === 'undefined') {
-        if (typeof data.styling !== 'undefined') {
-            const keys = Object.keys(textStyling);
-            for (let i = 0; i < keys.length; i++) {
-                const key = keys[i];
-                if (data.styling.hasOwnProperty(key)) {
-                    data.privateTextIsOn = true;
-                    break;
-                } else {
-                    data.privateTextIsOn = false;
-                }
-            }
-        }
-    }
-
-    if (data.isPrivateStyling && typeof data.privateObjectImageIsOn === 'undefined') {
-        if (typeof data.styling !== 'undefined') {
-            const keys = Object.keys(objectImageStyling);
-            for (let i = 0; i < keys.length; i++) {
-                const key = keys[i];
-                if (data.styling.hasOwnProperty(key)) {
-                    data.privateObjectImageIsOn = true;
-                    break;
-                } else {
-                    data.privateObjectImageIsOn = false;
-                }
-            }
-        }
-    }
-
-    if (data.isPrivateStyling && typeof data.privateObjectIsOn === 'undefined') {
-        if (typeof data.styling !== 'undefined') {
-            const keys = Object.keys(objectStyling);
-            for (let i = 0; i < keys.length; i++) {
-                const key = keys[i];
-                if (data.styling.hasOwnProperty(key)) {
-                    data.privateObjectIsOn = true;
-                    break;
-                } else {
-                    data.privateObjectIsOn = false;
-                }
-            }
-        }
-    }
-
-    if (data.isPrivateStyling && typeof data.privateAddonImageIsOn === 'undefined') {
-        if (typeof data.styling !== 'undefined') {
-            const keys = Object.keys(addonImageStyling);
-            for (let i = 0; i < keys.length; i++) {
-                const key = keys[i];
-                if (data.styling.hasOwnProperty(key)) {
-                    data.privateAddonImageIsOn = true;
-                    break;
-                } else {
-                    data.privateAddonImageIsOn = false;
-                }
-            }
-        }
-    }
-
-    if (data.isPrivateStyling && typeof data.privateAddonIsOn === 'undefined') {
-        if (typeof data.styling !== 'undefined') {
-            const keys = Object.keys(addonStyling);
-            for (let i = 0; i < keys.length; i++) {
-                const key = keys[i];
-                if (data.styling.hasOwnProperty(key)) {
-                    data.privateAddonIsOn = true;
-                    break;
-                } else {
-                    data.privateAddonIsOn = false;
-                }
-            }
-        }
-    }
-
-    if (data.isPrivateStyling && typeof data.privateBackgroundIsOn === 'undefined') {
-        if (typeof data.styling !== 'undefined') {
-            const keys = Object.keys(backgroundStyling);
-            for (let i = 0; i < keys.length; i++) {
-                const key = keys[i];
-                if (data.styling.hasOwnProperty(key)) {
-                    data.privateBackgroundIsOn = true;
-                    break;
-                } else {
-                    data.privateBackgroundIsOn = false;
-                }
-            }
-        }
-    }
-
-    if (isRow) {
-        if (data.isPrivateStyling && typeof data.privateRowImageIsOn === 'undefined') {
-            if (typeof data.styling !== 'undefined') {
-                const keys = Object.keys(rowImageStyling);
-                for (let i = 0; i < keys.length; i++) {
-                    const key = keys[i];
-                    if (data.styling.hasOwnProperty(key)) {
-                        data.privateRowImageIsOn = true;
-                        break;
-                    } else {
-                        data.privateRowImageIsOn = false;
-                    }
-                }
-            }
-        }
-
-        if (data.isPrivateStyling && typeof data.privateRowIsOn === 'undefined') {
-            if (typeof data.styling !== 'undefined') {
-                const keys = Object.keys(rowStyling);
-                for (let i = 0; i < keys.length; i++) {
-                    const key = keys[i];
-                    if (data.styling.hasOwnProperty(key)) {
-                        data.privateRowIsOn = true;
-                        break;
-                    } else {
-                        data.privateRowIsOn = false;
-                    }
-                }
-            }
-        }
-    }
-    
     initFilterStyling(data);
     if (!data.isPrivateStyling && typeof data.styling !== 'undefined') {
         if (typeof data.styling.objectImgObjectFillHeight !== 'undefined') data.objectImgObjectFillHeight = data.styling.objectImgObjectFillHeight;
@@ -300,45 +102,15 @@ export function initPrivateStyling(data: any, isRow: boolean) {
     }
 }
 export function toggleTheme() {
-    const t = localStorage.getItem('theme') as string;
-    currentTheme.value = t === 'dark' ? 'light' : 'dark';
-    let themeDarkLink: HTMLLinkElement | null = document.head.querySelector('#theme-dark');
-    let themeLightLink: HTMLLinkElement | null = document.head.querySelector('#theme-light');
-    let isSupport = isMediaSupport();
+    currentTheme.value = localStorage.getItem('theme') === 'dark' ? 'light' : 'dark';
+    const isDark = currentTheme.value === 'dark';
+    // Both sheets follow the system; the toggle swaps them. Without support for the query one of them is off.
+    const media = (on: boolean) => isMediaSupport() ? `screen and (prefers-color-scheme: ${on ? 'light' : 'dark'})` : on ? 'all' : 'not all';
+    const dark = document.head.querySelector<HTMLLinkElement>('#theme-dark');
+    const light = document.head.querySelector<HTMLLinkElement>('#theme-light');
 
-    if (currentTheme.value === 'dark') {
-        if (isSupport) {
-            if (themeDarkLink) {
-                themeDarkLink.media = 'screen and (prefers-color-scheme: light)';
-            }
-            if (themeLightLink) {
-                themeLightLink.media = 'screen and (prefers-color-scheme: dark)';
-            }
-        } else {
-            if (themeDarkLink) {
-                themeDarkLink.media = 'all';
-            }
-            if (themeLightLink) {
-                themeLightLink.media = 'not all';
-            }
-        }
-    } else {
-        if (isSupport) {
-            if (themeDarkLink) {
-                themeDarkLink.media = 'screen and (prefers-color-scheme: dark)';
-            }
-            if (themeLightLink) {
-                themeLightLink.media = 'screen and (prefers-color-scheme: light)';
-            }
-        } else {
-            if (themeDarkLink) {
-                themeDarkLink.media = 'not all';
-            }
-            if (themeLightLink) {
-                themeLightLink.media = 'all';
-            }
-        }
-    }
+    if (dark) dark.media = media(isDark);
+    if (light) light.media = media(!isDark);
     localStorage.setItem('theme', currentTheme.value);
 }
 export function applyTemplate(target: Row | Choice | Addon, id: string, template: number) {
