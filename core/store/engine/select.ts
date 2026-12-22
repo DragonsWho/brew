@@ -10,7 +10,7 @@ import { expDiscount, deselectDiscountOther, selectDiscountOther } from './disco
 import { checkPoints, checkAddons, setVariables, deselectCalculateScore, deselectModifyPoint, selectCalculateScore, selectModifyPoint } from './points';
 import { cleanActivated } from './activation';
 import { deselectUpdateScore, selectUpdateScore } from './recalculate';
-import { cancelPendingDeselect, beginSelectionMutation, registerPendingDeselect, activateTempChoices, waitForSelectionDelay, releasePendingDeselect, endSelectionMutation, addTempActivationRequest, applyForcedActivation } from './selection-queue';
+import { cancelPendingDeselect, beginSelectionMutation, isEndless, registerPendingDeselect, activateTempChoices, waitForSelectionDelay, releasePendingDeselect, endSelectionMutation, addTempActivationRequest, applyForcedActivation } from './selection-queue';
 import { deselectActivateOther, deselectMissingReq, addAllowedChoice, deselectEffectProc, deselectHideContent, openWordDialog, openImgDialog, selectActivateOther, selectDeactivateOther, selectEffectProc, selectHideContent, selectScroll, deactivateSelf } from './effects';
 import { duplicateRow } from '../editing/rows';
 
@@ -417,7 +417,7 @@ function parentToSelect(addon: AnyChoice) {
 
 export async function selectObject(localChoice: AnyChoice, localRow: Row, options: ChoiceOptions, signal?: AbortSignal) {
     if (signal?.aborted) return;
-    if (cancelPendingDeselect(localChoice.id)) return;
+    if (cancelPendingDeselect(localChoice.id) || isEndless()) return;
     beginSelectionMutation();
 
     try {
@@ -501,7 +501,7 @@ async function applySelect(localChoice: AnyChoice, localRow: Row, origRow: Row, 
 
 /** One use more of a multi-use choice; a "points" counter (multipleScoreId) only moves its point type. */
 export async function selectedOneMore(localChoice: AnyChoice, localRow: Row, options: ChoiceOptions, signal?: AbortSignal, onStepCompleted?: () => void) {
-    if (signal?.aborted) return;
+    if (signal?.aborted || isEndless()) return;
     beginSelectionMutation();
 
     try {

@@ -63,3 +63,14 @@ Next to it: the point bar's text colour is restored from the default ICON colour
 - Row settings, "copy choices to another row": the addons keep their ids, so each id exists twice.
 - Deleting a row leaves its selectable addons in `choiceMap`; cloning a multi-select choice keeps its counter.
 - Defaults, "Id to title": groups, requirements and functions keep the old ids, so the game breaks.
+
+**11. Multi-use choices.**
+- `selectedOneMoreL`: a choice that activates random choices is restored wrong from a build code; from its second use on, a
+  use gets the choices drawn by the next uses as well (the end of the slice counts the start twice).
+- `updateCount`: inside `for (let k…)` over `score.discounts` it reads `score.discounts[j]` (the number of the use). With more
+  uses than discounts: "Cannot read properties of undefined (reading 'id')", and the click stops halfway.
+
+**12. Choices that select each other hang the tab.**
+A row that allows one choice, with a choice that activates its neighbour and its own selectable addon: one click and the page
+is frozen. We stop a chain after 10 000 selections without a pause and show a message; the longest chain we have seen in a
+real game is 272.

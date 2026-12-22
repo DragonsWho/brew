@@ -62,6 +62,8 @@ viewer difftest stays the gate before a push.
   has. The first run found 29 differences in 200 games where the corpus had none. Use it for any change in `engine/`.
 - `--coverage`: lists the lines of `engine/` that did not run, per file in `.difftest/engine/`. Look before changing a branch.
 - `--shrink LOOP` (or another regex on the trace) with `--random`: the smallest version of the game that keeps the trouble.
+- A difference right after a new `setTimeout` in the engine can be the bench's own: a dialog is answered between two timers.
+  Compare the reference with the same commit plus a bare timer before looking for a bug.
 - One more `await` on a path changes the order in which waits that are called off together end (a choice that cleans the
   build while others are delayed): about 1 game in 500 differs without a difference in logic. To check, add `await null`
   to the reference at that place and compare again.

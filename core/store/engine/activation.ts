@@ -765,7 +765,7 @@ export async function updateCount(localChoice: Choice | SelectableAddon, dChoice
                 if (!score.isActiveMul[j]) continue;
 
                 for (let k = 0; k < score.discounts.length; k++) {
-                    const dc = score.discounts[j];
+                    const dc = score.discounts[k];
 
                     if (dc.id === dChoice.id) {
                         if (dc.state === ACTIVE) appliedNum += 1;

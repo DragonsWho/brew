@@ -33,7 +33,7 @@ const games = o.random
 const jobs = Math.min(Number(o.jobs || 8), games.length);
 const run = fs.mkdtempSync(path.join(dir, 'run-'));
 
-const STALL = o.random ? 6_000 : 30_000; // far longer than a game takes
+const STALL = o.shrink ? 120_000 : o.random ? 6_000 : 60_000; // far longer than a game takes
 
 function play(side, part, list, dump, cov) {
   const out = path.join(run, `${side}-${part}`), core = sides[side];

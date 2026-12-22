@@ -1,6 +1,7 @@
 import { type PendingForcedSelection, type PendingForcedDeselect, type ChoiceOptions, type ActivatedMap, type Choice, type SelectableAddon } from '../types';
 import { choiceMap, tmpActivatedMap } from '../state/app.svelte';
 import { rt } from '../state/runtime';
+import { snackbarVariables } from '../state/ui.svelte';
 import { delay } from '../util/async';
 import { deselectQue, selectObject, selectedOneMore } from './select';
 
@@ -175,6 +176,19 @@ function isSameTempActivationRequest(aMap1: ActivatedMap, aMap2: ActivatedMap): 
     }
 
     return keys.every(key => aMap1[key] === aMap2[key]);
+}
+// Choices that select each other without end would hang the tab. The biggest chain seen in real games is 272 selections.
+const MAX_CHAIN = 10_000;
+let chain = 0;
+/** Counts a selection; true when too many came one after another without a pause. */
+export function isEndless() {
+    if (chain === 0) setTimeout(() => { chain = 0; }, 0);
+    if (++chain <= MAX_CHAIN) return false;
+    if (chain === MAX_CHAIN + 1) {
+        snackbarVariables.labelText = 'Stopped: some choices keep selecting each other.';
+        snackbarVariables.isOpen = true;
+    }
+    return true;
 }
 export function beginSelectionMutation() {
     selectionMutationDepth += 1;

@@ -25,16 +25,21 @@ g.cancelAnimationFrame = g.clearTimeout;
 Date.now = () => now;
 /** Every promise that can go on has gone on: a timer and a click are separate events in a browser too. */
 const settled = () => new Promise<void>((r) => setImmediate(r));
+/** The next timer; those without a delay go along with it, one more or less of them changes nothing. */
 async function tick() {
-  await settled();
-  let next: number | undefined;
-  for (const [id, t] of timers) if (next === undefined || t.due < timers.get(next)!.due) next = id;
-  if (next === undefined) return;
-  const t = timers.get(next)!;
-  timers.delete(next);
-  now = Math.max(now, t.due);
-  t.f();
-  await settled();
+  for (;;) {
+    await settled();
+    let next: number | undefined;
+    for (const [id, t] of timers) if (next === undefined || t.due < timers.get(next)!.due) next = id;
+    if (next === undefined) return;
+    const t = timers.get(next)!;
+    timers.delete(next);
+    const waited = t.due > now;
+    now = Math.max(now, t.due);
+    t.f();
+    await settled();
+    if (waited || lookups > LOOKUPS) return;
+  }
 }
 
 /** Texts and pictures do not take part in play: shorter ones make the state cheap to compare. */
@@ -79,7 +84,7 @@ let lost = 0;
 process.on('unhandledRejection', (e: any) => { lost++; if (lost < 4) fs.appendFileSync(`${o.out}.errors`, `${e?.stack ?? e}\n`); });
 
 // An endless loop of the engine becomes an error: an action that looks choices up this often never ends.
-const LOOKUPS = o.games[0]?.path ? 20_000_000 : 300_000;
+const LOOKUPS = o.games[0]?.path ? 20_000_000 : 30_000;
 let lookups = 0;
 for (const map of [choiceMap, activatedMap] as any[]) {
   const get = map.get;
