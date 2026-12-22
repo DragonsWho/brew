@@ -4,16 +4,21 @@
     {@const point = open.point}
     {#key point}
         <div bind:this={node} class="point-editor" role="dialog" aria-label="Points" style:left={x + 'px'} style:bottom={y + 'px'}>
-            <label class="name">Name <input value={point.name} oninput={(e) => renamePoint(point, e.currentTarget.value)} use:focus={!!open.isNew} /></label>
+            <label class="name">Name <input value={point.name} oninput={(e) => words!.rename(e.currentTarget.value)} use:focus={!!open.isNew} /></label>
             <label class="start">Starts with <input type="number" step={point.allowFloat ? 'any' : 1} value={point.initValue ?? point.startingSum}
                 oninput={(e) => { const n = e.currentTarget.valueAsNumber; if (!Number.isNaN(n)) setStart(point, point.allowFloat ? n : Math.trunc(n)); }} /></label>
-            <div class="words" role="group" aria-label="On the bar">
-                <input aria-label="Text before" placeholder="before" bind:value={point.beforeText} />
-                <b>{point.startingSum}</b>
-                <input aria-label="Text after" placeholder="after" bind:value={point.afterText} />
+            {#if words && !words.barHasName}
+                <p class="note">The bar has its own text, not the name: see All settings.</p>
+            {/if}
+            <div class="words" role="group" aria-label="Price on a card">
+                <span>Price on a card</span>
+                <input aria-label="Text before" value={wordsOf(point, false)[0]} oninput={(e) => words!.setBefore(e.currentTarget.value)} />
+                <b>5</b>
+                <input aria-label="Text after" value={wordsOf(point, false)[1]} oninput={(e) => words!.setAfter(e.currentTarget.value)} />
             </div>
             {@render check('Can go below zero', !point.belowZeroNotAllowed, (on) => point.belowZeroNotAllowed = !on)}
             {@render check('Player sees it on the bar', !point.isNotShownPointBar, (on) => point.isNotShownPointBar = !on)}
+            {@render check('Player sees it on cards', !point.isNotShownObjects, (on) => point.isNotShownObjects = !on)}
             {@render check('Always on my bar while editing', !point.editorHidden, (on) => { if (on) delete point.editorHidden; else point.editorHidden = true; })}
             <div class="foot">
                 <button onclick={() => { pointEdit.advanced = point; close(); }}><i class="mdi mdi-cog"></i> All settings</button>
@@ -42,11 +47,13 @@
     import Button, { Label } from '@smui/button';
     import Dialog, { Actions, Content, Title } from '@smui/dialog';
     import { dlgVariables } from '$core/store/state/ui.svelte';
-    import { pricesIn, removePoint, renamePoint, setStart } from '$lib/store/editor/objects';
+    import { pricesIn, editWords, removePoint, setStart, wordsOf } from '$lib/store/editor/objects';
+    import { untrack } from 'svelte';
     import PointForm from '../Features/PointForm.svelte';
     import { pointEdit } from './price.svelte';
 
     const open = $derived(pointEdit.open);
+    const words = $derived(open && untrack(() => editWords(open.point)));
     let node = $state<HTMLElement>();
     let x = $state(0);
     let y = $state(0);
@@ -97,7 +104,9 @@
     input:not([type=checkbox]) { width:100%; min-width:0; height:34px; padding:0 9px; border:0; border-radius:6px; background:var(--input, #fff); color:inherit; font:inherit; }
     .words, .check, .foot { grid-column:1 / -1; }
     .words { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:9px; }
-    .words input:first-child { text-align:right; }
+    .words span { grid-column:1 / -1; margin-bottom:-6px; }
+    .words span + input { text-align:right; }
+    .note { grid-column:1 / -1; margin:0; font-size:13px; opacity:.8; }
     .check { display:flex; align-items:center; gap:8px; cursor:pointer; }
     .check input { width:17px; height:17px; accent-color:var(--action, #454955); }
     .foot { display:flex; justify-content:space-between; margin:4px -6px -6px; }

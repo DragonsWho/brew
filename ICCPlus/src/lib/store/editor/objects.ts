@@ -75,8 +75,12 @@ export function addScore(obj: Choice | SelectableAddon) {
     });
 }
 const nameOf = (point: PointType) => point.name.trim() || 'points';
-const wordsOf = (point: PointType, isGain: boolean) => point.useScoreText ? [point.scoreBeforeText ?? '', point.scoreAfterText ?? '']
-    : [point.plussOrMinusAdded ? '' : isGain ? 'Gain:' : app.defaultBeforePoint, nameOf(point)];
+/** The words around a new price. An amount given instead of taken does not say "Cost:". */
+export function wordsOf(point: PointType, isGain: boolean) {
+    const own = point.useScoreText;
+    const before = own ? point.scoreBeforeText ?? '' : point.plussOrMinusAdded ? '' : app.defaultBeforePoint;
+    return [isGain && before && before === app.defaultBeforePoint ? 'Gain:' : before, own ? point.scoreAfterText ?? '' : nameOf(point)];
+}
 
 /** A new point type; the first one is simply "Points". */
 export function addPoint(): PointType {
@@ -97,13 +101,41 @@ export function pricesIn(point: PointType) {
     }
     return result;
 }
-/** The words that repeat the old name follow: on the bar and in the prices. */
-export function renamePoint(point: PointType, name: string) {
-    const isBarName = point.beforeText === `${point.name}:`;
-    const prices = pricesIn(point).filter(([, score]) => score.afterText === wordsOf(point, false)[1]);
-    point.name = name;
-    if (isBarName) point.beforeText = `${name}:`;
-    if (!point.useScoreText) for (const [, score] of prices) score.afterText = nameOf(point);
+/** Editing the name and the price words of a point type. What repeats them follows: the bar, and the prices whose words
+ *  were not changed by hand. Decided once, when the editing starts: a half-typed or empty word matches too much. */
+export function editWords(point: PointType) {
+    const isName = (text: string | undefined) => !!text && !!point.name && text.split(point.name).length === 2 && /^[\s:]*$/.test(text.replace(point.name, ''));
+    const frame = (text: string) => (name: string) => text.split(oldName).join(name);
+    const oldName = point.name;
+    const bar = (['beforeText', 'afterText'] as const).filter((key) => isName(point[key])).map((key) => [key, frame(point[key])] as const);
+    const afterIsName = !point.useScoreText || point.scoreAfterText === nameOf(point);
+    const prices = pricesIn(point).map(([, score]) => {
+        const [before, after] = wordsOf(point, score.value < 0);
+        return { score, before: score.beforeText === before, after: score.afterText === after };
+    });
+    function follow() {
+        for (const { score, before, after } of prices) {
+            const words = wordsOf(point, score.value < 0);
+            if (before) score.beforeText = words[0];
+            if (after) score.afterText = words[1];
+        }
+    }
+    function setWords(before: string, after: string) {
+        Object.assign(point, { useScoreText: true, scoreBeforeText: before, scoreAfterText: after });
+        follow();
+    }
+    return {
+        /** False: the author has given the bar a text of its own. */
+        barHasName: bar.length > 0 || !point.beforeText && !point.afterText,
+        rename(name: string) {
+            point.name = name;
+            for (const [key, text] of bar) point[key] = text(name);
+            if (point.useScoreText && afterIsName) point.scoreAfterText = nameOf(point);
+            follow();
+        },
+        setBefore: (text: string) => setWords(text, wordsOf(point, false)[1]),
+        setAfter: (text: string) => setWords(wordsOf(point, false)[0], text),
+    };
 }
 /** What the game starts with; what the choices selected right now have changed stays. */
 export function setStart(point: PointType, value: number) {

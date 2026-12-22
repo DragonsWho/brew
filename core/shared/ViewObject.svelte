@@ -102,7 +102,7 @@
 {/snippet}
 
 {#snippet view(score: Score)}
-    <ViewScore score={score} row={row} choice={choice} data={choice} />
+    <ViewScore score={score} row={row} choice={choice} data={choice} showHidden={edit?.showsHidden(score)} />
 {/snippet}
 
 {#snippet requireds()}
@@ -196,7 +196,7 @@
     import type { Snippet } from 'svelte';
 
     /** The editor's own title, text and scores in a card; `click` decides whether a click on the card selects it. */
-    export type CardEdit = { text: Snippet<['title' | 'text']>; score: Snippet<[Score, Snippet<[Score]>]>; click: (e: MouseEvent, select: () => void) => void };
+    export type CardEdit = { text: Snippet<['title' | 'text']>; score: Snippet<[Score, Snippet<[Score]>]>; click: (e: MouseEvent, select: () => void) => void; showsHidden: (score: Score) => boolean };
 </script>
 
 <script lang="ts">

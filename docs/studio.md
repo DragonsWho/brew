@@ -63,7 +63,8 @@ build without the lab query ignores the preferences.
     a bare number keeps the direction. Double-click a price on a card to change the amount, the direction or the points.
     Random and calculated scores open the form; a selected choice must be deselected first.
 19. Double-click points on the bar for their everyday settings; "All settings" opens the rest, colors included. + adds a
-    point type. Renaming points also renames them in prices that still carry the old name. Deleting used points asks once
+    point type. The name is what the bar shows; the line under it is the text of a price on a card (ICC's default score
+    text). Prices whose words were not changed by hand follow both. Prices hidden from the player are dimmed on the card. Deleting used points asks once
     and takes their prices along. Points the player does not see are dimmed; those taken off the author's bar
     (`editorHidden` in JSON) wait in the pocket at its end. Features → Points keeps the list with slots for big games.
 

@@ -1,5 +1,5 @@
-{#if isPointtypeActivated() && checkRequirements(score.requireds)}
-    <div class="row m-0">
+{#if (showHidden || isPointtypeActivated()) && checkRequirements(score.requireds)}
+    <div class="row m-0" class:score-hidden={showHidden && !isPointtypeActivated()}>
         <div class="col-12 p-0 m-0 d-flex align-items-center justify-{textAlign}" style={scoreText}>
             {#key scoreWholeText}
                 <p class="m-0 d-flex text-prewrap align-items-center">
@@ -26,7 +26,7 @@
     import { evaluate } from '@antv/expr';
     import { DISABLED, ACTIVE } from '../store/constants';
 
-    let { score, row, choice, data }: { score: Score; row?: Row; choice: Choice; data: Choice | SelectableAddon } = $props();
+    let { score, row, choice, data, showHidden = false }: { score: Score; row?: Row; choice: Choice; data: Choice | SelectableAddon; /** For the author: also what the player does not see. */ showHidden?: boolean } = $props();
     let textStyle = $derived(getStyling('privateTextIsOn', row, choice));
     let filterStyle = $derived(getStyling('privateFilterIsOn', row, choice));
     let pointType = $derived(pointTypeMap.get(score.id));

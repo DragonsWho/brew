@@ -127,7 +127,15 @@ try {
         await gold.dblclick();
         await settings.getByLabel('Name').fill('Coins');
         assert.deepEqual((await objects())[0][2], [['Cost:', 8, 'Coins']]);
+        assert.equal((await points())[1][3], 'Coins:');
+        await settings.getByLabel('Text before').fill('Price:');
+        await settings.getByLabel('Text after').fill('');
+        await settings.getByLabel('Text after').fill('coins (each)');
+        assert.deepEqual((await objects())[0][2], [['Price:', 8, 'coins (each)']]);
+        await settings.getByLabel('Player sees it on cards').uncheck();
+        await card(0).locator('.score-hidden', { hasText: 'Price: 8 coins (each)' }).waitFor();
         await settings.getByLabel('Always on my bar while editing').uncheck();
+        assert.equal(await card(0).locator('.price p').count(), 0);
         await page.keyboard.press('Escape');
         const coins = page.locator('.bar-point', { hasText: 'Coins' });
         assert.equal(await coins.isVisible(), false);
