@@ -51,8 +51,8 @@ export const NOTES: LabNote[] = [
         why: 'The first thing a newcomer saw was a form with nine controls and a paragraph of explanations that had to be deleted.',
     },
     {
-        id: 'demo-game', group: 'Workspace', title: 'A demo game to look things up in',
-        what: 'Try the demo is a whole short game: every row shows one thing – prices, several times, requirements, a row that waits, addons, a word of the player, the result – and its note says which. Examples in the menu opens it in a new tab: the copy button of a row there, Clipboard here; points and words come along.',
+        id: 'demo-game', group: 'Workspace', title: 'The demo is a cheat sheet',
+        what: 'Try the demo is one page of small cards without pictures: prices, only one, requirements, a row that waits, effects, text and parts, what was taken. Each card says what it does and does it; the line under a heading says where that is set. Examples in the menu opens it in a new tab: the copy button of a row there, Clipboard here; points and words come along.',
         why: 'The old demo was one row of two cards. How a thing is made is seen fastest in a game that has it.',
     },
     {

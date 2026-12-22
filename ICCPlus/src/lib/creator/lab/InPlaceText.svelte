@@ -69,7 +69,8 @@
         if (at && node.contains(at.startContainer)) getSelection()?.collapse(at.startContainer, at.startOffset);
         else {
             getSelection()?.selectAllChildren(node);
-            getSelection()?.collapseToEnd();
+            // The text every new card or row comes with is only there to be replaced.
+            if (![app.defaultChoiceTitle, app.defaultChoiceText, app.defaultRowTitle, app.defaultRowText].includes(item[prop])) getSelection()?.collapseToEnd();
         }
     }
     function outside(e: PointerEvent) {

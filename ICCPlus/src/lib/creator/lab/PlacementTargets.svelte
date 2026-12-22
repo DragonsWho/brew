@@ -26,7 +26,8 @@
     let hovered = $state('');
     let available = $state(false);
     const unchanged = (s: Slot) => moving && moving.row === s.row && s.index === (moving.index ?? moving.row);
-    const key = (s: Slot) => [s.row, s.index, s.before?.dataset.placeChoice, s.after?.dataset.placeChoice].join('/');
+    const nameOf = (el?: HTMLElement) => el?.dataset.placeChoice ?? el?.dataset.card;
+    const key = (s: Slot) => [s.row, s.index, nameOf(s.before), nameOf(s.after)].join('/');
     function hit(x:number, y:number) {
         return slots.find(({ box }) => x >= box.left && x < box.right && y >= box.top && y < box.bottom);
     }
@@ -88,7 +89,7 @@
             const row = Number(section.dataset.placeRow);
             const data = app.rows[row];
             if (moving && selected && moving.row !== row) continue;
-            if (!data?.isEditModeOn || data.isGroupRow || data.isResultRow || section.classList.contains('row-folded')) continue;
+            if (!data || data.isGroupRow || data.isResultRow || section.classList.contains('row-folded')) continue;
             const area = section.getBoundingClientRect();
             if (!area.height) continue;
             available = true;
@@ -102,15 +103,21 @@
                     box:new DOMRect(area.left, top, area.width, height), x:area.width / 2, y:height / 2 });
                 continue;
             }
-            const cards = Array.from(section.querySelectorAll<HTMLElement>('[data-place-choice]'),
-                el => ({ el, rect: el.getBoundingClientRect() }));
+            // Open for editing: the forms. Otherwise the cards as the player sees them; some may be hidden, so each knows its place.
+            const cards = Array.from(section.querySelectorAll<HTMLElement>(data.isEditModeOn ? '[data-place-choice]' : '[data-card]'), el => ({
+                el, rect: el.getBoundingClientRect(),
+                at: data.isEditModeOn ? Number(el.dataset.placeChoice) : data.objects.findIndex((choice) => choice.id === el.dataset.card),
+            })).filter(({ rect, at }) => rect.height && at >= 0);
             // A wrapped line has two independent edges, even when both map to the same index.
             for (let start = 0, end; start < cards.length; start = end) {
                 const first = cards[start].rect;
                 end = start + 1;
                 while (end < cards.length && Math.abs(cards[end].rect.top - first.top) < 1) end++;
-                const top = Math.max(0, first.top);
-                const base = Math.min(bottom, first.bottom);
+                // On the page the whole row takes the card: its heading above the first line, the room below the last.
+                const isWhole = !data.isEditModeOn;
+                const top = Math.max(0, isWhole && !start ? area.top : first.top);
+                const base = Math.min(bottom, isWhole && end === cards.length ? area.bottom : first.bottom);
+                const shown = Math.max(0, first.top - top), tall = Math.min(bottom, first.bottom) - Math.max(top, first.top); // the cards in that box
                 if (base <= top) continue;
                 const vertical = end === start + 1 && first.width > area.width * .9;
                 // Both gaps beside the source leave the order unchanged. Show one origin
@@ -126,18 +133,19 @@
                     if (origin === i || origin === i - 1) continue;
                     const left = i > start ? cards[i-1] : undefined;
                     const right = i < end ? cards[i] : undefined;
+                    const index = right ? right.at : left!.at + 1;
                     const from = left ? left.rect.left + (origin === i-2 ? 0 : left.rect.width / 2) : area.left;
                     const to = right ? (origin === i+1 ? right.rect.right : right.rect.left + right.rect.width / 2) : area.right;
-                    const middle = (top + base) / 2;
+                    const middle = top + shown + tall / 2;
                     const fullHeight = vertical && (origin === i-2 || origin === i+1);
                     const box = fullHeight ? new DOMRect(area.left, top, area.width, base-top) : vertical
-                        ? new DOMRect(area.left, left ? middle : top, area.width, (base - top) / 2)
+                        ? new DOMRect(area.left, left ? middle : top, area.width, left ? base - middle : middle - top)
                         : new DOMRect(from, top, to - from, base - top);
                     const seam = left && right ? (left.rect.right + right.rect.left) / 2 : left ? left.rect.right : first.left;
                     const pad = Math.min(84, box.width / 2);
                     const x = vertical ? box.width / 2 : Math.max(pad, Math.min(box.width - pad, seam - box.left));
-                    next.push({ row, index:i, box, x, y:vertical ? box.height / 2 : Math.min(96, box.height / 2), vertical, before:left?.el, after:right?.el,
-                        label: left ? 'After choice ' + i : 'Before choice ' + (i + 1) });
+                    next.push({ row, index, box, x, y:vertical ? (left ? tall / 4 : shown + tall / 4) : shown + Math.min(96, tall / 2), vertical, before:left?.el, after:right?.el,
+                        label: left ? 'After choice ' + (left.at + 1) : 'Before choice ' + (index + 1) });
                 }
             }
         }
@@ -193,8 +201,13 @@
             const index = moveChoice(app.rows[origin.row], origin.index, app.rows[slot.row], slot.index);
             if (index !== undefined) showPlacement(slot.row, index, pickup);
         } else {
-            addChoice(app.rows[slot.row], slot.index);
-            showPlacement(slot.row, slot.index, pickup);
+            const row = app.rows[slot.row];
+            addChoice(row, slot.index);
+            const { id } = row.objects[slot.index];
+            // On the page itself the next thing is its title.
+            showPlacement(slot.row, slot.index, pickup).then(() => {
+                if (!row.isEditModeOn) document.querySelector(`[data-card="${CSS.escape(id)}"] h3 > .in-place`)?.dispatchEvent(new Event('write'));
+            });
         }
     }
 </script>
@@ -237,7 +250,7 @@
 {/if}
 <div class="hint">
     <span>{active && unchanged(active) ? 'Already here' : active ? (placeRow ? active.label : 'Row ' + (active.row + 1) + ' · ' + active.label) :
-        slots.length || placeRow ? instruction : available ? 'Scroll to the cards' : 'Open a row for editing first'}</span>
+        slots.length || placeRow ? instruction : available ? 'Scroll to the cards' : 'Open a row first'}</span>
     <button aria-label="Cancel placement" onclick={close}>Esc ×</button>
 </div>
 
@@ -285,6 +298,11 @@
         .lifted { animation:pickup .18s ease-out; }
         @keyframes pickup { from { opacity:.4; transform:translate(-50%,-85%) scale(.82); } }
         :global([data-place-choice] > .container-fluid) { transition:translate .16s ease-out; }
+        :global(.studio-main [data-card][data-nudge]) { transition:translate .16s ease-out; }
+        :global([data-card][data-nudge=left]) { translate:-8px 0; }
+        :global([data-card][data-nudge=right]) { translate:8px 0; }
+        :global([data-card][data-nudge=up]) { translate:0 -8px; }
+        :global([data-card][data-nudge=down]) { translate:0 8px; }
         :global([data-place-choice][data-nudge=left] > .container-fluid) { translate:-12px 0; }
         :global([data-place-choice][data-nudge=right] > .container-fluid) { translate:12px 0; }
         :global([data-place-choice][data-nudge=up] > .container-fluid) { translate:0 -10px; }

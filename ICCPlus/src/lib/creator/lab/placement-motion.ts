@@ -1,4 +1,5 @@
 import { tick } from 'svelte';
+import { app } from '$core/store/state/app.svelte';
 
 type Point = { x: number; y: number };
 const tracked = new Set<Animation>();
@@ -23,16 +24,17 @@ export async function showPlacement(row: number, choice?: number, pickup?: Point
     finishPlacement();
     const section = `.studio-main [data-place-row="${row}"]`;
     const isRow = choice === undefined;
-    const selector = isRow ? section : `${section} [data-place-choice="${choice}"]`;
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const previous = new Map<Element, DOMRect>();
     const startY = window.scrollY;
     if (!reduced) {
-        const siblings = isRow ? '.studio-main [data-place-row]' : `${section} [data-place-choice]`;
+        const siblings = isRow ? '.studio-main [data-place-row]' : `${section} :is([data-place-choice], [data-card])`;
         for (const node of document.querySelectorAll(siblings)) previous.set(node, node.getBoundingClientRect());
     }
     await tick();
-    const item = document.querySelector(selector);
+    // A form in a row that is open for editing, else the card on the page.
+    const item = document.querySelector(isRow ? section : `${section} [data-place-choice="${choice}"]`)
+        ?? (isRow ? null : document.querySelector(`${section} [data-card="${CSS.escape(app.rows[row]?.objects[choice]?.id ?? '')}"]`));
     if (!item) return;
     const rect = item.getBoundingClientRect();
     const bar = item.closest('.s-main')?.querySelector('.pointBar')?.getBoundingClientRect();
@@ -81,7 +83,7 @@ export async function showPlacement(row: number, choice?: number, pickup?: Point
         return;
     }
 
-    const face = item.querySelector('.mdc-card');
+    const face = item.matches('[data-card]') ? item : item.querySelector('.mdc-card');
     if (!face) return;
     const x = pickup ? pickup.x - rect.left - rect.width / 2 : old ? old.left - rect.left : 0;
     const y = pickup ? pickup.y - rect.top - rect.height / 2 : old ? old.top - rect.top : -36;

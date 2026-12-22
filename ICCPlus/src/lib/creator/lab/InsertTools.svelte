@@ -147,9 +147,10 @@
         if (!section || !canvas.contains(section)) return;
         const row = Number(section.getAttribute('data-place-row'));
         const data = app.rows[row];
-        if (!data.isEditModeOn || section.classList.contains('row-folded')) return;
-        const card = elements.find(el => el.hasAttribute('data-place-choice'));
-        const index = card ? Number(card.getAttribute('data-place-choice')) : undefined;
+        if (section.classList.contains('row-folded')) return;
+        const card = elements.find(el => el.matches('[data-place-choice], [data-card]')) as HTMLElement | undefined;
+        const at = card && (card.dataset.card === undefined ? Number(card.dataset.placeChoice) : data.objects.findIndex((x) => x.id === card.dataset.card));
+        const index = at === -1 ? undefined : at;
         return { row, choice: index, label: index === undefined ? 'Apply to row ' + (row + 1) : 'Apply to choice ' + (index + 1),
             rect: (card ?? section.querySelector('.studio-row-form') ?? section).getBoundingClientRect() };
     }
@@ -237,7 +238,7 @@
             style:width={r.width+'px'} style:height={r.height+'px'}></div>
     {/if}
     <div class="hint">
-        {target?.label ?? (mode === 'stamp' && stamp ? `${nameOf(stamp)}: click cards` : mode === 'price' ? 'Choose a card' : mode === 'pocket' ? 'Drop it on its card or into the pocket there' : 'Choose a row or card in edit mode')}
+        {target?.label ?? (mode === 'stamp' && stamp ? `${nameOf(stamp)}: click cards` : mode === 'price' ? 'Choose a card' : mode === 'pocket' ? 'Drop it on its card or into the pocket there' : 'Choose a row or card')}
         <button aria-label="Cancel placement" onclick={() => select()}>Esc ×</button>
     </div>
 {/if}

@@ -49,40 +49,63 @@ async function startOfGame(base) {
     const texts = () => page.evaluate(() => window.debugApp.rows.map((row) => [row.title, row.titleText, row.objects.map((x) => x.title)]));
     assert.deepEqual(await texts(), [['The lighthouse', 'A storm is coming.', ['', '', '', 'Climb up']]]);
 
-    // The demo can be played to the end.
+    // The demo is a cheat sheet: every card does what it says. It fits on two screens.
     const demo = await open('?lab=studio&demo');
-    const card = (title) => demo.locator('[data-card]').filter({ has: demo.locator('h3', { hasText: new RegExp(`^\\s*${title}\\s*$`) }) }).first();
-    const take = async (title) => {
-        await card(title).click({ position: { x: 8, y: 8 } });
-        await demo.waitForTimeout(300); // a click on a picture waits for a second one
-    };
-    await card('The owl').waitFor();
+    const card = (title) => demo.locator('[data-place-row]:not([data-place-row="6"]) [data-card]').filter({ has: demo.locator('h3', { hasText: new RegExp(`^\\s*${title}\\s*$`) }) }).first();
+    const take = (title) => card(title).click({ position: { x: 8, y: 8 } });
+    await card('Costs').waitFor();
+    const height = await demo.evaluate(() => document.documentElement.scrollHeight);
+    assert.ok(height < 1600, `the cheat sheet is ${height} px long`);
     const taken = () => demo.evaluate(() => window.debugApp.rows.flatMap((row) => row.objects.filter((x) => x.isActive).map((x) => x.id)));
     const sums = () => demo.evaluate(() => window.debugApp.pointTypes.map((x) => x.startingSum));
-    await take('The owl'); // not yet: it lives in the forest
-    assert.deepEqual([await taken(), await sums()], [[], [10, 0]]);
-    await take('The forest');
-    await take('The owl');
-    await take('Nobody'); // not with the owl
-    assert.deepEqual([await taken(), await sums()], [['the-forest', 'the-owl'], [10, 1]]);
-    assert.equal(await card('The garden').count(), 0);
-    await take('A silver key');
-    await take('Open the gate');
-    await card('The garden').waitFor();
-    await take('Say your name');
+    const does = async (titles, ids, points) => {
+        for (const title of titles) await take(title);
+        assert.deepEqual([await taken(), await sums()], [ids, points], titles.join(', '));
+        for (const title of titles.toReversed()) if ((await taken()).length) await take(title);
+    };
+    await does(['Costs'], ['costs'], [5, 0]);
+    await does(['Needs one'], [], [10, 0]);
+    await does(['Friend price'], ['friend-price'], [4, 0]);
+    await does(['Gives', 'Friend price'], ['gives', 'friend-price'], [12, 0]);
+    await does(['Gives', 'Not with', 'Enough coins'], ['gives', 'enough-coins'], [14, 0]);
+    await does(['Mage', 'Needs one', 'Any of'], ['mage', 'needs-one'], [10, 0]);
+    await does(['Warrior', 'Any of'], ['warrior', 'any-of'], [10, 0]);
+    await does(['Gives', 'Two prices', 'Two of three'], ['gives', 'two-prices', 'two-of-three'], [11, 1]);
+    await does(['Sale', 'Costs'], ['costs', 'sale'], [6, 0]);
+    await does(['Only text'], [], [10, 0]);
+    await does(['Takes another'], ['costs', 'takes-another'], [5, 0]);
+    await demo.evaluate(() => window.debugApp.rows.length);
+    if ((await taken()).length) await take('Costs');
+    await does(['Costs', 'Lets go'], ['lets-go'], [10, 0]);
+    await does(['Warrior', 'Mage'], ['mage'], [10, 0]);
+    await take('One more');
+    await take('Warrior');
+    await take('Mage');
+    assert.deepEqual(await taken(), ['warrior', 'mage', 'one-more']);
+    await demo.getByText('This one appears for a mage').first().waitFor();
+    for (const title of ['Mage', 'Warrior', 'One more']) await take(title);
+    await take('Dice');
+    const [rolled] = await sums();
+    assert.ok(rolled >= 11 && rolled <= 16, `the dice gave ${rolled - 10}`);
+    await take('Dice');
+    const waits = demo.getByText('it is not there until');
+    assert.equal(await waits.count(), 0);
+    await take('Opens a row');
+    await waits.waitFor();
+    await take('Asks a word');
     await demo.locator('.mdc-dialog--open textarea').fill('Ada');
     await demo.locator('.mdc-dialog--open').getByText('OK', { exact: true }).click();
-    await demo.getByText('“Good night, Ada,” says the moon.').first().waitFor();
-    assert.equal(await demo.locator('[data-place-row="8"] .choice').count(), 5);
+    await demo.getByText('Hello, Ada!').first().waitFor();
+    assert.equal(await demo.locator('[data-place-row="6"] .choice').count(), 2);
 
     // Marks: a group clicked onto two cards, off one of them; "Several times" dragged onto a third.
-    const pocket = demo.locator('[data-place-row="2"] [data-card]');
-    const spot = async (i) => { const box = await pocket.nth(i).boundingBox(); return [box.x + 60, box.y + 70]; };
+    const pocket = demo.locator('[data-place-row="0"] [data-card]');
+    const spot = async (i) => { const box = await pocket.nth(i).boundingBox(); return [box.x + 20, box.y + 90]; };
     await pocket.nth(0).evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
     await demo.getByRole('button', { name: 'Mark cards' }).click();
-    await demo.getByLabel('New group').fill('Burdens');
+    await demo.getByLabel('New group').fill('Bargains');
     await demo.keyboard.press('Enter');
-    for (const i of [0, 3, 0]) await demo.mouse.click(...await spot(i));
+    for (const i of [0, 1, 0]) await demo.mouse.click(...await spot(i));
     await demo.keyboard.press('Escape');
     await demo.getByRole('button', { name: 'Mark cards' }).click();
     const chip = await demo.getByRole('button', { name: /Several times/ }).boundingBox();
@@ -90,25 +113,46 @@ async function startOfGame(base) {
     await demo.mouse.down();
     await demo.mouse.move(...await spot(2), { steps: 5 });
     await demo.mouse.up();
-    assert.deepEqual(await demo.evaluate(() => [window.debugApp.groups.map((x) => [x.name, x.elements]), window.debugApp.rows[2].objects.map((x) => !!x.isSelectableMultiple)]),
-        [[['Burdens', ['a-letter-you-never-sent']]], [false, false, true, false]]);
+    assert.deepEqual(await demo.evaluate(() => [window.debugApp.groups.map((x) => [x.name, x.elements]), window.debugApp.rows[0].objects.map((x) => !!x.isSelectableMultiple)]),
+        [[['Bargains', ['gives']]], [false, false, true, true, false, false]]);
+
+    // A new card dropped between two cards of the game as the player sees it; its title is written at once.
+    const classes = () => demo.evaluate(() => window.debugApp.rows[1].objects.map((x) => x.title));
+    await card('Warrior').evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    const [from, warrior] = [await demo.getByRole('button', { name: 'Insert choice' }).boundingBox(), await card('Warrior').boundingBox()];
+    await demo.mouse.move(from.x + 15, from.y + 15);
+    await demo.mouse.down();
+    await demo.mouse.move(warrior.x + warrior.width - 20, warrior.y - 50, { steps: 6 }); // on the heading: the whole row takes it
+    await demo.locator('[data-card][data-nudge="left"]').waitFor();
+    await demo.mouse.up();
+    await demo.locator('[data-card] h3 [contenteditable=true]').waitFor();
+    await demo.keyboard.type('Bard');
+    await demo.keyboard.press('Escape');
+    assert.deepEqual(await classes(), ['Warrior', 'Bard', 'Mage', 'Rogue']);
+    assert.ok(await demo.evaluate(() => window.debugApp.rows.every((row) => !row.isEditModeOn)));
+    await demo.getByRole('button', { name: 'Insert choice' }).click();
+    await demo.getByRole('button', { name: 'After choice 4 in row 2' }).click();
+    await demo.locator('[data-card] h3 [contenteditable=true]').waitFor();
+    await demo.keyboard.press('Escape');
+    assert.deepEqual(await classes(), ['Warrior', 'Bard', 'Mage', 'Rogue', '']);
 
     // The scroll bar: a click near its end shows the last rows.
     const map = await demo.getByRole('scrollbar', { name: 'Rows' }).boundingBox();
     await demo.mouse.click(map.x + map.width - 4, map.y + map.height * .95);
-    assert.ok(await demo.evaluate(() => scrollY > document.documentElement.scrollHeight * .6));
+    assert.ok(await demo.evaluate(() => scrollY > (document.documentElement.scrollHeight - innerHeight) * .8));
     await demo.mouse.move(300, 300);
 
     // Its companions go into the other game: points and the cards they need are known there or left out.
-    await demo.locator('[data-place-row="4"]').getByRole('button', { name: /content-copy|Clone/ }).or(demo.locator('[data-place-row="4"] .mdi-content-copy')).first().click();
+    await demo.locator('[data-place-row="2"]').getByRole('button', { name: /content-copy|Clone/ }).or(demo.locator('[data-place-row="2"] .mdi-content-copy')).first().click();
     await page.getByRole('button', { name: 'Clipboard' }).click();
     await page.getByRole('button', { name: 'Insert copied row' }).click();
     await page.locator('.slot').last().click();
     await page.waitForFunction(() => window.debugApp.rows.length === 2);
     assert.deepEqual(await page.evaluate(() => {
-        const row = window.debugApp.rows.find((x) => x.title.startsWith('Who walks'));
-        return [row.objects.map((x) => x.requireds.map((req) => req.reqId)), window.debugApp.pointTypes.map((x) => [x.name, x.startingSum])];
-    }), [[[], [], [], ['the-owl', 'the-ferryman', 'the-miller-s-cat']], [['Courage', 0]]]);
+        const row = window.debugApp.rows.find((x) => x.title === 'Requirements');
+        const coins = window.debugApp.pointTypes[0].id;
+        return [row.objects.map((x) => x.requireds.map((req) => req.reqId === coins ? 'coins' : req.reqId)), window.debugApp.pointTypes.map((x) => [x.name, x.startingSum])];
+    }), [[[], [], [], [], ['coins'], []], [['Coins', 10]]]);
     assert.deepEqual(errors, []);
     await context.close();
 }

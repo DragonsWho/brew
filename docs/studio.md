@@ -87,8 +87,9 @@ build without the lab query ignores the preferences.
     Fit or a double click opens the picture in its frame (`PictureFrame.svelte`, `store/editor/crop.ts`): move, size, turn, shape,
     the same shape for all cards of the row. The cut replaces the picture, so every viewer shows the same.
 25. New project: pick a look, then the page itself – a heading and three empty cards that show where to write (`InPlaceText.svelte`,
-    ghosts) – not a form. The round + under a row adds a card. Try the demo builds a short game (`lab/demo.ts`), one feature a row,
-    named in the row's note; Examples in the menu opens it in a tab of its own. What is copied in one tab can be inserted in another
+    ghosts) – not a form. The round + under a row adds a card; one from the toolbar can be
+    dropped anywhere in a row, open for editing or not (`PlacementTargets.svelte`), and its title is written at once. Try the demo builds a cheat sheet (`lab/demo.ts`): small cards that say
+    what they do and do it, a line under each heading says where that is set; Examples in the menu opens it in a tab of its own. What is copied in one tab can be inserted in another
     (`store/editor/shared-clip.ts`): points and words come along, requirements that name choices of the other game are left out.
     `?lab=studio&without=new-page,demo-game` starts as before.
 26. Mark cards on the toolbar (`store/editor/stamps.ts`): several times, only a text, groups – dragged onto a card or clicked onto
