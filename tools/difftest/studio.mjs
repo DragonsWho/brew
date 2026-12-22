@@ -303,10 +303,33 @@ try {
         const brush = page.getByRole('complementary', { name: 'Paint' });
         assert.equal(await brush.getByRole('button', { name: 'Grimoire', exact: true }).count(), 0, 'ready looks wait behind their button');
         const styling = (field) => page.evaluate((name) => window.debugApp.styling[name], field);
+        const paintColor = async (name, hex) => {
+            await brush.getByRole('button', { name, exact: true }).click();
+            await brush.getByLabel(`${name}: code`).fill(hex);
+            await brush.getByLabel(`${name}: code`).press('Enter');
+        };
         await brush.getByRole('button', { name: 'Opposite' }).click();
+        await brush.getByRole('button', { name: 'Rich' }).click();
         await brush.getByText('Everything can be read').waitFor();
-        await brush.getByLabel('Cards', { exact: true }).fill('#2e7d32');
-        await brush.getByLabel('Text', { exact: true }).fill('#388e3c');
+        await brush.getByLabel('Border', { exact: true }).fill('4');
+        assert.deepEqual([await styling('objectBorderIsOn'), await styling('objectBorderWidth')], [true, 4]);
+        // The field of colors: only hues of the palette; a point on it is taken.
+        await brush.getByRole('button', { name: 'Page', exact: true }).click();
+        const box = await brush.getByRole('slider', { name: 'Page: color' }).boundingBox();
+        await page.mouse.click(box.x + box.width * .2, box.y + box.height * .4);
+        const picked = await styling('backgroundColor');
+        // Closed and opened again: the points and what was set by hand are as they were.
+        const dots = () => brush.locator('.wheel i').evaluateAll((all) => all.map((el) => el.getAttribute('style')));
+        const left = await dots();
+        await brush.getByRole('button', { name: 'Done' }).click();
+        await page.getByRole('button', { name: 'Paint', exact: true }).click();
+        assert.deepEqual(await dots(), left);
+        await brush.getByRole('button', { name: 'Vivid' }).click();
+        assert.equal(await styling('backgroundColor'), picked, 'a color set by hand stays');
+        await brush.getByRole('button', { name: 'Page: let it follow' }).click();
+        assert.notEqual(await styling('backgroundColor'), picked);
+        await paintColor('Cards', '#2e7d32');
+        await paintColor('Text', '#388e3c');
         await brush.getByText('Text on a card almost cannot be read').waitFor();
         while (await brush.getByRole('button', { name: 'Fix' }).count()) await brush.getByRole('button', { name: 'Fix' }).first().click();
         assert.equal(await styling('objectBgColor'), '#2e7d32');
@@ -325,8 +348,7 @@ try {
         assert.deepEqual([await fill(0), await fill(1)], ['rgb(42, 31, 24)', 'rgb(42, 31, 24)']);
         await card(0).click({ position: { x: 8, y: 8 } });
         await brush.getByRole('button', { name: 'This card' }).click();
-        await brush.getByLabel('Fill: code').fill('#102030');
-        await brush.getByLabel('Fill: code').press('Enter');
+        await paintColor('Fill', '#102030');
         assert.deepEqual([await fill(0), await fill(1), await active()], ['rgb(16, 32, 48)', 'rgb(42, 31, 24)', [false, false]]);
         await page.locator('[data-card] h3').first().locator('.in-place-text').click();
         await brush.locator('header b', { hasText: 'Card title' }).waitFor(); // on the letters: the title, not the card

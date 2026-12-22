@@ -31,7 +31,8 @@
 
 <script lang="ts">
     import { onMount } from 'svelte';
-    import { loadFont, LOOKS, type Look } from './looks';
+    import { loadFont } from '$lib/store/editor/fonts';
+    import { LOOKS, type Look } from './looks';
 
     let { onpick, current, blank }: { onpick: (look: Look) => void; current?: string; /** A tile for no look. */ blank?: () => void } = $props();
     let mood = $state('All');

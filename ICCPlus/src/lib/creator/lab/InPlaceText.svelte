@@ -18,9 +18,9 @@
 
     let { item, prop, isOn }: { item: Choice | Row; prop: 'title' | 'text' | 'titleText'; isOn: boolean } = $props();
     const kind = $derived('objects' in item ? 'Heading' : 'Choice');
-    // In a game that was started here an empty card or row shows where to write; the player sees nothing there. In older games
-    // rows without a heading are meant so.
-    const isBlank = $derived(lab('new-page') && app.editorReadableIds && isOn && !item.title && !item.text && !item.titleText && !item.image && !item.scores?.length);
+    // In a game that was started here an empty card or row shows where to write, and a card always shows the place of its text; the
+    // player sees nothing there. In older games what is empty is meant so: the hint comes with the mouse.
+    const isBlank = $derived(lab('new-page') && app.editorReadableIds && isOn && (prop === 'text' ? !item.text : !item.title && !item.text && !item.titleText && !item.image && !item.scores?.length));
     let isGhost = $state(false);
     $effect(() => { if (isBlank) isGhost = true; });
     let node: HTMLElement;
@@ -129,6 +129,8 @@
         content:'+ ' attr(data-hint); position:absolute; left:50%; top:0; transform:translate(-50%, -50%); z-index:2; opacity:0; pointer-events:none;
         padding:2px 10px; border-radius:6px; background:var(--panel, #ddd); color:var(--ink, #222); font:500 13px/1.6 system-ui; white-space:nowrap; transition:opacity .12s;
     }
+    /* At the foot of a card it would be cut off. */
+    :global([data-card] p) > .in-place:empty:not(:focus, .ghost)::before { left:auto; right:6px; transform:translateY(-100%); }
     :global(:is(h2, h3, p):has(> .in-place-text:empty:not(:focus, .ghost))) { padding:0 !important; }
     .in-place:empty:focus::before { content:attr(data-hint); opacity:.38; pointer-events:none; }
     .ghost.in-place:empty:not(:focus) { height:auto; min-height:1.2em; }

@@ -9,13 +9,13 @@
 <aside bind:this={node} class="paint" aria-label="Paint">
     <header>
         {#if part}
-            <button aria-label="Back to the palette" title="Colors of the game" onclick={() => at = undefined}>←</button>
+            <button aria-label="Back to the palette" title="Look of the game" onclick={() => at = undefined}>←</button>
             <b>{NAME[part]}</b>
         {:else if room !== 'palette'}
-            <button aria-label="Back to the palette" title="Colors of the game" onclick={() => room = 'palette'}>←</button>
+            <button aria-label="Back to the palette" title="Look of the game" onclick={() => room = 'palette'}>←</button>
             <b>{room === 'looks' ? 'Ready looks' : 'Ask your AI'}</b>
         {:else}
-            <b>Colors of the game</b>
+            <b>Look of the game</b>
         {/if}
         <button class="undo" disabled={!canUndo()} title="Undo (Ctrl+Z)" aria-label="Undo" onclick={undo}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6L4 11L9 16M4 11H14a6 6 0 0 1 0 12" transform="translate(0 -3)"/></svg></button>
         <button class="done" onclick={() => paint.on = false}>Done</button>
@@ -47,12 +47,13 @@
                         {@const isOn = !c.on || !!read(c.on)}
                         {@const [hex, alpha] = hexOf(isOn ? value as string : fallback(c))}
                         <span class="color">
-                            <input type="color" aria-label={c.label} value={hex} class:unset={!isOn} oninput={(e) => setColor(c, e.currentTarget.value + (isOn ? alpha : ''))} />
-                            <input class="hex" aria-label="{c.label}: code" value={isOn ? hex : ''} placeholder="none" onchange={(e) => { if (/^#?[0-9a-f]{6}$/i.test(e.currentTarget.value.trim())) setColor(c, '#' + e.currentTarget.value.trim().replace('#', '')); else e.currentTarget.value = isOn ? hex : ''; }} />
+                            <button class="chip" class:unset={!isOn} style:background={hex} aria-label={c.label} aria-expanded={picking === c.field} onclick={() => picking = picking === c.field ? '' : c.field}></button>
+                            <output class="code">{isOn ? hex : 'none'}</output>
                             {#if c.on && isOn}<button aria-label="No {c.label.toLowerCase()}" title="None" onclick={() => set({ [c.on!]: false })}>×</button>{/if}
                         </span>
                         <span class="swatches">{#each swatches as color (color)}<button style="background:{color}" aria-label={color} title={color} aria-pressed={isOn && hex.toLowerCase() === color} onclick={() => setColor(c, color)}></button>{/each}</span>
-                        {#if isOn && c.behind && contrast(hex, hexOf(c.behind)[0]) < 3}<em>Hard to read on this background</em>{/if}
+                        {#if picking === c.field}<div class="wide-line"><ColorPick value={hex} label={c.label} {hues} against={c.behind ? [hexOf(c.behind)[0]] : part === 'card' && c.label === 'Fill' ? [lookValue(look, 'title'), lookValue(look, 'text')].map((x) => hexOf(x)[0]) : undefined} onpick={(color) => setColor(c, color + (isOn ? alpha : ''))} /></div>
+                        {:else if isOn && c.behind && contrast(hex, hexOf(c.behind)[0]) < 3}<em>Hard to read on this background</em>{/if}
                     {:else if c.kind === 'font'}
                         <select aria-label="Font" value={value} style="font-family:'{value}'" onchange={(e) => setFont(c.field, e.currentTarget.value)}>
                             {#each fonts as name (name)}<option value={name} style="font-family:'{name}'">{name}</option>{/each}
@@ -127,7 +128,10 @@
     import AppRowDesign from '../Design/AppRowDesign.svelte';
     import AppRowImage from '../Design/AppRowImage.svelte';
     import AppText from '../Design/AppText.svelte';
-    import { isPicture, LOOKS, styleOf, useFonts, type Look } from './looks';
+    import { FONTS, useFonts } from '$lib/store/editor/fonts';
+    import { huesOf, recipe } from '$lib/store/editor/palette';
+    import { isPicture, LOOKS, styleOf, type Look } from './looks';
+    import ColorPick from './ColorPick.svelte';
     import AskAgent from './AskAgent.svelte';
     import Palette from './Palette.svelte';
     import Looks, { LOOK } from './Looks.svelte';
@@ -148,6 +152,8 @@
     let over = $state<{ part: Part; rect: DOMRect }>();
     let room = $state<'palette' | 'looks' | 'agent'>('palette');
     let picture = $state('');
+    let picking = $state(''); // the field whose color is being chosen
+    const hues = $derived(huesOf(recipe()));
     let dialog = $state<Part>();
     const part = $derived(at?.part);
     const worn = $derived(LOOKS.find((x) => x.page === app.styling.backgroundColor && x.card.bg === app.styling.objectBgColor && x.taken.bg === app.styling.selFilterBgColor && x.fonts[0] === app.styling.objectTitle)?.name);
@@ -195,10 +201,10 @@
     // A look that has no color of its own shows the usual one.
     const fallback = (c: Control) => (look && isCard ? lookValue('', c.label === 'Fill' ? 'bg' : c.label === 'Border' ? 'border' : part === 'title' ? 'title' : 'text') : read(c.field)) as string;
     function setFont(field: string, name: string) {
-        if (LOOKS.some((x) => x.fonts.includes(name))) useFonts([name], textFonts);
+        if (FONTS.some((x) => x.name === name) || LOOKS.some((x) => x.fonts.includes(name))) useFonts([name]);
         set({ [field]: name, [`custom${field[0].toUpperCase()}${field.slice(1)}`]: false });
     }
-    const fonts = $derived([...new Set([...textFonts, ...LOOKS.flatMap((x) => x.fonts)])].sort());
+    const fonts = $derived([...new Set([...textFonts, ...LOOKS.flatMap((x) => x.fonts), ...FONTS.map((x) => x.name)])].sort());
 
     // The three looks of a card, small.
     function lookValue(of: string, what: 'bg' | 'border' | 'title' | 'text') {
@@ -221,7 +227,8 @@
             if (isPicture(styleFor(image, to, place)[image])) for (const key of [image, `${prefix}BackgroundRepeat`, `${prefix}BackgroundFitIn`, `${prefix}BackgroundOverlay`]) delete values[key];
         }
         paintOver(to, place, to === 'row' ? { ...values, bgColorIsOn: true } : values);
-        useFonts(next.fonts, textFonts);
+        useFonts(next.fonts);
+        if (to === 'all') delete app.editorPalette; // these colors were not made on the wheel
     }
 
     function lookOver(e: DragEvent) {
@@ -285,6 +292,7 @@
         if (!found) return;
         hold(e);
         at = { part: found.part, row: found.row, choice: found.choice };
+        picking = '';
         look = !found.choice || found.part === 'image' ? '' : found.choice.isActive ? 'sel' : checkRequirements(found.choice.requireds) ? '' : 'req';
         scope = found.part === 'bar' || found.part === 'page' && !found.row ? 'all' : scopeOf(fields[0], at);
         pulse++;
@@ -296,7 +304,7 @@
             if (at) at = undefined;
             else if (room !== 'palette') room = 'palette';
             else paint.on = false;
-        } else if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ' && !(e.target as Element).closest('.hex, textarea')) {
+        } else if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ' && !(e.target as Element).closest('input:not([type=range]), textarea')) {
             e.preventDefault();
             undo();
         }
@@ -336,9 +344,12 @@
     .mini small { display:block; font-size:11px; }
     .line { display:grid; grid-template-columns:78px 1fr; align-items:center; gap:6px 8px; padding:7px 0; }
     .color, .amount, .align { display:flex; align-items:center; gap:6px; min-width:0; }
-    input[type=color] { flex:none; width:44px; height:32px; padding:2px; border:0; border-radius:7px; background:var(--input); cursor:pointer; }
-    input[type=color].unset { opacity:.4; }
-    .hex, select { flex:1; min-width:0; width:100%; height:32px; padding:0 8px; border:0; border-radius:7px; background:var(--input); color:inherit; font:inherit; }
+    .color .chip { flex:none; width:44px; height:30px; box-shadow:inset 0 0 0 1px #8889, 0 1px 3px #0003; }
+    .chip.unset { opacity:.3; }
+    .chip[aria-expanded=true] { box-shadow:0 0 0 2px var(--panel), 0 0 0 4px var(--action); }
+    .code { flex:1; width:auto; text-align:left; font:13px ui-monospace, monospace; opacity:.8; }
+    .wide-line { grid-column:1 / -1; }
+    select { flex:1; min-width:0; width:100%; height:32px; padding:0 8px; border:0; border-radius:7px; background:var(--input); color:inherit; font:inherit; }
     .color button { width:30px; height:30px; }
     .color .wide { width:auto; padding:0 14px; background:var(--input); }
     .swatches { grid-column:2; display:flex; gap:5px; }

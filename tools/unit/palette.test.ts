@@ -4,21 +4,24 @@ import { beforeEach, expect, it } from 'vitest';
 import { app, makeDefaultApp } from '$core/store/state/app.svelte';
 import { lookTask, readLook } from '$lib/store/editor/agent';
 import { contrast, hexFrom, lchOf } from '$lib/store/editor/color';
-import { HARMONIES, makePalette, paletteStyle, problems, readPalette, ROLES, type Palette } from '$lib/store/editor/palette';
+import { HARMONIES, makePalette, MOODS, paletteStyle, problems, readPalette, ROLES, withKept, type Palette } from '$lib/store/editor/palette';
 import { LOOKS, styleOf } from '$lib/creator/lab/looks';
 
-beforeEach(() => { Object.assign(app, makeDefaultApp()); });
+beforeEach(() => {
+    Object.assign(app, makeDefaultApp());
+    app.styling.objectBorderColor = '#ff0000'; // names of colors need a canvas
+});
 const MAINS = ['#ff0000', '#ffff00', '#00ff00', '#0000ff', '#ff00ff', '#2f6fed', '#c98a1b', '#808080', '#000000', '#ffffff', '#5b3a05', '#ffd0df'];
 
 it('there and back', () => {
     for (const hex of MAINS) expect(hexFrom(lchOf(hex))).toBe(hex);
 });
 it('every palette can be read, in every field', () => {
-    const bad: string[] = [];
-    for (const main of MAINS) for (const { name, turns } of HARMONIES) for (const isDark of [true, false]) for (const rich of [0, .5, 1]) for (const hasHead of [true, false]) {
-        const p = makePalette(main, turns, isDark, rich), s = { ...app.styling, ...paletteStyle(p, { ...app.styling, rowBgColorIsOn: hasHead }) } as Record<string, string>;
-        const where = `${main} ${name} ${isDark ? 'dark' : 'light'} ${rich}`;
-        for (const { text } of problems(p)) bad.push(`${where}: ${text}`);
+    const bad: string[] = [], plain = structuredClone({ ...app.styling }) as typeof app.styling;
+    for (const main of MAINS) for (const { name, turns } of HARMONIES) for (const { name: mood } of MOODS) for (const isDark of [true, false]) for (const strength of [0, 1, 1.6]) for (const order of turns.length > 1 ? [0, 2] : [0]) for (const hasHead of [true, false]) {
+        const p = makePalette({ main, turns, mood, isDark, strength, order }), s = { ...plain, ...paletteStyle(p, { ...plain, rowBgColorIsOn: hasHead }) } as Record<string, string>;
+        const where = `${main} ${name} ${mood} ${isDark ? 'dark' : 'light'} ${strength} ${order}`;
+        if (strength < 1.5) for (const { text } of problems(p)) bad.push(`${where}: ${text}`);
         for (const [text, back] of [['objectTextColor', 'objectBgColor'], ['objectTitleColor', 'objectBgColor'], ['scoreTextColor', 'objectBgColor'], ['selFilterCTextColor', 'selFilterBgColor'], ['selFilterCTitleColor', 'selFilterBgColor'],
             ['rowTextColor', hasHead ? 'rowBgColor' : 'backgroundColor'], ['rowTitleColor', hasHead ? 'rowBgColor' : 'backgroundColor'], ['barTextColor', 'barBackgroundColor'], ['barPointPos', 'barBackgroundColor'], ['barPointNeg', 'barBackgroundColor']]) {
             if (contrast(s[text], s[back]) < 4.4) bad.push(`${where}: ${text} ${s[text]} on ${s[back]}`);
@@ -27,13 +30,21 @@ it('every palette can be read, in every field', () => {
     expect(bad.slice(0, 12)).toEqual([]);
 });
 it('the game holds the palette', () => {
-    const p = makePalette('#c98a1b', [120, 240], true);
+    const p = makePalette({ main: '#c98a1b', turns: [120, 240], mood: 'Rich', isDark: true, strength: 1, order: 0 });
     Object.assign(app.styling, paletteStyle(p, app.styling));
     expect(readPalette(app.styling)).toEqual(p);
     expect(Object.keys(paletteStyle(p, app.styling)).filter((key) => !(key in makeDefaultApp().styling))).toEqual([]);
 });
+it('texts follow a color of the cards set by hand, unless they were set too', () => {
+    const made = makePalette({ main: '#2f6fed', turns: [180], mood: 'Soft', isDark: false, strength: 1, order: 0 });
+    for (const card of ['#000000', '#7a7a7a', '#2e7d32', '#ffe066']) {
+        const p = withKept(made, { card });
+        expect(Math.min(contrast(p.title, card), contrast(p.text, card), contrast(p.accent, card))).toBeGreaterThan(4.4);
+    }
+    expect(withKept(made, { card: '#000000', text: '#111111' }).text).toBe('#111111');
+});
 it('warns, and its fixes help', () => {
-    const base = makePalette('#2f6fed', [], false);
+    const base = makePalette({ main: '#2f6fed', turns: [], mood: 'Soft', isDark: false, strength: 1, order: 0 });
     const wrong: Partial<Palette>[] = [{ card: '#2e7d32', text: '#388e3c' }, { card: '#ea3323', page: '#3366e6' }, { taken: base.card }, { page: '#00ff00' }, { card: '#3366e6', title: '#1b2a6b' }];
     for (const change of wrong) {
         let p = { ...base, ...change };

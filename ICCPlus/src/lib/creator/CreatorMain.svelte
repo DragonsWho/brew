@@ -272,8 +272,8 @@
     import PictureTools from './lab/PictureTools.svelte';
     import { paint } from './lab/paint.svelte';
     import { buildDemo } from './lab/demo';
-    import { styleOf, useFonts, type Look } from './lab/looks';
-    import { textFonts } from '$lib/store/editor/state.svelte';
+    import { styleOf, type Look } from './lab/looks';
+    import { useFonts } from '$lib/store/editor/fonts';
     import { receive } from '$lib/store/editor/shared-clip';
     import * as barPoints from './lab/BarPoints.svelte';
     import StudioNav from './lab/StudioNav.svelte';
@@ -301,7 +301,7 @@
             Object.assign(app, { defaultRowTitle: '', defaultRowText: '', defaultChoiceTitle: '', defaultChoiceText: '' });
             if (look) {
                 Object.assign(app.styling, styleOf(look));
-                useFonts(look.fonts, textFonts);
+                useFonts(look.fonts);
             }
         }
         if (lab('studio') && app.styling.backgroundColor === defaultApp.styling.backgroundColor) {

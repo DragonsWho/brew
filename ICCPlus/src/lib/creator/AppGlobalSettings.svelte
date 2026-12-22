@@ -227,7 +227,7 @@
                                     <Select bind:value={fontUrl} label="Font URL" variant="standard">
                                         <Option value="" />
                                         {#each app.customFonts as font}
-                                            <Option value={font}>{font}</Option>
+                                            <Option value={font}>{insideOf(font)?.name ?? font}</Option>
                                         {/each}
                                     </Select>
                                 {:else}
@@ -266,6 +266,7 @@
     <AppCustomCSS open={currentDialog === 'appCustomCss'} onclose={() => (currentDialog = 'none')} />
 {/if}
 <script lang="ts">
+    import { insideOf } from '$lib/store/editor/fonts';
     import Toggle from '$core/shared/Toggle.svelte';
     import { lab } from './lab/flags.svelte';
     import { watchSettingsScope } from './lab/settings-scope';

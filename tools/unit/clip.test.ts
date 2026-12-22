@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 // Copying between tabs of the editor, and the place a pasted row takes.
-import { beforeEach, expect, it } from 'vitest';
+import { beforeEach, expect, it, vi } from 'vitest';
 import { app, choiceMap, makeDefaultApp, pointTypeMap, rowMap, wordMap } from '$core/store/state/app.svelte';
 import { buildDemo } from '$lib/creator/lab/demo';
 import { copyRow, createNewRow, pasteRow } from '$lib/store/editor/rows';
@@ -11,6 +11,7 @@ function newGame() {
     Object.assign(app, makeDefaultApp());
 }
 beforeEach(newGame);
+vi.mock('$lib/store/editor/fonts', () => ({ useFonts: () => {} })); // no net here
 
 it('a pasted row takes the place it was given', () => {
     for (const title of ['a', 'b']) {

@@ -9,8 +9,8 @@ import { nameIds } from '$lib/store/editor/readable-ids';
 import { addChoice, createNewRow } from '$lib/store/editor/rows';
 import { wordsFor } from '$lib/store/editor/requirements';
 import { readRules } from '$lib/store/editor/rule-text';
-import { textFonts } from '$lib/store/editor/state.svelte';
-import { LOOKS, styleOf, useFonts } from './looks';
+import { useFonts } from '$lib/store/editor/fonts';
+import { LOOKS, styleOf } from './looks';
 
 /** Finds the id of a card or a row by its title. */
 type Find = (title: string) => string;
@@ -58,7 +58,7 @@ export function buildDemo() {
         rowMargin: 4, rowBodyMarginTop: 2, rowBodyMarginBottom: 2, rowTextPaddingY: 0, objectMargin: 4, objectTextPadding: 6, addonMargin: 2,
         rowTitleTextSize: 125, rowTextTextSize: 90, objectTitleTextSize: 105, objectTextTextSize: 85, addonTitleTextSize: 90, addonTextTextSize: 80,
     });
-    useFonts(look.fonts, textFonts);
+    useFonts(look.fonts);
     for (const [name, start] of [['Coins', 10], ['Karma', 0]] as const) {
         const point = addPoint();
         editWords(point).rename(name);

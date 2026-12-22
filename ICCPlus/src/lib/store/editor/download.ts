@@ -3,12 +3,15 @@ import { appVersion } from '$core/store/constants';
 import { snackbarVariables } from '$core/store/state/ui.svelte';
 import { getTimestamp, getSelectedObjectId } from '$core/store/text/labels';
 import { nameIds } from './readable-ids';
+import { tidyFonts } from './fonts';
 import { saveFile } from '$core/store/util/save-file';
 import { compatSource, engineName, projectToSave } from '$lib/compat/session.svelte';
 
-export function saveToDisk() {
+export async function saveToDisk() {
     try {
         nameIds();
+        const fonts = compatSource.value ? undefined : tidyFonts();
+        if (fonts) await fonts;
         app.activated = getSelectedObjectId().split(',');
         saveFile(JSON.stringify(projectToSave()), `project_${getTimestamp()}.json`);
         const src = compatSource.value;

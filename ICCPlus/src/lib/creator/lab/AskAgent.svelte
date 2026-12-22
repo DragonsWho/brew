@@ -23,7 +23,7 @@
     import { paintOver, type Values } from '$lib/store/editor/paint.svelte';
     import { paletteStyle, problems, readPalette } from '$lib/store/editor/palette';
     import { textFonts } from '$lib/store/editor/state.svelte';
-    import { useFonts } from './looks';
+    import { useFonts } from '$lib/store/editor/fonts';
 
     let wish = $state(''), answer = $state(''), error = $state(''), done = $state('');
     let isCopied = $state(false);
@@ -42,11 +42,12 @@
             const { palette, fonts, corners } = readLook(answer);
             const known = [...textFonts], next = { ...readPalette(app.styling), ...palette };
             const values: Values = Object.keys(palette).length ? paletteStyle(next, app.styling) : {};
-            useFonts([fonts.title, fonts.text].filter((name) => name && !known.includes(name)) as string[], textFonts);
+            useFonts([fonts.title, fonts.text].filter((name) => name && !known.includes(name)) as string[]);
             if (fonts.title) Object.assign(values, { rowTitle: fonts.title, objectTitle: fonts.title, addonTitle: fonts.title });
             if (fonts.text) Object.assign(values, { rowText: fonts.text, objectText: fonts.text, addonText: fonts.text, scoreText: fonts.text, barTextFont: fonts.text });
             if (corners !== undefined) Object.assign(values, { objectBorderRadiusIsPixels: true }, Object.fromEntries(['TopLeft', 'TopRight', 'BottomRight', 'BottomLeft'].map((corner) => [`objectBorderRadius${corner}`, corners])));
             paintOver('all', {}, values);
+            if (Object.keys(palette).length) delete app.editorPalette; // these colors were not made on the wheel
             const left = Object.keys(palette).length ? problems(next).length : 0;
             done = left ? `Done, but ${left === 1 ? 'one thing is' : left + ' things are'} hard on the eyes: see Palette.` : 'Done. Undo takes it back.';
         } catch (e) {

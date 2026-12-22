@@ -84,7 +84,7 @@ export function dropOwn(items: Holder[], fields?: string[]) {
 }
 
 type Before = { item?: Holder; values: Values };
-const steps = $state<{ list: Before[]; game: Styling; key?: string; at: number }[]>([]);
+const steps = $state<{ list: Before[]; palette: typeof app.editorPalette; game: Styling; key?: string; at: number }[]>([]);
 const FLAGS = ['isPrivateStyling', 'styling', 'image', 'imageLink', ...Object.keys(PARTS)];
 // Steps of a project that has been closed are not for this one.
 export const canUndo = () => steps.at(-1)?.game === app.styling;
@@ -100,12 +100,15 @@ function remember(items: (Holder | undefined)[], fields: string[], key?: string)
         return;
     }
     if (!canUndo()) steps.length = 0;
-    steps.push({ game: app.styling, key, at: now, list: items.map((item) => ({ item, values: Object.fromEntries((item ? FLAGS : fields).map((name) => [name, $state.snapshot((item ?? app.styling)[name])])) })) });
+    steps.push({ game: app.styling, palette: $state.snapshot(app.editorPalette), key, at: now, list: items.map((item) => ({ item, values: Object.fromEntries((item ? FLAGS : fields).map((name) => [name, $state.snapshot((item ?? app.styling)[name])])) })) });
     if (steps.length > 60) steps.shift();
 }
 export function undo() {
     if (!canUndo()) return;
-    for (const { item, values } of steps.pop()?.list ?? []) {
+    const { list, palette } = steps.pop()!;
+    if (palette) app.editorPalette = palette;
+    else delete app.editorPalette;
+    for (const { item, values } of list) {
         const at = (item ?? app.styling) as Values;
         for (const [name, value] of Object.entries(values)) {
             if (value === undefined) delete at[name];

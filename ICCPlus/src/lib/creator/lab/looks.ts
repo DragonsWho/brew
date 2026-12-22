@@ -2,7 +2,6 @@
 // A look is a small set of choices; `styleOf` spreads it over ICC's design fields. tools/unit/looks.test.ts checks that
 // every text can be read on what is behind it.
 
-import { app } from '$core/store/state/app.svelte';
 import { addonStyling, backgroundStyling, filterStyling, objectStyling, pointBarStyling, rowStyling, textStyling } from '$core/store/state/styling-defaults';
 import type { Styling } from '$core/store/types';
 
@@ -111,18 +110,3 @@ export function styleOf(look: Look): Partial<Styling> {
 const patterns = new Set(LOOKS.map((look) => look.pattern));
 /** A picture the author chose, not a pattern of a look. */
 export const isPicture = (image?: string) => !!image && !patterns.has(image);
-
-/** Google fonts of the look, loaded now and with the game. */
-export function useFonts(names: string[], fontList?: string[]) {
-    for (const name of names) {
-        loadFont(name);
-        if (!app.googleFonts.includes(name)) app.googleFonts.push(name);
-        if (fontList && !fontList.includes(name)) fontList.push(name);
-    }
-}
-export function loadFont(name: string) {
-    const id = name.replace(/ /g, '+');
-    if (document.getElementById(id)) return;
-    const link = Object.assign(document.createElement('link'), { id, rel: 'stylesheet', crossOrigin: 'anonymous', href: `https://fonts.googleapis.com/css2?family=${id}&display=swap` });
-    document.head.appendChild(link);
-}
