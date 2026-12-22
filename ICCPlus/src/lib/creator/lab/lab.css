@@ -198,3 +198,23 @@ html:not([data-forms-coming]) .studio-main .row:has(> [data-place-row]) { overfl
 @media (max-width:710px) { body.lab-row-width :is(.studio-row-head,.studio-row-form) { max-width:100%; } }
 /* Above the tools that lie on rows and cards. */
 body.lab-page-tools .studio-main .pointBar { z-index:5; }
+/* On a dark page the dark panels need an edge. */
+.studio-dark .studio-main :is(.card-tools, .row-tools) { background:#3a3b41; }
+
+/* Windows of the editor in one tone: no colors but the one that says what is on. */
+body.lab-studio .mdc-dialog { --mdc-theme-secondary:var(--ink); }
+body.lab-studio .mdc-dialog .dialog-actions--btn { color:var(--ink); font-weight:600; }
+body.lab-studio .mdc-dialog .mdc-dialog__title.toolbar { background:transparent; color:var(--ink); }
+body.lab-studio .lab-ofc button { background:var(--action); border-color:transparent; border-radius:7px; }
+body.lab-studio .lab-ofc-row input { border-radius:7px; background:var(--input); border-color:transparent; }
+body.lab-studio .mdc-dialog :is(.mdc-tab, .mdc-tab .mdc-tab__text-label) { color:var(--ink); text-transform:none; letter-spacing:normal; }
+body.lab-studio .mdc-dialog .mdc-tab-indicator .mdc-tab-indicator__content--underline { border-color:var(--ink); }
+body.lab-studio :is(.mdc-dialog, .drawer) .mdc-switch {
+    --mdc-switch-selected-handle-color:var(--ink); --mdc-switch-selected-hover-handle-color:var(--ink); --mdc-switch-selected-focus-handle-color:var(--ink); --mdc-switch-selected-pressed-handle-color:var(--ink);
+    --mdc-switch-selected-track-color:#8a8e9a; --mdc-switch-selected-hover-track-color:#8a8e9a; --mdc-switch-selected-focus-track-color:#8a8e9a; --mdc-switch-selected-pressed-track-color:#8a8e9a;
+    --mdc-switch-selected-icon-color:var(--panel);
+}
+.drawer .mdc-button { text-transform:none; letter-spacing:normal; }
+.drawer .mdc-button--raised { background:var(--action) !important; color:#f3f3f5 !important; border-radius:7px; box-shadow:none; }
+body.lab-studio .mdc-dialog .save-slot { border-color:#8886; border-radius:8px; }
+.drawer .row-options { padding-inline:14px !important; }

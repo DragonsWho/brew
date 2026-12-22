@@ -2,7 +2,7 @@
 <svelte:window onpointermove={move} onpointerup={drop} onpointercancel={drop} onscrollcapture={scrolled} ondblclick={open} onkeydown={keys}
     ondragover={dragOver} ondragleave={(e) => { if (!e.relatedTarget) landing = undefined; }} ondropcapture={receive} />
 {#if frame}
-    {#key frame}<PictureFrame {...frame} onclose={() => frame = undefined} />{/key}
+    {#key frame}<PictureFrame {...frame} find={() => pictureOf(frame!.item)} onreplace={(file) => put(frame!, file)} onclose={() => frame = undefined} />{/key}
 {:else if found}
     {@const { rect, side, head } = found}
     {#if lab('picture-edges')}
@@ -34,7 +34,8 @@
     import { tick } from 'svelte';
     import { app, choiceMap } from '$core/store/state/app.svelte';
     import type { Choice, Row } from '$core/store/types';
-    import { canUndo, paintOver, rememberPicture, undo } from '$lib/store/editor/paint.svelte';
+    import { canUndo, joinSteps, mark, paintOver, rememberPicture, undo } from '$lib/store/editor/paint.svelte';
+    import { bareHeading, isWholeRow, setPictureWidth, pictureWidth } from '$lib/store/editor/picture-size';
     import { lab } from './flags.svelte';
     import PictureFrame from './PictureFrame.svelte';
 
@@ -42,7 +43,7 @@
     type Kind = 'head' | 'width' | 'height';
     let found = $state.raw<Found>();
     let drag = $state<{ kind: Kind; dir: number; x: number; y: number; text: string; ratio?: number }>();
-    let frame = $state.raw<{ item: Row | Choice; row: Row; img: HTMLImageElement; ratio?: number; undoOnCancel?: boolean }>();
+    let frame = $state.raw<{ item: Row | Choice; row: Row; img: HTMLImageElement; ratio?: number; from?: { step: ReturnType<typeof mark> } }>();
     let landing = $state.raw<{ item: Row | Choice; row: Row; rect: DOMRect; label: string }>();
     const isRow = (item: Row | Choice): item is Row => 'objects' in item;
 
@@ -80,6 +81,7 @@
         return !!r && x > r.left - 9 && x < r.right + 9 && y > r.top && y < r.bottom + 9 && !(x > r.left && x < r.right && y < r.bottom);
     };
 
+    const pageOf = (row: Row) => document.querySelector(`[data-place-row="${app.rows.indexOf(row)}"] .row-bg`)!.getBoundingClientRect().width;
     let start = { x: 0, y: 0, rect: new DOMRect() };
     function press(e: PointerEvent, kind: Kind, dir: number) {
         if (e.button || !found) return;
@@ -94,19 +96,16 @@
         const to = (n: number, min: number, max: number) => Math.round(Math.min(max, Math.max(min, n)));
         let text = '';
         if (kind === 'head') {
-            const outer = document.querySelector(`[data-place-row="${app.rows.indexOf(row)}"] .row-bg`)!.getBoundingClientRect().width;
+            const outer = pageOf(row);
             const margin = to((outer - start.rect.width - dx * 2) / 2 / outer * 100, 0, 40);
             paintOver('row', { row }, { rowMargin: margin });
             text = `${100 - margin * 2}%`;
         } else if (kind === 'width') {
-            // Cards of one row stay alike.
-            const name = isRow(item) ? 'row' : 'object';
-            const box = img!.closest(side ? '.row-header, [data-card]' : '.col, .d-column, .col-12')!.getBoundingClientRect().width;
-            const share = to((start.rect.width + dx * (side ? 1 : 2)) / box * 100, 10, side ? 90 : 100);
-            const place = isRow(item) ? { row } : { row, choice: item };
-            const scope = isRow(item) || !item.privateObjectImageIsOn ? 'row' : 'one';
-            paintOver(scope, place, side ? { [`${name}ImageBoxWidth`]: share, [`${name}ImageWidth`]: 100 } : { [`${name}ImageWidth`]: share });
-            text = `${share}%` + (isRow(item) || scope === 'one' ? '' : ' – all cards of the row');
+            // Cards of one row stay alike. The picture of a row may grow over its text, up to the whole page.
+            const it = { item, row, isBeside: !!side };
+            const box = isRow(item) && !side ? pageOf(row) : img!.closest(side ? '.row-header, [data-card]' : '.col, .d-column, .col-12')!.getBoundingClientRect().width;
+            setPictureWidth(it, (start.rect.width + dx * (side ? 1 : 2)) / box * 100);
+            text = `${pictureWidth(it)}%` + (isRow(item) || !isWholeRow(it) ? '' : ' – all cards of the row');
         } else {
             const height = Math.max(24, start.rect.height + e.clientY - start.y);
             drag!.ratio = start.rect.width / height;
@@ -138,10 +137,14 @@
     }
 
     // A file from the computer lands on a card or on a heading.
-    const hasFile = (e: DragEvent) => lab('picture-drop') && !frame && !document.querySelector('.mdc-dialog--open') && !!e.dataTransfer?.types.includes('Files');
+    const hasFile = (e: DragEvent) => lab('picture-drop') && !document.querySelector('.mdc-dialog--open') && !!e.dataTransfer?.types.includes('Files');
     function dragOver(e: DragEvent) {
         if (!hasFile(e)) return;
         e.preventDefault(); // or the browser would open the file instead of the editor
+        if (frame) {
+            landing = { item: frame.item, row: frame.row, rect: (pictureOf(frame.item) ?? frame.img).getBoundingClientRect(), label: 'This picture instead' };
+            return;
+        }
         const el = e.target as Element, card = el.closest<HTMLElement>('[data-card]'), section = el.closest<HTMLElement>('[data-place-row]');
         const home = card ? choiceMap.get(card.dataset.card!) : undefined, row = home?.row ?? app.rows[Number(section?.dataset.placeRow)];
         const item = home?.choice as Choice | undefined ?? row;
@@ -154,20 +157,30 @@
         const to = landing, file = [...e.dataTransfer!.files].find((x) => x.type.startsWith('image/'));
         landing = undefined;
         if (!to || !file) return;
+        await put(to, file);
+    }
+    function pictureOf(item: Row | Choice) {
+        const place = isRow(item) ? `[data-place-row="${app.rows.indexOf(item)}"] .row-header` : `[data-card="${CSS.escape(item.id)}"]`;
+        return [...document.querySelectorAll<HTMLImageElement>(place + ' img')].find((x) => x.src === item.image || x.getAttribute('src') === item.image);
+    }
+    /** The file becomes the picture; with the frame open it takes the place of the one in it. */
+    async function put(to: { item: Row | Choice; row: Row }, file: File) {
         const image = await new Promise<string>((done) => {
             const reader = new FileReader();
             reader.onload = () => done(reader.result as string);
             reader.readAsDataURL(file);
         });
+        const from = frame?.from ?? { step: mark() };
         rememberPicture([to.item]);
         to.item.image = image;
         delete (to.item as { imageLink?: string }).imageLink;
-        if (!lab('picture-frame') || file.type === 'image/gif') return;
+        if (!frame && isRow(to.item) && to.item.title === '' && app.editorReadableIds) bareHeading(to.item);
+        joinSteps(from.step);
+        if (!lab('picture-frame') || file.type === 'image/gif') return frame = undefined;
         await tick();
-        const place = isRow(to.item) ? `[data-place-row="${app.rows.indexOf(to.item)}"] .row-header` : `[data-card="${CSS.escape(to.item.id)}"]`;
-        const img = [...document.querySelectorAll<HTMLImageElement>(place + ' img')].find((x) => x.src === image);
+        const img = pictureOf(to.item);
         await img?.decode().catch(() => {});
-        if (img) frame = { item: to.item, row: to.row, img, ratio: isRow(to.item) ? undefined : shapeOf(to.row, to.item), undoOnCancel: true };
+        if (img) frame = { item: to.item, row: to.row, img, ratio: isRow(to.item) ? undefined : shapeOf(to.row, to.item), from };
     }
     // The shape most pictures of the row have already.
     function shapeOf(row: Row, but: Choice) {
@@ -190,7 +203,7 @@
     .open:hover { background:#1d2029; }
     svg { width:15px; height:15px; fill:none; stroke:currentColor; stroke-width:2.2; }
     output { position:fixed; z-index:64; pointer-events:none; transform:translate(14px, 14px); padding:3px 9px; border-radius:7px; background:#1d2029; color:#fff; font:500 13px system-ui; white-space:nowrap; }
-    .landing { position:fixed; z-index:62; pointer-events:none; display:grid; place-items:center; border:3px dashed #2f8be6; border-radius:8px; background:#2f8be633; }
+    .landing { position:fixed; z-index:75; pointer-events:none; display:grid; place-items:center; border:3px dashed #2f8be6; border-radius:8px; background:#2f8be633; }
     .landing span { padding:5px 14px; border-radius:16px; background:#2f8be6; color:#fff; font:500 14px system-ui; }
     @media (prefers-reduced-motion:reduce) { .edge::after { transition:none; } }
 </style>

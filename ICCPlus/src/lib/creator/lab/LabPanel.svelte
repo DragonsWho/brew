@@ -1,11 +1,11 @@
 <!-- Floating, collapsible panel of UI lab flags (only mounted when labEnabled). Plain HTML: it must not
      depend on the SMUI components it is used to evaluate. -->
-{#if labEnabled}
-    <div class="lab-panel" class:lab-panel--open={open}>
-        <button type="button" class="lab-panel__toggle" onclick={() => (open = !open)} title="UI lab">
-            {open ? '×' : `Lab ${onCount}/${NOTES.length}`}
+{#if labEnabled && (labPanel.isOpen || !lab('studio'))}
+    <div class="lab-panel" class:lab-panel--open={labPanel.isOpen}>
+        <button type="button" class="lab-panel__toggle" onclick={() => (labPanel.isOpen = !labPanel.isOpen)} title="UI lab">
+            {labPanel.isOpen ? '×' : `Lab ${onCount}/${NOTES.length}`}
         </button>
-        {#if open}
+        {#if labPanel.isOpen}
             <div class="lab-panel__body">
                 <div class="lab-panel__presets">
                     <button type="button" onclick={() => setAll(false)}>Original</button>
@@ -53,7 +53,7 @@
 
 <script lang="ts">
     import { NOTES } from './notes';
-    import { labEnabled, labFlags, setFlag, setAll, studioPreset } from './flags.svelte';
+    import { lab, labEnabled, labFlags, labPanel, setFlag, setAll, studioPreset } from './flags.svelte';
     import './lab.css';
 
     // Each flag that is on puts body.lab-<id>: CSS-only proposals in lab.css hang on it.
@@ -61,7 +61,6 @@
         for (const n of NOTES) document.body.classList.toggle(`lab-${n.id}`, labEnabled && !!labFlags[n.id]);
     });
 
-    let open = $state(false);
     let expanded = $state<Record<string, boolean>>({});
     const groups = [...new Set(NOTES.map((n) => n.group))];
     let onCount = $derived(NOTES.filter((n) => labFlags[n.id]).length);

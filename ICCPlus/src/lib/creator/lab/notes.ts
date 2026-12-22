@@ -82,8 +82,8 @@ export const NOTES: LabNote[] = [
     },
     {
         id: 'page-tools', group: 'Workspace', title: 'Tools lie on the page, no bars between rows',
-        what: 'An open row has no bar above it: a small panel beside its heading holds the grip, the key, edit, collapse; note, copy and delete slide out. Each card has the same on its corner: drag it by the grip without opening the row. Faint until the mouse is there. Collapsed rows, and rows that wait for their requirement, keep the bar.',
-        why: 'The bars cut the page into stripes and it no longer looked like the game. A card could be moved only after the row was opened as forms.',
+        what: 'An open row has no bar: a small panel right of its title holds the grip, the key, settings, note; each card has one on its corner. The pencil opens a small window with the everyday settings beside the row or the card; "All settings" is a panel at the side of the page. A collapsed row is its title with tiny cards under it; dashed ones wait for a requirement, a click looks at them all the same.',
+        why: 'Bars and forms took the place of the game. Now the game always stays in sight and shows every change.',
     },
     {
         id: 'paint', group: 'Look', title: 'Paint by clicking',

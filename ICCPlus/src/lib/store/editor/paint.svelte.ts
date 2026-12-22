@@ -85,7 +85,7 @@ export function dropOwn(items: Holder[], fields?: string[]) {
 
 type Before = { item?: Holder; values: Values };
 const steps = $state<{ list: Before[]; palette: typeof app.editorPalette; game: Styling; key?: string; at: number }[]>([]);
-const FLAGS = ['isPrivateStyling', 'styling', 'image', 'imageLink', ...Object.keys(PARTS)];
+const FLAGS = ['isPrivateStyling', 'styling', 'image', 'imageLink', 'template', ...Object.keys(PARTS)];
 // Steps of a project that has been closed are not for this one.
 export const canUndo = () => steps.at(-1)?.game === app.styling;
 /** Before a picture is replaced. */
@@ -95,13 +95,25 @@ export const forgetSteps = () => { steps.length = 0; };
 // Moving a slider is one step.
 function remember(items: (Holder | undefined)[], fields: string[], key?: string) {
     const last = steps.at(-1), now = Date.now();
-    if (key && last?.key === key && now - last.at < 900) {
+    if (key && last?.key === key && last.game === app.styling && now - last.at < 900) {
         last.at = now;
         return;
     }
     if (!canUndo()) steps.length = 0;
     steps.push({ game: app.styling, palette: $state.snapshot(app.editorPalette), key, at: now, list: items.map((item) => ({ item, values: Object.fromEntries((item ? FLAGS : fields).map((name) => [name, $state.snapshot((item ?? app.styling)[name])])) })) });
     if (steps.length > 60) steps.shift();
+}
+/** The last step; `undoTo` takes back everything after it. */
+export const mark = () => steps.at(-1);
+export function undoTo(step: ReturnType<typeof mark>) {
+    while (canUndo() && steps.at(-1) !== step) undo();
+}
+/** Everything after that step becomes one step. */
+export function joinSteps(step: ReturnType<typeof mark>) {
+    const at = step ? steps.indexOf(step) : -1;
+    if (step && at < 0 || steps.length - at < 3) return;
+    const [first, ...rest] = steps.splice(at + 1);
+    steps.push({ ...first, key: undefined, list: [...rest.toReversed().flatMap((x) => x.list), ...first.list] }); // the oldest values win
 }
 export function undo() {
     if (!canUndo()) return;

@@ -55,3 +55,6 @@ export function studioPreset() {
 export function lab(id: string): boolean {
     return labEnabled && !!labFlags[id];
 }
+
+/** The list of flags; Studio opens it from its menu. */
+export const labPanel = $state({ isOpen: false });

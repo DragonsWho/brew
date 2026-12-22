@@ -47,7 +47,7 @@ async function startOfGame(base) {
     await page.keyboard.type('Climb up');
     await page.keyboard.press('Escape');
     const texts = () => page.evaluate(() => window.debugApp.rows.map((row) => [row.title, row.titleText, row.objects.map((x) => x.title)]));
-    assert.deepEqual(await texts(), [['The lighthouse', 'A storm is coming.', ['', '', '', 'Climb up']]]);
+    assert.deepEqual(await texts(), [['The lighthouse', 'A storm is coming.', ['', '', '', '', '', '', 'Climb up']]]);
 
     // The demo is a cheat sheet: every card does what it says. It fits on one large screen.
     const demo = await open('?lab=studio&demo');
@@ -165,10 +165,59 @@ async function startOfGame(base) {
     await demo.keyboard.type('later');
     await demo.keyboard.press('Enter');
     assert.equal(await demo.evaluate(() => window.debugApp.rows[4].editorNote), 'later');
+    await lets.locator('.row-tools').hover();
     await lets.getByRole('button', { name: 'Collapse row' }).click();
-    await lets.locator('.studio-row-head').waitFor();
-    await lets.getByRole('button', { name: 'Expand row' }).click();
-    await lets.locator('.row-tools').waitFor();
+    assert.equal(await lets.locator('.fold .cards i').count(), 6);
+    await lets.locator('.fold').click();
+    await lets.locator('.fold').waitFor({ state: 'detached' });
+    // A row that waits for its requirement opens for the author; the player still does not have it.
+    const waiting = demo.locator('[data-place-row="3"]');
+    if ((await taken()).includes('opens-a-row')) await take('Opens a row');
+    await waiting.locator('.fold').click();
+    await waiting.getByText('it is not there until').waitFor();
+    await waiting.hover();
+    await waiting.locator('.row-tools').hover();
+    await waiting.getByRole('button', { name: 'Collapse row' }).click();
+    await waiting.locator('.fold.waits').waitFor();
+    // The small windows with the everyday settings, and all settings at the side; the card stays a card.
+    const rowOf = (at) => demo.evaluate((i) => { const { objectWidth, allowedChoices, isInfoRow } = window.debugApp.rows[i]; return [objectWidth, allowedChoices, isInfoRow]; }, at);
+    const only = demo.locator('[data-place-row="1"]'), settings = demo.getByRole('dialog', { name: 'Row settings' });
+    await only.hover();
+    await only.locator('.row-tools').hover();
+    await only.getByRole('button', { name: 'Edit row' }).click();
+    await settings.getByRole('group', { name: 'Cards side by side' }).getByRole('button', { name: '4' }).click();
+    await settings.getByRole('group', { name: 'The player takes' }).getByRole('button', { name: '2' }).click();
+    assert.deepEqual(await rowOf(1), ['col-md-3', 2, false]);
+    await settings.getByLabel('Kind of row').selectOption('info');
+    await settings.getByLabel('Kind of row').selectOption('cards');
+    await settings.getByRole('button', { name: '3' }).first().click();
+    await settings.getByRole('group', { name: 'The player takes' }).getByRole('button', { name: '1' }).click();
+    assert.deepEqual(await rowOf(1), ['col-md-4', 1, false]);
+    await demo.keyboard.press('Escape');
+    await settings.waitFor({ state: 'detached' });
+    const cardOf = () => demo.evaluate(() => { const x = window.debugApp.rows[1].objects.find((y) => y.title === 'Rogue'); return [!!x.isSelectableMultiple, !!x.isNotSelectable, x.numMultipleTimesPluss, x.scores.map((y) => y.value)]; });
+    await card('Rogue').hover();
+    const rogue = demo.locator('.card-tools[data-card-tools=rogue]');
+    await rogue.hover();
+    await rogue.getByRole('button', { name: 'Edit card' }).click();
+    const its = demo.getByRole('dialog', { name: 'Card settings' });
+    await its.getByRole('button', { name: 'Several times' }).click();
+    await its.getByLabel('At most').fill('3');
+    await its.getByRole('button', { name: '+ Price' }).click();
+    await demo.getByLabel('Amount').fill('2');
+    await demo.keyboard.press('Enter');
+    assert.deepEqual(await cardOf(), [true, false, 3, [2]]);
+    await its.getByRole('button', { name: 'Never' }).click();
+    assert.deepEqual((await cardOf()).slice(0, 2), [false, true]);
+    await its.getByRole('button', { name: 'Once' }).click();
+    assert.deepEqual((await cardOf()).slice(0, 2), [false, false]);
+    await its.getByRole('button', { name: /^Effects, parts/ }).click();
+    const drawer = demo.getByRole('complementary', { name: 'All settings of the card' });
+    await drawer.getByText('Functions:').waitFor();
+    await card('Rogue').waitFor();
+    assert.ok(await demo.evaluate(() => window.debugApp.rows.every((row) => row.objects.every((x) => !x.isEditModeOn))));
+    await drawer.getByRole('button', { name: 'Done' }).click();
+    await drawer.waitFor({ state: 'detached' });
     // A text is written where the hint of an empty one stands, also on a card that has its title.
     await card('Mage').getByLabel('Choice text').click();
     await demo.keyboard.type('Knows things');
@@ -194,6 +243,49 @@ async function startOfGame(base) {
         const coins = window.debugApp.pointTypes[0].id;
         return [row.objects.map((x) => x.requireds.map((req) => req.reqId === coins ? 'coins' : req.reqId)), window.debugApp.pointTypes.map((x) => [x.name, x.startingSum])];
     }), [[[], [], [], [], ['coins'], []], [['Coins', 10]]]);
+    // A blank game: cards with borders from the start, in the tone of the editor. A picture of the row: beside the text, wider
+    // than the text, another file while the frame is open; Cancel takes back everything.
+    const blank = await open('?lab=studio');
+    await blank.getByRole('button', { name: /New project/ }).click();
+    await blank.getByRole('button', { name: 'Blank', exact: true }).click();
+    await blank.locator('[aria-label="Heading title"][contenteditable=true]').waitFor();
+    await blank.keyboard.press('Escape');
+    const look = () => blank.evaluate(() => { const { objectBorderIsOn, objectBorderRadiusTopLeft, backgroundColor } = window.debugApp.styling; return [objectBorderIsOn, objectBorderRadiusTopLeft > 0, parseInt(backgroundColor.slice(1, 3), 16) > 128]; });
+    const wasLight = (await look())[2];
+    assert.deepEqual((await look()).slice(0, 2), [true, true]);
+    await blank.getByRole('button', { name: 'Menu', exact: true }).hover();
+    await blank.getByRole('button', { name: 'Switch theme' }).click();
+    await blank.waitForFunction((was) => (parseInt(window.debugApp.styling.backgroundColor.slice(1, 3), 16) > 128) !== was, wasLight);
+    await blank.mouse.move(400, 400);
+    const dropped = (selector, color) => blank.evaluate(async ([selector, color]) => {
+        const canvas = Object.assign(document.createElement('canvas'), { width: 300, height: 200 }), pen = canvas.getContext('2d');
+        pen.fillStyle = color;
+        pen.fillRect(0, 0, 300, 200);
+        const file = new File([await new Promise((done) => canvas.toBlob(done))], 'a.png', { type: 'image/png' }), data = new DataTransfer();
+        data.items.add(file);
+        for (const type of ['dragover', 'drop']) document.querySelector(selector).dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: data }));
+    }, [selector, color]);
+    const heading = () => blank.evaluate(() => { const row = window.debugApp.rows[0], s = row.styling ?? {}; return { image: row.image, template: row.template, box: s.rowImageBoxWidth, width: s.rowImageWidth, margin: s.rowMargin }; });
+    const untouched = await heading();
+    const fit = blank.getByRole('dialog', { name: 'Fit the picture' });
+    await dropped('.row-header', '#a00');
+    await fit.getByRole('button', { name: 'Picture on the left' }).click();
+    await fit.getByLabel('Width of the picture').fill('30');
+    const left = await heading();
+    assert.deepEqual([left.template, left.box], [3, 30]);
+    await fit.getByRole('button', { name: 'Picture above' }).click();
+    await fit.getByLabel('Width of the picture').fill('100');
+    await fit.getByLabel('Width of the text').fill('40');
+    const wide = await blank.evaluate(() => ['.row-header img', '.row-bg', '.row-header p > .in-place-text'].map((x) => document.querySelector(x).getBoundingClientRect().width));
+    assert.ok(wide[0] > wide[1] * .97 && wide[2] < wide[1] * .43, `picture, page, text: ${wide}`);
+    await dropped('.scrim', '#0a0');
+    await blank.waitForFunction((was) => window.debugApp.rows[0].image !== was, left.image);
+    await fit.getByRole('button', { name: 'Cancel' }).click();
+    assert.deepEqual(await heading(), untouched);
+    await dropped('.row-header', '#00a');
+    await fit.getByRole('button', { name: 'Done' }).click();
+    await fit.waitFor({ state: 'detached' });
+    assert.ok((await heading()).image.startsWith('data:image/'));
     assert.deepEqual(errors, []);
     await context.close();
 }
@@ -761,7 +853,9 @@ try {
     await page.locator('#studio-row-4').waitFor();
     await settle();
     assert.equal(await scroll(), 40, 'Inserting at a visible gap should preserve scroll position');
-    await page.locator('.lab-panel__toggle').click();
+    await menu.hover();
+    await click('UI lab');
+    await page.mouse.move(700, 300);
     await click('Original');
     await page.locator('.studio-main').waitFor({ state: 'detached' });
     await click('Studio');

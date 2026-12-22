@@ -108,6 +108,7 @@
     import { nameFor, writeRules } from '$lib/store/editor/rule-text';
     import { reqSentence } from './req-sentence';
     import RuleText from './RuleText.svelte';
+    import { openForm } from './price.svelte';
     import { rule } from './rule.svelte';
 
     const OPERATORS = [['2', 'at least'], ['4', 'at most'], ['3', 'exactly'], ['1', 'more than'], ['5', 'less than'], ['6', 'not']];
@@ -139,10 +140,10 @@
     // The lists with all settings are in the form of the choice or the row; the old dialog adds to them.
     function classic() {
         const of = data; // gone with the panel
-        if (isRow(data)) data.isEditModeOn = true;
+        if (isRow(data)) openForm(data);
         else {
-            const choice = [...choiceMap.values()].find(({ choice }) => choice === data || choice === owner || (choice as Choice).addons?.includes(data as Addon))?.choice as Choice | undefined;
-            if (choice) choice.isEditModeOn = true;
+            const at = [...choiceMap.values()].find(({ choice }) => choice === data || choice === owner || (choice as Choice).addons?.includes(data as Addon));
+            if (at) openForm(at.row, at.choice as Choice);
         }
         close();
         dlgVariables.data = of;

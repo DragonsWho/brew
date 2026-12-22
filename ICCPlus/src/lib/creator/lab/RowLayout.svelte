@@ -63,6 +63,7 @@
             {#each objectWidths as width}
                 <option value={width.value}>{width.text}</option>
             {/each}
+            {#if !objectWidths.some((width) => width.value === row.objectWidth)}<option value={row.objectWidth}>{row.objectWidth}</option>{/if}
         </select>
     </label>
     <label>

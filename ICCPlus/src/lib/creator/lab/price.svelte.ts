@@ -1,7 +1,8 @@
 // What is open next to the cards and the point bar: a price (PriceEditor.svelte), a point type (PointEditor.svelte).
 import { isScoreShown } from '$core/store/engine/requirements';
 import { pointTypeMap } from '$core/store/state/app.svelte';
-import type { Choice, PointType, Score } from '$core/store/types';
+import type { Choice, PointType, Row, Score } from '$core/store/types';
+import { lab } from './flags.svelte';
 
 type Open = { score: Score; choice: Choice; at: HTMLElement };
 export const price = $state<{ open: Open | undefined; fresh: Score | undefined; /** A hidden price on its way to or from the pocket of this card. */ moving: Choice | undefined; lastPoint: string | undefined }>({ open: undefined, fresh: undefined, moving: undefined, lastPoint: undefined });
@@ -23,3 +24,13 @@ export function putInPocket(score: Score, isIn: boolean) {
 
 /** `at`: where it was opened; a point in the pocket is gone from the page by then. */
 export const pointEdit = $state<{ open: { point: PointType; at: DOMRect; isNew?: boolean } | undefined; advanced: PointType | undefined }>({ open: undefined, advanced: undefined });
+
+/** The settings of a row (RowPanel.svelte) and of a card (CardPanel.svelte), beside their tools. */
+export const rowEdit = $state<{ open: { row: Row; at: HTMLElement } | undefined }>({ open: undefined });
+/** All settings of a row or a card, at the side of the page (FormDrawer.svelte). */
+export const form = $state<{ open: { row: Row; choice?: Choice } | undefined }>({ open: undefined });
+export function openForm(row: Row, choice?: Choice) {
+    if (lab('page-tools')) form.open = { row, choice };
+    else (choice ?? row).isEditModeOn = true;
+}
+export const cardEdit = $state<{ open: { row: Row; choice: Choice; at: HTMLElement } | undefined }>({ open: undefined });

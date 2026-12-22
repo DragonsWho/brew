@@ -25,7 +25,8 @@
     let share = $state(0);
     /** Where the pointer holds the thumb, from its top. */
     let grip = $state<number>();
-    const isLong = $derived(page > screen + 2);
+    // It takes 14 px of the page, and pictures shrink with it: a page only just too long would fit then, lose the bar, be too long…
+    let isLong = $state(false);
     const room = $derived(screen - 56); // the bar with points
     const thumb = $derived(Math.max(36, screen / page * room));
     // With very many rows the colors flow: a region has its color, not each row.
@@ -37,6 +38,7 @@
             waiting = 0;
             page = document.documentElement.scrollHeight;
             screen = innerHeight;
+            isLong = page > screen + (isLong ? 2 : 48);
             pieces = [...canvas.querySelectorAll<HTMLElement>('[data-place-row]')].flatMap((el) => {
                 const row = app.rows[Number(el.dataset.placeRow)];
                 if (!row) return [];

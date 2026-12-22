@@ -1,4 +1,4 @@
-<!-- A picture in its frame, at its place on the page: drag, wheel, turn; Done cuts it. -->
+<!-- A picture in its frame, at its place on the page: drag, wheel, turn, where it stands and how wide; Done cuts it. -->
 <svelte:window onkeydowncapture={keys} />
 <div class="scrim">
     {#if picture}
@@ -21,11 +21,16 @@
                     </button>
                 {/each}
             </div>
-            <label>Size <input type="range" min="0" max="100" value={Math.log(view.zoom) / Math.log(8) * 100} oninput={(e) => set({ zoom: 8 ** (e.currentTarget.valueAsNumber / 100) })} /></label>
-            <label>Turn <input type="range" min="-45" max="45" step=".5" value={tilt} oninput={(e) => set({ angle: quarter * 90 + e.currentTarget.valueAsNumber })} ondblclick={() => set({ angle: quarter * 90 })} />
+            {#if !isButton}<PicturePlace {kind} template={item.template} onpick={(template) => { remember(); item.template = template; }} />{/if}
+            <label><span>Picture</span> <input type="range" aria-label="Width of the picture" min="10" max={isBeside ? 90 : 100} value={pictureWidth(sized)} oninput={(e) => setPictureWidth(sized, e.currentTarget.valueAsNumber)} /><output>{pictureWidth(sized)}%</output></label>
+            {#if kind === 'row' && !isBeside}<label><span>Text</span> <input type="range" aria-label="Width of the text" min="20" max="100" value={textWidth(sized)} oninput={(e) => setTextWidth(sized, e.currentTarget.valueAsNumber)} /><output>{textWidth(sized)}%</output></label>{/if}
+            <label><span>Zoom</span> <input type="range" min="0" max="100" value={Math.log(view.zoom) / Math.log(8) * 100} oninput={(e) => set({ zoom: 8 ** (e.currentTarget.valueAsNumber / 100) })} /></label>
+            <label><span>Turn</span> <input type="range" min="-45" max="45" step=".5" value={tilt} oninput={(e) => set({ angle: quarter * 90 + e.currentTarget.valueAsNumber })} ondblclick={() => set({ angle: quarter * 90 })} />
                 <button aria-label="Turn by 90°" title="Turn by 90°" onclick={() => set({ angle: ((quarter + 1) % 4) * 90 + tilt })}>90°</button></label>
             <div class="foot">
-                {#if alike.length}<label class="check"><input type="checkbox" bind:checked={isForAll} /> This shape for {alike.length === 1 ? 'the other picture' : `all ${alike.length + 1} pictures`} of the row</label>{/if}
+                {#if alike.length}<label class="check"><input type="checkbox" bind:checked={isForAll} /> The same for {alike.length === 1 ? 'the other picture' : `all ${alike.length + 1} pictures`} of the row</label>{/if}
+                <button class="other" title="Or drop a file here" onclick={() => file.click()}>Another…</button>
+                <input type="file" accept="image/*" hidden bind:this={file} onchange={() => { if (file.files?.[0]) onreplace(file.files[0]); }} />
                 <button onclick={cancel}>Cancel</button>
                 <button class="done" disabled={isBusy} onclick={done}>{isBusy ? 'Cutting…' : 'Done'}</button>
             </div>
@@ -40,9 +45,11 @@
     import { snackbarVariables } from '$core/store/state/ui.svelte';
     import type { Choice, Row } from '$core/store/types';
     import { clampView, cut, frameIn, keepWhole, moveView, openPicture, WHOLE, wholeOf, type View } from '$lib/store/editor/crop';
-    import { rememberPicture, undo } from '$lib/store/editor/paint.svelte';
+    import { joinSteps, mark, rememberPicture, undoTo } from '$lib/store/editor/paint.svelte';
+    import { pictureWidth, setPictureWidth, setTextWidth, textWidth } from '$lib/store/editor/picture-size';
+    import PicturePlace from './PicturePlace.svelte';
 
-    let { item, row, img, ratio: wanted, undoOnCancel, onclose }: { item: Row | Choice; row: Row; img: HTMLImageElement; ratio?: number; undoOnCancel?: boolean; onclose: () => void } = $props();
+    let { item, row, img, ratio: wanted, from, find, onreplace, onclose }: { item: Row | Choice; row: Row; img: HTMLImageElement; ratio?: number; /** The step before the picture came; Cancel goes back to it. */ from?: { step: ReturnType<typeof mark> }; /** Another place, another element. */ find: () => HTMLImageElement | undefined; onreplace: (file: File) => void; onclose: () => void } = $props();
     // svelte-ignore state_referenced_locally
     const known = wholeOf(item.image), src = known?.src ?? item.image;
     let picture = $state.raw<{ src: string; image: HTMLImageElement; width: number; height: number }>();
@@ -54,6 +61,21 @@
     let place = $state({ x: 0, y: 0 });
     let isForAll = $state(false);
     let isBusy = $state(false);
+    let file = $state<HTMLInputElement>()!;
+    // svelte-ignore state_referenced_locally
+    let at = img;
+    // svelte-ignore state_referenced_locally
+    const back = from ? from.step : mark();
+    // svelte-ignore state_referenced_locally
+    let isRemembered = !!from;
+    function remember() {
+        if (!isRemembered) rememberPicture([item, ...alike]);
+        isRemembered = true;
+    }
+    const kind = $derived('objects' in item ? 'row' : 'choice');
+    const isButton = $derived('objects' in item && item.isButtonRow);
+    const isBeside = $derived(item.template === 2 || item.template === 3);
+    const sized = $derived({ item, row, isBeside });
 
     const shape = $derived({ picture: picture ?? { width: 1, height: 1 }, ratio });
     const shapes = $derived([['Whole', picture ? picture.width / picture.height : 1], ['1:1', 1], ['4:3', 4 / 3], ['3:4', 3 / 4], ['16:9', 16 / 9], ['3:1', 3]] as [string, number][]);
@@ -68,17 +90,19 @@
     });
 
     onMount(() => {
-        const wasRatio = img.naturalWidth / img.naturalHeight;
+        const wasRatio = at.naturalWidth / at.naturalHeight;
         openPicture(src).then((image) => {
             picture = { src, image, width: image.naturalWidth, height: image.naturalHeight };
-            ratio = wanted ?? wasRatio;
+            // A new picture above a heading would push the whole game off the screen: it starts as a band.
+            ratio = wanted ?? (from && kind === 'row' && !isBeside && at.getBoundingClientRect().height > innerHeight * .6 && wasRatio < 2.8 ? 3 : wasRatio);
             view = clampView(shape, known?.view ?? WHOLE);
             show();
         }).catch((e: Error) => error = e.message);
         // The page makes room for the new shape at once; the frame stays on the picture.
         let frame = requestAnimationFrame(function follow() {
-            if (picture) Object.assign(img.style, { aspectRatio: String(ratio), objectFit: 'cover', height: 'auto', visibility: 'hidden' });
-            const next = img.getBoundingClientRect();
+            if (!at.isConnected) at = find() ?? at;
+            if (picture) Object.assign(at.style, { aspectRatio: String(ratio), objectFit: 'cover', height: 'auto', visibility: 'hidden' });
+            const next = at.getBoundingClientRect();
             if (next.x !== rect.x || next.y !== rect.y || next.width !== rect.width || next.height !== rect.height) rect = next;
             if (bar) {
                 const { width, height } = bar.getBoundingClientRect();
@@ -90,14 +114,14 @@
         });
         return () => {
             cancelAnimationFrame(frame);
-            Object.assign(img.style, { aspectRatio: '', objectFit: '', height: '', visibility: '' });
+            Object.assign(at.style, { aspectRatio: '', objectFit: '', height: '', visibility: '' });
         };
     });
 
     function set(next: Partial<View>) {
         view = clampView(shape, { ...view, ...next });
     }
-    const show = (at = img) => setTimeout(() => { const { top, bottom } = at.getBoundingClientRect(); if (top < 0 || bottom > innerHeight) at.scrollIntoView({ block: bottom - top > innerHeight ? 'start' : 'center', behavior: 'smooth' }); }, 60);
+    const show = () => setTimeout(() => { const { top, bottom } = at.getBoundingClientRect(); if (top < 0 || bottom > innerHeight) at.scrollIntoView({ block: bottom - top > innerHeight ? 'start' : 'center', behavior: 'smooth' }); }, 60);
     async function reshape(next: number) {
         ratio = next;
         await tick();
@@ -117,7 +141,7 @@
     }
 
     function cancel() {
-        if (undoOnCancel) undo();
+        undoTo(back);
         onclose();
     }
     async function done() {
@@ -141,11 +165,13 @@
                 left++;
             }
         }
-        if (!undoOnCancel) rememberPicture([item, ...others.map(([other]) => other)]);
+        remember();
         for (const [to, image] of [[item, result] as const, ...others]) {
             to.image = image;
+            if (isForAll) to.template = item.template;
             delete (to as { imageLink?: string }).imageLink;
         }
+        joinSteps(back);
         if (left) {
             snackbarVariables.labelText = `${left} ${left === 1 ? 'picture' : 'pictures'} could not be cut: moving, or on another site.`;
             snackbarVariables.isOpen = true;
@@ -174,13 +200,16 @@
     button { padding:6px 10px; border:0; border-radius:7px; background:transparent; color:inherit; font:inherit; }
     button:hover:not(:disabled) { background:#85889438; }
     .shapes { display:flex; justify-content:space-between; }
-    .shapes button { display:grid; justify-items:center; align-content:end; gap:4px; min-width:52px; font-size:12px; }
+    .shapes button { display:grid; justify-items:center; align-content:end; gap:4px; min-width:52px; padding:4px 8px; font-size:12px; }
     .shapes span { display:block; border:1.5px solid currentColor; border-radius:2px; }
     .shapes [aria-pressed=true] { background:var(--action); color:#fff; }
     label { display:flex; align-items:center; gap:10px; }
     input[type=range] { flex:1; min-width:0; accent-color:var(--action); }
-    .foot { display:flex; align-items:center; justify-content:flex-end; gap:6px; }
-    .check { flex:1; font-size:13px; gap:7px; }
+    .foot { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:6px; }
+    label > span { width:46px; }
+    output { width:38px; text-align:right; font-variant-numeric:tabular-nums; }
+    .other { margin-right:auto; }
+    .check { flex:1 0 100%; font-size:13px; gap:7px; }
     .check input { width:16px; height:16px; accent-color:var(--action); }
     .done, .done:hover:not(:disabled) { background:var(--action); color:#fff; padding:6px 16px; }
     @media (prefers-reduced-motion:no-preference) { .scrim { animation:dim .18s ease-out; } @keyframes dim { from { opacity:0; } } }

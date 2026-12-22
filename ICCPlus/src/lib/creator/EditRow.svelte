@@ -14,7 +14,9 @@
                     {:else}
                         {@render actionButton(rowActions[0])}
                     {/if}
-                    {#if inlineSettings}
+                    {#if inDrawer}
+                        <!-- all of them are open -->
+                    {:else if inlineSettings}
                         <button type="button" class="studio-advanced" aria-expanded={advanced} onclick={() => advanced = !advanced}>
                             <i class="mdi mdi-cog"></i> Row settings <i class="mdi {advanced ? 'mdi-chevron-up' : 'mdi-chevron-down'}"></i>
                         </button>
@@ -67,7 +69,7 @@
             </div>
             {/if}
             {#if !simple}
-            <div class={col2}>
+            <div class={inDrawer ? 'col-12' : col2}>
                 <div class="d-column">
                     <Toggle of={row} key="isButtonRow" switch class="ml-4 mb-3"
                         on={() => ({ image: '', buttonType: true, buttonId: '', buttonText: 'Click', buttonRandom: false, buttonRandomNumber: 1 })}
@@ -88,11 +90,11 @@
                                 delete row.onlyIfNoChoices;
                             }
                         }}
-                    >Button?</Toggle>
-                    <Toggle of={row} key="isInfoRow" switch class="ml-4 mb-3">Non-activatable?</Toggle>
-                    <Toggle of={row} key="isResultRow" switch class="ml-4 mb-3" on={() => ({ isGroupRow: false })}>Selected Choices?</Toggle>
-                    <Toggle of={row} key="isGroupRow" switch class="ml-4 mb-3" on={() => ({ isResultRow: false })}>Group Choices?</Toggle>
-                    <Toggle of={row} key="width" switch class="ml-4 mb-2">Half of the screen?</Toggle>
+                    >{inDrawer ? 'A button instead of a picture' : 'Button?'}</Toggle>
+                    <Toggle of={row} key="isInfoRow" switch class="ml-4 mb-3">{inDrawer ? 'Cards are only to read' : 'Non-activatable?'}</Toggle>
+                    <Toggle of={row} key="isResultRow" switch class="ml-4 mb-3" on={() => ({ isGroupRow: false })}>{inDrawer ? 'Shows what the player took' : 'Selected Choices?'}</Toggle>
+                    <Toggle of={row} key="isGroupRow" switch class="ml-4 mb-3" on={() => ({ isResultRow: false })}>{inDrawer ? 'Shows a group of cards' : 'Group Choices?'}</Toggle>
+                    <Toggle of={row} key="width" switch class="ml-4 mb-2">{inDrawer ? 'Half as wide as the page' : 'Half of the screen?'}</Toggle>
                 </div>
             </div>
             <div class={col2}>
@@ -234,7 +236,7 @@
             {/each}
         </div>
         {/if}
-        {#if !lab('row-heading')}
+        {#if !lab('row-heading') || inDrawer}
         <div class="row px-4 pt-3">
             <div class="col-12">
                 {#if app.useTextEditor}
@@ -256,7 +258,7 @@
                 {/if}
             </div>
         </div>
-        {#if compact}
+        {#if compact && !lab('page-tools')}
             <div class="row-actions choice-actions">
                 {#each choiceActions as item (item.text)}
                     {@render actionButton(item)}
@@ -341,8 +343,10 @@
     };
     import Tiptap from '$lib/store/Tiptap.svelte';
 
-    const { row, width }: { row: Row, width: number } = $props();
-    let advanced = $state(false);
+    const { row, width, inDrawer = false }: { row: Row, width: number, inDrawer?: boolean } = $props();
+    // Everything at once at the side of the page: the everyday settings have their small window (RowPanel.svelte).
+    // svelte-ignore state_referenced_locally
+    let advanced = $state(inDrawer);
     const compact = $derived(lab('row-controls'));
     const foldRequirements = $derived(lab('row-conditions'));
     let listOpen = $state(false);

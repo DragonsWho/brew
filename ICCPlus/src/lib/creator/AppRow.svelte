@@ -1,5 +1,5 @@
 <PlayerRow {row} {windowWidth} {preloadImages} {isBackpack} {mainDiv} {card} {measure}
-    open={row.isEditModeOn && bCreatorMode} rowClass={app.useChoiceEditBtn ? 'row-edit-button__wrapper' : ''}
+    open={(row.isEditModeOn || isPeeked) && bCreatorMode} rowClass={app.useChoiceEditBtn ? 'row-edit-button__wrapper' : ''}
     head={row.isEditModeOn || row.isSimpleEditMode ? head : undefined}
     tools={app.useChoiceEditBtn && !(lab('page-tools') && lab('floating-tools') && !isBackpack) ? tools : undefined}
     tail={!lab('insert-choice') && row.isEditModeOn && !row.isResultRow && !row.isGroupRow ? tail : plus ? add : undefined}
@@ -50,7 +50,7 @@
     import { pasteObject } from '$lib/store/editor/clipboard';
     import type { Choice, Row } from '$core/store/types';
 
-    const { row, bCreatorMode, windowWidth, preloadImages = false, isBackpack = false, mainDiv }: { row: Row; bCreatorMode: boolean; windowWidth: number; preloadImages?: boolean; isBackpack?: boolean; mainDiv?: HTMLDivElement } = $props();
+    const { row, isPeeked = false, bCreatorMode, windowWidth, preloadImages = false, isBackpack = false, mainDiv }: { row: Row; /** Its requirements are not met, but the author looks at it. */ isPeeked?: boolean; bCreatorMode: boolean; windowWidth: number; preloadImages?: boolean; isBackpack?: boolean; mainDiv?: HTMLDivElement } = $props();
 
     // A card more, without a trip to the toolbar.
     const plus = $derived(lab('new-page') && bCreatorMode && !isBackpack && !row.isResultRow && !row.isGroupRow && !row.isButtonRow);

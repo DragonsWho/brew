@@ -114,11 +114,17 @@ build without the lab query ignores the preferences.
 Run the editor locally, then run
 `DIFFTEST_CHROME=/usr/bin/chromium node tools/difftest/studio.mjs http://localhost:8192/`.
 The test uses a fresh browser context and a generated example. It needs no catalog data.
-28. No bars between open rows (`RowTools.svelte`, `CardTools.svelte`, flag `page-tools`): a small panel beside the heading of a row and on
-    the corner of a card, at rest only the grip (and the key, if something is needed). Cards are moved by the grip without opening the
-    row. Collapsed rows and rows that wait for their requirement keep the bar.
+28. No bars between rows (`page-tools`). `RowTools.svelte` stands right of the title (measured, any template), `CardTools.svelte` on the
+    corner of a card: at rest the grip, the key if something is needed, the note. The pencil opens a small window with the everyday
+    settings (`RowPanel`, `CardPanel` in `SidePanel`), its last button `FormDrawer.svelte`: the old forms at the side of the page.
+    A collapsed row (`FoldedRow.svelte`) is its title in the letters of the game and tiny cards; dashed: it waits for a requirement.
+    A click shows a waiting row to the author only (`open` of `core/viewer/AppRow`, never set by the viewer).
 29. The palette keeps how it was made in the project (`editorPalette`), so the panel opens as it was left. One color is chosen in
     `ColorPick.svelte`: hues of the palette, each large; hatched where a text could not be read; All colors for the rest.
 30. Fonts live in the project (`store/editor/fonts.ts`): a Google font becomes a `data:` style sheet in `customFonts`, which every viewer
     loads. Only the scripts the texts use; `tidyFonts` before saving adds new ones and drops fonts nobody uses. Fonts an older game
     links to are left as they are.
+31. The frame of a picture also says where it stands and how wide picture and text are (`picture-size.ts`); a file dropped while it is
+    open takes the place of the picture. Cancel goes back to the step before (`undoTo`), Done is one step (`joinSteps`).
+    ICC leaves out the free sides of a heading without a title: widths set there use no sides, so a title written later moves nothing.
+32. A blank game has the look `PLAIN`: six cards a row, borders, the tone of the editor; it follows the theme until someone colors it.

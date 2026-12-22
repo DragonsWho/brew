@@ -1,7 +1,8 @@
 <script lang="ts">
     import { app, currentComponent } from '$core/store/state/app.svelte';
-    import { lab } from './flags.svelte';
+    import { lab, labPanel } from './flags.svelte';
     import { saveToDisk } from '../../store/editor/download';
+    import { rowName } from '../../store/editor/labels';
 
     type Action = { text: string; icon: string; action: () => void };
     let { primary, secondary, focus = $bindable(), onpreview }: {
@@ -60,7 +61,7 @@
             <div class="outline">
                 {#each app.rows as row, i}
                     <button onclick={() => run(() => document.getElementById('studio-row-' + i)?.scrollIntoView())}>
-                        <small>{i + 1}</small><span>{row.debugTitle || row.title.replace(/<[^>]*>/g, '') || 'Untitled row'}</span>
+                        <small>{i + 1}</small><span>{rowName(row)}</span>
                     </button>
                 {/each}
             </div>
@@ -71,6 +72,7 @@
                     <i class={item.icon}></i>{tools[i]}
                 </button>
             {/each}
+            <button onclick={() => run(() => labPanel.isOpen = true)}><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M7.500 3H12.500M8.500 3V8L4 16Q4 17.500 5.500 17.500H14.500Q16 17.500 16 16L11.500 8V3M6.500 13H13.500" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round"/></svg>UI lab</button>
         </div>
     </div>
 </nav>

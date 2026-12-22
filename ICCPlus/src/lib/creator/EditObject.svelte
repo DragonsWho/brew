@@ -1,5 +1,5 @@
 
-<div data-place-choice={lab('floating-tools') ? index : undefined} class={objectWidthClass()}>
+<div data-place-choice={lab('floating-tools') && !inDrawer ? index : undefined} class={inDrawer ? 'col-12' : objectWidthClass()}>
     <div bind:clientWidth={width} class="container-fluid gx-0 position-relative">
         {#if !isReady}
             <div use:mountLater={() => isReady = true} style="height: 651px;"></div>
@@ -200,7 +200,7 @@
     import { addScore, commitChoiceId, insertChoice, joinGroup, leaveGroup, removeAddon, removeScore } from '$lib/store/editor/objects';
     import { choiceContext, scoreContext, addonContext, requiredContext, groupContext, dGroupContext } from '$lib/store/editor/clipboard';
     
-    const { row, choice, index, bCreatorMode, isBackpack, mainDiv, isSearch = false }: { row: Row, choice: Choice, index: number, bCreatorMode: boolean, isBackpack?: boolean, mainDiv?: HTMLDivElement, isSearch?: boolean } = $props();
+    const { row, choice, index, bCreatorMode, isBackpack, mainDiv, isSearch = false, inDrawer = false }: { row: Row, choice: Choice, index: number, bCreatorMode: boolean, isBackpack?: boolean, mainDiv?: HTMLDivElement, isSearch?: boolean, /** At the side of the page, not in the place of the card. */ inDrawer?: boolean } = $props();
     const choiceToolbarButtons = [{
         action: () => { moveChoiceLeft() },
         text: 'Move Left',

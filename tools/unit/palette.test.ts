@@ -23,7 +23,7 @@ it('every palette can be read, in every field', () => {
         const where = `${main} ${name} ${mood} ${isDark ? 'dark' : 'light'} ${strength} ${order}`;
         if (strength < 1.5) for (const { text } of problems(p)) bad.push(`${where}: ${text}`);
         for (const [text, back] of [['objectTextColor', 'objectBgColor'], ['objectTitleColor', 'objectBgColor'], ['scoreTextColor', 'objectBgColor'], ['selFilterCTextColor', 'selFilterBgColor'], ['selFilterCTitleColor', 'selFilterBgColor'],
-            ['rowTextColor', hasHead ? 'rowBgColor' : 'backgroundColor'], ['rowTitleColor', hasHead ? 'rowBgColor' : 'backgroundColor'], ['barTextColor', 'barBackgroundColor'], ['barPointPos', 'barBackgroundColor'], ['barPointNeg', 'barBackgroundColor']]) {
+            ['rowTextColor', hasHead ? 'rowBgColor' : 'backgroundColor'], ['rowTitleColor', hasHead ? 'rowBgColor' : 'backgroundColor'], ['barTextColor', 'barBackgroundColor'], ['barIconColor', 'barBackgroundColor'], ['barPointPos', 'barBackgroundColor'], ['barPointNeg', 'barBackgroundColor']]) {
             if (contrast(s[text], s[back]) < 4.4) bad.push(`${where}: ${text} ${s[text]} on ${s[back]}`);
         }
     }

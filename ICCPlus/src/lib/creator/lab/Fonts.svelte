@@ -14,8 +14,17 @@
                 {/each}
             </div>
             <form onsubmit={(e) => { e.preventDefault(); void other(what); }}>
-                <input placeholder="Another one from Google Fonts…" aria-label="Another font" bind:value={wish} />
+                <input placeholder="Another font: its name or a link…" aria-label="Another font" bind:value={wish} onpaste={() => setTimeout(() => { if (wish.includes('fonts.g')) void other(what); })} />
+                <button type="button" class="ask" aria-expanded={isAsking} aria-label="Where do I find more fonts?" onclick={() => isAsking = !isAsking}>?</button>
             </form>
+            {#if isAsking}
+                <ol>
+                    <li>Open <a href="https://fonts.google.com/" target="_blank" rel="noreferrer">Google Fonts ↗</a>: free fonts, also for games you sell.</li>
+                    <li>Find one you like. To see your own language, choose it there under Language.</li>
+                    <li>Click it, copy the address of that page and paste it here. Its name works too: <i>Playfair Display</i>.</li>
+                </ol>
+                <p>The font becomes a part of your game. Nobody has to install anything.</p>
+            {/if}
             {#if note}<p role="status">{note}</p>{/if}
         </div>
     {/if}
@@ -23,7 +32,7 @@
 
 <script lang="ts">
     import { app } from '$core/store/state/app.svelte';
-    import { FONTS, useFonts } from '$lib/store/editor/fonts';
+    import { FONTS, fontNameIn, useFonts } from '$lib/store/editor/fonts';
     import { paintOver } from '$lib/store/editor/paint.svelte';
     import { onMount } from 'svelte';
 
@@ -35,6 +44,7 @@
     let open = $state('');
     let kind = $state('All');
     let wish = $state(''), note = $state('');
+    let isAsking = $state(false);
     const of = (what: string) => app.styling[FIELDS[what][1]] as string;
     const shown = $derived(good.filter((font) => kind === 'All' || font.kind === kind));
 
@@ -44,15 +54,18 @@
         note = '';
     }
     async function other(what: string) {
-        const name = wish.trim().replace(/\s+/g, ' ');
-        if (!/^[\w][\w -]*$/.test(name)) return;
+        const typed = fontNameIn(wish);
+        if (!/^\w[\w -]*$/.test(typed)) return void (note = typed ? 'That is not the name of a font.' : '');
         note = 'Looking…';
-        const answer = await fetch(`https://fonts.googleapis.com/css2?family=${name.replace(/ /g, '+')}&display=swap`).catch(() => undefined);
-        if (!answer?.ok) note = `Google Fonts has no “${name}”. Capital letters matter: Playfair Display.`;
-        else {
+        for (const name of new Set([typed, typed.replace(/\b[a-z]/g, (x) => x.toUpperCase())])) {
+            const answer = await fetch(`https://fonts.googleapis.com/css2?family=${name.replace(/ /g, '+')}&display=swap`).catch(() => undefined);
+            if (!answer?.ok) continue;
             choose(what, name);
             wish = '';
+            isAsking = false;
+            return;
         }
+        note = `Google Fonts has no “${typed}”.`;
     }
     // The names alone, a few letters each, under names of their own: the whole fonts would be megabytes.
     onMount(() => {
@@ -79,4 +92,10 @@
     i { font:11px system-ui; opacity:.6; }
     input { width:100%; height:32px; padding:0 10px; border:0; border-radius:7px; background:var(--input); color:inherit; font:inherit; }
     p { margin:6px 0 0; font-size:13px; }
+    form { display:flex; gap:6px; }
+    .ask { flex:none; width:32px; height:32px; border-radius:50%; background:var(--input); font-weight:600; text-align:center; }
+    ol { margin:9px 0 0; padding-left:20px; font-size:13px; line-height:1.45; }
+    li + li { margin-top:4px; }
+    li i { font:inherit; font-weight:600; opacity:1; }
+    a { color:inherit; font-weight:600; }
 </style>

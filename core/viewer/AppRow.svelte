@@ -1,10 +1,10 @@
 <!-- A row as the player sees it. The editor wraps it (creator/AppRow.svelte) and adds its own parts through the snippets. -->
-<div class="row-bg row-{row.id}-bg row-bg-{row.id} text-center{rowBodyBgColor && rowBodyBgColor.isBackgroundOverlay ? ' bg-overlay' : ''}{!head && !isEnabled ? ' hidden' : ''} {rowClass}" style={rowBody} {@attach measure}>
+<div class="row-bg row-{row.id}-bg row-bg-{row.id} text-center{rowBodyBgColor && rowBodyBgColor.isBackgroundOverlay ? ' bg-overlay' : ''}{!head && !open && !isEnabled ? ' hidden' : ''} {rowClass}" style={rowBody} {@attach measure}>
     {#if head}
         {@render head()}
     {:else}
         {@render tools?.()}
-        <ViewRow row={row} windowWidth={windowWidth} preloadImages={preloadImages} {edit} />
+        <ViewRow row={row} windowWidth={windowWidth} preloadImages={preloadImages} {open} {edit} />
     {/if}
     {#if open || isEnabled}
         <div class="row gx-0 m-0 p-0{rowJustify}">

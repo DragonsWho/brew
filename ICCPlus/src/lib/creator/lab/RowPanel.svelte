@@ -1,0 +1,59 @@
+<!-- The everyday settings of a row, beside its title; the rest is one button away (EditRow.svelte). -->
+<SidePanel {at} label="Row settings" title={rowName(row)} {onclose}>
+    {#if !row.isButtonRow}
+        <section>
+            <button class="picture" onclick={() => pickImage(row, 'image')}>{#if row.image}<img src={row.image} alt="" />Another picture{:else}Add a picture{/if}</button>
+            {#if row.image}<PicturePlace kind="row" template={row.template} onpick={(template) => row.template = template} />{/if}
+        </section>
+    {/if}
+    <section>
+        <h4>Cards side by side</h4>
+        <div class="line" role="group" aria-label="Cards side by side">
+            {#each [1, 2, 3, 4, 5, 6, 8] as n (n)}{@const value = WIDTHS[n - 1].value}<button aria-pressed={row.objectWidth === value} onclick={() => row.objectWidth = value}>{n}</button>{/each}
+        </div>
+        {#if own}<small>{own} {own === 1 ? 'card has a width' : 'cards have widths'} of {own === 1 ? 'its' : 'their'} own.</small>{/if}
+    </section>
+    <section>
+        <h4>The player takes</h4>
+        <div class="line" role="group" aria-label="The player takes">
+            {#each [[0, 'Any number'], [1, '1'], [2, '2'], [3, '3']] as const as [n, name] (n)}<button aria-pressed={row.allowedChoices === n} style:flex={n ? 1 : 2.6} onclick={() => row.allowedChoices = n}>{name}</button>{/each}
+            <input type="number" min="1" aria-label="At most" placeholder="…" value={row.allowedChoices > 3 ? row.allowedChoices : ''} oninput={(e) => row.allowedChoices = Math.max(0, Math.trunc(e.currentTarget.valueAsNumber || 0))} />
+        </div>
+        {#if row.allowedChoices === 1}<small>Another card takes the place of the first.</small>{/if}
+    </section>
+    <section>
+        <h4>This row</h4>
+        <select aria-label="Kind of row" value={kind} onchange={(e) => setKind(e.currentTarget.value)}>
+            <option value="cards">Cards to take</option>
+            <option value="info">Cards only to read</option>
+            <option value="result">Shows what the player took</option>
+            {#if kind === 'group'}<option value="group">Shows a group of cards</option>{/if}
+            {#if kind === 'button'}<option value="button">A button</option>{/if}
+        </select>
+    </section>
+    <section><button class="all" onclick={() => { const it = row; onclose(); openForm(it); }}>All settings</button></section>
+</SidePanel>
+
+<script lang="ts">
+    import { objectWidths } from '$core/store/state/app.svelte';
+    import type { Row } from '$core/store/types';
+    import { rowName } from '$lib/store/editor/labels';
+    import { pickImage } from '$lib/store/editor/ui-misc';
+    import PicturePlace from './PicturePlace.svelte';
+    import { openForm } from './price.svelte';
+    import SidePanel from './SidePanel.svelte';
+
+    let { row, at, onclose }: { row: Row; at: HTMLElement; onclose: () => void } = $props();
+    const WIDTHS = objectWidths.filter((width) => width.text.endsWith('per row'));
+    const own = $derived(row.overrideWidth ? 0 : row.objects.filter((choice) => choice.objectWidth && choice.objectWidth !== row.objectWidth).length);
+    const kind = $derived(row.isButtonRow ? 'button' : row.isResultRow ? 'result' : row.isGroupRow ? 'group' : row.isInfoRow ? 'info' : 'cards');
+    function setKind(next: string) {
+        if (next === 'button' || next === 'group') return;
+        Object.assign(row, { isButtonRow: false, isResultRow: next === 'result', isGroupRow: false, isInfoRow: next === 'info' });
+    }
+</script>
+
+<style>
+    select { width:100%; padding:0 8px; }
+    input { width:52px; text-align:center; }
+</style>

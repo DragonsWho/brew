@@ -71,6 +71,9 @@
     {/if}
     {#if bCreatorMode && !preview && lab('quick-prices')}<PriceEditor />{/if}
     {#if barEdit}<PointEditor />{/if}
+    {#if floating && rowEdit.open}{#key rowEdit.open}<RowPanel {...rowEdit.open} onclose={() => rowEdit.open = undefined} />{/key}{/if}
+    {#if floating && cardEdit.open}{#key cardEdit.open}<CardPanel {...cardEdit.open} onclose={() => cardEdit.open = undefined} />{/key}{/if}
+    {#if floating && !paint.on && form.open}<FormDrawer {...form.open} onclose={() => form.open = undefined} />{/if}
     {#if lab('scroll-map') && studio && !preview && !paint.on && mainDiv}<ScrollMap canvas={mainDiv} />{/if}
     {#if paint.on && bCreatorMode && !preview}<Paint />
     {:else if bCreatorMode && !preview && !rule.data && (lab('picture-edges') || lab('picture-frame') || lab('picture-drop'))}<PictureTools />{/if}
@@ -103,10 +106,13 @@
                 {/if}
                 {#each app.rows as row, i (lab('floating-tools') ? row : i)}
                     {@const heading = lab('row-heading') && bCreatorMode && !preview}
-                    {@const onPage = heading && floating && lab('page-tools') && !app.useToolbarBtn && !folded.has(row) && !row.isEditModeOn && checkRequirements(row.requireds)}
+                    {@const onPage = heading && floating && lab('page-tools') && !app.useToolbarBtn && !row.isEditModeOn}
+                    {@const isWaiting = onPage && !checkRequirements(row.requireds)}
+                    {@const isClosed = onPage && (folded.has(row) || isWaiting && !peeked.has(row))}
                     <div data-place-row={floating ? i : undefined} class:row-folded={heading && folded.has(row)} class:position-relative={onPage} class:row-form-open={onPage && row.isSimpleEditMode} class:studio-draft={studio && !preview && row.isEditModeOn} id={lab('first-row') || studio ? 'studio-row-' + i : undefined} class={rowWidthClass(row, $winWidth)} class:hidden={app.hideRowMenu && !checkRequirements(row.requireds)}>
                         {#if onPage}
-                            <RowTools {row} number={i + 1} onfold={() => folded.add(row)} />
+                            <RowTools {row} number={i + 1} {isClosed} onfold={() => isClosed ? unfold(row) : fold(row)} />
+                            {#if isClosed}<FoldedRow {row} {isWaiting} onopen={() => unfold(row)} />{/if}
                         {:else if bCreatorMode && !preview}
                             <div class="p-2 col-12">
                                 <Card class="studio-row-head">
@@ -173,7 +179,7 @@
                         {#if preview}
                             <PlayerRow {row} windowWidth={width} {mainDiv} />
                         {:else}
-                            <AppRow {row} {bCreatorMode} windowWidth={width} {mainDiv} />
+                            <AppRow {row} {bCreatorMode} windowWidth={width} {mainDiv} isPeeked={isWaiting && !isClosed} />
                         {/if}
                         {#if bCreatorMode && !preview && !app.useToolbarBtn && !floating}
                             <div class="p-2 col-12 studio-insert">
@@ -275,23 +281,38 @@
     import PictureTools from './lab/PictureTools.svelte';
     import { paint } from './lab/paint.svelte';
     import { buildDemo } from './lab/demo';
-    import { styleOf, type Look } from './lab/looks';
+    import { PLAIN, styleOf, type Look } from './lab/looks';
     import { useFonts } from '$lib/store/editor/fonts';
     import { receive } from '$lib/store/editor/shared-clip';
     import * as barPoints from './lab/BarPoints.svelte';
     import StudioNav from './lab/StudioNav.svelte';
     import FirstRow from './lab/FirstRow.svelte';
     import { addChoice } from '../store/editor/rows';
-    import { tick } from 'svelte';
+    import { tick, untrack } from 'svelte';
 
     import PlayerRow from '$core/viewer/AppRow.svelte';
 
     import MoveHandle from './lab/MoveHandle.svelte';
     import RowHeading from './lab/RowHeading.svelte';
     import RowTools from './lab/RowTools.svelte';
+    import FoldedRow from './lab/FoldedRow.svelte';
+    import RowPanel from './lab/RowPanel.svelte';
+    import CardPanel from './lab/CardPanel.svelte';
+    import FormDrawer from './lab/FormDrawer.svelte';
+    import { cardEdit, form, rowEdit } from './lab/price.svelte';
     import { SvelteSet } from 'svelte/reactivity';
 
     const folded = new SvelteSet<Row>();
+    /** Rows that wait for their requirements and are looked at all the same. */
+    const peeked = new SvelteSet<Row>();
+    function fold(row: Row) {
+        peeked.delete(row);
+        folded.add(row);
+    }
+    function unfold(row: Row) {
+        folded.delete(row);
+        if (!checkRequirements(row.requireds)) peeked.add(row);
+    }
     let focus = $state(false);
     let preview = $state(false);
     const welcome = $derived((lab('studio') && currentComponent.value === 'appMain') ||
@@ -303,10 +324,10 @@
         if (example && lab('demo-game')) return buildDemo();
         if (lab('new-page') && !example) {
             Object.assign(app, { defaultRowTitle: '', defaultRowText: '', defaultChoiceTitle: '', defaultChoiceText: '' });
-            if (look) {
-                Object.assign(app.styling, styleOf(look));
-                useFonts(look.fonts);
-            }
+            look ??= PLAIN[theme()];
+            Object.assign(app.styling, styleOf(look));
+            useFonts(look.fonts);
+            app.defaultRowWidth = 'col-lg-2';
         }
         if (lab('studio') && app.styling.backgroundColor === defaultApp.styling.backgroundColor) {
             app.styling.backgroundColor = '#999999FF';
@@ -316,6 +337,17 @@
         }
         insertRow(-1, example);
     }
+
+    // A blank game nobody has colored yet follows the theme of the editor.
+    const theme = () => currentTheme.value === 'dark' ? 'dark' : 'light';
+    $effect(() => {
+        const [now, other] = theme() === 'dark' ? [PLAIN.dark, PLAIN.light] : [PLAIN.light, PLAIN.dark];
+        untrack(() => {
+            const s = app.styling;
+            if (s.backgroundColor === other.page && s.objectBgColor === other.card.bg && s.objectBorderColor === other.card.border && s.barBackgroundColor === other.bar.bg)
+                for (const [field, value] of Object.entries(styleOf(now))) if (/color/i.test(field) || field.startsWith('barPoint')) s[field] = value;
+        });
+    });
 
     function escapeMode(event: KeyboardEvent) {
         if (event.key !== 'Escape' || currentDialog !== 'none' || document.querySelector('.mdc-dialog--open')) return;
@@ -352,8 +384,7 @@
         if (lab('new-page') && !example) {
             // Not a form but the page as it will be, with room to write; the first row has a few cards to start with.
             if (app.rows.length === 1) {
-                row.objectWidth = 'col-md-4';
-                for (let i = 0; i < 3; i++) addChoice(row);
+                for (let i = 0; i < 6; i++) addChoice(row);
             }
             await tick();
             document.querySelector(`[data-place-row="${position}"] h2 > .in-place`)?.dispatchEvent(new Event('write'));
@@ -376,7 +407,7 @@
     import Menu from '@smui/menu';
     import Tooltip, { Wrapper } from '$core/custom/tooltip/index';
     import TopAppBar, { Row as AppBarRow } from '@smui/top-app-bar';
-    import { app, defaultApp, currentComponent, winWidth } from '$core/store/state/app.svelte';
+    import { app, defaultApp, currentComponent, currentTheme, winWidth } from '$core/store/state/app.svelte';
     import { cleanActivated } from '$core/store/engine/activation';
     import { dlgVariables } from '$core/store/state/ui.svelte';
     import { toggleTheme } from '$core/store/styling/styling';

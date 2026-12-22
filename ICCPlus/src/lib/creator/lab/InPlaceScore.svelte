@@ -7,7 +7,8 @@
 <script lang="ts">
     import { onMount, type Snippet } from 'svelte';
     import type { Choice, Score } from '$core/store/types';
-    import { isHidden, isSimple, price } from './price.svelte';
+    import { choiceMap } from '$core/store/state/app.svelte';
+    import { isHidden, isSimple, openForm, price } from './price.svelte';
 
     let { score, choice, children }: { score: Score; choice: Choice; children: Snippet } = $props();
     let node: HTMLElement;
@@ -15,7 +16,7 @@
     function ondblclick(e?: MouseEvent) {
         if (e && !(e.target as Element).closest('p')) return;
         if (isSimple(score)) price.open = { score, choice, at: node };
-        else choice.isEditModeOn = true;
+        else openForm(choiceMap.get(choice.id)!.row, choice);
     }
     onMount(() => {
         if (price.fresh === score) {

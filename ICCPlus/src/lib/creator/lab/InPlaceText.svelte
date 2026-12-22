@@ -2,7 +2,7 @@
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <!-- svelte-ignore a11y_click_events_have_key_events -->
 <span bind:this={node} class="in-place-text" class:in-place={canEdit} class:tight={canEdit && !hasBlocks} class:light-text={isLight} class:ghost={isGhost && isOn} contenteditable={isWriting} role={isWriting ? 'textbox' : undefined}
-    aria-label="{kind} {prop === 'title' ? 'title' : 'text'}" data-hint={prop === 'title' ? 'Title' : 'Text'}
+    aria-label="{kind} {prop === 'title' ? 'title' : 'text'}" data-hint="{'objects' in item ? 'Row' : 'Choice'} {prop === 'title' ? 'title' : 'text'}"
     title={!isOn || isWriting ? undefined : canEdit ? 'Double-click to write' : 'This text has HTML of its own: open the card for editing'}
     onclick={() => { if (canEdit && !item[prop]) start(); }} ondblclick={start} oninput={write} onblur={finish} onkeydown={key} onpaste={paste}></span>
 <svelte:window onpointerdowncapture={isWriting ? outside : undefined} />
@@ -18,9 +18,9 @@
 
     let { item, prop, isOn }: { item: Choice | Row; prop: 'title' | 'text' | 'titleText'; isOn: boolean } = $props();
     const kind = $derived('objects' in item ? 'Heading' : 'Choice');
-    // In a game that was started here an empty card or row shows where to write, and a card always shows the place of its text; the
-    // player sees nothing there. In older games what is empty is meant so: the hint comes with the mouse.
-    const isBlank = $derived(lab('new-page') && app.editorReadableIds && isOn && (prop === 'text' ? !item.text : !item.title && !item.text && !item.titleText && !item.image && !item.scores?.length));
+    // In a game that was started here every empty title and text shows its place; the player sees nothing there. In older games
+    // what is empty is meant so: the hint comes with the mouse.
+    const isBlank = $derived(lab('new-page') && app.editorReadableIds && isOn && !item[prop]);
     let isGhost = $state(false);
     $effect(() => { if (isBlank) isGhost = true; });
     let node: HTMLElement;

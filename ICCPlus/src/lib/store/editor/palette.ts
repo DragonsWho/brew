@@ -97,7 +97,7 @@ export function paletteStyle(p: Palette, s: Styling): Record<string, unknown> {
         selBgColorIsOn: true, selFilterBgColor: p.taken, selBorderColorIsOn: true, selFilterBorderColor: mix(p.border, onTaken, .5),
         selCTitleColorIsOn: true, selFilterCTitleColor: onTaken, selCTextColorIsOn: true, selFilterCTextColor: textOnTaken, selATitleColorIsOn: true, selFilterATitleColor: onTaken,
         selATextColorIsOn: true, selFilterATextColor: textOnTaken, selScoreTextColorIsOn: true, selFilterSTextColor: onTaken,
-        barBackgroundColor: p.bar, barTextColor: onBar, barIconColor: onBar, barPointPos: readable(p.accent, [p.bar], 4.5), barPointNeg: readable(isDarkColor(p.bar) ? '#ff8a8a' : '#c2283a', [p.bar], 4.5),
+        barBackgroundColor: p.bar, barTextColor: onBar, barIconColor: readable(p.accent, [p.bar], 4.5), barPointPos: readable(p.accent, [p.bar], 4.5), barPointNeg: readable(isDarkColor(p.bar) ? '#ff8a8a' : '#c2283a', [p.bar], 4.5),
     };
 }
 

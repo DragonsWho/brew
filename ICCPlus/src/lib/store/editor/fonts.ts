@@ -140,3 +140,13 @@ export function tidyFonts(): Promise<unknown> | undefined {
     app.googleFonts = googleFonts.filter((name) => !chosen.has(name) || isUsed(name));
     return Promise.race([Promise.all(mine.filter(isUsed).map(embedFont)), new Promise((done) => setTimeout(done, 8000))]);
 }
+
+/** A name, the address of a font's page, or the code Google gives for a site. */
+export function fontNameIn(text: string) {
+    const link = text.match(/fonts\.google\.com\/(?:noto\/)?(?:specimen|share)\/([^/?#\s"']+)/) ?? text.match(/[?&](?:family|selection\.family)=([^:&"'|]+)/);
+    try {
+        return (link ? decodeURIComponent(link[1]) : text).replace(/[+_\s]+/g, ' ').trim();
+    } catch {
+        return '';
+    }
+}

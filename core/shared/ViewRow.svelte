@@ -1,4 +1,4 @@
-{#if isEnabled}
+{#if open || isEnabled}
     <div class="row gx-0 row-{row.id} row-header row-{row.id}-header row-header-{row.id}{backgroundStyle.isRowBackgroundOverlay ? ' bg-overlay' : ''}" style={row.title !== '' || isBlank ? rowBackground : ''}>
         {#if row.template >= 4 || row.template === 1 || (app.minimizeTemplate && windowWidth <= app.smallerScreenPx)}
             <div class="col-12 m-0 p-0">
@@ -91,7 +91,7 @@
     import { SvelteMap } from 'svelte/reactivity';
     import type { Row, ChoiceOptions } from '../store/types';
 
-    const { row, windowWidth, preloadImages = false, edit }: { row: Row, windowWidth: number, preloadImages?: boolean, /** The editor's own title and text. */ edit?: RowEdit } = $props();
+    const { row, windowWidth, preloadImages = false, open = false, edit }: { row: Row, windowWidth: number, preloadImages?: boolean, /** Editor only: shown even when its requirements are not met. */ open?: boolean, /** The editor's own title and text. */ edit?: RowEdit } = $props();
 
     const blankOptions: ChoiceOptions = {linkedObjects: []};
     const deselectOptions: ChoiceOptions = {linkedObjects: [], isOverImg: true, isOverDlg: true};

@@ -28,7 +28,7 @@ const SECTIONS: Section[] = [
             more: { isSelectableMultiple: true, isMultipleUseVariable: true, numMultipleTimesMinus: 0, numMultipleTimesPluss: 5, initMultipleTimesMinus: 0, multipleUseVariable: 0 } },
         { title: 'Friend price', text: 'A price has a key too: 6, or 2 with “Gives”.', prices: [{ coins: 6, key: 'not "Gives"' }, { coins: 2, key: '"Gives"' }] },
         { title: 'Dice', text: 'Gives 1 to 6 coins.', prices: [{ coins: -1, more: { isRandom: true, minValue: -6, maxValue: -1 } }] }] },
-    { title: 'Only one', text: 'The pencil beside the heading: Allowed choices 1. Another card takes the place of the first.', more: { allowedChoices: 1, objectWidth: 'col-md-4' }, cards: [
+    { title: 'Only one', text: 'The pencil beside the title: the player takes 1. Another card takes the place of the first.', more: { allowedChoices: 1, objectWidth: 'col-md-4' }, cards: [
         { title: 'Warrior' }, { title: 'Mage' }, { title: 'Rogue' }] },
     { title: 'Requirements', text: 'The key on a card, then a click on the cards it needs.', cards: [
         { title: 'Needs one', text: 'The line above writes itself.', rules: '"Mage"' },
@@ -38,17 +38,17 @@ const SECTIONS: Section[] = [
         { title: 'Enough coins', text: 'At least 12.', rules: 'Coins >= 12' },
         { title: 'Opens a row', text: 'Take it and look below.' }] },
     { title: 'A row that waits', text: 'The key on the row: it is not there until “Opens a row” is taken.', rules: '"Opens a row"' },
-    { title: 'Effects', text: 'The pencil on a card, then Functions: what happens when it is taken.', cards: [
+    { title: 'Effects', text: 'The pencil on a card, then All settings, Functions: what happens when it is taken.', cards: [
         { title: 'Takes another', text: '“Costs” comes along.', effect: (id) => ({ activateOtherChoice: true, activateThisChoice: id('Costs') }) },
         { title: 'Lets go', text: '“Costs” is dropped.', effect: (id) => ({ deactivateOtherChoice: true, deactivateThisChoice: id('Costs') }) },
         { title: 'One more', text: '“Only one” allows two.', effect: (id) => ({ addToAllowChoice: true, idOfAllowChoice: [id('Only one')], numbAddToAllowChoice: 1 }) },
         { title: 'Sale', text: 'All prices above: 1 coin better.', effect: (id) => ({ discountOther: true, isDisChoices: true, discountRows: [id('Prices')], discountOperator: '1', discountValue: 1 }) },
         { title: 'Asks a word', text: `Hello, ${NAME}!`, more: { textfieldIsOn: true, customTextfieldIsOn: true, idOfTheTextfieldWord: NAME, wordPromptText: 'Your name?', wordChangeSelect: '', wordChangeDeselect: 'stranger' } },
         { title: 'Own colors', text: 'The brush, then “This card”.', paint: { objectBgColor: '#4A2C5E', objectBorderColor: '#C89BE8', objectTitleColor: '#F6E9FF' } }] },
-    { title: 'Text and parts', text: '“Mark cards” on the toolbar makes text of a card; parts are added with the pencil, Addons.', more: { objectWidth: 'col-md-6' }, cards: [
+    { title: 'Text and parts', text: '“Mark cards” on the toolbar makes text of a card; parts are added with the pencil, All settings, Addon.', more: { objectWidth: 'col-md-6' }, cards: [
         { title: 'Only text', text: 'Nobody can take this one. For rules, notes and stories between the cards.', more: { isNotSelectable: true } },
         { title: 'A card with parts', text: 'Each part can be taken, and have a price and a key.', parts: ['A free part', 'This one appears for a mage'] }] },
-    { title: 'What was taken', text: 'The pencil beside the heading, Row settings: Result row. It shows the player’s choices.', more: { isResultRow: true, resultGroupId: '' } },
+    { title: 'What was taken', text: 'The pencil beside the title: this row shows what the player took.', more: { isResultRow: true, resultGroupId: '' } },
 ];
 
 export function buildDemo() {
@@ -75,7 +75,7 @@ export function buildDemo() {
     for (const { title, text, note = '', cards = [], rules, more } of SECTIONS) {
         createNewRow(-1);
         const row = app.rows[app.rows.length - 1];
-        Object.assign(row, { title, titleText: text, editorNote: note, objectWidth: 'col-md-2', ...more });
+        Object.assign(row, { title, titleText: text, editorNote: note, objectWidth: 'col-lg-2', ...more });
         items.push(row);
         if (rules) later.push(() => row.requireds.push(...readRules(rules)));
         for (const { title, text = '', prices = [], rules, more, effect, parts = [], paint } of cards) {

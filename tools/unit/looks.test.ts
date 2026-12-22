@@ -2,7 +2,7 @@
 // Every ready look can be read: contrast by WCAG, 4.5 for texts, 3 for big titles.
 import { expect, it } from 'vitest';
 import { defaultApp } from '$core/store/state/app.svelte';
-import { LOOKS, styleOf } from '$lib/creator/lab/looks';
+import { LOOKS, PLAIN, styleOf } from '$lib/creator/lab/looks';
 import { contrast } from '$lib/store/editor/color';
 
 const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
@@ -12,7 +12,7 @@ const over = (hex: string, below: string) => { // a half-transparent color on wh
 };
 const colors = (gradient?: string) => gradient?.match(/#[0-9A-F]{6}/gi) ?? [];
 
-it.each(LOOKS.map((look) => [look.name, look] as const))('%s', (_, { page, head, card, taken, bar }) => {
+it.each([...LOOKS, PLAIN.light, PLAIN.dark].map((look) => [`${look.name} ${look.mood}`, look] as const))('%s', (_, { page, head, card, taken, bar }) => {
     const bad: string[] = [];
     const check = (what: string, text: string, backs: string[], least: number) => { for (const back of backs) if (contrast(text, back) < least) bad.push(`${what} ${text} on ${back}: ${contrast(text, back).toFixed(1)}`); };
     const heads = head.gradient ? colors(head.gradient) : [over(head.bg ?? page, page)], cards = card.gradient ? colors(card.gradient) : [over(card.bg, page)];

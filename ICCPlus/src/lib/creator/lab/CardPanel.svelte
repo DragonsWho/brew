@@ -1,0 +1,89 @@
+<!-- The everyday settings of a card, beside it; the rest is one button away (EditObject.svelte). -->
+<SidePanel {at} side label="Card settings" title={choiceName(choice)} {onclose}>
+    <section>
+        <button class="picture" onclick={() => pickImage(choice, 'image')}>{#if choice.image}<img src={choice.image} alt="" />Another picture{:else}Add a picture{/if}</button>
+        {#if choice.image}<PicturePlace kind="choice" template={choice.template} onpick={(template) => choice.template = template} />{/if}
+    </section>
+    <section>
+        <h4>The player can take it</h4>
+        <div class="line" role="group" aria-label="The player can take it">
+            <button aria-pressed={taken === 'once'} disabled={choice.isActive} onclick={() => setTaken('once')}>Once</button>
+            <button style:flex="1.7" aria-pressed={taken === 'many'} disabled={choice.isActive} onclick={() => setTaken('many')}>Several times</button>
+            <button aria-pressed={taken === 'info'} disabled={choice.isActive} onclick={() => setTaken('info')}>Never</button>
+        </div>
+        {#if choice.isActive}<small>It is taken now: click the card first, then change this.</small>
+        {:else if taken === 'many' && choice.isMultipleUseVariable}
+            <label class="line">At most <input type="number" min="1" value={choice.numMultipleTimesPluss} oninput={(e) => { const n = Math.trunc(e.currentTarget.valueAsNumber); if (n > 0) choice.numMultipleTimesPluss = n; }} /> times</label>
+        {:else if taken === 'info'}<small>Only a text to read.</small>{/if}
+    </section>
+    <section>
+        <h4>Prices</h4>
+        {#each choice.scores ?? [] as score (score)}
+            <button class="item" onclick={(e) => { if (isSimple(score)) price.open = { score, choice, at: e.currentTarget }; else openAll(); }}><span>{score.beforeText} <b>{isSimple(score) ? Math.abs(score.value) : '…'}</b> {score.afterText}</span>{#if score.requireds.length}<i class="mdi mdi-key"></i>{/if}</button>
+        {/each}
+        <button class="item add" onclick={newPrice}>+ Price</button>
+    </section>
+    <section>
+        <h4>Needs</h4>
+        {#each choice.requireds as rule (rule)}<button class="item" onclick={needs}><span>{reqSentence(rule)}</span></button>{/each}
+        <button class="item add" onclick={needs}>{choice.requireds.length ? 'Change' : '+ Requirement'}</button>
+    </section>
+    <section>
+        <label class="line width">Width <select value={choice.objectWidth} onchange={(e) => choice.objectWidth = e.currentTarget.value}>
+            {#each objectWidths as { text, value } (value)}<option {value}>{value ? text : 'As the row says'}</option>{/each}
+            {#if !objectWidths.some((x) => x.value === choice.objectWidth)}<option value={choice.objectWidth}>{choice.objectWidth}</option>{/if}
+        </select></label>
+    </section>
+    <section><button class="all" onclick={openAll}>Effects, parts, all settings</button></section>
+</SidePanel>
+
+<script lang="ts">
+    import { tick } from 'svelte';
+    import { objectWidths } from '$core/store/state/app.svelte';
+    import type { Choice, Row } from '$core/store/types';
+    import { choiceName } from '$lib/store/editor/labels';
+    import { putPrice } from '$lib/store/editor/objects';
+    import { toggle } from '$lib/store/editor/stamps';
+    import { pickImage } from '$lib/store/editor/ui-misc';
+    import PicturePlace from './PicturePlace.svelte';
+    import { isSimple, openForm, price } from './price.svelte';
+    import { reqSentence } from './req-sentence';
+    import { rule } from './rule.svelte';
+    import SidePanel from './SidePanel.svelte';
+
+    let { row, choice, at, onclose }: { row: Row; choice: Choice; at: HTMLElement; onclose: () => void } = $props();
+    const taken = $derived(choice.isNotSelectable ? 'info' : choice.isSelectableMultiple ? 'many' : 'once');
+    function setTaken(next: string) {
+        if (next === taken) return;
+        if (choice.isNotSelectable) toggle({ kind: 'info' }, choice);
+        if (choice.isSelectableMultiple !== (next === 'many') && (choice.isSelectableMultiple || next === 'many')) toggle({ kind: 'many' }, choice);
+        if (next === 'info') toggle({ kind: 'info' }, choice);
+    }
+    async function newPrice(e: MouseEvent) {
+        const list = (e.currentTarget as Element).parentElement!;
+        const score = putPrice(choice, price.lastPoint, 5);
+        await tick();
+        price.open = { score, choice, at: [...list.querySelectorAll<HTMLElement>('.item:not(.add)')].at(-1)! };
+    }
+    function needs() {
+        const it = choice;
+        onclose();
+        rule.data = it;
+    }
+    function openAll() {
+        const [at, it] = [row, choice];
+        onclose();
+        openForm(at, it);
+    }
+</script>
+
+<style>
+    .item { display:flex; align-items:center; gap:8px; width:100%; min-height:34px; height:auto !important; margin-bottom:5px; padding:5px 10px; text-align:left; }
+    .item span { flex:1; }
+    .add { margin:0; justify-content:center; background:transparent !important; box-shadow:inset 0 0 0 1px #8886; }
+    .add:hover { background:#85889438 !important; }
+    label { gap:8px; margin-top:7px; }
+    label input { width:70px; text-align:center; }
+    .width { margin:0; }
+    .width select { flex:1; padding:0 8px; }
+</style>

@@ -76,6 +76,14 @@ export const LOOKS: Look[] = [
         taken: { bg: '#A33C0B', border: '#FFC46B', title: '#FFF4DE', text: '#FFEBD6' }, bar: { bg: '#100704', text: '#FFB45C', plus: '#FFE08A', minus: '#FF8068' }, fonts: ['Almendra', 'Alegreya'], sizes: [190, 110], radius: 8, shadow: { color: '#FF6A1A22', blur: 18 } },
 ];
 
+/** A new game without a look: quiet greys in the tone of the editor, so cards have an edge from the start. */
+export const PLAIN: Record<'light' | 'dark', Look> = {
+    light: { name: 'Blank', mood: 'Light', page: '#A6A8AD', head: { title: '#1B1D22', text: '#33363E' }, card: { bg: '#C4C6CB', border: '#6D717C', width: 2, title: '#1B1D22', text: '#2B2E36', price: '#5B1622' },
+        taken: { bg: '#E3E5EA', border: '#454955', title: '#1B1D22', text: '#2B2E36' }, bar: { bg: '#8E929D', text: '#1B1D22', plus: '#0F4326', minus: '#6B0F1D' }, fonts: ['Inter', 'Inter'], sizes: [140, 95], radius: 14 },
+    dark: { name: 'Blank', mood: 'Dark', page: '#17181B', head: { title: '#F0F0F3', text: '#C6C8CF' }, card: { bg: '#24262B', border: '#565B69', width: 2, title: '#F0F0F3', text: '#D2D4DA', price: '#FF9AA6' },
+        taken: { bg: '#3B3F4B', border: '#A9AFC0', title: '#FFFFFF', text: '#E6E7EC' }, bar: { bg: '#0F1012', text: '#E4E5EA', plus: '#8FDCA8', minus: '#FF8F8F' }, fonts: ['Inter', 'Inter'], sizes: [140, 95], radius: 14 },
+};
+
 const PARTS = { ...filterStyling, ...textStyling, ...backgroundStyling, ...objectStyling, ...addonStyling, ...rowStyling, ...pointBarStyling };
 // The author's layout stays: how wide things are and how much air there is above and below.
 const LAYOUT = ['rowMargin', 'rowBodyMarginSides', 'rowBodyMarginTop', 'rowBodyMarginBottom', 'rowHeaderMarginBottom', 'rowTextPaddingX', 'rowTextPaddingY', 'rowButtonXPadding', 'rowButtonYPadding',

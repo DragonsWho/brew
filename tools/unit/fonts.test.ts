@@ -2,7 +2,7 @@
 // Google fonts are put into the project: with the letters the game has, without those only tried on.
 import { beforeEach, expect, it, vi } from 'vitest';
 import { app, makeDefaultApp } from '$core/store/state/app.svelte';
-import { embedFont, insideOf, tidyFonts, useFonts } from '$lib/store/editor/fonts';
+import { embedFont, fontNameIn, insideOf, tidyFonts, useFonts } from '$lib/store/editor/fonts';
 
 const sheet = (name: string) => [['cyrillic', 'U+0301, U+0400-045F'], ['greek', 'U+0370-03FF'], ['latin', 'U+0000-00FF']]
     .map(([part, range]) => `/* ${part} */\n@font-face {\n  font-family: '${name}';\n  src: url(https://fonts.gstatic.com/${name}/${part}.woff2) format('woff2');\n  unicode-range: ${range};\n}`).join('\n');
@@ -57,3 +57,10 @@ it('leaves the fonts of other games alone', async () => {
     expect(tidyFonts()).toBe(undefined);
     expect(app.googleFonts).toEqual(['Roboto Slab']);
 });
+
+it.each([
+    ['Playfair Display', 'Playfair Display'], ['  open  sans ', 'open sans'],
+    ['https://fonts.google.com/specimen/Playfair+Display', 'Playfair Display'], ['https://fonts.google.com/specimen/Exo+2?query=exo', 'Exo 2'],
+    ['https://fonts.google.com/noto/specimen/Noto+Sans+KR', 'Noto Sans KR'], ['https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400&display=swap', 'Fira Sans'],
+    ['<link href="https://fonts.googleapis.com/css2?family=Inter&display=swap" rel="stylesheet">', 'Inter'], ['https://fonts.google.com/selection/embed?selection.family=Lora:wght@400', 'Lora'],
+])('reads the font in %s', (text, name) => expect(fontNameIn(text)).toBe(name));
