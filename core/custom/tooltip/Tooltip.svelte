@@ -6,17 +6,16 @@
 >
   <div class="mdc-tooltip__surface">
     {#key tooltipVariables.text}
-      {@html DOMPurify.sanitize(tooltipVariables.text, sanitizeArg)}
+      {@html clean(tooltipVariables.text)}
     {/key}
   </div>
 </div>
 
 <script lang="ts">
-  import DOMPurify from 'dompurify';
   import { onDestroy } from 'svelte';
   import { createPopper, type Instance } from '@popperjs/core';
   import { tooltipVariables } from './store.svelte';
-  import { sanitizeArg } from '../../store/state/app.svelte';
+  import { clean } from '../../store/text/html';
 
   let el = $state<HTMLElement>();
   let popper: Instance | null = null;
