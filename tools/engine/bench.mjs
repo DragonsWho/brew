@@ -57,15 +57,19 @@ function play(side, part, list, dump, cov) {
     p.stdout.on('data', (d) => (log += d)); p.stderr.on('data', (d) => (log += d));
     p.on('exit', async (code) => {
       clearInterval(watch);
-      if (!hung) return code ? reject(new Error(log.slice(-1500))) : resolve([out]);
+      if (!hung && code === 0) return resolve([out]);
+      // A process that dies (seen twice, no message) starts again at the game it was on; if it dies there again, that is a result.
       const n = fs.existsSync(out) ? read(out).length : 0;
-      fs.appendFileSync(out, JSON.stringify({ id: list[n].id, trace: ['HANG'] }) + '\n');
-      const rest = list.slice(n + 1);
-      try { resolve([out, ...(rest.length ? await play(side, `${part}+`, rest, dump, cov) : [])]); } catch (e) { reject(e); }
+      const again = !hung && String(part).endsWith('r') && n === 0;
+      if (!hung && (!list[n] || cov)) return reject(new Error(log.slice(-1500)));
+      if (!hung) console.log(`  process ${side}-${part} died at ${list[n].id}: ${log.trim().slice(-300) || 'no output'}`);
+      if (hung || again) fs.appendFileSync(out, JSON.stringify({ id: list[n].id, trace: [hung ? 'HANG' : 'DIED'] }) + '\n');
+      const rest = list.slice(hung || again ? n + 1 : n);
+      try { resolve([out, ...(rest.length ? await play(side, `${part}${hung ? '+' : 'r'}`, rest, dump, cov) : [])]); } catch (e) { reject(e); }
     });
   });
 }
-const read = (f) => fs.readFileSync(f, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+const read = (f) => fs.readFileSync(f, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l));
 
 const parts = Array.from({ length: jobs }, (_, i) => games.filter((_, k) => k % jobs === i));
 
