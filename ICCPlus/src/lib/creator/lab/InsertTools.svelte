@@ -1,12 +1,16 @@
 <script lang="ts">
     import PlacementTargets from './PlacementTargets.svelte';
-    import { app } from '$core/store/state/app.svelte';
+    import { app, choiceMap } from '$core/store/state/app.svelte';
+    import type { Choice } from '$core/store/types';
+    import { addPrice } from '$lib/store/editor/objects';
+    import { lab } from './flags.svelte';
+    import { price } from './price.svelte';
     import { pasteRow } from '$lib/store/editor/rows';
     import { reqSentence } from './req-sentence';
 
     let { canvas, insertRow }: { canvas: HTMLDivElement; insertRow: (index: number) => void } = $props();
-    type Mode = 'row' | 'choice' | 'paste' | 'pasteRow';
-    type Target = { row: number; choice?: number; label: string; rect: DOMRect };
+    type Mode = 'row' | 'choice' | 'paste' | 'pasteRow' | 'price';
+    type Target = { row: number; choice?: number; card?: Choice; label: string; rect: DOMRect };
     let mode = $state<Mode>();
     type Origin = { row: number; index?: number };
     let moving = $state<Origin>();
@@ -14,6 +18,12 @@
     let drag = $state<{ x:number; y:number }>();
     let press: { id:number; x:number; y:number; tool:Mode; origin?:Origin } | undefined;
     let clipboard = $state(false);
+    let prices = $state(false);
+    // The ready prices: one that costs and one that gives for each point type; without any, the first type is made.
+    type Ready = { id?: string; name: string; value: number };
+    const readyPrices = $derived<Ready[]>((app.pointTypes.length ? app.pointTypes.map(({ id, name }) => ({ id, name: name || id })) : [{ id: undefined, name: 'Points' }])
+        .flatMap((point) => [{ ...point, value: 5 }, { ...point, value: -5 }]));
+    let ready: Ready | undefined;
     let target = $state<Target>();
     let pointer: { x: number; y: number } | undefined;
 
@@ -23,7 +33,7 @@
         if (press && canvas.hasPointerCapture(press.id)) canvas.releasePointerCapture(press.id);
         press = drag = undefined;
         target = pointer = undefined;
-        clipboard = false;
+        clipboard = prices = false;
     }
 
     function grip(e: MouseEvent) {
@@ -39,7 +49,8 @@
         if (!e.isPrimary || e.button !== 0) return;
         const origin = grip(e);
         const tool = origin ? (origin.index === undefined ? 'row' : 'choice') : e.target instanceof Element && e.target.closest<HTMLElement>('[data-drag-tool]')?.dataset.dragTool;
-        if (tool === 'row' || tool === 'choice' || tool === 'paste') {
+        if (tool === 'row' || tool === 'choice' || tool === 'paste' || tool === 'price') {
+            if (tool === 'price') ready = readyPrices[Number((e.target as Element).closest<HTMLElement>('[data-price]')!.dataset.price)];
             press = { id:e.pointerId, x:e.clientX, y:e.clientY, tool, origin };
         }
     }
@@ -52,17 +63,17 @@
             canvas.setPointerCapture(press.id);
             mode = press.tool;
             moving = press.origin;
-            clipboard = false;
+            clipboard = prices = false;
         }
         drag = { x:e.clientX, y:e.clientY };
-        if (mode === 'paste') aim(e);
+        if (mode === 'paste' || mode === 'price') aim(e);
     }
 
     function release(e: PointerEvent) {
         if (!press || e.pointerId !== press.id) return;
         press = undefined;
         if (!drag) return;
-        if (mode === 'paste') place(e);
+        if (mode === 'paste' || mode === 'price') place(e);
         else targets?.drop(e.clientX, e.clientY);
         if (drag) select();
     }
@@ -101,6 +112,7 @@
 
     function locate(x: number, y: number): Target | undefined {
         const elements = document.elementsFromPoint(x, y);
+        if (mode === 'price') return locateCard(elements);
         const section = elements.find(el => el.hasAttribute('data-place-row'));
         if (!section || !canvas.contains(section)) return;
         const row = Number(section.getAttribute('data-place-row'));
@@ -112,20 +124,35 @@
             rect: (card ?? section.querySelector('.studio-row-form') ?? section).getBoundingClientRect() };
     }
 
+    // A price goes on any card, whether its row is open for editing or not.
+    function locateCard(elements: Element[]): Target | undefined {
+        const el = elements.find((el) => el.matches('[data-card], [data-place-choice]')) as HTMLElement | undefined;
+        if (!el || !canvas.contains(el)) return;
+        const row = Number(el.closest<HTMLElement>('[data-place-row]')?.dataset.placeRow);
+        const card = el.dataset.card === undefined ? app.rows[row]?.objects[Number(el.dataset.placeChoice)] : choiceMap.get(el.dataset.card)?.choice as Choice;
+        if (!card) return;
+        return { row, card: card.isActive ? undefined : card, label: card.isActive ? 'Deselect this choice first' : 'Drop the price here', rect: el.getBoundingClientRect() };
+    }
+
     function aim(e: MouseEvent) {
         pointer = { x: e.clientX, y: e.clientY };
         target = locate(pointer.x, pointer.y);
     }
 
     function refresh() {
-        if (mode === 'paste' && pointer) target = locate(pointer.x, pointer.y);
+        if ((mode === 'paste' || mode === 'price') && pointer) target = locate(pointer.x, pointer.y);
     }
 
     function place(e: MouseEvent) {
         const hit = locate(e.clientX, e.clientY);
         if (!hit) return;
         const action = mode;
+        if (action === 'price' && !hit.card) return;
         select();
+        if (action === 'price') {
+            price.fresh = addPrice(hit.card!, ready?.id, ready?.value ?? 5);
+            return;
+        }
         const row = app.rows[hit.row];
         if (action === 'paste') {
             const dest = hit.choice === undefined ? row : row.objects[hit.choice];
@@ -146,13 +173,16 @@
         placeRow={mode === 'choice' ? undefined : mode === 'pasteRow' ? pasteRow : insertRow} />
 {:else if mode}
     <button class="aim" aria-label="Place item" onpointermove={aim} onclick={place}></button>
+    {#if mode === 'price' && drag && ready}
+        <span class="chip lifted" style:left={drag.x + 'px'} style:top={drag.y + 'px'}>{@render amount(ready)}</span>
+    {/if}
     {#if target}
         {@const r = target.rect}
         <div class="marker paste" style:left={r.x+'px'} style:top={r.y+'px'}
             style:width={r.width+'px'} style:height={r.height+'px'}></div>
     {/if}
     <div class="hint">
-        {target?.label ?? 'Choose a row or card in edit mode'}
+        {target?.label ?? (mode === 'price' ? 'Choose a card' : 'Choose a row or card in edit mode')}
         <button aria-label="Cancel placement" onclick={() => select()}>Esc ×</button>
     </div>
 {/if}
@@ -163,10 +193,26 @@
     <button data-drag-tool="choice" title="Insert choice" aria-label="Insert choice" aria-pressed={mode === 'choice'} onclick={() => select('choice')}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20H3V4h18v8M7 8h10M7 12h5m5 1v8m-4-4h8"/></svg>
     </button>
+    {#if lab('quick-prices')}
+        <button title="Prices" aria-label="Prices" aria-expanded={prices} onclick={() => { const open = !prices; select(); prices = open; }}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12V4h8l10 10-8 7zM7.5 8h.01" stroke-linecap="round"/></svg>
+        </button>
+    {/if}
     <button title="Clipboard" aria-label="Clipboard" aria-expanded={clipboard} onclick={() => { const open = !clipboard; select(); clipboard = open; }}>
         <i class="mdi mdi-clipboard-outline"></i>
         {#if app.tmpRequired?.length}<small>{app.tmpRequired.length}</small>{/if}
     </button>
+    {#if prices}
+        <section>
+            <strong>Prices</strong>
+            <p>Drag one onto a card, then type the amount.</p>
+            <div class="chips">
+                {#each readyPrices as item, i (i)}
+                    <button class="chip" data-drag-tool="price" data-price={i} onclick={() => { ready = item; select('price'); }}>{@render amount(item)}</button>
+                {/each}
+            </div>
+        </section>
+    {/if}
     {#if clipboard}
         <section>
             <strong>Clipboard</strong>
@@ -184,6 +230,7 @@
         </section>
     {/if}
 </aside>
+{#snippet amount(item: Ready)}{item.value > 0 ? 'Costs' : 'Gives'} <b>{Math.abs(item.value)}</b> {item.name}{/snippet}
 
 <style>
     aside, .hint { position:fixed; z-index:62; display:flex; align-items:center; }
@@ -200,6 +247,9 @@
     section p { margin:6px 0; }
     section button { width:100%; background:var(--input); text-align:left; cursor:grab; overflow-wrap:anywhere; max-height:40vh; overflow:auto; }
     span { display:block; }
+    .chips { display:grid; grid-template-columns:1fr 1fr; gap:6px; max-height:50vh; overflow:auto; }
+    section .chip { border-radius:16px; padding:6px 12px; }
+    .lifted { position:fixed; z-index:64; pointer-events:none; transform:translate(-50%, -130%) rotate(-2deg); padding:6px 14px; border-radius:16px; color:var(--ink); background:var(--panel); box-shadow:0 10px 24px #10152645; font:14px/1.4 system-ui; }
     .aim, .marker { position:fixed; z-index:60; border-radius:0; }
     .aim, .aim:hover { inset:0; width:100%; height:100%; background:transparent; cursor:crosshair; }
     .marker { pointer-events:none; background:var(--accent); box-shadow:0 0 0 1px #fff9; }

@@ -1,0 +1,89 @@
+<!-- [ − 5 + ] next to a price: an amount, costs or gives, which points, delete. -->
+<svelte:window onscrollcapture={place} onresize={place} onpointerdowncapture={outside} />
+{#if open}
+    <div bind:this={node} class="price-editor" role="dialog" aria-label="Price" style:left={x + 'px'} style:top={y + 'px'}>
+        {#if open.choice.isActive}
+            <span class="note">Deselect the choice to change its price</span>
+        {:else}
+            <button class="kind" title="Costs or gives" onclick={() => change(-open.score.value)}>{isGain ? 'Gives' : 'Costs'}</button>
+            <button aria-label="Less" onclick={() => step(-1)}>−</button>
+            <input type="number" min="0" step={point?.allowFloat ? 'any' : 1} aria-label="Amount" value={Math.abs(open.score.value)} use:focus
+                oninput={(e) => { const n = e.currentTarget.valueAsNumber; if (!Number.isNaN(n)) change(isGain ? -Math.abs(n) : Math.abs(n)); }}
+                onkeydown={(e) => { if (e.key === 'Enter' || e.key === 'Escape') { e.stopPropagation(); price.open = undefined; } }} />
+            <button aria-label="More" onclick={() => step(1)}>+</button>
+            {#if app.pointTypes.length > 1 || !point}
+                <select aria-label="Points" value={open.score.id} onchange={(e) => changePrice(open.score, open.score.value, e.currentTarget.value)}>
+                    {#each app.pointTypes as type (type.id)}<option value={type.id}>{type.name || type.id}</option>{/each}
+                </select>
+            {/if}
+            <button aria-label="Delete price" title="Delete price" onclick={remove}><i class="mdi mdi-trash-can"></i></button>
+        {/if}
+    </div>
+{/if}
+
+<script lang="ts">
+    import { app, pointTypeMap } from '$core/store/state/app.svelte';
+    import { changePrice, removeScore } from '$lib/store/editor/objects';
+    import { price } from './price.svelte';
+
+    const open = $derived(price.open!);
+    const point = $derived(open && pointTypeMap.get(open.score.id));
+    let node = $state<HTMLElement>();
+    let x = $state(0);
+    let y = $state(0);
+    // A price of 0 has no sign: it stays what it was.
+    let isGain = $state(false);
+    $effect.pre(() => {
+        if (open && open.score.value !== 0) isGain = open.score.value < 0;
+    });
+
+    const change = (value: number) => changePrice(open.score, value);
+    function step(by: number) {
+        const amount = Math.max(0, Math.abs(open.score.value) + by);
+        change(isGain ? -amount : amount);
+    }
+    function remove() {
+        const { choice, score } = open;
+        price.open = undefined;
+        removeScore(choice, choice.scores.indexOf(score));
+    }
+
+    function place() {
+        if (!open || !node) return;
+        const at = open.at.getBoundingClientRect();
+        const { width, height } = node.getBoundingClientRect();
+        x = Math.max(6, Math.min(innerWidth - width - 6, at.left + at.width / 2 - width / 2));
+        y = at.bottom + 6 + height < innerHeight ? at.bottom + 6 : at.top - height - 6;
+    }
+    $effect(() => {
+        if (open && node) place();
+    });
+    function outside(e: PointerEvent) {
+        const at = e.target as Node;
+        if (open && !node?.contains(at) && !open.at.contains(at)) price.open = undefined;
+    }
+    function focus(input: HTMLInputElement) {
+        input.focus({ preventScroll: true });
+        input.select();
+    }
+</script>
+
+<style>
+    .price-editor {
+        position:fixed; z-index:62; display:flex; align-items:center; gap:2px; padding:4px; border-radius:10px;
+        color:var(--ink, #202127); background:var(--panel, #d5d6da); border:1px solid #80838b66; box-shadow:0 4px 16px #0004; font:14px/1.4 system-ui;
+    }
+    button { min-width:34px; height:34px; border:0; border-radius:6px; background:transparent; color:inherit; font:inherit; }
+    button:not(.kind, :last-child) { font-size:20px; }
+    button:hover { background:#85889438; }
+    .kind { padding:0 10px; font-weight:600; }
+    input, select { height:34px; border:0; border-radius:6px; background:var(--input, #fff); color:inherit; }
+    input { width:64px; text-align:center; font-size:17px; font-weight:600; appearance:textfield; }
+    input::-webkit-inner-spin-button { appearance:none; }
+    select { max-width:130px; padding:0 6px; }
+    .note { padding:6px 10px; }
+    @media (prefers-reduced-motion:no-preference) {
+        .price-editor { animation:grow .14s ease-out; transform-origin:50% 0; }
+        @keyframes grow { from { opacity:0; transform:scale(.9); } }
+    }
+</style>

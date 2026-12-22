@@ -2,11 +2,11 @@
 // indexes in step with app.rows / app.backpack. Always works on the element inside the project (the reactive one),
 // never on the plain copy that was inserted.
 
-import { app, activatedMap, choiceMap, groupMap, objectDesignMap, rowDesignMap, rowMap, scoreSet, tmpActivatedMap } from '$core/store/state/app.svelte';
+import { app, activatedMap, choiceMap, groupMap, objectDesignMap, pointTypeMap, rowDesignMap, rowMap, scoreSet, tmpActivatedMap } from '$core/store/state/app.svelte';
 import { checkDupId, generateId } from '$core/store/text/labels';
 import { deleteDiscount } from '$core/store/engine/discount';
 import { renameRefs } from './refs';
-import type { Addon, Choice, Row, Score, SelectableAddon } from '$core/store/types';
+import type { Addon, Choice, PointType, Row, Score, SelectableAddon } from '$core/store/types';
 
 type Kind = 'row' | 'choice' | 'addon';
 /** Gives the id of an added element; the default is a new random one, an import keeps the old one if it is free. */
@@ -73,6 +73,36 @@ export function addScore(obj: Choice | SelectableAddon) {
         afterText: app.defaultAfterPoint,
         showScore: app.defaultUseShowScore
     });
+}
+const nameOf = (point: PointType) => point.name.trim() || 'points';
+const wordsOf = (point: PointType, isGain: boolean) => point.useScoreText ? [point.scoreBeforeText ?? '', point.scoreAfterText ?? '']
+    : [point.plussOrMinusAdded ? '' : isGain ? 'Gain:' : app.defaultBeforePoint, nameOf(point)];
+
+/** A ready price: `value` is what the choice costs, below 0 what it gives. Without a point type the project gets its first one. */
+export function addPrice(obj: Choice | SelectableAddon, pointId: string | undefined, value: number): Score {
+    let point = pointTypeMap.get(pointId ?? '');
+    if (!point) {
+        const id = generateId(0, 4, 'point');
+        app.pointTypes.push({ id, name: 'Points', startingSum: 0, initValue: 0, activatedId: '', beforeText: 'Points:', afterText: '', category: -1 });
+        point = app.pointTypes[app.pointTypes.length - 1];
+        pointTypeMap.set(id, point);
+    }
+    addScore(obj);
+    const score = obj.scores[obj.scores.length - 1];
+    const [beforeText, afterText] = wordsOf(point, value < 0);
+    Object.assign(score, { id: point.id, value, beforeText, afterText, showScore: true });
+    return score;
+}
+/** Another amount or point type; the words around it follow unless the author has written own ones. */
+export function changePrice(score: Score, value: number, pointId = score.id) {
+    const old = pointTypeMap.get(score.id), point = pointTypeMap.get(pointId);
+    if (old && point) {
+        const before = wordsOf(old, score.value < 0), after = wordsOf(point, value < 0);
+        if (score.beforeText === before[0]) score.beforeText = after[0];
+        if (score.afterText === before[1]) score.afterText = after[1];
+    }
+    score.id = pointId;
+    score.value = point?.allowFloat ? value : Math.trunc(value);
 }
 export function removeScore(obj: Choice | SelectableAddon, at: number) {
     const [score] = obj.scores.splice(at, 1);

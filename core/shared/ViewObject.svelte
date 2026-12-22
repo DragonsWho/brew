@@ -1,6 +1,6 @@
 <!-- svelte-ignore a11y_click_events_have_key_events -->
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class="d-column choice row-{row.id} choice-{choice.id} {isActive ? 'choice-selected' : 'choice-unselected'} {isEnabled ? 'choice-enabled' : 'choice-disabled'} {(isActive && filterStyle.selOverlayOnImage) || (!isEnabled && filterStyle.reqOverlayOnImage) || (!isActive && backgroundStyle.isObjectBackgroundOverlay) ? 'bg-overlay ' : ''}w-100" style={objectBackground} onclickcapture={activateObject}>
+<div class="d-column choice row-{row.id} choice-{choice.id} {isActive ? 'choice-selected' : 'choice-unselected'} {isEnabled ? 'choice-enabled' : 'choice-disabled'} {(isActive && filterStyle.selOverlayOnImage) || (!isEnabled && filterStyle.reqOverlayOnImage) || (!isActive && backgroundStyle.isObjectBackgroundOverlay) ? 'bg-overlay ' : ''}w-100" style={objectBackground} data-card={edit ? choice.id : undefined} onclickcapture={activateObject}>
     {#if choice.template >= 4 || choice.template === 1 || (app.minimizeTemplate && windowWidth <= app.smallerScreenPx) || row.choicesShareTemplate}
         <div class="d-column{sAddons ? '' : ' flex-fill'} w-100 p-0 align-items-center" style={sAddons ? objectFilter : undefined}>
             {@render oriTitle()}
@@ -8,7 +8,9 @@
                 {@render choiceImage()}
             {/if}
             <div class="w-100">
-                {#if choice.title !== '' && !row.objectTitleRemoved}
+                {#if edit && !row.objectTitleRemoved}
+                    <h3 class="m-0" style={objectTitle}>{@render edit.text('title')}</h3>
+                {:else if choice.title !== '' && !row.objectTitleRemoved}
                     {#key choiceTitleKey}
                         <h3 class="m-0" style={objectTitle}>
                             {@html clean(choiceTitleKey)}
@@ -90,9 +92,17 @@
 {#snippet scores()}
     {#if !row.objectScoreRemoved && !choice.showScoreInAddon}
         {#each choice.scores as score (score)}
-            <ViewScore score={score} row={row} choice={choice} data={choice} />
+            {#if edit}
+                {@render edit.score(score, view)}
+            {:else}
+                {@render view(score)}
+            {/if}
         {/each}
     {/if}
+{/snippet}
+
+{#snippet view(score: Score)}
+    <ViewScore score={score} row={row} choice={choice} data={choice} />
 {/snippet}
 
 {#snippet requireds()}
@@ -104,7 +114,9 @@
 {/snippet}
 
 {#snippet choiceText()}
-    {#if choice.text !== '' && !row.objectTextRemoved}
+    {#if edit && !row.objectTextRemoved}
+        <p class="mb-0" style={objectText}>{@render edit.text('text')}</p>
+    {:else if choice.text !== '' && !row.objectTextRemoved}
         {#key choiceTextKey}
             <p class="mb-0" style={objectText}>
                 {@html clean(choiceTextKey)}
@@ -146,7 +158,9 @@
 
 {#snippet infoColumn()}
     <div class="d-column p-0 text-center" style="max-width: {100 - choiceImageBoxWidth}%">
-        {#if choice.title !== '' && !row.objectTitleRemoved}
+        {#if edit && !row.objectTitleRemoved}
+            <h2 class="mb-0" style={objectTitle}>{@render edit.text('title')}</h2>
+        {:else if choice.title !== '' && !row.objectTitleRemoved}
             {#key choiceTitleKey}<h2 class="mb-0" style={objectTitle}>{@html clean(choiceTitleKey)}</h2>{/key}
         {/if}
         {@render counter(0)}
@@ -178,6 +192,13 @@
     {/if}
 {/snippet}
 
+<script module lang="ts">
+    import type { Snippet } from 'svelte';
+
+    /** The editor's own title, text and scores in a card. What is edited by a click has the class `in-place`. */
+    export type CardEdit = { text: Snippet<['title' | 'text']>; score: Snippet<[Score, Snippet<[Score]>]> };
+</script>
+
 <script lang="ts">
     import { clean } from '../store/text/html';
     import { backgroundImage, border, borderImage, boxShadow, copyTooltip, corners, css, dropShadow, filterCss, filtersOf, imageCss, innerCorner, lookColor, lookGradient, ownRow, textCss, type Look } from './item-style';
@@ -186,7 +207,7 @@
     import ViewMultiChoice from './ViewMultiChoice.svelte';
     import ViewRequired from './ViewRequired.svelte';
     import ViewScore from './ViewScore.svelte';
-	import type { Choice, ChoiceOptions, Row, SelectableAddon } from '../store/types';
+	import type { Choice, ChoiceOptions, Row, Score, SelectableAddon } from '../store/types';
 	import { app } from '../store/state/app.svelte';
 	import { getStyling, hexToRgba, closestByClassPrefix } from '../store/styling/styling';
 	import { checkRequirements } from '../store/engine/requirements';
@@ -194,7 +215,7 @@
 	import { selectObject, deselectObject, selectedOneMore, selectedOneLess } from '../store/engine/select';
     import { tooltip } from '../custom/tooltip/store.svelte';
     
-    const { row, choice,  windowWidth, bCreatorMode, preloadImages = false, isBackpack, mainDiv, isSearch = false }: { row: Row, choice: Choice, windowWidth: number, bCreatorMode?: boolean, preloadImages?: boolean; isBackpack?: boolean, mainDiv?: HTMLDivElement, isSearch?: boolean } = $props();
+    const { row, choice,  windowWidth, bCreatorMode, preloadImages = false, isBackpack, mainDiv, isSearch = false, edit }: { row: Row, choice: Choice, windowWidth: number, bCreatorMode?: boolean, preloadImages?: boolean; isBackpack?: boolean, mainDiv?: HTMLDivElement, isSearch?: boolean, edit?: CardEdit } = $props();
     
     // svelte-ignore state_referenced_locally
     const options: ChoiceOptions = {linkedObjects: [], mainDiv: mainDiv, bCreatorMode: bCreatorMode, isBackpack: isBackpack, isOverDlg: false, isOverImg: false};
@@ -340,6 +361,7 @@
         if (row.isInfoRow) return;
 
         const target = e && e.target ? e.target as HTMLElement : null
+        if (edit && target?.closest('.in-place')) return;
         const origRow = ownRow(row, choice.id);
 
         options.isOverDlg = false;

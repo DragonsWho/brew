@@ -2,7 +2,7 @@
     <div class={objectWidthClass()}>
         <div class:fullHeight={fullHeight} class:position-relative={!!tools} class="d-flex">
             {@render tools?.()}
-            <ViewObject row={row} choice={choice} windowWidth={windowWidth} bCreatorMode={bCreatorMode} preloadImages={preloadImages} isBackpack={isBackpack} mainDiv={mainDiv} isSearch={isSearch} />
+            <ViewObject row={row} choice={choice} windowWidth={windowWidth} bCreatorMode={bCreatorMode} preloadImages={preloadImages} isBackpack={isBackpack} mainDiv={mainDiv} isSearch={isSearch} {edit} />
         </div>
     </div>
 {/if}
@@ -14,9 +14,9 @@
 	import { getStyling } from '../store/styling/styling';
 	import { checkRequirements } from '../store/engine/requirements';
 	import { responsiveColClass } from '../store/layout/columns';
-    import ViewObject from '../shared/ViewObject.svelte';
+    import ViewObject, { type CardEdit } from '../shared/ViewObject.svelte';
     
-    const { row, choice, windowWidth, bCreatorMode = false, preloadImages = false, isBackpack = false, mainDiv, isSearch = false, tools }: { row: Row, choice: Choice, windowWidth: number, bCreatorMode?: boolean, preloadImages?: boolean, isBackpack?: boolean, mainDiv?: HTMLDivElement, isSearch?: boolean, tools?: Snippet } = $props();
+    const { row, choice, windowWidth, bCreatorMode = false, preloadImages = false, isBackpack = false, mainDiv, isSearch = false, tools, edit }: { row: Row, choice: Choice, windowWidth: number, bCreatorMode?: boolean, preloadImages?: boolean, isBackpack?: boolean, mainDiv?: HTMLDivElement, isSearch?: boolean, tools?: Snippet, edit?: CardEdit } = $props();
     let objectStyle = $derived(getStyling('privateObjectIsOn', row, choice));
     let filterStyle = $derived(getStyling('privateFilterIsOn', row, choice));
     

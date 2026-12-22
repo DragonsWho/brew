@@ -56,6 +56,12 @@ build without the lab query ignores the preferences.
     Folded rows stay folded. A brief arrival animation marks the new position.
     System reduced-motion preferences disable the motion and highlight.
 
+17. Click the title or text of a card in a closed row and type. Enter goes from the title to the text, Escape ends.
+    A click beside the text selects the card, as in the game. The wrench stays for everything else. A text whose HTML
+    the check would change is left to the wrench.
+18. Palette → Prices: drag "Costs 5" or "Gives 5" onto a card and type the amount. Click a price on a card to change,
+    turn or delete it. Random and calculated scores open the form; a selected choice must be deselected first.
+
 ## Design decisions
 
 - Keep the classic sequence of add, list, features, design and save. Labels remove the

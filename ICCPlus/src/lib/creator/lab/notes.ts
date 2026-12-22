@@ -36,6 +36,16 @@ export const NOTES: LabNote[] = [
         why: 'Review a rule without scrolling through every input in the row.',
     },
     {
+        id: 'in-place-text', group: 'Choice card', title: 'Write on the card',
+        what: 'Click the title or the text of a card and type, the row stays as the player sees it. Enter goes from the title to the text, Ctrl+B / I / U format, Esc ends. A click elsewhere on the card selects it as before; the wrench opens the full form.',
+        why: 'Fixing one word in a long row should not turn the page into a form.',
+    },
+    {
+        id: 'quick-prices', group: 'Choice card', title: 'Prices to drag onto cards',
+        what: 'The palette on the right offers a "Costs 5" and a "Gives 5" for each point type. Drop one on a card and type the amount; click a price on a card to change it. Random and calculated scores open the form.',
+        why: 'Nine games in ten use points, and most prices are just a number.',
+    },
+    {
         id: 'insert-choice', group: 'Choice card', title: 'Insert after a choice',
         what: 'Use + on any card to insert a blank choice after it. Clone stays separate. The oversized empty card disappears.',
         why: 'A full line of choices should not create another line just to hold an add button.',

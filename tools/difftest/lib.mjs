@@ -85,6 +85,8 @@ export async function openPage(browser, buildDir, projectBytes, seed, seedRandom
 export async function settle(page, fn, arg, maxMs = 6000) {
   let last = '';
   let same = 0;
+  // The editor makes the forms of a big row while the page is idle: on a busy machine that takes longer than maxMs.
+  await page.waitForFunction(() => !document.documentElement.hasAttribute('data-forms-coming'), null, { timeout: 180000 });
   const t0 = Date.now();
   while (Date.now() - t0 < maxMs) {
     const s = JSON.stringify(await page.evaluate(fn, arg));

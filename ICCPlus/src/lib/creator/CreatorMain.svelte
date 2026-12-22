@@ -69,6 +69,7 @@
             </Content>
         </Drawer>
     {/if}
+    {#if bCreatorMode && !preview && lab('quick-prices')}<PriceEditor />{/if}
     <div class="s-main" class:studio-main={studio || preview} class:studio-focus={studio && focus && !preview} style={mainStyle}>
         {#if app.showMusicPlayer}
             <MusicBar style={useAltMenu.value ? 'max-width: 100vw;' : 'max-width: calc(100vw - 56px);'} />
@@ -257,6 +258,7 @@
     import { showPlacement } from './lab/placement-motion';
     import { lab } from './lab/flags.svelte';
     import InsertTools from './lab/InsertTools.svelte';
+    import PriceEditor from './lab/PriceEditor.svelte';
     import StudioNav from './lab/StudioNav.svelte';
     import FirstRow from './lab/FirstRow.svelte';
     import { addChoice } from '../store/editor/rows';

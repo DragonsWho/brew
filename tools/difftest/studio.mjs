@@ -40,6 +40,40 @@ try {
     await page.reload();
     await page.getByRole('button', { name: 'Light theme' }).waitFor();
     await page.getByRole('button', { name: /Try the demo/ }).click();
+
+    {
+        // Writing on the card and prices from the palette, the row stays closed.
+        const card = n => page.locator('[data-card]').nth(n);
+        const objects = () => page.evaluate(() => window.debugApp.rows[0].objects.map(o => [o.title, o.text, o.scores.map(s => [s.beforeText, s.value, s.afterText]), !!o.isActive]));
+        const [[title0, text0], [title1, text1]] = await objects();
+        await card(0).getByLabel('Choice title').click();
+        await page.keyboard.press('End');
+        await page.keyboard.type(' & more');
+        await page.keyboard.press('Enter');
+        await page.keyboard.press('Control+End');
+        await page.keyboard.press('Enter');
+        await page.keyboard.type('1 < 2');
+        await page.keyboard.press('Escape');
+        assert.deepEqual((await objects())[0], [`${title0} & more`, `${text0}\n1 &lt; 2`, [], false]);
+        await page.getByRole('button', { name: 'Prices' }).click();
+        const chip = await page.locator('[data-price="0"]').boundingBox(), to = await card(1).boundingBox();
+        await page.mouse.move(chip.x + 20, chip.y + 10);
+        await page.mouse.down();
+        await page.mouse.move(chip.x - 40, chip.y + 10, { steps: 4 });
+        await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 4 });
+        await page.mouse.up();
+        await page.getByLabel('Amount').waitFor();
+        await page.keyboard.type('12');
+        await page.getByRole('button', { name: 'More', exact: true }).click();
+        assert.deepEqual((await objects())[1], [title1, text1, [['Cost:', 13, 'Points']], false]);
+        await page.getByRole('button', { name: 'Costs', exact: true }).click();
+        assert.deepEqual((await objects())[1][2], [['Gain:', -13, 'Points']]);
+        await page.getByRole('button', { name: 'Delete price' }).click();
+        assert.deepEqual((await objects())[1][2], []);
+    }
+    // The rest of this walk starts from the untouched demo.
+    await page.reload();
+    await page.getByRole('button', { name: /Try the demo/ }).click();
     const row = page.locator('#studio-row-0');
     await page.evaluate(() => document.fonts.ready);
     await row.waitFor();
@@ -77,7 +111,8 @@ try {
         await advanced.nth(index).click();
     }
     await click('Preview');
-    await click('The forest');
+    // Beside the text: a click on the text writes in it.
+    await page.locator('[data-card]').first().click({ position: { x: 6, y: 6 } });
     const download = page.waitForEvent('download');
     await menu.hover();
     await click('Download JSON');
