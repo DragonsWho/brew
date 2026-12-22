@@ -130,12 +130,15 @@ function write(req: Requireds, names: Names): string {
     }).join(' and ')}: ${bare(req, names)}`;
 }
 
+/** One of some choices, the way people say it. */
+const isEither = (req: Requireds) => req.type === 'or' && req.required && !req.requireds?.length && Number(req.orNum ?? 1) === 1 && (req.orRequireds?.length ?? 0) > 1 && req.orRequireds!.every((x) => x.type === 'id' && !x.requireds?.length);
+
 /** `kept`: what the text only points at, by number. */
 export function writeRules(list: Requireds[]) {
     const names = lookUp(), kept: Requireds[] = [];
     const text = list.map((req) => {
         try {
-            const line = write(req, names);
+            const line = isEither(req) ? req.orRequireds!.map((x) => write(x, names)).join(' or ') : write(req, names);
             if (/^if .*: formula|[(,] (if|formula)\b|\((if|formula)\b/.test(line)) throw new Unwritable();
             return line;
         } catch (error) {
@@ -288,8 +291,8 @@ function parser(line: string, names: Names) {
         return all;
     }
     const joined = (all: Requireds[]) => oneOf(all, all.length);
-    function either(): Requireds {
-        const all = [joined(both())];
+    function either(first = both()): Requireds {
+        const all = [joined(first)];
         while (skip('or')) all.push(joined(both()));
         return oneOf(all, 1);
     }
@@ -297,11 +300,11 @@ function parser(line: string, names: Names) {
         let when: Requireds[] = [];
         if (skip('if')) {
             when = both();
-            if (is('or')) when = [oneOf([joined(when), ...(skip('or'), [either()])], 1)];
+            if (is('or')) when = [either(when)];
             need(':');
         }
         let result = both();
-        if (is('or')) result = [oneOf([joined(result), ...(skip('or'), [either()])], 1)];
+        if (is('or')) result = [either(result)];
         if (at < list.length) throw new RuleError(`"${list[at].text}" is not expected here`);
         for (const req of result) req.requireds = copy(when);
         return result;

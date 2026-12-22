@@ -236,7 +236,7 @@
     footer label { display:flex; align-items:center; gap:6px; margin-left:auto; }
     footer input[type=checkbox] { width:16px; height:16px; accent-color:var(--action, #454955); }
     .more { margin-left:auto; font-size:18px; padding:2px 8px; }
-    :global(label) + .more { margin-left:0; }
+    :global(label) + .more { margin-left:0; font-size:inherit; }
     .find { position:relative; }
     .found { position:fixed; bottom:64px; z-index:1; display:grid; width:min(340px, 90%); padding:5px; border-radius:10px; background:var(--panel, #d5d6da); border:1px solid #80838b66; box-shadow:0 4px 18px #0005; }
     .found button { display:flex; justify-content:space-between; gap:12px; text-align:left; }

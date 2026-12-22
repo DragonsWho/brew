@@ -25,8 +25,8 @@ it('writes what it reads', () => {
     for (const line of ['"The forest"', 'not "Lake"', '2 of ("Lake", "Mill", not "The forest")', '1 missing of ("Lake", "Mill")', 'Gold >= 10', '"Soul gems" < Gold * 2 + 5', 'uses("Apple") > 1',
         'taken(row "Places") >= 2', 'taken(group "Magic") != 1', 'taken() <= 3', 'shared("Rich")', 'not shared("Rich")', 'word("hero") = "Bob" or "Ann"', 'if "The forest" and not "Lake": Gold > 3',
         'formula {point:p1} > 3', '"t1"', '"won"', '"Apple" x2', '1 of (2 of ("Lake", "Mill"), Gold = 0)']) expect(again(line)).toBe(line);
-    expect(['forest and lake', '(lake or MILL)', 'not (lake or mill)', 'not gold ≥ 4', 'lake and mill or t1', 'gold = uses(apple)', '# note', 'taken("Places") == 1'].map(again)).toEqual([
-        '"The forest"\n"Lake"', '1 of ("Lake", "Mill")', '2 missing of ("Lake", "Mill")', 'Gold < 4', '1 of (2 of ("Lake", "Mill"), "t1")', 'Gold = 0 + uses("Apple")', '', 'taken(row "Places") = 1']);
+    expect(['forest and lake', '(lake or MILL)', 'lake or mill or forest', 'not (lake or mill)', 'not gold ≥ 4', 'lake and mill or t1', 'gold = uses(apple)', '# note', 'taken("Places") == 1'].map(again)).toEqual([
+        '"The forest"\n"Lake"', '"Lake" or "Mill"', '"Lake" or "Mill" or "The forest"', '2 missing of ("Lake", "Mill")', 'Gold < 4', '1 of (2 of ("Lake", "Mill"), "t1")', 'Gold = 0 + uses("Apple")', '', 'taken(row "Places") = 1']);
 });
 
 it('means what it says', () => {
