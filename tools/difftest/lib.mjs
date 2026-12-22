@@ -137,7 +137,10 @@ export function engineFlagNames() {
   if (engineFlags) return engineFlags;
   const dir = path.join(ROOT, 'core/store/engine');
   const src = fs.readdirSync(dir).filter((f) => f.endsWith('.ts')).map((f) => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n');
-  const names = new Set([...src.matchAll(/[cC]hoice\.(\w+)/g)].map((m) => m[1]));
+  const used = new Set(src.match(/\w+/g));
+  const types = fs.readFileSync(path.join(ROOT, 'core/store/types.ts'), 'utf8');
+  const fields = /export type ChoiceFunc = \{([\s\S]*?)\n\}/.exec(types)[1];
+  const names = new Set([...fields.matchAll(/^\s*(\w+)\??: boolean/gm)].map((m) => m[1]).filter((k) => used.has(k)));
   for (const k of ['isActive', 'isSelectableMultiple', 'forcedActivated', 'isImageUpload']) names.delete(k);
   return (engineFlags = names);
 }

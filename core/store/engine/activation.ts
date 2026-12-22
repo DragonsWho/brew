@@ -7,7 +7,7 @@ import { musicPlayer, bgmVariables, waitingBgmList, muteBgm, stopTimer } from '.
 import { rt } from '../state/runtime';
 import { checkRequirements } from './requirements';
 import { deleteDiscount, emptyDiscount, fillDiscount } from './discount';
-import { setVariables } from './points';
+import { forgetModifiers, setVariables } from './points';
 import { cancelDelayProc, activateTempChoices, cancelPendingForcedDeselect, cancelPendingDeselect } from './selection-queue';
 import { clearStyles, deselectHideContent, deactivateSelf } from './effects';
 import { type AnyChoice, discountedBy, inGroup, named } from './targets';
@@ -149,10 +149,7 @@ export async function cleanActivated(isReset: boolean = true) {
             if (fText !== '') reactivateCode.push(fText);
         }
 
-        delete aChoice.multiplyPointtypeIsOnCheck;
-        delete aChoice.startingSumAtMultiply;
-        delete aChoice.dividePointtypeIsOnCheck;
-        delete aChoice.startingSumAtDivide;
+        forgetModifiers(aChoice);
         delete aChoice.numDiscountChoices;
         delete aChoice.appliedDisChoices;
         

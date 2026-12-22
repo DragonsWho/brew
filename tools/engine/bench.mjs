@@ -39,7 +39,7 @@ function play(side, part, list, dump, cov) {
   const out = path.join(run, `${side}-${part}`), core = sides[side];
   // loadActivated lived in select.ts before it got its own module.
   const entry = `$core/store/engine/${fs.existsSync(path.join(core, 'store/engine/load-build.ts')) ? 'load-build' : 'select'}.ts`.replace('$core', core);
-  const job = { games: list, steps: Number(o.steps || 60), seed: Number(o.seed || 1), flags: [...engineFlagNames()], out, dump, cov, entry, shrink: o.shrink };
+  const job = { games: list, steps: Number(o.steps || 60), seed: Number(o.seed || 1), flags: [...engineFlagNames()], out, dump, cov, entry, shrink: o.shrink, alone: String(part).startsWith('alone') };
   return new Promise((resolve, reject) => {
     const p = spawn('npx', ['vitest', 'run', '--config', 'tools/engine/vitest.config.mts'], {
       cwd: ROOT, env: { ...process.env, ENGINE_CORE: core, ENGINE_JOB: JSON.stringify(job), ENGINE_CACHE: path.join(run, 'cache') }, stdio: ['ignore', 'pipe', 'pipe'], detached: true,

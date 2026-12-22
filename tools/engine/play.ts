@@ -51,9 +51,9 @@ function strip(v: any) {
   }
 }
 const light = () => JSON.stringify([a.pointTypes, a.words, a.variables, [...activatedMap], [...tmpActivatedMap]]);
-// The order of the fields does not matter; sorting them is too slow for the projects of the corpus.
+// The order of the fields does not matter; sorting them is too slow for the projects of the corpus, so only a game played alone (bench.mjs) has them sorted.
 const sorted = (_: string, v: any) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, v[k]])) : v);
-const state = () => JSON.stringify([a.rows, a.backpack, a.pointTypes, a.words, a.variables, a.groups, a.styling, a.showAllAddons, a.btnBackpackIsOn, a.hideBackpackBtn, a.fadeTransitionColor, a.fadeTransitionIsOn, a.fadeTransitionTime, [...activatedMap], [...tmpActivatedMap]], o.games[0]?.path ? undefined : sorted);
+const state = () => JSON.stringify([a.rows, a.backpack, a.pointTypes, a.words, a.variables, a.groups, a.styling, a.showAllAddons, a.btnBackpackIsOn, a.hideBackpackBtn, a.fadeTransitionColor, a.fadeTransitionIsOn, a.fadeTransitionTime, [...activatedMap], [...tmpActivatedMap]], o.games[0]?.path && !o.alone ? undefined : sorted);
 
 /** Blocks of core/store/engine nobody has run, as the text of the compiled module: { file: [[start, end]], source }. */
 async function coverage() {
@@ -80,7 +80,7 @@ const silent: any = new Proxy(function () {}, { get: (_, k) => (k === 'then' || 
 (globalThis as any).AudioContext = silent;
 
 // Errors of tasks nobody waits for count too.
-let lost = 0;
+let lost = 0, stacks = 0;
 process.on('unhandledRejection', (e: any) => { lost++; if (lost < 4) fs.appendFileSync(`${o.out}.errors`, `${e?.stack ?? e}\n`); });
 
 // An endless loop of the engine becomes an error: an action that looks choices up this often never ends.
@@ -107,7 +107,7 @@ async function playGame(project: any, seed: number, full: boolean) {
   let error = '';
   const settle = async (task: Promise<unknown>) => {
     let open = true;
-    task.catch((e) => { error = String(e?.message ?? e).slice(0, 120); }).finally(() => { open = false; });
+    task.catch((e) => { error = String(e?.message ?? e).slice(0, 120); if (++stacks < 4) fs.appendFileSync(`${o.out}.errors`, `${e?.stack ?? e}\n`); }).finally(() => { open = false; });
     for (let i = 0; i < 400 && lookups <= LOOKUPS && (open || timers.size || i < 4); i++) {
       await tick();
       if (wordDialog.currentDialog === 'none' && imgDialog.currentDialog === 'none') continue;

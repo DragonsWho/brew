@@ -162,7 +162,9 @@ export function importElement(type: keyof typeof IMPORTS, content: any, num: num
         renameRefs(insertAddons(choiceMap.get(choice.id)!.row, choice, data, keepId), renamed);
     } else if (type === 'score') {
         resetScores(data);
-        ((parent as Choice).scores ??= []).push(...data);
+        const choice = parent as Choice;
+        choice.scores ??= [];
+        choice.scores.push(...data);
     } else {
         parent!.requireds.push(...data);
     }

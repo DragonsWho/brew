@@ -83,7 +83,8 @@ function pasteScore(data: Choice | SelectableAddon) {
     }
     const scores = copyOf(app.tmpScore);
     resetScores(scores);
-    (data.scores ??= []).push(...scores);
+    data.scores ??= [];
+    data.scores.push(...scores);
 }
 function copyAddons(localChoice: Choice) {
     if (localChoice.addons && localChoice.addons.length > 0) {

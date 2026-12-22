@@ -74,3 +74,14 @@ Next to it: the point bar's text colour is restored from the default ICON colour
 A row that allows one choice, with a choice that activates its neighbour and its own selectable addon: one click and the page
 is frozen. We stop a chain after 10 000 selections without a pause and show a message; the longest chain we have seen in a
 real game is 272.
+
+**13. "Multiply / Divide / Set point type" on several choices.**
+- `undoModifiedSum` and `simulateModifiedSum` read `mdChoice.startingSumAtMultiply[i]` of every later choice, where `i` is the
+  position in the list of the choice being deselected. Choice A multiplies points X and Y, choice B only Y: select A, select
+  B, deselect A → "Cannot read properties of undefined (reading 'value')". With lists of equal length but different points the
+  wrong numbers are used. *Fix:* look the point type up by its id.
+- A choice that multiplies and divides the same point type undoes both twice.
+- Deselecting "Set" restores the sum from before it and loses everything bought in between; deselecting that purchase then
+  gives free points.
+- Division by zero: the check reads `dividedWithThis`, the field is `divideWithThis`.
+- "Clear Selected" removes the multiply and divide marks but not `setPointtypeIsOnCheck`.

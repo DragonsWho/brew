@@ -57,7 +57,7 @@ function activateBest(discounts: Discount[], { stack, stackVal, single, singleVa
 }
 
 /** How many uses of the target a counting discount covers. */
-const covered = (by: AnyChoice, target: AnyChoice) => by.appliedDisChoices?.filter((id) => id === target.id).length ?? 0;
+export const covered = (by: AnyChoice, target: AnyChoice) => by.appliedDisChoices?.filter((id) => id === target.id).length ?? 0;
 
 export function deleteDiscount(score: Score) {
     delete score.tmpDiscount;
