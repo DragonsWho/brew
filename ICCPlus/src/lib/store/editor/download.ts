@@ -83,9 +83,10 @@ export async function exportWithViewer({ isLight = false, onprogress }: Pictures
     try {
         if (compatSource.value) return await exportWithOwnViewer();
         const viewer = app.viewerConfig.useLocalViewer ? './local_viewer.zip' : './web_viewer.zip';
-        const res = await fetch(viewer, { cache: 'no-store' });
-
-        if (!res) throw new Error('Failed to load viewer.');
+        // The hosting of cyoa.cafe takes no .zip inside a game: there the file has another name (tools/pack-hosting.mjs).
+        let res = await fetch(viewer, { cache: 'no-store' });
+        if (!res.ok) res = await fetch(`${viewer}.txt`, { cache: 'no-store' });
+        if (!res.ok) throw new Error('Failed to load viewer.');
 
         const buffer = await res.arrayBuffer();
         const zip = await JSZip.loadAsync(buffer);

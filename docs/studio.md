@@ -156,3 +156,4 @@ The test uses a fresh browser context and a generated example. It needs no catal
     place. A save names the state it was made from; if the account has another one, the author picks: open it, or go on as a copy.
     A page that closed too early is caught up by the next one (`sendAll`). Games with their own engine stay in the browser.
     Measured, 573 pictures: first save 20 s (AVIF), next 0.6 s, opening 0.9 s against a local server.
+    On the site: `npm run build` in `ICCPlus/`, `node tools/pack-hosting.mjs`, the archive goes to the hosting as a game.
