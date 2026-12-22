@@ -137,3 +137,8 @@ describe('lab req-sentence', async () => {
     });
 });
 
+it('a global requirement that needs itself is not met, and does not hang', () => {
+    globalReqMap.set('g', { id: 'g', requireds: [req({ type: 'gid', reqId: 'h' })] } as any);
+    globalReqMap.set('h', { id: 'h', requireds: [req({ type: 'custom', reqId: '{req:g} == 1' })] } as any);
+    expect(checkRequirements([req({ type: 'gid', reqId: 'g' })])).toBe(false);
+});

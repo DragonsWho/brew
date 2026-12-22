@@ -2,26 +2,19 @@ import { type PointType, type ActivatedMap, type ExprNode, type MoreReq, type Re
 import { evalFormula } from './formula';
 import { NUMBER, POINT, CHOICE, GROUP, ROW } from '../constants';
 import { type SvelteMap } from 'svelte/reactivity';
+import { isCounted } from './targets';
 import { globalReqMap, variableMap, activatedMap, pointTypeMap, choiceMap, groupMap, rowMap, app, wordMap } from '../state/app.svelte';
 
+type ActiveMap = SvelteMap<string, ActivatedMap>;
+
+/** Is the point type shown in the point bar? */
 export function checkPointEnable(point: PointType) {
-    if (point.isNotShownPointBar) {
-        if (typeof point.activatedId !== 'undefined' && point.activatedId !== '') {
-            const globalReq = globalReqMap.get(point.activatedId);
-            const variable = variableMap.get(point.activatedId);
-            if (typeof globalReq !== 'undefined') {
-                return checkRequirements(globalReq.requireds);
-            }
-            if (typeof variable !== 'undefined') {
-                return variable.isTrue;
-            }
-            return checkActivated(point.activatedId)
-        }
-        return false;
-    }
-    return true;
+    if (!point.isNotShownPointBar) return true;
+    if (!point.activatedId) return false;
+    return globalReqMap.has(point.activatedId) ? checkGlobal(point.activatedId, activatedMap) ?? false
+        : variableMap.get(point.activatedId)?.isTrue ?? checkActivated(point.activatedId);
 }
-export function checkActivated(str: string, actMap: SvelteMap<string, ActivatedMap> = activatedMap) {
+export function checkActivated(str: string, actMap: ActiveMap = activatedMap) {
     const [key, val = '0'] = str.split('/ON#');
     const num = parseInt(val);
     if (num > 0) {
@@ -58,272 +51,150 @@ export function evaluateNode(node: number | string | ExprNode): number {
         default: return left;
     }
 }
-export function getMoreValue(target: number, moreReq?: MoreReq[], aMap: SvelteMap<string, ActivatedMap> = activatedMap) {
-    let current: number | ExprNode = target;
+const sumOf = (id?: string) => pointTypeMap.get(id!)?.startingSum ?? 0;
+function usesOf(id?: string) {
+    const choice = choiceMap.get(id!)?.choice;
+    return !choice ? 0 : isCounted(choice) ? choice.multipleUseVariable : Number(choice.isActive);
+}
+function selectedInGroups(ids: string[] | undefined, aMap: ActiveMap) {
+    let n = 0;
+    for (const id of ids ?? []) for (const element of groupMap.get(id)?.elements ?? []) if (aMap.has(element)) n += 1;
+    return n;
+}
+function selectedInRows(ids?: string[]) {
+    let n = 0;
+    for (const id of ids ?? []) n += rowMap.get(id)?.currentChoices ?? 0;
+    return n;
+}
 
-    if (moreReq) {
-        for (let i = 0; i < moreReq.length; i++) {
-            let temp = 0;
-            const more = moreReq[i];
-            const operator = more.operator || '1';
-            const priority = getPriority(operator, more.priority);
-            if (more.cmpType === NUMBER && typeof more.points !== 'undefined') {
-                temp = more.points;
-            } else if (more.cmpType === POINT && typeof more.id !== 'undefined') {
-                const point = pointTypeMap.get(more.id);
+/** The right side of a comparison with its further terms ("+ points", "× choice", …). */
+export function getMoreValue(target: number, moreReq?: MoreReq[], aMap: ActiveMap = activatedMap) {
+    let current = target as number | ExprNode;
 
-                if (typeof point !== 'undefined') temp = point.startingSum;
-            } else if (more.cmpType === CHOICE && typeof more.id !== 'undefined') {
-                const cMap = choiceMap.get(more.id);
-
-                if (typeof cMap !== 'undefined') {
-                    const choice = cMap.choice;
-
-                    temp = choice.isSelectableMultiple && choice.isMultipleUseVariable ? choice.multipleUseVariable : Number(choice.isActive);
-                }
-            } else if (more.cmpType === GROUP && typeof more.selTargets !== 'undefined') {
-                for (let i = 0; i < more.selTargets.length; i++) {
-                    const group = groupMap.get(more.selTargets[i]);
-                    if (typeof group !== 'undefined') {
-                        const groupElements = group.elements;
-                        for (let j = 0; j < groupElements.length; j++) {
-                            if (aMap.has(groupElements[j])) temp += 1;
-                        }
-                    }
-                }
-            } else if (more.cmpType === ROW && typeof more.selTargets !== 'undefined') {
-                for (let i = 0; i < more.selTargets.length; i++) {
-                    const row = rowMap.get(more.selTargets[i]);
-                    if (typeof row !== 'undefined') {
-                        temp += row.currentChoices;
-                    }
-                }
-            }
-
-            const node: ExprNode = { left: current, operator, right: temp, priority };
-
-            if (typeof current !== 'number' && priority < current.priority) {
-                current = { left: current.left, operator: current.operator, right: { left: current.right, operator, right: temp, priority }, priority: current.priority };
-            } else {
-                current = node;
-            }
+    for (const more of moreReq ?? []) {
+        const operator = more.operator || '1';
+        const priority = getPriority(operator, more.priority);
+        let right = 0;
+        switch (more.cmpType) {
+            case NUMBER: right = more.points ?? 0; break;
+            case POINT: right = sumOf(more.id); break;
+            case CHOICE: right = usesOf(more.id); break;
+            case GROUP: right = selectedInGroups(more.selTargets, aMap); break;
+            case ROW: right = selectedInRows(more.selTargets); break;
         }
-    }
 
+        current = typeof current !== 'number' && priority < current.priority
+            ? { ...current, right: { left: current.right, operator, right, priority } }
+            : { left: current, operator, right, priority };
+    }
     return current;
 }
-export function checkReq(req: Requireds, aMap: SvelteMap<string, ActivatedMap> = activatedMap) {
-    if (req.required) {
-        switch (req.type) {
-            case 'id':
-                return checkActivated(req.reqId, aMap);
-            case 'points':
-            case 'pointCompare':
-            case 'selFromGroups':
-            case 'selFromRows':
-            case 'selFromWhole':
-            case 'choice':
-                let source = 0;
-                let target = 0;
 
-                if (req.type === 'points' || req.type === 'pointCompare') {
-                    const point = pointTypeMap.get(req.reqId);
-
-                    if (typeof point !== 'undefined') source = point.startingSum;
-                } else if (req.type === 'choice') {
-                    const cMap = choiceMap.get(req.reqId);
-
-                    if (typeof cMap !== 'undefined') {
-                        const choice = cMap.choice;
-
-                        source = choice.isSelectableMultiple && choice.isMultipleUseVariable ? choice.multipleUseVariable : Number(choice.isActive);
-                    }
-                } else if (req.type === 'selFromGroups' && req.selGroups) {
-                    for (let i = 0; i < req.selGroups.length; i++) {
-                        const group = groupMap.get(req.selGroups[i]);
-                        if (typeof group !== 'undefined') {
-                            const groupElements = group.elements;
-                            for (let j = 0; j < groupElements.length; j++) {
-                                if (aMap.has(groupElements[j])) source += 1;
-                            }
-                        }
-                    }
-                } else if (req.type === 'selFromRows' && req.selRows) {
-                    for (let i = 0; i < req.selRows.length; i++) {
-                        const row = rowMap.get(req.selRows[i]);
-                        if (typeof row !== 'undefined') {
-                            source += row.currentChoices;
-                        }
-                    }
-                } else if (req.type === 'selFromWhole') {
-                    for (let i = 0; i < app.rows.length; i++) {
-                        source += app.rows[i].currentChoices;
-                    }
-                }
-
-                if (req.cmpType === NUMBER) {
-                    target = req.reqPoints;
-                } else if (req.cmpType === POINT) {
-                    const point = pointTypeMap.get(req.reqId1);
-
-                    if (typeof point !== 'undefined') target = point.startingSum;
-                } else if (req.cmpType === GROUP && typeof req.selTargets !== 'undefined') {
-                    for (let i = 0; i < req.selTargets.length; i++) {
-                        const group = groupMap.get(req.selTargets[i]);
-                        if (typeof group !== 'undefined') {
-                            const groupElements = group.elements;
-                            for (let j = 0; j < groupElements.length; j++) {
-                                if (aMap.has(groupElements[j])) target += 1;
-                            }
-                        }
-                    }
-                } else if (req.cmpType === ROW && typeof req.selTargets !== 'undefined') {
-                    for (let i = 0; i < req.selTargets.length; i++) {
-                        const row = rowMap.get(req.selTargets[i]);
-                        if (typeof row !== 'undefined') {
-                            target += row.currentChoices;
-                        }
-                    }
-                }
-
-                const current: number | ExprNode = getMoreValue(target, req.more, aMap);
-                const result = evaluateNode(current);
-
-                switch (req.operator) {
-                    case '1':
-                        return source > result;
-                    case '2':
-                        return source >= result;
-                    case '3':
-                        return source === result;
-                    case '4':
-                        return source <= result;
-                    case '5':
-                        return source < result;
-                    case '6':
-                        return source !== result;
-                }
-                return false;
-            case 'or':
-                let orNum = typeof req.orNum === 'undefined' ? 1 : req.orNum;
-                let orCount = 0;
-                if (req.orRequireds) {
-                    for (let i = 0; i < req.orRequireds.length; i++) {
-                        const orReq = req.orRequireds[i];
-                        if (checkReq(orReq, aMap)) orCount++;
-                    }
-                }
-                return orCount >= orNum;
-            case 'gid':
-                const globalReq = globalReqMap.get(req.reqId);
-                if (typeof globalReq !== 'undefined' && typeof app.globalRequirements !== 'undefined') {
-                    return checkRequirements(globalReq.requireds, aMap);
-                }
-                return false;
-            case 'word':
-                const word = wordMap.get(req.reqId);
-                if (typeof word !== 'undefined') {
-                    let orCount = 0;
-                    for (let i = 0; i < req.orRequired.length; i++) {
-                        let orReq = req.orRequired[i].req;
-                        if (typeof orReq !== 'undefined' && word.replaceText === orReq) orCount++;
-                    }
-                    return orCount >= 1;
-                }
-                return false;
-            case 'custom':
-                const expression = req.reqId.replace(/\{([^:{}]+):([^{}]+)\}/g, (_, type, vStr) => {
-                    switch (type) {
-                        case 'point': {
-                            const point = pointTypeMap.get(vStr);
-                            if (typeof point !== 'undefined') return `${point.startingSum}`;
-                            break;
-                        }
-                        case 'choice': {
-                            const cMap = choiceMap.get(vStr);
-                            if (typeof cMap !== 'undefined') {
-                                const choice = cMap.choice;
-
-                                return choice.isSelectableMultiple && choice.isMultipleUseVariable ? `${choice.multipleUseVariable}` : `${Number(choice.isActive)}`;
-                            }
-                            break;
-                        }
-                        case 'row': {
-                            const row = rowMap.get(vStr);
-                            if (typeof row !== 'undefined') return `${row.currentChoices}`;
-                            break;
-                        }
-                        case 'word': {
-                            const word = wordMap.get(vStr);
-                            if (typeof word !== 'undefined') return JSON.stringify(word.replaceText);
-                            break;
-                        }
-                        case 'variable': {
-                            const variable = variableMap.get(vStr);
-                            if (typeof variable !== 'undefined') return `${Number(variable.isTrue)}`;
-                            break;
-                        }
-                        case 'req': {
-                            const req = globalReqMap.get(vStr);
-                            if (typeof req !== 'undefined') return `${Number(checkRequirements(req.requireds, aMap))}`;
-                            break;
-                        }
-                    }
-                    return '0';
-                });
-                try {
-                    return !!evalFormula(expression);
-                } catch (err) {
-                    console.warn(err);
-                    return false;
-                }
-        }
-    } else {
-        switch (req.type) {
-            case 'id':
-                return !checkActivated(req.reqId, aMap);
-            case 'or':
-                let orNum = typeof req.orNum === 'undefined' ? 1 : req.orNum;
-                let orCount = 0;
-                const orReqs = req.orRequireds || [];
-                for (let i = 0; i < orReqs.length; i++) {
-                    if (checkReq(orReqs[i], aMap)) orCount++;
-                }
-                return orCount < orReqs.length - orNum + 1;
-            case 'gid':
-                const globalReq = globalReqMap.get(req.reqId);
-                if (typeof globalReq !== 'undefined' && typeof app.globalRequirements !== 'undefined') {
-                    return !checkRequirements(globalReq.requireds, aMap);
-                }
-                return false;
-            case 'word':
-                const word = wordMap.get(req.reqId);
-                if (typeof word !== 'undefined') {
-                    for (let i = 0; i < req.orRequired.length; i++) {
-                        let orReq = req.orRequired[i].req;
-                        if (typeof orReq !== 'undefined' && word.replaceText === orReq) return false;
-                    }
-                    return true;
-                }
-                return false;
-        }
+function leftSide(req: Requireds, aMap: ActiveMap) {
+    switch (req.type) {
+        case 'choice': return usesOf(req.reqId);
+        case 'selFromGroups': return selectedInGroups(req.selGroups, aMap);
+        case 'selFromRows': return selectedInRows(req.selRows);
+        case 'selFromWhole': return app.rows.reduce((n, row) => n + row.currentChoices, 0);
+        default: return sumOf(req.reqId);
     }
-    return false;
 }
-export function checkRequirements(requireds: Requireds[], actMap: SvelteMap<string, ActivatedMap> = activatedMap): boolean {
-    if (typeof requireds === 'undefined') return true;
-    
-    let result = true;
-    for (let i = 0; i < requireds.length; i++) {
-        const req = requireds[i];
-        let subResult = true;
-
-        if (typeof req.requireds !== 'undefined') {
-            for (let j = 0; j < req.requireds.length; j++) {
-                subResult = subResult && checkReq(req.requireds[j], actMap);
-            }
-        }
-        if (subResult) result = result && checkReq(requireds[i], actMap);
+function rightSide(req: Requireds, aMap: ActiveMap) {
+    switch (req.cmpType) {
+        case NUMBER: return req.reqPoints;
+        case POINT: return sumOf(req.reqId1);
+        case GROUP: return selectedInGroups(req.selTargets, aMap);
+        case ROW: return selectedInRows(req.selTargets);
+        default: return 0;
     }
-    return result;
+}
+function compare(req: Requireds, aMap: ActiveMap) {
+    const left = leftSide(req, aMap);
+    const right = evaluateNode(getMoreValue(rightSide(req, aMap), req.more, aMap));
+    switch (req.operator) {
+        case '1': return left > right;
+        case '2': return left >= right;
+        case '3': return left === right;
+        case '4': return left <= right;
+        case '5': return left < right;
+        case '6': return left !== right;
+        default: return false;
+    }
+}
+
+const open = new Set<string>(); // being checked now: a global requirement that needs itself is not met, instead of an endless recursion
+function checkGlobal(id: string, aMap: ActiveMap): boolean | undefined {
+    const requireds = globalReqMap.get(id)?.requireds;
+    if (!requireds || open.has(id)) return undefined;
+    open.add(id);
+    try {
+        return checkRequirements(requireds, aMap);
+    } finally {
+        open.delete(id);
+    }
+}
+
+/** "{point:id} > 3 && {choice:id}": every name in braces becomes its value, an unknown one 0. */
+function checkExpression(text: string, aMap: ActiveMap) {
+    const expression = text.replace(/\{([^:{}]+):([^{}]+)\}/g, (_, type, id) => {
+        switch (type) {
+            case 'point': return `${sumOf(id)}`;
+            case 'choice': return `${usesOf(id)}`;
+            case 'row': return `${selectedInRows([id])}`;
+            case 'word': return JSON.stringify(wordMap.get(id)?.replaceText) ?? '0';
+            case 'variable': return `${Number(variableMap.get(id)?.isTrue ?? 0)}`;
+            case 'req': return `${Number(checkGlobal(id, aMap) ?? 0)}`;
+            default: return '0';
+        }
+    });
+    try {
+        return !!evalFormula(expression);
+    } catch (err) {
+        console.warn(err);
+        return false;
+    }
+}
+
+/** What the requirement names, true or false; undefined (never met) if it is not there or cannot be asked the other way round. */
+function checkNamed(req: Requireds, aMap: ActiveMap): boolean | undefined {
+    switch (req.type) {
+        case 'id': return checkActivated(req.reqId, aMap);
+        case 'gid': return checkGlobal(req.reqId, aMap);
+        case 'word': {
+            const word = wordMap.get(req.reqId);
+            return word && req.orRequired.some(({ req: text }) => text !== undefined && word.replaceText === text);
+        }
+    }
+}
+
+export function checkReq(req: Requireds, aMap: ActiveMap = activatedMap): boolean {
+    switch (req.type) {
+        case 'id':
+        case 'gid':
+        case 'word': {
+            const met = checkNamed(req, aMap);
+            return met !== undefined && met === !!req.required;
+        }
+        case 'or': {
+            const list = req.orRequireds ?? [];
+            const met = list.filter((orReq) => checkReq(orReq, aMap)).length;
+            return (req.required ? met : list.length - met) >= (req.orNum ?? 1);
+        }
+        case 'points':
+        case 'pointCompare':
+        case 'selFromGroups':
+        case 'selFromRows':
+        case 'selFromWhole':
+        case 'choice': return !!req.required && compare(req, aMap);
+        case 'custom': return !!req.required && checkExpression(req.reqId, aMap);
+        default: return false;
+    }
+}
+
+/** All of them; one with conditions of its own counts only while those are met. */
+export function checkRequirements(requireds: Requireds[], actMap: ActiveMap = activatedMap): boolean {
+    for (const req of requireds ?? []) {
+        if ((req.requireds ?? []).every((when) => checkReq(when, actMap)) && !checkReq(req, actMap)) return false;
+    }
+    return true;
 }

@@ -114,6 +114,9 @@ real game is 272.
 - `cleanActivated`: rows lose `templateStack` / `widthStack`, but keep the changed template and width. For choices
   `defaultTemplate` / `defaultWidth` stay in the project, and a later "clear" undoes a value the author has set since.
 
-**18. `deselectDiscount`, limited discount used several times.** `deselectedIndexes` is filled once per score, so a choice with two
+**18. `deselectDiscount`, limited discount used several times.** The list of indexes to remove is filled once per score, so a choice with two
 scores removes two entries of `appliedDisChoices` per place, the second one belonging to another choice. That choice keeps its
 discount although the limit is exceeded. *Fix:* a set of indexes.
+
+**19. `checkRequirements`, type `gid`.** A global requirement that needs itself (A needs B, B needs A) recurses until the stack
+overflows, and no choice that uses it can be shown. *Fix:* keep the ids being checked; one that comes up again is not met.
