@@ -75,7 +75,7 @@
 
 {#snippet choiceImage()}
     {#if choice.imageSourceTooltip}
-        <img use:tooltip={choice.imageSourceTooltip} oncontextmenu={copyTooltip} src={choice.image} style={objectImage} alt="" loading={preloadImages ? 'eager' : 'lazy'}>
+        <img use:tooltip={choice.imageSourceTooltip} oncontextmenu={() => copyTooltip(choice.imageSourceTooltip)} src={choice.image} style={objectImage} alt="" loading={preloadImages ? 'eager' : 'lazy'}>
     {:else}
         <img src={choice.image} style={objectImage} alt="" loading={preloadImages ? 'eager' : 'lazy'}>
     {/if}
@@ -180,16 +180,16 @@
 
 <script lang="ts">
     import DOMPurify from 'dompurify';
+    import { backgroundImage, border, borderImage, boxShadow, copyTooltip, corners, css, dropShadow, filterCss, filtersOf, imageCss, innerCorner, lookColor, lookGradient, ownRow, textCss, type Look } from './item-style';
     import ViewAddon from './ViewAddon.svelte';
     import ViewMultiChoice from './ViewMultiChoice.svelte';
     import ViewRequired from './ViewRequired.svelte';
     import ViewScore from './ViewScore.svelte';
-	import type { BgStyles, Choice, ChoiceOptions, Filters, Row, SelectableAddon } from '../store/types';
-	import { app, choiceMap, sanitizeArg } from '../store/state/app.svelte';
+	import type { Choice, ChoiceOptions, Row, SelectableAddon } from '../store/types';
+	import { app, sanitizeArg } from '../store/state/app.svelte';
 	import { getStyling, hexToRgba, closestByClassPrefix } from '../store/styling/styling';
 	import { checkRequirements } from '../store/engine/requirements';
 	import { replaceText } from '../store/text/words';
-	import { snackbarVariables } from '../store/state/ui.svelte';
 	import { selectObject, deselectObject, selectedOneMore, selectedOneLess } from '../store/engine/select';
     import { tooltip } from '../custom/tooltip/store.svelte';
     
@@ -269,33 +269,16 @@
         return ` ${result.join(' ')}`;
     });
     let isActive = $derived(choice.isActive);
-    let oriRow = $derived.by(() => {
-        if (row.isResultRow) {
-            const cMap = choiceMap.get(choice.id);
-            if (typeof cMap !== 'undefined') {
-                return cMap.row;
-            }
-        }
-        return row;
-    });
-
-    let objectTitle = $derived.by(() => {
-        const styles: string[] = [];
-
-        styles.push(`white-space: pre-line; font-family: '${textStyle.objectTitle}'; font-size: ${textStyle.objectTitleTextSize}%; text-align: ${textStyle.objectTitleAlign};`);
-        if (!isEnabled && filterStyle.reqCTitleColorIsOn) {
-            styles.push(`color: ${hexToRgba(filterStyle.reqFilterCTitleColor)};`);
-        } else if (isActive && filterStyle.selCTitleColorIsOn) {
-            styles.push(`color: ${hexToRgba(filterStyle.selFilterCTitleColor)};`);
-        } else {
-            styles.push(`color: ${hexToRgba(textStyle.objectTitleColor)};`);
-        }
-        if (objectStyle.titlePaddingIsOn) {
-            styles.push(`padding: ${objectStyle.objectTextPadding}px;`);
-        }
-
-        return styles.join(' ');
-    });
+    let oriRow = $derived(row.isResultRow ? ownRow(row, choice.id) : row);
+    let look: Look = $derived(!isEnabled ? 'req' : isActive ? 'sel' : 'unsel');
+    let padding = $derived(`padding: ${objectStyle.objectTextPadding}px;`);
+    let objectTitle = $derived(css({
+        ...textCss(textStyle, 'objectTitle', lookColor(filterStyle, look, 'CTitle')),
+        padding: objectStyle.titlePaddingIsOn ? padding : '',
+    }));
+    let objectText = $derived(css({ ...textCss(textStyle, 'objectText', lookColor(filterStyle, look, 'CText')), padding }));
+    let scoreText = $derived(css(textCss(textStyle, 'scoreText', lookColor(filterStyle, look, 'SText'))));
+    let objectImage = $derived(imageCss(objectImageStyle, 'object', row.objectImgObjectFillHeight, lookColor(filterStyle, look, 'ImgBorder')));
     let oriTitleKey = $derived(replaceText(oriRow.title !== '' ? oriRow.title : oriRow.debugTitle || ''));
     let choiceTitleKey = $derived(replaceText(choice.title));
     let choiceTextKey = $derived(replaceText(choice.text));
@@ -305,126 +288,51 @@
         return true;
     });
 
-    let objectText = $derived.by(() => {
-        const styles: string[] = [];
+    // Colors, gradient and filters of the look. With selectable addons they go to the choice's own part (objectFilter):
+    // each addon has a look of its own.
+    let lookCss = $derived.by(() => {
+        const parts: Record<string, string> = {};
+        const bgColor = lookColor(filterStyle, look, 'Bg');
+        const gradient = lookGradient(objectStyle, 'object', look);
 
-        styles.push(`white-space: pre-wrap; font-family: '${textStyle.objectText}'; text-align: ${textStyle.objectTextAlign}; font-size: ${textStyle.objectTextTextSize}%;`);
-        if (!isEnabled && filterStyle.reqCTextColorIsOn) {
-            styles.push(`color: ${hexToRgba(filterStyle.reqFilterCTextColor)};`);
-        } else if (isActive && filterStyle.selCTextColorIsOn) {
-            styles.push(`color: ${hexToRgba(filterStyle.selFilterCTextColor)};`);
-        } else {
-            styles.push(`color: ${hexToRgba(textStyle.objectTextColor)};`);
+        if (bgColor !== undefined) {
+            parts.bgColor = `background-color: ${bgColor};`;
+            if (!filterStyle[`${look}OverlayOnImage`]) parts.bgImage = '';
         }
-        styles.push(`padding: ${objectStyle.objectTextPadding}px;`);
-
-        return styles.join(' ');
+        if (gradient) parts.bgImage = gradient;
+        if (isEnabled && app.isPointerCursor && !choice.isNotSelectable && (!choice.isSelectableMultiple || (choice.allowSelectByClick && choice.multipleUseVariable === 0))) {
+            parts.cursor = 'cursor: pointer;';
+        }
+        return parts;
     });
-
     let objectBackground = $derived.by(() => {
-        const suffix = objectStyle.objectBorderRadiusIsPixels ? 'px' : '%';
-        const bgStyles: BgStyles = {};
-        const filters: Filters = {};
+        const s = objectStyle;
+        const bg = backgroundStyle;
+        const borderColor = lookColor(filterStyle, look, 'Border');
+        const filters = s.objectDropShadowIsOn && !s.objectUseBoxShadowIsOn ? [dropShadow(s, 'object')] : [];
 
-        if (objectStyle.objectBorderImage) {
-            bgStyles.borderImage = `border-image: url('${objectStyle.objectBorderImage}') ${objectStyle.objectBorderImageSliceTop} ${objectStyle.objectBorderImageSliceRight} ${objectStyle.objectBorderImageSliceBottom} ${objectStyle.objectBorderImageSliceLeft} / ${objectStyle.objectBorderImageWidth}px ${objectStyle.objectBorderImageRepeat}; border-style: solid; padding: ${objectStyle.objectBorderImageWidth}px;`;
-        }
-        if (backgroundStyle.objectBackgroundImage) {
-            bgStyles.bgImage = `background-image: url('${backgroundStyle.objectBackgroundImage}'); ${backgroundStyle.isObjectBackgroundRepeat? 'background-repeat: repeat;' : (backgroundStyle.isObjectBackgroundFitIn ? 'background-size: 100% 100%;' : 'background-size: cover;')}`;
-        }
-        if (backgroundStyle.objectBgColorIsOn) {
-            bgStyles.bgColor = `background-color: ${hexToRgba(backgroundStyle.objectBgColor)};`;
-        }
-        bgStyles.margin = `margin: ${objectStyle.objectMargin}px;`;
-        bgStyles.borderRadius = `border-radius: ${objectStyle.objectBorderRadiusTopLeft}${suffix} ${objectStyle.objectBorderRadiusTopRight}${suffix} ${objectStyle.objectBorderRadiusBottomRight}${suffix} ${objectStyle.objectBorderRadiusBottomLeft}${suffix};`;
-        if (objectStyle.objectOverflowIsOn) {
-            bgStyles.overflow = `overflow: hidden;`;
-        }
-        if (objectStyle.objectBorderIsOn || (isActive && filterStyle.selBorderColorIsOn) || (!isEnabled && filterStyle.reqBorderColorIsOn)) {
-            let borderColor = objectStyle.objectBorderColor;
-            
-            if (!isEnabled && filterStyle.reqBorderColorIsOn) {
-                borderColor = filterStyle.reqFilterBorderColor;
-            } else if (isActive && filterStyle.selBorderColorIsOn) {
-                borderColor = filterStyle.selFilterBorderColor;
-            }
-            bgStyles.border = `border: ${objectStyle.objectBorderWidth}px ${objectStyle.objectBorderStyle} ${hexToRgba(borderColor)};`;
-        }
-        if (objectStyle.objectDropShadowIsOn) {
-            if (objectStyle.objectUseBoxShadowIsOn) {
-                bgStyles.boxShadow = `box-shadow: ${objectStyle.objectDropShadowH}px ${objectStyle.objectDropShadowV}px ${objectStyle.objectDropShadowBlur}px ${objectStyle.objectDropShadowSpread}px ${hexToRgba(objectStyle.objectDropShadowColor)};`;
-            } else {
-                if (sAddons) {
-                    bgStyles.filter = `filter: drop-shadow(${objectStyle.objectDropShadowH}px ${objectStyle.objectDropShadowV}px ${objectStyle.objectDropShadowBlur}px ${hexToRgba(objectStyle.objectDropShadowColor)})`;
-                } else {
-                    filters.dropShadow = ` drop-shadow(${objectStyle.objectDropShadowH}px ${objectStyle.objectDropShadowV}px ${objectStyle.objectDropShadowBlur}px ${hexToRgba(objectStyle.objectDropShadowColor)})`;
-                }
-            }
-        }
-
-        if (!sAddons) {
-            setFilters(bgStyles, filters);
-        }
-        if (Object.keys(filters).length > 0) {
-            bgStyles.filter = `filter:${Object.values(filters).join('')};`;
-        }
-        
-        return Object.values(bgStyles).join(' ');
+        return css({
+            borderImage: s.objectBorderImage ? borderImage(s, 'object') : '',
+            bgImage: bg.objectBackgroundImage ? backgroundImage(bg.objectBackgroundImage, bg.isObjectBackgroundRepeat, bg.isObjectBackgroundFitIn) : '',
+            bgColor: bg.objectBgColorIsOn ? `background-color: ${hexToRgba(bg.objectBgColor)};` : '',
+            margin: `margin: ${s.objectMargin}px;`,
+            radius: corners(s, 'object'),
+            overflow: s.objectOverflowIsOn ? 'overflow: hidden;' : '',
+            border: s.objectBorderIsOn || borderColor !== undefined ? border(s, 'object', borderColor) : '',
+            boxShadow: s.objectDropShadowIsOn && s.objectUseBoxShadowIsOn ? boxShadow(s, 'object') : '',
+            ...(sAddons ? {} : lookCss),
+            filter: filterCss(sAddons ? filters : [...filters, ...filtersOf(filterStyle, look)]),
+        });
     });
-
     let objectFilter = $derived.by(() => {
-        const bgStyles: BgStyles = {};
-        const filters: Filters = {};
-        const suffix = objectStyle.objectBorderRadiusIsPixels ? 'px' : '%';
-        const rtl = objectStyle.objectBorderRadiusIsPixels && objectStyle.objectBorderWidth && objectStyle.objectBorderRadiusTopLeft ? objectStyle.objectBorderRadiusTopLeft - objectStyle.objectBorderWidth : objectStyle.objectBorderRadiusTopLeft;
-        const rtr = objectStyle.objectBorderRadiusIsPixels && objectStyle.objectBorderWidth && objectStyle.objectBorderRadiusTopRight ? objectStyle.objectBorderRadiusTopRight - objectStyle.objectBorderWidth : objectStyle.objectBorderRadiusTopRight;
+        const [left, right] = [innerCorner(objectStyle, 'TopLeft'), innerCorner(objectStyle, 'TopRight')];
+        const unit = objectStyle.objectBorderRadiusIsPixels ? 'px' : '%';
 
-        setFilters(bgStyles, filters);
-        if (rtl && rtr) bgStyles.borderRadius = `border-radius: ${rtl}${suffix} ${rtr}${suffix} 0 0;`;
-        if (Object.keys(filters).length > 0) {
-            bgStyles.filter = `filter:${Object.values(filters).join('')};`;
-        }
-        
-        return Object.values(bgStyles).join(' ');
-    });
-
-    let objectImage = $derived.by(() => {
-        const styles: string[] = [];
-        const suffix = objectImageStyle.objectImgBorderRadiusIsPixels ? 'px' : '%';
-
-        styles.push(`width: ${objectImageStyle.objectImageWidth}%; margin-top: ${objectImageStyle.objectImageMarginTop}%; margin-bottom: ${objectImageStyle.objectImageMarginBottom}%;`);
-        if (objectImageStyle.objectImgObjectFillIsOn) {
-            styles.push(`object-fit: ${objectImageStyle.objectImgObjectFillStyle};`);
-            const imgHeight = row.objectImgObjectFillHeight || objectImageStyle.objectImgObjectFillHeight;
-            if (imgHeight) {
-                styles.push(`height: ${imgHeight}px;`);
-            }
-        }
-        styles.push(`border-radius: ${objectImageStyle.objectImgBorderRadiusTopLeft}${suffix} ${objectImageStyle.objectImgBorderRadiusTopRight}${suffix} ${objectImageStyle.objectImgBorderRadiusBottomRight}${suffix} ${objectImageStyle.objectImgBorderRadiusBottomLeft}${suffix};`);
-        if (objectImageStyle.objectImgOverflowIsOn) {
-            styles.push(`overflow: hidden;`);
-        }
-        if (objectImageStyle.objectImgBorderIsOn) {
-            const borderColor = isEnabled ? (isActive && filterStyle.selImgBorderColorIsOn && filterStyle.selFilterImgBorderColor) || objectImageStyle.objectImgBorderColor : (filterStyle.reqImgBorderColorIsOn && filterStyle.reqFilterImgBorderColor) || objectImageStyle.objectImgBorderColor;
-            styles.push(`border: ${objectImageStyle.objectImgBorderWidth}px ${objectImageStyle.objectImgBorderStyle} ${hexToRgba(borderColor)};`);
-        }
-
-        return styles.join(' ');
-    });
-
-    let scoreText = $derived.by(() => {
-        const style: string[] = [];
-
-        style.push(`font-family: '${textStyle.scoreText}'; font-size: ${textStyle.scoreTextSize}%; text-align: ${textStyle.scoreTextAlign};`);
-        if (!isEnabled && filterStyle.reqScoreTextColorIsOn) {
-            style.push(`color: ${hexToRgba(filterStyle.reqFilterSTextColor)};`);
-        } else if (choice.isActive && filterStyle.selScoreTextColorIsOn) {
-            style.push(`color: ${hexToRgba(filterStyle.selFilterSTextColor)};`);
-        } else {
-            style.push(`color: ${hexToRgba(textStyle.scoreTextColor)};`);
-        }
-
-        return style.join(' ');
+        return css({
+            ...lookCss,
+            radius: left && right ? `border-radius: ${left}${unit} ${right}${unit} 0 0;` : '',
+            filter: filterCss(filtersOf(filterStyle, look)),
+        });
     });
 
     $effect(() => {
@@ -432,135 +340,14 @@
         if (isBackpack) options.isBackpack = isBackpack;
     });
 
-    function setFilters(bgStyles: BgStyles, filters: Filters) {
-        if (isEnabled) {
-            if (isActive) {
-                if (filterStyle.selFilterBlurIsOn) {
-                    filters.blur = ` blur(${filterStyle.selFilterBlur}px)`;
-                }
-                if (filterStyle.selFilterBrightIsOn) {
-                    filters.brightness = ` brightness(${filterStyle.selFilterBright}%)`;
-                }
-                if (filterStyle.selFilterContIsOn) {
-                    filters.contrast = ` contrast(${filterStyle.selFilterCont}%)`;
-                }
-                if (filterStyle.selFilterGrayIsOn) {
-                    filters.grayscale = ` grayscale(${filterStyle.selFilterGray}%)`;
-                }
-                if (filterStyle.selFilterHueIsOn) {
-                    filters.hueRotate = ` hue-rotate(${filterStyle.selFilterHue}deg)`;
-                }
-                if (filterStyle.selFilterInvertIsOn) {
-                    filters.invert = ` invert(${filterStyle.selFilterInvert}%)`;
-                }
-                if (filterStyle.selFilterOpacIsOn) {
-                    filters.opacity = ` opacity(${filterStyle.selFilterOpac}%)`;
-                }
-                if (filterStyle.selFilterSaturIsOn) {
-                    filters.saturate = ` saturate(${filterStyle.selFilterSatur})`;
-                }
-                if (filterStyle.selFilterSepiaIsOn) {
-                    filters.sepia = ` sepia(${filterStyle.selFilterGray}%)`;
-                }
-                if (filterStyle.selBgColorIsOn) {
-                    bgStyles.bgColor = `background-color: ${hexToRgba(filterStyle.selFilterBgColor)};`;
-                    if (!filterStyle.selOverlayOnImage) bgStyles.bgImage = '';
-                }
-                if (objectStyle.objectGradientIsOn && objectStyle.objectGradientOnSelect) {
-                    const gradient = objectStyle.objectGradientOnSelect.split(');')[0];
-                    bgStyles.bgImage = `background-image: linear-gradient(${gradient});`;
-                }
-            } else {
-                if (filterStyle.unselFilterBlurIsOn) {
-                    filters.blur = ` blur(${filterStyle.unselFilterBlur}px)`;
-                }
-                if (filterStyle.unselFilterBrightIsOn) {
-                    filters.brightness = ` brightness(${filterStyle.unselFilterBright}%)`;
-                }
-                if (filterStyle.unselFilterContIsOn) {
-                    filters.contrast = ` contrast(${filterStyle.unselFilterCont}%)`;
-                }
-                if (filterStyle.unselFilterGrayIsOn) {
-                    filters.grayscale = ` grayscale(${filterStyle.unselFilterGray}%)`;
-                }
-                if (filterStyle.unselFilterHueIsOn) {
-                    filters.hueRotate = ` hue-rotate(${filterStyle.unselFilterHue}deg)`;
-                }
-                if (filterStyle.unselFilterInvertIsOn) {
-                    filters.invert = ` invert(${filterStyle.unselFilterInvert}%)`;
-                }
-                if (filterStyle.unselFilterOpacIsOn) {
-                    filters.opacity = ` opacity(${filterStyle.unselFilterOpac}%)`;
-                }
-                if (filterStyle.unselFilterSaturIsOn) {
-                    filters.saturate = ` saturate(${filterStyle.unselFilterSatur})`;
-                }
-                if (filterStyle.unselFilterSepiaIsOn) {
-                    filters.sepia = ` sepia(${filterStyle.unselFilterGray}%)`;
-                }
-                if (objectStyle.objectGradientIsOn && objectStyle.objectGradient) {
-                    const gradient = objectStyle.objectGradient.split(');')[0];
-                    bgStyles.bgImage = `background-image: linear-gradient(${gradient});`;
-                }
-            }
-            if (app.isPointerCursor && !choice.isNotSelectable && (!choice.isSelectableMultiple || (choice.allowSelectByClick && choice.multipleUseVariable === 0))) {
-                bgStyles.cursor = `cursor: pointer;`;
-            }
-        } else {
-            if (filterStyle.reqFilterBlurIsOn) {
-                filters.blur = ` blur(${filterStyle.reqFilterBlur}px)`;
-            }
-            if (filterStyle.reqFilterBrightIsOn) {
-                filters.brightness = ` brightness(${filterStyle.reqFilterBright}%)`;
-            }
-            if (filterStyle.reqFilterContIsOn) {
-                filters.contrast = ` contrast(${filterStyle.reqFilterCont}%)`;
-            }
-            if (filterStyle.reqFilterGrayIsOn) {
-                filters.grayscale = ` grayscale(${filterStyle.reqFilterGray}%)`;
-            }
-            if (filterStyle.reqFilterHueIsOn) {
-                filters.hueRotate = ` hue-rotate(${filterStyle.reqFilterHue}deg)`;
-            }
-            if (filterStyle.reqFilterInvertIsOn) {
-                filters.invert = ` invert(${filterStyle.reqFilterInvert}%)`;
-            }
-            if (filterStyle.reqFilterOpacIsOn) {
-                filters.opacity = ` opacity(${filterStyle.reqFilterOpac}%)`;
-            }
-            if (filterStyle.reqFilterSaturIsOn) {
-                filters.saturate = ` saturate(${filterStyle.reqFilterSatur})`;
-            }
-            if (filterStyle.reqFilterSepiaIsOn) {
-                filters.sepia = ` sepia(${filterStyle.reqFilterGray}%)`;
-            }
-            if (filterStyle.reqBgColorIsOn) {
-                bgStyles.bgColor = `background-color: ${hexToRgba(filterStyle.reqFilterBgColor)};`;
-                if (!filterStyle.reqOverlayOnImage) bgStyles.bgImage = '';
-            }
-            if (objectStyle.objectGradientIsOn && objectStyle.objectGradientOnReq) {
-                const gradient = objectStyle.objectGradientOnReq.split(');')[0];
-                bgStyles.bgImage = `background-image: linear-gradient(${gradient});`;
-            }
-        }
-    }
-
     async function handleCounter(isSel: boolean) {
         if (row.isInfoRow) return;
 
-        let origRow = row;
+        const origRow = ownRow(row, choice.id);
 
         options.isOverDlg = false;
         options.isOverImg = false;
         options.linkedObjects = [];
-
-        if (row.isResultRow || row.isGroupRow) {
-            const cMap = choiceMap.get(choice.id);
-
-            if (typeof cMap !== 'undefined') {
-                origRow = cMap.row;
-            }
-        }
 
         if (isSel) {
             if (!choice.isNotSelectable) await selectedOneMore(choice, origRow, options);
@@ -573,21 +360,13 @@
         if (row.isInfoRow) return;
 
         const target = e && e.target ? e.target as HTMLElement : null
-        let origRow = row;
+        const origRow = ownRow(row, choice.id);
 
         options.isOverDlg = false;
         options.isOverImg = false;
         options.linkedObjects = [];
         if (target && choice.addons && choice.addons.length > 0) {
             if (closestByClassPrefix(target, 'addon-selectable', 'addon')) return;
-        }
-
-        if (row.isResultRow || row.isGroupRow) {
-            const cMap = choiceMap.get(choice.id);
-
-            if (typeof cMap !== 'undefined') {
-                origRow = cMap.row;
-            }
         }
 
         if (choice.isSelectableMultiple) {
@@ -604,17 +383,5 @@
                 selectObject(choice, origRow, options);
             }
         }
-    }
-
-    function copyTooltip(e: Event) {
-        if (!choice.imageSourceTooltip) return;
-        navigator.clipboard.writeText(choice.imageSourceTooltip).then(() => {
-            snackbarVariables.labelText = 'Tooltip copied to clipboard.';
-            snackbarVariables.isOpen = true;
-        }).catch(() => {
-            console.log(choice.imageSourceTooltip);
-            snackbarVariables.labelText = 'Tooltip text logged to developer console.';
-            snackbarVariables.isOpen = true;
-        });
     }
 </script>

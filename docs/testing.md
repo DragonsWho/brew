@@ -41,6 +41,9 @@ By hand:
   corpus. Random clicks alone ran 7 % of `discount.ts`.
 - **compat-save**, **own-play**, **studio** (`compat-save.mjs`, `compat-play.mjs`, `studio.mjs`): see `docs/compat.md` and
   `docs/studio.md`. They run after the difftests with the machine to themselves, like the UI walk.
+- **Styles** (`node tools/difftest/styles.mjs --ref <build> --cand <build> --tier all --random 40`, 3 min; not part of verify):
+  the snapshots do not see CSS. Compares the inline styles of rows, choices and addons, also with every design field set at
+  random. Run it after changes in `core/shared/item-style.ts` or the `View*` components.
 - **Options** (`options.mjs`, 40 s): every checkbox and switch the editor shows (about 700, also those that appear only
   after another one), switched on and off with real clicks in one small project. Compared: what it changes in the project
   and what is shown then. Part of `--ui`.

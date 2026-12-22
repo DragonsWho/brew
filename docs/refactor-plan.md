@@ -93,7 +93,7 @@ Edit with our editor, play with the game's own engine (its viewer files), save w
 2. One place per operation instead of one state object (2.4): `store/editor/objects.ts` (rows and choices), `refs.ts` (ids),
    `Features/SlotDialog.svelte` (lists). 2.4 steps 5–7 (passing the state through every function) wait until something
    needs two projects at once.
-3. 2.3: `select.ts`, `activation.ts` and the three score updates done (3500 → 2430 lines, `load-build.ts` and `recalculate.ts` are new); `discount.ts`, `effects.ts` and `points.ts` still hold near copies. Only with
+3. 2.3: the whole engine done (~7000 → ~3950 lines; `load-build.ts`, `recalculate.ts` and `targets.ts` are new). Only with
    `tools/engine/bench.mjs` (`--tier all` and `--random 500`), one pair at a time.
 4. 1.6 only when `types.ts` gets in the way.
 

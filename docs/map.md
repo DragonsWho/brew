@@ -70,6 +70,9 @@ a changed id), `rows.ts` (row commands on top of it, page and backpack). `state/
 `Tiptap.svelte`, `PictureInput.svelte`, `ImageUpload.svelte`, `SanitizeExtensions.ts` (editor only).
 
 ## `core/shared/` – rendering a game
+`item-style.ts` = CSS of a row, a choice and an addon from the project's design (one set of functions, fields told apart by
+prefix); `page-style.ts` = the page around them. `PointBar`, `MusicBar`, `PlayDialogs` are used by the viewer and by the
+editor's canvas; `Toggle` = one yes/no option.
 `ViewRow`, `ViewObject` (a choice), `ViewAddon`, `ViewScore`, `ViewMultiChoice`, `ViewRequired`,
 `AppPointBar`, `AppBuildForm`, `ViewSelectDialog`. DOM hooks used by tests: `.choice-<id>`,
 `.choice-selected/-unselected`, `.choice-enabled/-disabled`, `.addon-<id>`, `.pointBar`, `.row-<id>`.

@@ -99,3 +99,10 @@ real game is 272.
   all others. *Fix:* store only what the reader has changed.
 - `app.allowDeselect`, `app.isSingleFile` and `app.backPackWidth` do not exist (they live in `viewerSettings` and
   `app.styling`), so these three are never remembered.
+
+**16. Filters and addon design** (`ViewObject`, `ViewAddon`).
+- `sepia(${filterStyle.selFilterGray}%)`: Sepia uses the value of Gray, in all six places.
+- Addon image with its own design: `height: ${imgHeight}px` lacks the `;`, the browser drops the height and the border radius
+  after it. The project's value is read from `objectImageStyle` instead of `addonImageStyle`.
+- Addon background image: `isObjectBackgroundRepeat` / `isObjectBackgroundFitIn` are read instead of `isAddonBackground…`, so
+  "Does it repeat?" and "Does it fit in?" do nothing.

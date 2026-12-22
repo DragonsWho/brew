@@ -1236,30 +1236,6 @@ export type ChoiceOptions = {
     fromTemp?: boolean,
     fromAddon?: boolean
 };
-export type Filters = {
-    dropShadow?: string,
-    blur?: string,
-    brightness?: string,
-    contrast?: string,
-    grayscale?: string,
-    hueRotate?: string,
-    invert?: string,
-    opacity?: string,
-    saturate?: string,
-    sepia?: string
-}
-export type BgStyles = {
-    border?: string,
-    borderImage?: string,
-    bgImage?: string,
-    bgColor?: string,
-    margin?: string,
-    borderRadius?: string,
-    overflow?: string,
-    boxShadow?: string,
-    filter?: string,
-    cursor?: string,
-};
 export type LastPages = {
     [key: string]: any,
     point: number,

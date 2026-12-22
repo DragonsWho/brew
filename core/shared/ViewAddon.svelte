@@ -13,30 +13,20 @@
                     </h3>
                 {/key}
             {/if}
-            {#if multiChoiceCounter && multiChoiceStyle.multiChoiceCounterPosition === 0}
-                {@render counters()}
-            {/if}
+            {@render counters(0)}
             {@render scores()}
-            {#if multiChoiceCounter && multiChoiceStyle.multiChoiceCounterPosition === 1}
-                {@render counters()}
-            {/if}
+            {@render counters(1)}
             {@render requireds()}
-            {#if multiChoiceCounter && multiChoiceStyle.multiChoiceCounterPosition === 2}
-                {@render counters()}
-            {/if}
+            {@render counters(2)}
             {#if addon.template === 5 && (!app.minimizeTemplate || windowWidth > app.smallerScreenPx) && addon.image && !row.addonImageRemoved}
                 {@render addonImg()}
             {/if}
             {@render addonTextP()}
-            {#if multiChoiceCounter && multiChoiceStyle.multiChoiceCounterPosition === 3}
-                {@render counters()}
-            {/if}
+            {@render counters(3)}
             {#if addon.template === 4 && (!app.minimizeTemplate || windowWidth > app.smallerScreenPx) && addon.image && !row.addonImageRemoved}
                 {@render addonImg()}
             {/if}
-            {#if multiChoiceCounter && multiChoiceStyle.multiChoiceCounterPosition === 4}
-                {@render counters()}
-            {/if}
+            {@render counters(4)}
         </div>
     {:else}
         <div class="row addon {addonClass}{overlay ? ' bg-overlay' : ''}" style={addonBackground} onclickcapture={addon.isSelectable ? (e) => activateObject(e) : undefined}>
@@ -54,19 +44,21 @@
 <!-- Repeated markup pieces of the templates above (snippets add no DOM of their own). -->
 {#snippet addonImg()}
     {#if addon.imageSourceTooltip}
-        <img use:tooltip={addon.imageSourceTooltip} oncontextmenu={copyTooltip} src={addon.image} style={addonImage} alt="" loading={preloadImages ? 'eager' : 'lazy'}>
+        <img use:tooltip={addon.imageSourceTooltip} oncontextmenu={() => copyTooltip(addon.imageSourceTooltip)} src={addon.image} style={addonImage} alt="" loading={preloadImages ? 'eager' : 'lazy'}>
     {:else}
         <img src={addon.image} style={addonImage} alt="" loading={preloadImages ? 'eager' : 'lazy'}>
     {/if}
 {/snippet}
 
 <!-- The parent choice's counter (first addon only) and the addon's own counter. -->
-{#snippet counters()}
-    {#if choice.showMulInAddon && isFirst}
-        <ViewMultiChoice isEnabled={!!isEnabled && !row.isInfoRow && !choice.isNotSelectable} row={row} choice={choice} selectedOneMore={() => handleCounter(choice, true)} selectedOneLess={() => handleCounter(choice, false)} />
-    {/if}
-    {#if addon.isSelectableMultiple}
-        <ViewMultiChoice isEnabled={!!isEnabled && !row.isInfoRow && !choice.isNotSelectable} row={row} choice={choice} addon={addon as SelectableAddon} selectedOneMore={() => handleCounter(addon as SelectableAddon, true)} selectedOneLess={() => handleCounter(addon as SelectableAddon, false)} />
+{#snippet counters(position: number)}
+    {#if multiChoiceCounter && multiChoiceStyle.multiChoiceCounterPosition === position}
+        {#if choice.showMulInAddon && isFirst}
+            <ViewMultiChoice isEnabled={!!isEnabled && !row.isInfoRow && !choice.isNotSelectable} row={row} choice={choice} selectedOneMore={() => handleCounter(choice, true)} selectedOneLess={() => handleCounter(choice, false)} />
+        {/if}
+        {#if addon.isSelectableMultiple}
+            <ViewMultiChoice isEnabled={!!isEnabled && !row.isInfoRow && !choice.isNotSelectable} row={row} choice={choice} addon={addon as SelectableAddon} selectedOneMore={() => handleCounter(addon as SelectableAddon, true)} selectedOneLess={() => handleCounter(addon as SelectableAddon, false)} />
+        {/if}
     {/if}
 {/snippet}
 
@@ -122,37 +114,30 @@
         {#if addon.title !== '' && !row.addonTitleRemoved}
             {#key addonTitleKey}<h2 class="mb-0" style={addonTitle}>{@html DOMPurify.sanitize(addonTitleKey, sanitizeArg)}</h2>{/key}
         {/if}
-        {#if multiChoiceCounter && multiChoiceStyle.multiChoiceCounterPosition === 0}
-            {@render counters()}
-        {/if}
+        {@render counters(0)}
         {@render scores()}
-        {#if multiChoiceCounter && multiChoiceStyle.multiChoiceCounterPosition === 1}
-            {@render counters()}
-        {/if}
+        {@render counters(1)}
         {@render requireds()}
-        {#if multiChoiceCounter && multiChoiceStyle.multiChoiceCounterPosition === 2}
-            {@render counters()}
-        {/if}
+        {@render counters(2)}
         {@render addonTextP()}
-        {#if multiChoiceCounter && (multiChoiceStyle.multiChoiceCounterPosition === 3 || multiChoiceStyle.multiChoiceCounterPosition === 4)}
-            {@render counters()}
-        {/if}
+        {@render counters(3)}
+        {@render counters(4)}
     </div>
 {/snippet}
 
 <script lang="ts">
     import DOMPurify from 'dompurify';
+    import { backgroundImage, border, borderImage, boxShadow, copyTooltip, corners, css, dropShadow, filterCss, filtersOf, imageCss, innerCorner, lookColor, lookGradient, ownRow, textCss, type Look } from './item-style';
     import ViewMultiChoice from './ViewMultiChoice.svelte';
     import ViewRequired from './ViewRequired.svelte';
     import ViewScore from './ViewScore.svelte';
-    import { app, sanitizeArg, winWidth, choiceMap } from '../store/state/app.svelte';
+    import { app, sanitizeArg, winWidth } from '../store/state/app.svelte';
     import { checkRequirements } from '../store/engine/requirements';
     import { getStyling, hexToRgba, closestByClassPrefix } from '../store/styling/styling';
     import { replaceText } from '../store/text/words';
-    import { snackbarVariables } from '../store/state/ui.svelte';
     import { objectWidthToNum, widthToNum, fixedWidth } from '../store/layout/width';
     import { selectedOneMore, deselectObject, selectObject, selectedOneLess } from '../store/engine/select';
-    import type { Choice, Row, Addon, SelectableAddon, ChoiceOptions, BgStyles, Filters } from '../store/types';
+    import type { Choice, Row, Addon, SelectableAddon, ChoiceOptions } from '../store/types';
     import { tooltip } from '../custom/tooltip/store.svelte';
 
     let { addon, row, choice, bCreatorMode, isEnabled, windowWidth = 0, preloadImages = false, index, isFirst, isBackpack = false, mainDiv, list }: { isEditModeOn?: boolean; addon: Addon | SelectableAddon; row: Row; choice: Choice; bCreatorMode?: boolean; isEnabled?: boolean; windowWidth?: number; preloadImages?: boolean; index?: number; isFirst?: boolean; isBackpack?: boolean; mainDiv?: HTMLDivElement; list?: SelectableAddon[]; } = $props();
@@ -211,297 +196,68 @@
         return result.join(' ');
     });
     
+    let isOn = $derived(addon.isActive || (isActive && !addon.isSelectable));
+    let look: Look = $derived(!isEnabled || !addonEnabled ? 'req' : isOn ? 'sel' : 'unsel');
+    // Text and image border follow the choice's requirements only.
+    let textLook: Look = $derived(!isEnabled ? 'req' : isOn ? 'sel' : 'unsel');
+    let ownDesign = $derived(!!addonStyle.useAddonDesign);
+
+    // Without a design of its own the addon is a plain part of the choice's box; a selectable one still shows its look.
     let addonBackground = $derived.by(() => {
-        const useDesign = addonStyle.useAddonDesign; 
-        const suffix = (useDesign ? addonStyle.addonBorderRadiusIsPixels : objectStyle.objectBorderRadiusIsPixels) ? 'px' : '%';
-        const bgStyles: BgStyles = {};
-        const filters: Filters = {};
-        const radius = getRadius();
-        const rtl = isFirst && choice.title === '' && choice.text === '' ? objectStyle.objectBorderRadiusIsPixels && objectStyle.objectBorderWidth && objectStyle.objectBorderRadiusTopLeft ? objectStyle.objectBorderRadiusTopLeft - objectStyle.objectBorderWidth : objectStyle.objectBorderRadiusTopLeft : 0;
-        const rtr = isFirst && choice.title === '' && choice.text === '' ? objectStyle.objectBorderRadiusIsPixels && objectStyle.objectBorderWidth && objectStyle.objectBorderRadiusTopRight ? objectStyle.objectBorderRadiusTopRight - objectStyle.objectBorderWidth : objectStyle.objectBorderRadiusTopRight : 0;
-        const rbl = radius.l ? objectStyle.objectBorderRadiusIsPixels && objectStyle.objectBorderWidth && objectStyle.objectBorderRadiusBottomLeft ? objectStyle.objectBorderRadiusBottomLeft - objectStyle.objectBorderWidth : objectStyle.objectBorderRadiusBottomLeft : 0;
-        const rbr = radius.r ? objectStyle.objectBorderRadiusIsPixels && objectStyle.objectBorderWidth && objectStyle.objectBorderRadiusBottomRight ? objectStyle.objectBorderRadiusBottomRight - objectStyle.objectBorderWidth : objectStyle.objectBorderRadiusBottomRight : 0;
+        const s = addonStyle;
+        const parts: Record<string, string> = {};
+        const filters: string[] = [];
 
-        if (useDesign) {
-            if (addonStyle.addonBorderImage) {
-                bgStyles.borderImage = `border-image: url('${addonStyle.addonBorderImage}') ${addonStyle.addonBorderImageSliceTop} ${addonStyle.addonBorderImageSliceRight} ${addonStyle.addonBorderImageSliceBottom} ${addonStyle.addonBorderImageSliceLeft} / ${addonStyle.addonBorderImageWidth}px ${addonStyle.addonBorderImageRepeat}; border-style: solid; padding: ${addonStyle.addonBorderImageWidth}px;`;
+        if (ownDesign) {
+            if (s.addonBorderImage) parts.borderImage = borderImage(s, 'addon');
+            if (s.useAddonBackgroundImage && s.addonBackgroundImage) parts.bgImage = backgroundImage(s.addonBackgroundImage, s.isAddonBackgroundRepeat, s.isAddonBackgroundFitIn);
+            if (s.addonBgColorIsOn) parts.bgColor = `background-color: ${hexToRgba(s.addonBgColor)};`;
+            parts.margin = `margin: ${s.addonMargin}px;`;
+            parts.radius = corners(s, 'addon');
+            if (s.addonOverflowIsOn) parts.overflow = 'overflow: hidden;';
+            if (s.addonBorderIsOn) parts.border = border(s, 'addon');
+            parts.bgImage = lookGradient(s, 'addon', 'unsel') ?? parts.bgImage;
+            if (s.addonDropShadowIsOn) {
+                if (s.addonUseBoxShadowIsOn) parts.boxShadow = boxShadow(s, 'addon');
+                else filters.push(dropShadow(s, 'addon'));
             }
-            if (addonStyle.useAddonBackgroundImage && addonStyle.addonBackgroundImage) {
-                bgStyles.bgImage = `background-image: url('${addonStyle.addonBackgroundImage}'); ${addonStyle.isObjectBackgroundRepeat? 'background-repeat: repeat;' : (addonStyle.isObjectBackgroundFitIn ? 'background-size: 100% 100%;' : 'background-size: cover;')}`;
-            }
-            if (addonStyle.addonBgColorIsOn) {
-                bgStyles.bgColor = `background-color: ${hexToRgba(addonStyle.addonBgColor)};`;
-            }
-            bgStyles.margin = `margin: ${addonStyle.addonMargin}px;`;
-            bgStyles.borderRadius = `border-radius: ${addonStyle.addonBorderRadiusTopLeft}${suffix} ${addonStyle.addonBorderRadiusTopRight}${suffix} ${addonStyle.addonBorderRadiusBottomRight}${suffix} ${addonStyle.addonBorderRadiusBottomLeft}${suffix};`;
-            if (addonStyle.addonOverflowIsOn) {
-                bgStyles.overflow = `overflow: hidden;`;
-            }
-            if (addonStyle.addonBorderIsOn) {
-                bgStyles.border = `border: ${addonStyle.addonBorderWidth}px ${addonStyle.addonBorderStyle} ${hexToRgba(addonStyle.addonBorderColor)};`;
-            }
-            if (addonStyle.addonGradientIsOn && addonStyle.addonGradient) {
-                const gradient = addonStyle.addonGradient.split(');')[0];
-                bgStyles.bgImage = `background-image: linear-gradient(${gradient});`;
-            }
-            if (addonStyle.addonDropShadowIsOn) {
-                if (addonStyle.addonUseBoxShadowIsOn) {
-                    bgStyles.boxShadow = `box-shadow: ${addonStyle.addonDropShadowH}px ${addonStyle.addonDropShadowV}px ${addonStyle.addonDropShadowBlur}px ${addonStyle.addonDropShadowSpread}px ${hexToRgba(addonStyle.addonDropShadowColor)};`;
-                } else {
-                    filters.dropShadow = ` drop-shadow(${addonStyle.addonDropShadowH}px ${addonStyle.addonDropShadowV}px ${addonStyle.addonDropShadowBlur}px ${hexToRgba(addonStyle.addonDropShadowColor)})`;
-                }
-            }
-        }
-        if (isEnabled && addonEnabled) {
-            if (addon.isActive || isActive && !addon.isSelectable) {
-                if (useDesign) {
-                    if (filterStyle.selBorderColorIsOn) {
-                        bgStyles.border = `border: ${addonStyle.addonBorderWidth}px ${addonStyle.addonBorderStyle} ${hexToRgba(filterStyle.selFilterBorderColor)};`;
-                    }
-                    if (addonStyle.addonGradientIsOn && addonStyle.addonGradientOnSelect) {
-                        const gradient = addonStyle.addonGradientOnSelect.split(');')[0];
-                        bgStyles.bgImage = `background-image: linear-gradient(${gradient});`;
-                    }
-                }
-                if (addon.isSelectable) {
-                    if (filterStyle.selBgColorIsOn) {
-                        bgStyles.bgColor = `background-color: ${hexToRgba(filterStyle.selFilterBgColor)};`;
-                        if (!filterStyle.selOverlayOnImage) bgStyles.bgImage = '';
-                    }
-                    if (!useDesign) {
-                        bgStyles.borderRadius = `border-radius: ${rtl}${suffix} ${rtr}${suffix} ${rbr}${suffix} ${rbl}${suffix};`;
-                        if (objectStyle.objectGradientIsOn && objectStyle.objectGradientOnSelect) {
-                            const gradient = objectStyle.objectGradientOnSelect.split(');')[0];
-                            bgStyles.bgImage = `background-image: linear-gradient(${gradient});`;
-                        }
-                    }
-                    if (filterStyle.selFilterBlurIsOn) {
-                        filters.blur = ` blur(${filterStyle.selFilterBlur}px)`;
-                    }
-                    if (filterStyle.selFilterBrightIsOn) {
-                        filters.brightness = ` brightness(${filterStyle.selFilterBright}%)`;
-                    }
-                    if (filterStyle.selFilterContIsOn) {
-                        filters.contrast = ` contrast(${filterStyle.selFilterCont}%)`;
-                    }
-                    if (filterStyle.selFilterGrayIsOn) {
-                        filters.grayscale = ` grayscale(${filterStyle.selFilterGray}%)`;
-                    }
-                    if (filterStyle.selFilterHueIsOn) {
-                        filters.hueRotate = ` hue-rotate(${filterStyle.selFilterHue}deg)`;
-                    }
-                    if (filterStyle.selFilterInvertIsOn) {
-                        filters.invert = ` invert(${filterStyle.selFilterInvert}%)`;
-                    }
-                    if (filterStyle.selFilterOpacIsOn) {
-                        filters.opacity = ` opacity(${filterStyle.selFilterOpac}%)`;
-                    }
-                    if (filterStyle.selFilterSaturIsOn) {
-                        filters.saturate = ` saturate(${filterStyle.selFilterSatur})`;
-                    }
-                    if (filterStyle.selFilterSepiaIsOn) {
-                        filters.sepia = ` sepia(${filterStyle.selFilterGray}%)`;
-                    }
-                }
-            } else if (addon.isSelectable) {
-                if (useDesign) {
-                    if (addonStyle.objectGradientIsOn && addonStyle.addonGradient) {
-                        const gradient = addonStyle.addonGradient.split(');')[0];
-                        bgStyles.bgImage = `background-image: linear-gradient(${gradient});`;
-                    }
-                } else if (objectStyle.objectGradientIsOn && objectStyle.objectGradient) {
-                    const gradient = objectStyle.objectGradient.split(');')[0];
-                    bgStyles.bgImage = `background-image: linear-gradient(${gradient});`;
-                }
-                if (filterStyle.unselFilterBlurIsOn) {
-                    filters.blur = ` blur(${filterStyle.unselFilterBlur}px)`;
-                }
-                if (filterStyle.unselFilterBrightIsOn) {
-                    filters.brightness = ` brightness(${filterStyle.unselFilterBright}%)`;
-                }
-                if (filterStyle.unselFilterContIsOn) {
-                    filters.contrast = ` contrast(${filterStyle.unselFilterCont}%)`;
-                }
-                if (filterStyle.unselFilterGrayIsOn) {
-                    filters.grayscale = ` grayscale(${filterStyle.unselFilterGray}%)`;
-                }
-                if (filterStyle.unselFilterHueIsOn) {
-                    filters.hueRotate = ` hue-rotate(${filterStyle.unselFilterHue}deg)`;
-                }
-                if (filterStyle.unselFilterInvertIsOn) {
-                    filters.invert = ` invert(${filterStyle.unselFilterInvert}%)`;
-                }
-                if (filterStyle.unselFilterOpacIsOn) {
-                    filters.opacity = ` opacity(${filterStyle.unselFilterOpac}%)`;
-                }
-                if (filterStyle.unselFilterSaturIsOn) {
-                    filters.saturate = ` saturate(${filterStyle.unselFilterSatur})`;
-                }
-                if (filterStyle.unselFilterSepiaIsOn) {
-                    filters.sepia = ` sepia(${filterStyle.unselFilterGray}%)`;
-                }
-            }
-            if (addon.isSelectable) {
-                if (app.isPointerCursor && !addon.isNotSelectable && (!addon.isSelectableMultiple || (addon.allowSelectByClick && addon.multipleUseVariable === 0))) {
-                    bgStyles.cursor = `cursor: pointer;`;
-                }
-            }
-        } else if (addon.isSelectable || isEnabled) {
-            if (filterStyle.reqBgColorIsOn) {
-                bgStyles.bgColor = `background-color: ${hexToRgba(filterStyle.reqFilterBgColor)};`;
-                if (!filterStyle.reqOverlayOnImage) bgStyles.bgImage = '';
-            }
-            if (useDesign) {
-                if (filterStyle.reqBorderColorIsOn) {
-                    bgStyles.border = `border: ${addonStyle.addonBorderWidth}px ${addonStyle.addonBorderStyle} ${hexToRgba(filterStyle.reqFilterBorderColor)};`;
-                }
-                if (addonStyle.addonGradientIsOn && addonStyle.addonGradientOnReq) {
-                    const gradient = addonStyle.addonGradientOnReq.split(');')[0];
-                    bgStyles.bgImage = `background-image: linear-gradient(${gradient});`;
-                }
-            } else if (addon.isSelectable) {
-                if (filterStyle.reqBorderColorIsOn) {
-                    bgStyles.border = `border: ${objectStyle.objectBorderWidth}px ${objectStyle.objectBorderStyle} ${hexToRgba(filterStyle.reqFilterBorderColor)};`;
-                }
-                if (objectStyle.objectGradientIsOn && objectStyle.objectGradientOnReq) {
-                    const gradient = objectStyle.objectGradientOnReq.split(');')[0];
-                    bgStyles.bgImage = `background-image: linear-gradient(${gradient});`;
-                }
-            }
-            if (filterStyle.reqFilterBlurIsOn) {
-                filters.blur = ` blur(${filterStyle.reqFilterBlur}px)`;
-            }
-            if (filterStyle.reqFilterBrightIsOn) {
-                filters.brightness = ` brightness(${filterStyle.reqFilterBright}%)`;
-            }
-            if (filterStyle.reqFilterContIsOn) {
-                filters.contrast = ` contrast(${filterStyle.reqFilterCont}%)`;
-            }
-            if (filterStyle.reqFilterGrayIsOn) {
-                filters.grayscale = ` grayscale(${filterStyle.reqFilterGray}%)`;
-            }
-            if (filterStyle.reqFilterHueIsOn) {
-                filters.hueRotate = ` hue-rotate(${filterStyle.reqFilterHue}deg)`;
-            }
-            if (filterStyle.reqFilterInvertIsOn) {
-                filters.invert = ` invert(${filterStyle.reqFilterInvert}%)`;
-            }
-            if (filterStyle.reqFilterOpacIsOn) {
-                filters.opacity = ` opacity(${filterStyle.reqFilterOpac}%)`;
-            }
-            if (filterStyle.reqFilterSaturIsOn) {
-                filters.saturate = ` saturate(${filterStyle.reqFilterSatur})`;
-            }
-            if (filterStyle.reqFilterSepiaIsOn) {
-                filters.sepia = ` sepia(${filterStyle.reqFilterGray}%)`;
-            }
-        }
-        if (Object.keys(filters).length > 0) {
-            bgStyles.filter = `filter:${Object.values(filters).join('')};`;
         }
 
-        return Object.values(bgStyles).join(' ');
+        const borderColor = lookColor(filterStyle, look, 'Border');
+        if (borderColor !== undefined) {
+            if (ownDesign && (look === 'sel' || addon.isSelectable || isEnabled)) parts.border = border(s, 'addon', borderColor);
+            else if (look === 'req' && addon.isSelectable) parts.border = border(objectStyle, 'object', borderColor);
+        }
+        if (addon.isSelectable || (look === 'req' && isEnabled)) {
+            const bgColor = lookColor(filterStyle, look, 'Bg');
+            if (bgColor !== undefined) {
+                parts.bgColor = `background-color: ${bgColor};`;
+                if (!filterStyle[`${look}OverlayOnImage`]) parts.bgImage = '';
+            }
+            if (look === 'sel' && !ownDesign) parts.radius = choiceCorners();
+            filters.push(...filtersOf(filterStyle, look));
+        }
+        if (ownDesign ? look === 'sel' || addon.isSelectable || isEnabled : addon.isSelectable) {
+            parts.bgImage = (ownDesign ? lookGradient(s, 'addon', look) : lookGradient(objectStyle, 'object', look)) ?? parts.bgImage;
+        }
+        if (addon.isSelectable && look !== 'req' && app.isPointerCursor && !addon.isNotSelectable && (!addon.isSelectableMultiple || (addon.allowSelectByClick && addon.multipleUseVariable === 0))) {
+            parts.cursor = 'cursor: pointer;';
+        }
+        return css({ ...parts, filter: filterCss(filters) });
     });
 
-    let addonTitle = $derived.by(() => {
-        const styles: string[] = [];
-
-        styles.push(`white-space: pre-line; font-family: '${textStyle.addonTitle}'; font-size: ${textStyle.addonTitleTextSize}%; text-align: ${textStyle.addonTitleAlign};`);
-        if (!isEnabled && filterStyle.reqATitleColorIsOn) {
-            styles.push(`color: ${hexToRgba(filterStyle.reqFilterATitleColor)};`);
-        } else if ((addon.isActive || isActive && !addon.isSelectable) && filterStyle.selATitleColorIsOn) {
-            styles.push(`color: ${hexToRgba(filterStyle.selFilterATitleColor)};`);
-        } else {
-            styles.push(`color: ${hexToRgba(textStyle.addonTitleColor)};`);
-        }
-        if (addonStyle.useAddonDesign) {
-            if (addonStyle.titlePaddingIsOn) {
-                styles.push(`padding: ${addonStyle.addonTextPadding}px;`);
-            }
-        } else if (objectStyle.titlePaddingIsOn) {
-            styles.push(`padding: ${objectStyle.objectTextPadding}px;`);
-        }
-
-        return styles.join(' ');
-    });
-
-    let addonText = $derived.by(() => {
-        const styles: string[] = [];
-
-        styles.push(`white-space: pre-wrap; font-family: '${textStyle.addonText}'; text-align: ${textStyle.addonTextAlign}; font-size: ${textStyle.addonTextTextSize}%;`);
-        if (!isEnabled && filterStyle.reqATextColorIsOn) {
-            styles.push(`color: ${hexToRgba(filterStyle.reqFilterATextColor)};`);
-        } else if ((addon.isActive || isActive && !addon.isSelectable) && filterStyle.selATextColorIsOn) {
-            styles.push(`color: ${hexToRgba(filterStyle.selFilterATextColor)};`);
-        } else {
-            styles.push(`color: ${hexToRgba(textStyle.addonTextColor)};`);
-        }
-        if (addonStyle.useAddonDesign) {
-            styles.push(`padding: ${addonStyle.addonTextPadding}px;`);
-        } else {
-            styles.push(`padding: ${objectStyle.objectTextPadding}px;`);
-        }
-
-        return styles.join(' ');
-    });
-
+    let padding = $derived(`padding: ${ownDesign ? addonStyle.addonTextPadding : objectStyle.objectTextPadding}px;`);
+    let addonTitle = $derived(css({
+        ...textCss(textStyle, 'addonTitle', lookColor(filterStyle, textLook, 'ATitle')),
+        padding: (ownDesign ? addonStyle : objectStyle).titlePaddingIsOn ? padding : '',
+    }));
+    let addonText = $derived(css({ ...textCss(textStyle, 'addonText', lookColor(filterStyle, textLook, 'AText')), padding }));
+    let scoreText = $derived(css(textCss(textStyle, 'scoreText', lookColor(filterStyle, textLook, 'SText'))));
     let addonImage = $derived.by(() => {
-        const styles: string[] = [];
-        let useDesign = addonImageStyle.useAddonImage;
-        let suffix = (useDesign ? addonImageStyle.addonImgBorderRadiusIsPixels : objectImageStyle.objectImgBorderRadiusIsPixels) ? 'px' : '%';
-
-        if (useDesign) {
-            styles.push(`width: ${addonImageStyle.addonImageWidth}%; margin-top: ${addonImageStyle.addonImageMarginTop}%; margin-bottom: ${addonImageStyle.addonImageMarginBottom}%;`);
-            if (addonImageStyle.addonImgObjectFillIsOn) {
-                styles.push(`object-fit: ${addonImageStyle.addonImgObjectFillStyle};`);
-                const imgHeight = choice.addonImgObjectFillHeight || objectImageStyle.addonImgObjectFillHeight;
-                if (imgHeight) {
-                    styles.push(`height: ${imgHeight}px`);
-                }
-            }
-            styles.push(`border-radius: ${addonImageStyle.addonImgBorderRadiusTopLeft}${suffix} ${addonImageStyle.addonImgBorderRadiusTopRight}${suffix} ${addonImageStyle.addonImgBorderRadiusBottomRight}${suffix} ${addonImageStyle.addonImgBorderRadiusBottomLeft}${suffix};`);
-            if (addonImageStyle.addonImgOverflowIsOn) {
-                styles.push(`overflow: hidden;`);
-            }
-            if (addonImageStyle.addonImgBorderIsOn) {
-                const borderColor = isEnabled ? ((addon.isActive || isActive && !addon.isSelectable) && filterStyle.selImgBorderColorIsOn && filterStyle.selFilterImgBorderColor) || addonImageStyle.addonImgBorderColor : (filterStyle.reqImgBorderColorIsOn && filterStyle.reqFilterImgBorderColor) || addonImageStyle.addonImgBorderColor;
-                styles.push(`border: ${addonImageStyle.addonImgBorderWidth}px ${addonImageStyle.addonImgBorderStyle} ${hexToRgba(borderColor)};`);
-            }
-        } else {
-            styles.push(`width: ${objectImageStyle.objectImageWidth}%; margin-top: ${objectImageStyle.objectImageMarginTop}%; margin-bottom: ${objectImageStyle.objectImageMarginBottom}%;`);
-            if (objectImageStyle.objectImgObjectFillIsOn) {
-                styles.push(`object-fit: ${objectImageStyle.objectImgObjectFillStyle};`);
-                const imgHeight = row?.objectImgObjectFillHeight || objectImageStyle.objectImgObjectFillHeight;
-                if (imgHeight) {
-                    styles.push(`height: ${imgHeight}px;`);
-                }
-            }
-            styles.push(`border-radius: ${objectImageStyle.objectImgBorderRadiusTopLeft}${suffix} ${objectImageStyle.objectImgBorderRadiusTopRight}${suffix} ${objectImageStyle.objectImgBorderRadiusBottomRight}${suffix} ${objectImageStyle.objectImgBorderRadiusBottomLeft}${suffix};`);
-            if (objectImageStyle.objectImgOverflowIsOn) {
-                styles.push(`overflow: hidden;`);
-            }
-            if (objectImageStyle.objectImgBorderIsOn) {
-                const borderColor = isEnabled ? ((addon.isActive || isActive && !addon.isSelectable) && filterStyle.selImgBorderColorIsOn && filterStyle.selFilterImgBorderColor) || objectImageStyle.objectImgBorderColor : (filterStyle.reqImgBorderColorIsOn && filterStyle.reqFilterImgBorderColor) || objectImageStyle.objectImgBorderColor;
-                styles.push(`border: ${objectImageStyle.objectImgBorderWidth}px ${objectImageStyle.objectImgBorderStyle} ${hexToRgba(borderColor)};`);
-            }
-        }
-
-        return styles.join(' ');
-    });
-
-    let scoreText = $derived.by(() => {
-        const style: string[] = [];
-
-        style.push(`font-family: '${textStyle.scoreText}'; font-size: ${textStyle.scoreTextSize}%; text-align: ${textStyle.scoreTextAlign};`);
-        if (!isEnabled && filterStyle.reqScoreTextColorIsOn) {
-            style.push(`color: ${hexToRgba(filterStyle.reqFilterSTextColor)}`);
-        } else if ((addon.isActive || isActive && !addon.isSelectable) && filterStyle.selScoreTextColorIsOn) {
-            style.push(`color: ${hexToRgba(filterStyle.selFilterSTextColor)}`);
-        } else {
-            style.push(`color: ${hexToRgba(textStyle.scoreTextColor)};`);
-        }
-
-        return style.join(' ');
+        const borderColor = lookColor(filterStyle, textLook, 'ImgBorder');
+        return addonImageStyle.useAddonImage
+            ? imageCss(addonImageStyle, 'addon', choice.addonImgObjectFillHeight, borderColor)
+            : imageCss(objectImageStyle, 'object', row?.objectImgObjectFillHeight, borderColor);
     });
 
     function addonWidthClass() {
@@ -525,16 +281,13 @@
         return 'col-12';
     }
 
-    function copyTooltip(e: Event) {
-        if (!addon.imageSourceTooltip) return;
-        navigator.clipboard.writeText(addon.imageSourceTooltip).then(() => {
-            snackbarVariables.labelText = 'Tooltip copied to clipboard.';
-            snackbarVariables.isOpen = true;
-        }).catch(() => {
-            console.log(addon.imageSourceTooltip);
-            snackbarVariables.labelText = 'Tooltip text logged to developer console.';
-            snackbarVariables.isOpen = true;
-        });
+    /** Corners of the choice's box that this addon lies in. */
+    function choiceCorners() {
+        const unit = objectStyle.objectBorderRadiusIsPixels ? 'px' : '%';
+        const isTop = isFirst && choice.title === '' && choice.text === '';
+        const bottom = getRadius();
+        const inner = (on: boolean | undefined, corner: Parameters<typeof innerCorner>[1]) => `${on ? innerCorner(objectStyle, corner) : 0}${unit}`;
+        return `border-radius: ${inner(isTop, 'TopLeft')} ${inner(isTop, 'TopRight')} ${inner(bottom.r, 'BottomRight')} ${inner(bottom.l, 'BottomLeft')};`;
     }
 
     function getRadius() {
@@ -580,18 +333,10 @@
     async function handleCounter(data: Choice | SelectableAddon, isSel: boolean) {
         if (row.isInfoRow || (data.parentId && !data.isSelectable)) return;
 
-        let origRow = row;
+        const origRow = ownRow(row, data.id);
 
         options.isOverDlg = false;
         options.isOverImg = false;
-
-        if (row.isResultRow || row.isGroupRow) {
-            const cMap = choiceMap.get(data.id);
-
-            if (typeof cMap !== 'undefined') {
-                origRow = cMap.row;
-            }
-        }
 
         if (isSel) {
             if (!data.isNotSelectable) await selectedOneMore(data, origRow, options);
@@ -604,18 +349,10 @@
         if (!addon.isSelectable || row.isInfoRow || addon.forcedActivated || !checkRequirements(choice.requireds)) return;
 
         const target = e && e.target ? e.target as HTMLElement : null
-        let origRow = row;
+        const origRow = ownRow(row, addon.id);
 
         options.isOverDlg = false;
         options.isOverImg = false;
-
-        if (row.isResultRow || row.isGroupRow) {
-            const cMap = choiceMap.get(addon.id);
-
-            if (typeof cMap !== 'undefined') {
-                origRow = cMap.row;
-            }
-        }
 
         if (addon.isSelectableMultiple) {
             if (addon.allowSelectByClick && addon.multipleUseVariable === 0) {

@@ -3,122 +3,78 @@
         {#if row.template >= 4 || row.template === 1 || (app.minimizeTemplate && windowWidth <= app.smallerScreenPx)}
             <div class="col-12 m-0 p-0">
                 {#if (row.template === 1 || (app.minimizeTemplate && windowWidth <= app.smallerScreenPx))}
-                    {#if row.isButtonRow}
-                        <Button class="row-button" onclickcapture={buttonActivate} disabled={!row.buttonType && (typeof row.buttonId !== 'undefined' && activatedMap.has(row.buttonId)) || isButtonPressable} style={rowButton} variant="raised" >
-                            <Label>{@html typeof row.buttonText !== 'undefined' ? row.buttonText : 'Click'}</Label>
-                        </Button>
-                    {:else if row.image}
-                        {#if row.imageSourceTooltip}
-                            <img use:tooltip={row.imageSourceTooltip} oncontextmenu={copyTooltip} src={row.image} style={rowImage} alt="" loading={preloadImages ? 'eager' : 'lazy'}>
-                        {:else}
-                            <img src={row.image} style={rowImage} alt="" loading={preloadImages ? 'eager' : 'lazy'}>
-                        {/if}
-                    {/if}
+                    {@render media()}
                 {/if}
-                {#if row.title !== ''}
-                    {#key rowTitleKey}<h2 class="mb-0" style={rowTitle}>{@html DOMPurify.sanitize(rowTitleKey, sanitizeArg)}</h2>{/key}
-                {/if}
+                {@render title()}
                 {#if row.template === 5 && (!app.minimizeTemplate || windowWidth > app.smallerScreenPx)}
-                    {#if row.isButtonRow}
-                        <Button class="row-button" onclickcapture={buttonActivate} disabled={!row.buttonType && (typeof row.buttonId !== 'undefined' && activatedMap.has(row.buttonId)) || isButtonPressable} style={rowButton} variant="raised" >
-                            <Label>{@html typeof row.buttonText !== 'undefined' ? row.buttonText : 'Click'}</Label>
-                        </Button>
-                    {:else if row.image}
-                        {#if row.imageSourceTooltip}
-                            <img use:tooltip={row.imageSourceTooltip} oncontextmenu={copyTooltip} src={row.image} style={rowImage} alt="" loading={preloadImages ? 'eager' : 'lazy'}>
-                        {:else}
-                            <img src={row.image} style={rowImage} alt="" loading={preloadImages ? 'eager' : 'lazy'}>
-                        {/if}
-                    {/if}
+                    {@render media()}
                 {/if}
-                {#if row.titleText !== ''}
-                    {#key rowTextKey}
-                        <p class="mb-0" style={rowText}>
-                            {@html DOMPurify.sanitize(rowTextKey, sanitizeArg)}
-                        </p>
-                    {/key}
-                {/if}
+                {@render text()}
                 {#if row.template === 4 && (!app.minimizeTemplate || windowWidth > app.smallerScreenPx)}
-                    {#if row.isButtonRow}
-                        <Button class="row-button" onclickcapture={buttonActivate} disabled={!row.buttonType && (typeof row.buttonId !== 'undefined' && activatedMap.has(row.buttonId)) || isButtonPressable} style={rowButton} variant="raised" >
-                            <Label>{@html typeof row.buttonText !== 'undefined' ? row.buttonText : 'Click'}</Label>
-                        </Button>
-                    {:else if row.image}
-                        {#if row.imageSourceTooltip}
-                            <img use:tooltip={row.imageSourceTooltip} oncontextmenu={copyTooltip} src={row.image} style={rowImage} alt="" loading={preloadImages ? 'eager' : 'lazy'}>
-                        {:else}
-                            <img src={row.image} style={rowImage} alt="" loading={preloadImages ? 'eager' : 'lazy'}>
-                        {/if}
-                    {/if}
+                    {@render media()}
                 {/if}
             </div>
         {:else}
             {#if row.template === 2}
                 <div class="col p-0 text-center" style="max-width: {100 - rowImageBoxWidth}%">
-                    {#if row.title !== ''}
-                        {#key rowTitleKey}<h2 class="mb-0" style={rowTitle}>{@html DOMPurify.sanitize(rowTitleKey, sanitizeArg)}</h2>{/key}
-                    {/if}
-                    {#if row.titleText !== ''}
-                        {#key rowTextKey}
-                            <p class="mb-0" style={rowText}>
-                                {@html DOMPurify.sanitize(rowTextKey, sanitizeArg)}
-                            </p>
-                        {/key}
-                    {/if}
+                    {@render title()}
+                    {@render text()}
                 </div>
                 <div class="col p-0 text-center" style="max-width: {rowImageBoxWidth}%">
-                    {#if row.isButtonRow}
-                        <Button class="row-button" onclickcapture={buttonActivate} disabled={!row.buttonType && (typeof row.buttonId !== 'undefined' && activatedMap.has(row.buttonId)) || isButtonPressable} style={rowButton} variant="raised" >
-                            <Label>{@html typeof row.buttonText !== 'undefined' ? row.buttonText : 'Click'}</Label>
-                        </Button>
-                    {:else if row.image}
-                        {#if row.imageSourceTooltip}
-                            <img use:tooltip={row.imageSourceTooltip} oncontextmenu={copyTooltip} src={row.image} style={rowImage} alt="" loading={preloadImages ? 'eager' : 'lazy'}>
-                        {:else}
-                            <img src={row.image} style={rowImage} alt="" loading={preloadImages ? 'eager' : 'lazy'}>
-                        {/if}
-                    {/if}
+                    {@render media()}
                 </div>
             {:else if row.template === 3}
                 <div class="col p-0 text-center" style="max-width: {rowImageBoxWidth}%">
-                    {#if row.isButtonRow}
-                        <Button class="row-button" onclickcapture={buttonActivate} disabled={!row.buttonType && (typeof row.buttonId !== 'undefined' && activatedMap.has(row.buttonId)) || isButtonPressable} style={rowButton} variant="raised" >
-                            <Label>{@html typeof row.buttonText !== 'undefined' ? row.buttonText : 'Click'}</Label>
-                        </Button>
-                    {:else if row.image}
-                        {#if row.imageSourceTooltip}
-                            <img use:tooltip={row.imageSourceTooltip} oncontextmenu={copyTooltip} src={row.image} style={rowImage} alt="" loading={preloadImages ? 'eager' : 'lazy'}>
-                        {:else}
-                            <img src={row.image} style={rowImage} alt="" loading={preloadImages ? 'eager' : 'lazy'}>
-                        {/if}
-                    {/if}
+                    {@render media()}
                 </div>
                 <div class="col p-0 text-center" style="max-width: {100 - rowImageBoxWidth}%">
-                    {#if row.title !== ''}
-                        {#key rowTitleKey}<h2 class="mb-0" style={rowTitle}>{@html DOMPurify.sanitize(rowTitleKey, sanitizeArg)}</h2>{/key}
-                    {/if}
-                    {#if row.titleText !== ''}
-                        {#key rowTextKey}
-                            <p class="mb-0" style={rowText}>
-                                {@html DOMPurify.sanitize(rowTextKey, sanitizeArg)}
-                            </p>
-                        {/key}
-                    {/if}
+                    {@render title()}
+                    {@render text()}
                 </div>
             {/if}
         {/if}
     </div>
 {/if}
 
+{#snippet media()}
+    {#if row.isButtonRow}
+        <Button class="row-button" onclickcapture={buttonActivate} disabled={!row.buttonType && (typeof row.buttonId !== 'undefined' && activatedMap.has(row.buttonId)) || isButtonPressable} style={rowButton} variant="raised" >
+            <Label>{@html typeof row.buttonText !== 'undefined' ? row.buttonText : 'Click'}</Label>
+        </Button>
+    {:else if row.image}
+        {#if row.imageSourceTooltip}
+            <img use:tooltip={row.imageSourceTooltip} oncontextmenu={() => copyTooltip(row.imageSourceTooltip)} src={row.image} style={rowImage} alt="" loading={preloadImages ? 'eager' : 'lazy'}>
+        {:else}
+            <img src={row.image} style={rowImage} alt="" loading={preloadImages ? 'eager' : 'lazy'}>
+        {/if}
+    {/if}
+{/snippet}
+
+{#snippet title()}
+    {#if row.title !== ''}
+        {#key rowTitleKey}<h2 class="mb-0" style={rowTitle}>{@html DOMPurify.sanitize(rowTitleKey, sanitizeArg)}</h2>{/key}
+    {/if}
+{/snippet}
+
+{#snippet text()}
+    {#if row.titleText !== ''}
+        {#key rowTextKey}
+            <p class="mb-0" style={rowText}>
+                {@html DOMPurify.sanitize(rowTextKey, sanitizeArg)}
+            </p>
+        {/key}
+    {/if}
+{/snippet}
+
 <script lang="ts">
     import Button, { Label } from '@smui/button';
     import DOMPurify from 'dompurify';
+    import { backgroundImage, border, borderImage, boxShadow, copyTooltip, corners, css, dropShadow, filterCss, gradient, imageCss, textCss } from './item-style';
     import { playSet } from '../store/engine/play-state';
     import { app, pointTypeMap, sanitizeArg, choiceMap, activatedMap, variableMap, tmpActivatedMap } from '../store/state/app.svelte';
     import { getStyling, hexToRgba } from '../store/styling/styling';
     import { checkRequirements } from '../store/engine/requirements';
     import { replaceText } from '../store/text/words';
-    import { snackbarVariables } from '../store/state/ui.svelte';
     import { selectUpdateScore } from '../store/engine/recalculate';
     import { selectedOneMore, selectedOneLess, deselectObject, selectObject } from '../store/engine/select';
     import { activateTempChoices } from '../store/engine/selection-queue';
@@ -143,72 +99,28 @@
     let rowTextKey = $derived(replaceText(row.titleText));
 
     let rowBackground = $derived.by(() => {
-        let suffix = rowStyle.rowBorderRadiusIsPixels ? 'px' : '%';
-        const styles: string[] = [];
+        const s = rowStyle;
+        const bg = backgroundStyle;
 
-        if (rowStyle.rowBorderImage) {
-            styles.push(`border-image: url('${rowStyle.rowBorderImage}') ${rowStyle.rowBorderImageSliceTop} ${rowStyle.rowBorderImageSliceRight} ${rowStyle.rowBorderImageSliceBottom} ${rowStyle.rowBorderImageSliceLeft} / ${rowStyle.rowBorderImageWidth}px ${rowStyle.rowBorderImageRepeat}; border-style: solid; padding: ${rowStyle.rowBorderImageWidth}px;`);
-        }
-        if (backgroundStyle.rowBackgroundImage) {
-            styles.push(`background-image: url('${backgroundStyle.rowBackgroundImage}'); ${backgroundStyle.isRowBackgroundRepeat? 'background-repeat: repeat;' : (backgroundStyle.isRowBackgroundFitIn ? 'background-size: 100% 100%;' : 'background-size: cover;')}`);
-        }
-        if (backgroundStyle.rowBgColorIsOn) {
-            styles.push(`background-color: ${hexToRgba(backgroundStyle.rowBgColor)};`);
-        }
-        styles.push(`margin-left: ${rowStyle.rowMargin}%; margin-right: ${rowStyle.rowMargin}%;`);        
-        if (rowStyle.rowGradientIsOn) {
-            styles.push(`background-image: linear-gradient(${rowStyle.rowGradient});`);
-        }
-        styles.push(`border-radius: ${rowStyle.rowBorderRadiusTopLeft}${suffix} ${rowStyle.rowBorderRadiusTopRight}${suffix} ${rowStyle.rowBorderRadiusBottomRight}${suffix} ${rowStyle.rowBorderRadiusBottomLeft}${suffix};`);
-        if (rowStyle.rowOverflowIsOn) {
-            styles.push(`overflow: hidden;`);
-        }
-        if (rowStyle.rowBorderIsOn) {
-            styles.push(`border: ${rowStyle.rowBorderWidth}px ${rowStyle.rowBorderStyle} ${hexToRgba(rowStyle.rowBorderColor)};`);
-        }
-        if (rowStyle.rowDropShadowIsOn) {
-            if (rowStyle.rowUseBoxShadowIsOn) {
-                styles.push(`box-shadow: ${rowStyle.rowDropShadowH}px ${rowStyle.rowDropShadowV}px ${rowStyle.rowDropShadowBlur}px ${rowStyle.rowDropShadowSpread}px ${hexToRgba(rowStyle.rowDropShadowColor)};`);
-            } else {
-                styles.push(`filter: drop-shadow(${rowStyle.rowDropShadowH}px ${rowStyle.rowDropShadowV}px ${rowStyle.rowDropShadowBlur}px ${hexToRgba(rowStyle.rowDropShadowColor)});`);
-            }
-        }
-        styles.push(`margin-bottom: ${rowStyle.rowHeaderMarginBottom}px;`);
-
-        return styles.join(' ');
+        return css({
+            borderImage: s.rowBorderImage ? borderImage(s, 'row') : '',
+            bgImage: bg.rowBackgroundImage ? backgroundImage(bg.rowBackgroundImage, bg.isRowBackgroundRepeat, bg.isRowBackgroundFitIn) : '',
+            bgColor: bg.rowBgColorIsOn ? `background-color: ${hexToRgba(bg.rowBgColor)};` : '',
+            margin: `margin-left: ${s.rowMargin}%; margin-right: ${s.rowMargin}%;`,
+            gradient: s.rowGradientIsOn ? gradient(s.rowGradient) : '',
+            radius: corners(s, 'row'),
+            overflow: s.rowOverflowIsOn ? 'overflow: hidden;' : '',
+            border: s.rowBorderIsOn ? border(s, 'row') : '',
+            shadow: !s.rowDropShadowIsOn ? '' : s.rowUseBoxShadowIsOn ? boxShadow(s, 'row') : filterCss([dropShadow(s, 'row')]),
+            marginBottom: `margin-bottom: ${s.rowHeaderMarginBottom}px;`,
+        });
     });
-
-    let rowTitle = $derived.by(() => {
-        return `white-space: pre-line; font-family: '${textStyle.rowTitle}'; font-size: ${textStyle.rowTitleTextSize}%; text-align: ${textStyle.rowTitleAlign}; color: ${hexToRgba(textStyle.rowTitleColor)}`;
-    });
-
-    let rowText = $derived.by(() => {
-        return `white-space: pre-wrap; font-family: '${textStyle.rowText}'; font-size: ${textStyle.rowTextTextSize}%; text-align: ${textStyle.rowTextAlign}; color: ${hexToRgba(textStyle.rowTextColor)}; padding: ${rowStyle.rowTextPaddingX}px ${rowStyle.rowTextPaddingY}% ${rowStyle.rowTextPaddingX}px ${rowStyle.rowTextPaddingY}%;`;
-    });
-
-    let rowImage = $derived.by(() => {
-        let suffix = rowImageStyle.rowImgBorderRadiusIsPixels ? 'px' : '%';
-        const styles: string[] = [];
-        
-        styles.push(`width: ${rowImageStyle.rowImageWidth}%; margin-top: ${rowImageStyle.rowImageMarginTop}%; margin-bottom: ${rowImageStyle.rowImageMarginBottom}%;`);
-        if (rowImageStyle.rowImgObjectFillIsOn) {
-            styles.push(`object-fit: ${rowImageStyle.rowImgObjectFillStyle};`);
-            const imgHeight = rowImageStyle.rowImgObjectFillHeight;
-            if (imgHeight) {
-                styles.push(`height: ${imgHeight}px;`);
-            }
-        }
-        styles.push(`border-radius: ${rowImageStyle.rowImgBorderRadiusTopLeft}${suffix} ${rowImageStyle.rowImgBorderRadiusTopRight}${suffix} ${rowImageStyle.rowImgBorderRadiusBottomRight}${suffix} ${rowImageStyle.rowImgBorderRadiusBottomLeft}${suffix};`);
-        if (rowImageStyle.rowImgOverflowIsOn) {
-            styles.push(`overflow: hidden;`);
-        }
-        if (rowImageStyle.rowImgBorderIsOn) {
-            styles.push(`border: ${rowImageStyle.rowImgBorderWidth}px ${rowImageStyle.rowImgBorderStyle} ${hexToRgba(rowImageStyle.rowImgBorderColor)};`);
-        }
-        
-        return styles.join(' ');
-    });
-
+    let rowTitle = $derived(css(textCss(textStyle, 'rowTitle')));
+    let rowText = $derived(css({
+        ...textCss(textStyle, 'rowText'),
+        padding: `padding: ${rowStyle.rowTextPaddingX}px ${rowStyle.rowTextPaddingY}%;`,
+    }));
+    let rowImage = $derived(imageCss(rowImageStyle, 'row'));
     let rowButton = $derived(`padding-left: ${rowStyle.rowButtonYPadding}px; padding-right: ${rowStyle.rowButtonYPadding}px; padding-top: ${rowStyle.rowButtonXPadding}px; padding-bottom: ${rowStyle.rowButtonXPadding}px;`);
 
     $effect(() => {
@@ -386,16 +298,5 @@
                 }
             }
         }
-    }
-
-    function copyTooltip(e: Event) {
-        navigator.clipboard.writeText(row.imageSourceTooltip!).then(() => {
-            snackbarVariables.labelText = 'Tooltip copied to clipboard.';
-            snackbarVariables.isOpen = true;
-        }).catch(() => {
-            console.log(row.imageSourceTooltip);
-            snackbarVariables.labelText = 'Tooltip text logged to developer console.';
-            snackbarVariables.isOpen = true;
-        });
     }
 </script>
