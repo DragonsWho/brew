@@ -5,7 +5,7 @@
 
 <div bind:this={node} class="rule-editor" role="dialog" aria-label="Requirements">
     <header>
-        <span><b>{name}</b> {isScore(data) ? 'counts when' : isTakeable(data) ? 'can be taken when' : isRow(data) ? 'is shown when' : 'is available when'}</span>
+        <span><b>{name}</b> {isShared(data) ? 'holds when' : isScore(data) ? 'counts when' : isTakeable(data) ? 'can be taken when' : isRow(data) ? 'is shown when' : 'is available when'}</span>
         <button class="done" onclick={close}>Done</button>
     </header>
     {#if isScore(data) && owner?.isActive}
@@ -61,6 +61,7 @@
             </div>
             {#if app.pointTypes.length}<button onclick={() => addPoints(data, app.pointTypes[0].id)}>+ Points</button>{/if}
             <button onclick={() => addCount(data)} title="At least so many choices taken from a row or a group">+ How many taken</button>
+            {#if sharedOnes.length}<select aria-label="Shared requirement" title="A requirement with a name, from Features" value="" onchange={(e) => { addShared(data, e.currentTarget.value); e.currentTarget.value = ''; }}><option value="" hidden>+ Shared</option>{#each sharedOnes as it (it.id)}<option value={it.id}>{it.name || it.id}</option>{/each}</select>{/if}
             {@render written()}
             <button class="more" title="As text: and, or, if, sums, shared requirements" aria-label="As text" onclick={() => isText = true}><i class="mdi mdi-cog"></i></button>
         </footer>
@@ -118,7 +119,7 @@
 {#snippet sentence(req: Requireds)}<button class="sentence" title="Change it as text" onclick={() => isText = true}>{spell(req)}</button>{/snippet}
 {#snippet cross(req: Requireds)}<button class="drop" aria-label="Remove" onclick={() => leave(req)}>×</button>{/snippet}
 {#snippet written()}
-    {#if !isScore(data) && !isRow(data) && data.requireds.length}
+    {#if !isScore(data) && !isRow(data) && !isShared(data) && data.requireds.length}
         <label title="The player reads the requirements on the card"><input type="checkbox" checked={data.requireds.some((req) => req.showRequired)} onchange={(e) => { for (const req of data.requireds) req.showRequired = e.currentTarget.checked; }} /> Written on the card</label>
     {/if}
 {/snippet}
@@ -137,7 +138,7 @@
     import { dlgVariables } from '$core/store/state/ui.svelte';
     import { plainText } from '$core/store/text/html';
     import type { Addon, Choice, Requireds } from '$core/store/types';
-    import { addCount, addPoints, countIn, idOf, isMutual, isRow, isScore, isTakeable, kindOf, modeOf, modesFor, modeText, nameGroups, placeOf, putAlone, putTogether, setMode, setOperator, sortRules, takeOut, toggleChoice, type Mode, type Slot, type Target } from '$lib/store/editor/requirements';
+    import { addCount, addPoints, addShared, countIn, idOf, isMutual, isRow, isScore, isShared, isTakeable, kindOf, modeOf, modesFor, modeText, nameGroups, placeOf, putAlone, putTogether, setMode, setOperator, sortRules, takeOut, toggleChoice, type Mode, type Slot, type Target } from '$lib/store/editor/requirements';
     import { nameFor, writeRules } from '$lib/store/editor/rule-text';
     import { reqSentence } from './req-sentence';
     import RuleText from './RuleText.svelte';
@@ -150,8 +151,9 @@
     let isText = $state(false);
     let textField = $state<ReturnType<typeof RuleText>>();
     const rules = $derived(sortRules(data.requireds));
+    const sharedOnes = $derived((app.globalRequirements ?? []).filter((it) => it !== data && it.requireds.length));
     const owner = $derived(isScore(data) ? [...choiceMap.values()].find(({ choice }) => choice.scores?.includes(data))?.choice : undefined);
-    const name = $derived(isScore(data) ? `The price of ${plainText(owner?.title ?? '') || 'this choice'}` : plainText(data.title) || (isRow(data) ? 'This row' : 'This choice'));
+    const name = $derived(isShared(data) ? data.name || 'This requirement' : isScore(data) ? `The price of ${plainText(owner?.title ?? '') || 'this choice'}` : plainText(data.title) || (isRow(data) ? 'This row' : 'This choice'));
     // svelte-ignore state_referenced_locally
     let slot = $state<Slot>(rules.any.length && !rules.needs.length ? rules.any[0] : rules.not.length && !rules.needs.length ? 'not' : 'needs');
 
@@ -174,12 +176,12 @@
     function classic() {
         const of = data; // gone with the panel
         if (isRow(data)) openForm(data);
-        else {
+        else if (!isShared(data)) {
             const at = [...choiceMap.values()].find(({ choice }) => choice === data || choice === owner || (choice as Choice).addons?.includes(data as Addon));
             if (at) openForm(at.row, at.choice as Choice);
         }
         close();
-        dlgVariables.data = of;
+        dlgVariables.data = of as Choice;
         dlgVariables.isWord = false;
         dlgVariables.currentDialog = 'appRequirement-all';
     }
@@ -298,6 +300,7 @@
         position:fixed; z-index:63; left:50%; bottom:66px; transform:translateX(-50%); width:min(760px, calc(100vw - 12px)); max-height:min(56vh, 460px); overflow:auto;
         padding:12px 14px; border-radius:14px; color:var(--ink, #202127); background:var(--panel, #d5d6da); border:1px solid #80838b66; box-shadow:0 8px 32px #0006; font:14px/1.4 system-ui;
     }
+    @media (min-width:1000px) { :global(body:has(.drawer)) .rule-editor { left:calc(50% - 200px); max-width:calc(100vw - 420px); } }
     header { display:flex; align-items:center; justify-content:space-between; font-size:16px; margin-bottom:6px; }
     button { border:0; border-radius:7px; background:transparent; color:inherit; font:inherit; padding:5px 9px; }
     button:hover { background:#85889438; }

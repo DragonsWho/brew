@@ -5,13 +5,15 @@
 import { app, choiceMap } from '$core/store/state/app.svelte';
 import { NUMBER } from '$core/store/constants';
 import { getReqText } from '$core/store/text/labels';
-import type { Addon, Choice, Requireds, Row, Score } from '$core/store/types';
+import type { Addon, Choice, GlobalRequirement, Requireds, Row, Score } from '$core/store/types';
 
-export type Target = Row | Choice | Addon | Score;
+export type Target = Row | Choice | Addon | Score | GlobalRequirement;
 export const isScore = (data: object): data is Score => 'idx' in data && 'value' in data;
 export const isRow = (data: object): data is Row => 'objects' in data;
+/** A shared requirement: a list with a name, used by others. */
+export const isShared = (data: object): data is GlobalRequirement => !('title' in data) && !isScore(data);
 /** A choice or an addon that can be selected: others can name it. */
-export const isTakeable = (data: Target): data is Choice => !isRow(data) && !isScore(data) && (!('parentId' in data) || !!(data as Addon).isSelectable);
+export const isTakeable = (data: Target): data is Choice => !isRow(data) && !isScore(data) && !isShared(data) && (!('parentId' in data) || !!(data as Addon).isSelectable);
 
 export function newRequirement(type: string, more: Partial<Requireds> = {}): Requireds {
     return {
@@ -200,6 +202,9 @@ export const isMutual = (data: Target, id: string) => isTakeable(data) && !!nami
 
 export function addPoints(data: Target, pointId: string) {
     data.requireds.push(make(data.requireds, 'points', { reqId: pointId, operator: '2', reqPoints: 1, cmpType: NUMBER }));
+}
+export function addShared(data: Target, id: string) {
+    data.requireds.push(make(data.requireds, 'gid', { reqId: id }));
 }
 export function addCount(data: Target) {
     const row = app.rows.find((row) => row.objects.length && row !== data) ?? app.rows[0];

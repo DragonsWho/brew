@@ -86,8 +86,18 @@ export const NOTES: LabNote[] = [
         why: 'Bars and forms took the place of the game. Now the game always stays in sight and shows every change.',
     },
     {
+        id: 'features-panel', group: 'Menus', title: 'Features as a panel, not windows over windows',
+        what: 'Features opens at the side of the page: points, groups, words, sounds, backpack, shared requirements and switches as short lists that are changed where they stand; each says how often it is used. A group takes its cards by clicks on the page, a shared requirement opens the same panel as the key of a card. Defaults, design groups and symbols are below, in their old windows.',
+        why: 'Every list was a window of nine empty category slots, then a window of large cards, over the window with the buttons. Most games have two kinds of points and three groups.',
+    },
+    {
+        id: 'design-in-paint', group: 'Menus', title: 'Design is the brush',
+        what: 'Design in the menu opens the brush. A card also has the space between and inside cards and "same height", the page has its margins and the space around rows. "Every detail" lists the twelve old dialogs for the whole game and saves or loads a look as a file.',
+        why: 'Two places changed the same things, and the window of fifteen dark buttons asked to guess what is a box.',
+    },
+    {
         id: 'paint', group: 'Look', title: 'Paint by clicking',
-        what: 'The brush on the toolbar: click a title, a price, a card, the page or the bar and change its color, font, corners – for all cards, for the row or only for that card. A taken and a locked card have their own colors. With nothing chosen: the colors of the whole game – a wheel, harmonies, seven roles, warnings about what cannot be read. Ready looks and a task for your own AI are behind buttons. Ctrl+Z takes a step back.',
+        what: 'The brush on the toolbar: click a title, a price, a card, the page or the bar and change its color, font, corners – for all cards, for the row or only for that card. A taken and a locked card have their own colors. With nothing chosen: the colors of the whole game – a wheel, harmonies, moods, eight roles, borders and corners, fonts, warnings about what cannot be read. Ready looks and a task for your own AI are behind buttons. Ctrl+Z takes a step back.',
         why: 'The same settings are spread over 12 dialogs of the Design menu, and a card that should differ is set up in other places than the rest. A newcomer starts from a page that already looks good.',
     },
     {

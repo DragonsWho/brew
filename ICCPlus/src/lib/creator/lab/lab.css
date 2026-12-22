@@ -218,3 +218,5 @@ body.lab-studio :is(.mdc-dialog, .drawer) .mdc-switch {
 .drawer .mdc-button--raised { background:var(--action) !important; color:#f3f3f5 !important; border-radius:7px; box-shadow:none; }
 body.lab-studio .mdc-dialog .save-slot { border-color:#8886; border-radius:8px; }
 .drawer .row-options { padding-inline:14px !important; }
+/* The panels at the side stay under a window that was opened from them. */
+body:has(.mdc-dialog--open) :is(.drawer, .paint) { z-index:6 !important; }

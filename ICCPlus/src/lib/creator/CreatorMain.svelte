@@ -198,7 +198,9 @@
     </div>
 </div>
 {/if}
-{#if currentDialog === 'appFeature'}
+{#if currentDialog === 'appFeature' && floating && lab('features-panel')}
+    {#if !paint.on && !form.open}<GamePanel onclose={() => currentDialog = 'none'} />{/if}
+{:else if currentDialog === 'appFeature'}
     <AppFeature open={currentDialog === 'appFeature'} onclose={() => (currentDialog = 'none')} />
 {:else if currentDialog === 'appDesign'}
     <AppDesign open={currentDialog === 'appDesign'} onclose={() => (currentDialog = 'none')} />
@@ -301,6 +303,7 @@
     import RowPanel from './lab/RowPanel.svelte';
     import CardPanel from './lab/CardPanel.svelte';
     import FormDrawer from './lab/FormDrawer.svelte';
+    import GamePanel from './lab/GamePanel.svelte';
     import { cardEdit, form, rowEdit } from './lab/price.svelte';
     import { SvelteSet } from 'svelte/reactivity';
 
@@ -463,7 +466,9 @@
         icon: 'mdi mdi-tools'
     }, {
         action: () => {
-            currentDialog = 'appDesign';
+            const isBrush = floating && lab('paint') && lab('design-in-paint');
+            paint.on = isBrush;
+            currentDialog = isBrush ? 'none' : 'appDesign';
         },
         text: 'Modify Design',
         icon: 'mdi mdi-pencil'

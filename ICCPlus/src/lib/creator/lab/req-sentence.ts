@@ -4,7 +4,7 @@ import { choiceMap, pointTypeMap, groupMap, rowMap, wordMap, globalReqMap } from
 import type { Requireds } from '$core/store/types';
 import { POINT, GROUP, ROW } from '$core/store/constants';
 
-const OP: Record<string, string> = { '1': '>', '2': '≥', '3': '=', '4': '≤', '5': '<', '6': '≠' };
+const OP: Record<string, string> = { '1': 'more than', '2': 'at least', '3': 'exactly', '4': 'at most', '5': 'less than', '6': 'not' };
 
 const plain = (s: string | undefined) => (s || '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
 const q = (s: string) => `“${s}”`;
@@ -17,9 +17,9 @@ const rowName = (id: string) => q(plain(rowMap.get(id)?.title) || id);
 function target(r: Requireds): string {
     let t: string;
     switch (r.cmpType) {
-        case POINT: t = `points ${pointName(r.reqId1)}`; break;
-        case GROUP: t = `picked in groups ${list(r.selTargets, groupName)}`; break;
-        case ROW: t = `picked in rows ${list(r.selTargets, rowName)}`; break;
+        case POINT: t = pointName(r.reqId1); break;
+        case GROUP: t = `as in groups ${list(r.selTargets, groupName)}`; break;
+        case ROW: t = `as in rows ${list(r.selTargets, rowName)}`; break;
         default: t = `${r.reqPoints ?? 0}`;
     }
     return r.more && r.more.length ? `${t} (±${r.more.length} more term${r.more.length > 1 ? 's' : ''})` : t;
@@ -30,13 +30,13 @@ export function reqSentence(r: Requireds): string {
     const yes = r.required;
     let s: string;
     switch (r.type) {
-        case 'id': s = `${choiceName(r.reqId)} is ${yes ? '' : 'NOT '}selected`; break;
+        case 'id': s = `${choiceName(r.reqId)} ${yes ? 'is' : 'is not'} taken`; break;
         case 'points':
-        case 'pointCompare': s = yes ? `Points ${pointName(r.reqId)} ${op} ${target(r)}` : 'Never true (unticked "required" does not apply to points)'; break;
-        case 'choice': s = yes ? `${choiceName(r.reqId)} taken ${op} ${target(r)} time(s)` : 'Never true (unticked "required" does not apply here)'; break;
-        case 'selFromGroups': s = yes ? `Choices picked in groups ${list(r.selGroups, groupName)} ${op} ${target(r)}` : 'Never true (unticked "required")'; break;
-        case 'selFromRows': s = yes ? `Choices picked in rows ${list(r.selRows, rowName)} ${op} ${target(r)}` : 'Never true (unticked "required")'; break;
-        case 'selFromWhole': s = yes ? `Choices picked in the whole project ${op} ${target(r)}` : 'Never true (unticked "required")'; break;
+        case 'pointCompare': s = yes ? `${pointName(r.reqId)} ${op} ${target(r)}` : 'Never true (unticked "required" does not apply to points)'; break;
+        case 'choice': s = yes ? `${choiceName(r.reqId)} taken ${op} ${target(r)}×` : 'Never true (unticked "required" does not apply here)'; break;
+        case 'selFromGroups': s = yes ? `Taken in groups ${list(r.selGroups, groupName)}: ${op} ${target(r)}` : 'Never true (unticked "required")'; break;
+        case 'selFromRows': s = yes ? `Taken in rows ${list(r.selRows, rowName)}: ${op} ${target(r)}` : 'Never true (unticked "required")'; break;
+        case 'selFromWhole': s = yes ? `Taken in the whole game: ${op} ${target(r)}` : 'Never true (unticked "required")'; break;
         case 'or': {
             const n = r.orRequireds?.length ?? 0;
             const k = r.orNum ?? 1;

@@ -278,6 +278,56 @@ async function startOfGame(base) {
     await blank.getByRole('button', { name: 'Switch theme' }).click();
     await blank.waitForFunction((was) => (parseInt(window.debugApp.styling.backgroundColor.slice(1, 3), 16) > 128) !== was, wasLight);
     await blank.mouse.move(400, 400);
+    // Features: short lists beside the game. A word follows its new name into the texts, a group takes the cards that are clicked, a shared requirement has the panel of the key.
+    const go = async (text) => {
+        await blank.getByRole('button', { name: 'Menu', exact: true }).hover();
+        await blank.getByRole('navigation').getByText(text, { exact: true }).click();
+        await blank.mouse.move(400, 400);
+    };
+    const side = blank.locator('.drawer'), list = (name) => side.locator('.menu button', { hasText: new RegExp('^' + name) }).click(), back = () => side.getByRole('button', { name: 'Back' }).click();
+    await go('Features');
+    await list('Words');
+    await side.getByRole('button', { name: '+ Word' }).click();
+    await blank.evaluate(() => { window.debugApp.rows[0].titleText = 'Hello, [word]!'; });
+    await side.getByLabel('Write in a text').fill('[name]');
+    await side.getByLabel('The player reads').fill('stranger');
+    await blank.getByText('Hello, stranger!').waitFor();
+    assert.equal(await blank.evaluate(() => window.debugApp.rows[0].titleText), 'Hello, [name]!');
+    await back();
+    await list('Groups');
+    await side.getByRole('button', { name: '+ Group' }).click();
+    await side.getByRole('button', { name: 'Pick cards' }).click();
+    for (const i of [1, 2]) {
+        const { x, y } = await blank.locator('[data-card]').nth(i).boundingBox();
+        await blank.mouse.click(x + 9, y + 9);
+    }
+    await blank.waitForFunction(() => window.debugApp.groups[0]?.elements.length === 2);
+    await blank.keyboard.press('Escape');
+    await go('Features');
+    await list('Shared requirements');
+    await side.getByRole('button', { name: '+ Requirement' }).click();
+    await side.getByLabel('Name', { exact: true }).fill('Ready');
+    await side.getByRole('button', { name: 'Set', exact: true }).click();
+    await blank.locator('[data-card]').first().click();
+    await blank.getByRole('dialog', { name: 'Requirements' }).getByRole('button', { name: 'Done' }).click();
+    assert.deepEqual(await blank.evaluate(() => window.debugApp.globalRequirements.map((x) => [x.name, x.requireds.map((r) => r.type)])), [['Ready', ['id']]]);
+    await blank.keyboard.press('Escape');
+    await blank.keyboard.press('Escape');
+    await side.waitFor({ state: 'detached' });
+    // Design is the brush, with the space around the cards; the old dialogs are one list.
+    await go('Design');
+    const brush = blank.getByRole('complementary', { name: 'Paint' });
+    await brush.getByRole('button', { name: 'Every detail' }).click();
+    await brush.getByRole('button', { name: /^Counter/ }).click();
+    await blank.locator('.mdc-dialog--open').getByRole('button', { name: 'Close' }).click();
+    await blank.locator('.mdc-dialog').waitFor({ state: 'detached' });
+    await brush.getByRole('button', { name: 'Back to the palette' }).click();
+    const corner = await blank.locator('[data-card]').first().boundingBox();
+    await blank.mouse.click(corner.x + corner.width / 2, corner.y + corner.height - 5);
+    await brush.getByRole('slider', { name: 'Between' }).fill('9');
+    assert.equal(await blank.evaluate(() => window.debugApp.styling.objectMargin), 9);
+    await brush.getByRole('button', { name: 'Done' }).click();
+    await blank.evaluate(() => { window.debugApp.rows[0].titleText = ''; });
     const dropped = (selector, color) => blank.evaluate(async ([selector, color]) => {
         const canvas = Object.assign(document.createElement('canvas'), { width: 300, height: 200 }), pen = canvas.getContext('2d');
         pen.fillStyle = color;
@@ -320,7 +370,7 @@ try {
     await page.getByText(/Open Cyoa Creator/i).first().waitFor();
     assert.equal(await page.locator('.studio-home').count(), 0);
 
-    url.search = 'lab=studio&without=new-page,demo-game,page-tools'; // these start in startOfGame
+    url.search = 'lab=studio&without=new-page,demo-game,page-tools,features-panel'; // these start in startOfGame
     const start = startOfGame(url.origin + url.pathname);
     start.catch(() => {}); // told at the end
     await page.goto(url.href);

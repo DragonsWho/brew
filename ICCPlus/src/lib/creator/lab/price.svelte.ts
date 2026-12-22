@@ -2,6 +2,7 @@
 import { isScoreShown } from '$core/store/engine/requirements';
 import { pointTypeMap } from '$core/store/state/app.svelte';
 import type { Choice, PointType, Row, Score } from '$core/store/types';
+import type { Stamp } from '$lib/store/editor/stamps';
 import { lab } from './flags.svelte';
 
 type Open = { score: Score; choice: Choice; at: HTMLElement };
@@ -34,3 +35,5 @@ export function openForm(row: Row, choice?: Choice) {
     else (choice ?? row).isEditModeOn = true;
 }
 export const cardEdit = $state<{ open: { row: Row; choice: Choice; at: HTMLElement } | undefined }>({ open: undefined });
+/** Asks the toolbar to put this on the cards that are clicked (InsertTools.svelte). */
+export const stampOn = $state<{ ask: Stamp | undefined }>({ ask: undefined });

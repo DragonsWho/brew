@@ -133,7 +133,7 @@ describe('checkReq – custom formula (@antv/expr)', () => {
 describe('lab req-sentence', async () => {
     const { reqSentence } = await import('../../ICCPlus/src/lib/creator/lab/req-sentence');
     it('names things', () => {
-        expect(reqSentence(req({ type: 'points', reqId: 'gold', cmpType: NUMBER, operator: '2', reqPoints: 10 }))).toBe('Points “Gold” ≥ 10');
+        expect(reqSentence(req({ type: 'points', reqId: 'gold', cmpType: NUMBER, operator: '2', reqPoints: 10 }))).toBe('“Gold” at least 10');
     });
 });
 

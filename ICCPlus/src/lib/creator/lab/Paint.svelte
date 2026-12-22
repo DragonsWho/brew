@@ -13,7 +13,7 @@
             <b>{NAME[part]}</b>
         {:else if room !== 'palette'}
             <button aria-label="Back to the palette" title="Look of the game" onclick={() => room = 'palette'}>←</button>
-            <b>{room === 'looks' ? 'Ready looks' : 'Ask your AI'}</b>
+            <b>{room === 'looks' ? 'Ready looks' : room === 'agent' ? 'Ask your AI' : 'Every detail'}</b>
         {:else}
             <b>Look of the game</b>
         {/if}
@@ -64,6 +64,8 @@
                                 <button aria-label={side} aria-pressed={value === side} onclick={() => set({ [c.field]: side })}><i class="mdi mdi-format-align-{side}"></i></button>
                             {/each}
                         </span>
+                    {:else if c.kind === 'switch'}
+                        <input class="switch" type="checkbox" aria-label={c.label} checked={!!value} onchange={(e) => set({ [c.field]: e.currentTarget.checked })} />
                     {:else if c.kind === 'fit'}
                         <span class="color">
                             <button class="wide" onclick={() => { set({ [c.field]: value ?? '' }); picture = c.field; }}>{value ? 'Change' : 'Choose'}</button>
@@ -93,12 +95,25 @@
                 <Looks onpick={wear} current={worn} />
             {:else if room === 'agent'}
                 <AskAgent />
+            {:else if room === 'details'}
+                <p class="lead">Most is one click away on the page itself. Here is all of it, for the whole game.</p>
+                <div class="details">
+                    {#each DETAILS as [name, what, all, picture] (name)}
+                        <span class="detail"><button onclick={() => whole = all}>{name}<small>{what}</small></button>{#if picture}<button onclick={() => whole = picture}>Pictures</button>{/if}</span>
+                    {/each}
+                </div>
+                <h4>Take the look with you</h4>
+                <div class="doors">
+                    <button onclick={() => exportDesignFile(app.styling)}>Save to a file</button>
+                    <label class="file">Load from a file<input type="file" accept="application/json" onchange={(e) => { importDesignFile(e.currentTarget.files, (styling) => paintOver('all', {}, styling as Values)); e.currentTarget.value = ''; }} /></label>
+                </div>
             {:else}
                 <Palette />
                 <p class="more">To change one thing, click it on the page.</p>
                 <div class="doors">
                     <button onclick={() => room = 'looks'}>Ready looks</button>
                     <button onclick={() => room = 'agent'}>Ask your AI</button>
+                    {#if lab('design-in-paint')}<button onclick={() => room = 'details'}>Every detail</button>{/if}
                 </div>
             {/if}
         {/if}
@@ -106,6 +121,10 @@
 </aside>
 {#if picture && at}
     <ImageUpload open={true} onclose={() => picture = ''} imgObject={styleFor(picture, scope, at)} imgProp={picture} canHaveURL={true} />
+{/if}
+{#if whole}
+    {@const Whole = whole}
+    <Whole open={true} onclose={() => whole = undefined} />
 {/if}
 {#if Dialog && at}
     <Dialog open={true} onclose={() => dialog = undefined} data={scope === 'one' ? at.choice : scope === 'row' ? at.row : undefined} />
@@ -125,9 +144,15 @@
     import AppChoiceImage from '../Design/AppChoiceImage.svelte';
     import AppFilter from '../Design/AppFilter.svelte';
     import AppPointbar from '../Design/AppPointbar.svelte';
+    import AppAddonDesign from '../Design/AppAddonDesign.svelte';
+    import AppAddonImage from '../Design/AppAddonImage.svelte';
+    import AppBackpack from '../Design/AppBackpack.svelte';
+    import AppMultiChoice from '../Design/AppMultiChoice.svelte';
     import AppRowDesign from '../Design/AppRowDesign.svelte';
     import AppRowImage from '../Design/AppRowImage.svelte';
     import AppText from '../Design/AppText.svelte';
+    import { exportDesignFile, importDesignFile } from '../design-io';
+    import { lab } from './flags.svelte';
     import { FONTS, useFonts } from '$lib/store/editor/fonts';
     import { huesOf, recipe } from '$lib/store/editor/palette';
     import { isPicture, LOOKS, styleOf, type Look } from './looks';
@@ -139,10 +164,13 @@
 
     type Part = 'page' | 'head' | 'rowTitle' | 'rowText' | 'rowImage' | 'card' | 'title' | 'text' | 'price' | 'image' | 'addonTitle' | 'addonText' | 'bar';
     type At = { part: Part; row?: Row; choice?: Choice };
-    type Control = { kind: 'color' | 'font' | 'align' | 'fit' | 'range'; field: string; label: string; on?: string; with?: Values; behind?: string; min?: number; max?: number; unit?: string; show?: (value: unknown) => number; values?: (n: number) => Values };
+    type Control = { kind: 'color' | 'font' | 'align' | 'fit' | 'range' | 'switch'; field: string; label: string; on?: string; with?: Values; behind?: string; min?: number; max?: number; unit?: string; show?: (value: unknown) => number; values?: (n: number) => Values };
     const NAME: Record<Part, string> = { page: 'Page', head: 'Row heading', rowTitle: 'Row title', rowText: 'Row text', rowImage: 'Row picture', card: 'Card', title: 'Card title', text: 'Card text', price: 'Price', image: 'Card picture', addonTitle: 'Addon title', addonText: 'Addon text', bar: 'Point bar' };
     const TEXT: Partial<Record<Part, [field: string, looks: string]>> = { rowTitle: ['rowTitle', ''], rowText: ['rowText', ''], title: ['objectTitle', 'CTitle'], text: ['objectText', 'CText'], price: ['scoreText', 'SText'], addonTitle: ['addonTitle', 'ATitle'], addonText: ['addonText', 'AText'] };
     const DIALOG: Record<Part, Component<any>> = { page: AppBackground, head: AppRowDesign, rowTitle: AppText, rowText: AppText, rowImage: AppRowImage, card: AppChoiceDesign, title: AppText, text: AppText, price: AppText, image: AppChoiceImage, addonTitle: AppText, addonText: AppText, bar: AppPointbar };
+
+    const DETAILS: [string, string, Component<any>, Component<any>?][] = [['Cards', 'Spacing, border, shadow, gradient', AppChoiceDesign, AppChoiceImage], ['Rows', 'Spacing, border, shadow, gradient', AppRowDesign, AppRowImage], ['Addons', 'The small parts inside a card', AppAddonDesign, AppAddonImage],
+        ['Texts', 'Every font, size and color', AppText], ['Backdrops', 'Behind the page, rows and cards', AppBackground], ['Taken and locked', 'What changes on such cards', AppFilter], ['Point bar', '', AppPointbar], ['Counter', '– and + of cards taken several times', AppMultiChoice], ['Backpack', '', AppBackpack]];
 
     let node: HTMLElement;
     let at = $state<At>();
@@ -150,7 +178,8 @@
     let look = $state('');
     let pulse = $state(0);
     let over = $state<{ part: Part; rect: DOMRect }>();
-    let room = $state<'palette' | 'looks' | 'agent'>('palette');
+    let room = $state<'palette' | 'looks' | 'agent' | 'details'>('palette');
+    let whole = $state.raw<Component<any>>(); // an old dialog, for the whole game
     let picture = $state('');
     let picking = $state(''); // the field whose color is being chosen
     const hues = $derived(huesOf(recipe()));
@@ -183,9 +212,11 @@
         }
         if (part === 'card') return [color('objectBgColor', 'Fill', { on: 'objectBgColorIsOn', with: { objectGradientIsOn: false } }), ...border('object'), corners('object'),
             range('objectDropShadowBlur', 'Shadow', 40, { show: (v) => read('objectDropShadowIsOn') ? Number(v) : 0, values: (n) => ({ objectDropShadowIsOn: n > 0, objectUseBoxShadowIsOn: true, objectDropShadowBlur: n, ...(read('objectDropShadowIsOn') ? {} : { objectDropShadowColor: '#00000055', objectDropShadowV: 3 }) }) }),
-            { kind: 'fit', field: 'objectBackgroundImage', label: 'Backdrop' }];
+            { kind: 'fit', field: 'objectBackgroundImage', label: 'Backdrop' },
+            ...(lab('design-in-paint') ? [range('objectMargin', 'Between', 40, { unit: 'px' }), range('objectTextPadding', 'Inside', 40, { unit: 'px' }), { kind: 'switch', field: 'objectHeight', label: 'Same height' } as Control] : [])];
         if (part === 'head') return [color('rowBgColor', 'Fill', { on: 'rowBgColorIsOn', with: { rowGradientIsOn: false } }), ...border('row'), corners('row'), { kind: 'fit', field: 'rowBackgroundImage', label: 'Backdrop' }];
-        if (part === 'page') return [color('backgroundColor', 'Fill', scope === 'all' ? {} : { on: 'bgColorIsOn' }), { kind: 'fit', field: 'backgroundImage', label: 'Picture' }];
+        if (part === 'page') return [color('backgroundColor', 'Fill', scope === 'all' ? {} : { on: 'bgColorIsOn' }), { kind: 'fit', field: 'backgroundImage', label: 'Picture' },
+            ...(lab('design-in-paint') ? [range('rowBodyMarginSides', 'Sides', 30, { unit: '%' }), range('rowBodyMarginTop', 'Above rows', 100, { unit: 'px' }), range('rowBodyMarginBottom', 'Below rows', 100, { unit: 'px' }), range('rowHeaderMarginBottom', 'Under titles', 60, { unit: 'px' })] : [])];
         if (part === 'image') return [range('objectImageWidth', 'Width', 100, { min: 10, unit: '%' }), corners('objectImg'), ...border('objectImg')];
         if (part === 'rowImage') return [range('rowImageWidth', 'Width', 100, { min: 10, unit: '%' }), corners('rowImg'), ...border('rowImg')];
         return [color('barBackgroundColor', 'Fill'), color('barTextColor', 'Text', { behind: app.styling.barBackgroundColor }), color('barPointPos', 'Number', { behind: app.styling.barBackgroundColor }),
@@ -277,18 +308,18 @@
     const isMine = (el: Element) => node.contains(el) || !!el.closest('.mdc-dialog, .lab-panel, nav');
     function aim(e: PointerEvent) {
         const el = e.target as Element;
-        const found = el instanceof Element && !isMine(el) && !dialog && !picture ? find(e) : undefined;
+        const found = el instanceof Element && !isMine(el) && !dialog && !picture && !whole ? find(e) : undefined;
         over = found && { part: found.part, rect: (TEXT[found.part] ? lettersOf(found.el) : found.el).getBoundingClientRect() };
     }
     function hold(e: MouseEvent) {
         const el = e.target as Element;
-        if (dialog || picture || isMine(el) || !find(e)) return;
+        if (dialog || picture || whole || isMine(el) || !find(e)) return;
         e.preventDefault();
         e.stopPropagation();
     }
     function pick(e: MouseEvent) {
         const el = e.target as Element;
-        const found = dialog || picture || isMine(el) ? undefined : find(e);
+        const found = dialog || picture || whole || isMine(el) ? undefined : find(e);
         if (!found) return;
         hold(e);
         at = { part: found.part, row: found.row, choice: found.choice };
@@ -298,7 +329,7 @@
         pulse++;
     }
     function keys(e: KeyboardEvent) {
-        if (dialog || picture) return;
+        if (dialog || picture || whole) return;
         if (e.key === 'Escape') {
             e.stopPropagation();
             if (at) at = undefined;
@@ -365,6 +396,17 @@
     .more { opacity:.85; }
     .doors { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
     .doors button { padding:9px 0; background:var(--input); }
+    .doors :is(button, .file) { height:38px; padding:0; line-height:38px; text-align:center; background:var(--input); border-radius:7px; cursor:pointer; }
+    .doors > :nth-child(3) { grid-column:1 / -1; }
+    .doors .file:hover { background:color-mix(in srgb, var(--input), currentColor 12%); }
+    .file input { display:none; }
+    .details { display:grid; gap:2px; margin:0 -8px; }
+    .detail { display:flex; align-items:stretch; }
+    .detail button:first-child { flex:1; padding:7px 8px; text-align:left; font-weight:600; }
+    .detail button + button { padding:0 10px; opacity:.85; }
+    .detail small { display:block; font-size:12.5px; font-weight:400; opacity:.75; }
+    h4 { margin:20px 0 8px; font:600 13px system-ui; opacity:.75; }
+    .switch { width:18px; height:18px; accent-color:var(--action); }
     .own { margin-top:0; }
     p.lead { margin-top:0; font-size:14px; }
     p button { padding:2px 6px; text-decoration:underline; }

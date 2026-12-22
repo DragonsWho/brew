@@ -135,3 +135,8 @@ The test uses a fresh browser context and a generated example. It needs no catal
     not if the author has set own words in Defaults. New requirements are written on the card unless the game hides some (`isWritten`).
 34. A click on a closed card says why (`WhyClosed.svelte`, `store/editor/why.ts`): each condition with what is true now, too few
     points, a full row. Only on the page of the author.
+35. Features is a panel (`features-panel`, `GamePanel.svelte` in `SideDrawer.svelte`): short lists changed in place
+    (`store/editor/lists.ts`), each with its uses. A word in [brackets] takes the texts along when it is renamed. A shared requirement
+    uses the panel of the key (`isShared`), and stands there as "+ Shared". Categories, defaults, design groups: the old windows.
+36. Design in the menu is the brush (`design-in-paint`): spacing and "Same height" on the clicked card or page; the twelve old dialogs
+    under "Every detail".

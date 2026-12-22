@@ -1,11 +1,12 @@
 <script lang="ts">
+    import { untrack } from 'svelte';
     import PlacementTargets from './PlacementTargets.svelte';
     import { app, choiceMap, pointTypeMap } from '$core/store/state/app.svelte';
     import type { Choice, Score } from '$core/store/types';
     import { canReprice, putPrice } from '$lib/store/editor/objects';
     import { lab } from './flags.svelte';
     import { paint } from './paint.svelte';
-    import { price, putInPocket } from './price.svelte';
+    import { price, putInPocket, stampOn } from './price.svelte';
     import { pasteRow } from '$lib/store/editor/rows';
     import { addGroup, canStamp, has, nameOf, toggle, type Stamp } from '$lib/store/editor/stamps';
     import { reqSentence } from './req-sentence';
@@ -44,6 +45,12 @@
         select('stamp');
         stamp = next;
     }
+    $effect(() => {
+        if (!stampOn.ask) return;
+        const next = stampOn.ask;
+        stampOn.ask = undefined;
+        untrack(() => pickStamp(next));
+    });
     const stampOf = (text = ''): Stamp => text === 'many' || text === 'info' ? { kind: text } : { kind: 'group', id: text.slice(6) };
 
     function grip(e: MouseEvent) {
