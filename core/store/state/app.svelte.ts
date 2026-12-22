@@ -5,7 +5,7 @@ import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 import { filterStyling, textStyling, objectImageStyling, rowImageStyling, addonImageStyling, backgroundStyling, objectStyling, rowStyling, addonStyling, multiChoiceStyling, pointBarStyling, backpackStyling } from './styling-defaults';
 
 // The default project. A factory, so `app` and `defaultApp` never share objects.
-function makeDefaultApp(): App {
+export function makeDefaultApp(): App {
     return {
         version: appVersion,
         isEditModeOnAll: true,

@@ -76,6 +76,10 @@ build without the lab query ignores the preferences.
     Not with; a ban is set on both choices. Points on the bar can be clicked too. The gear shows the same as text
     (`store/editor/rule-text.ts` has the grammar), where everything the engine knows can be written and what cannot stays
     untouched; Classic form leads to the old fields. In 146 real games 95 % of the lists need only the first view.
+23. The brush opens paint mode: click a title, a price, a card, a heading, the page or the bar and change it for all cards, for
+    the row or for that card (`store/editor/paint.svelte.ts`; a row or card gets its own copy of a design part when it is first
+    needed). Without a selection: 20 ready looks (`lab/looks.ts`; `looks.test.ts` checks that every text can be read). A look
+    keeps the author's pictures, widths and rules (hidden when taken…). Undo goes back step by step until Done.
 
 ## Design decisions
 

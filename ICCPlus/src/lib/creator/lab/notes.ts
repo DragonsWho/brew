@@ -46,6 +46,11 @@ export const NOTES: LabNote[] = [
         why: 'Nine games in ten use points, and most prices are just a number.',
     },
     {
+        id: 'paint', group: 'Look', title: 'Paint by clicking',
+        what: 'The brush on the toolbar: click a title, a price, a card, the page or the bar and change its color, font, corners – for all cards, for the row or only for that card. A taken and a locked card have their own colors. With nothing chosen: 20 ready looks. Ctrl+Z takes a step back.',
+        why: 'The same settings are spread over 12 dialogs of the Design menu, and a card that should differ is set up in other places than the rest. A newcomer starts from a page that already looks good.',
+    },
+    {
         id: 'rules', group: 'Choice card', title: 'Requirements by clicking cards',
         what: 'The key on a card opens "can be taken when…": click the choices it needs, any of which it needs, or which it cannot go with. Points on the bar can be clicked too. The gear has everything else.',
         why: '95 % of all requirement lists in 146 real games are only these. Two of three bans stood on one side, so taking the choices in the other order went around them: now both sides are set.',

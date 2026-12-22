@@ -4,6 +4,7 @@
     import type { Choice, Score } from '$core/store/types';
     import { canReprice, putPrice } from '$lib/store/editor/objects';
     import { lab } from './flags.svelte';
+    import { paint } from './paint.svelte';
     import { price, putInPocket } from './price.svelte';
     import { pasteRow } from '$lib/store/editor/rows';
     import { reqSentence } from './req-sentence';
@@ -222,6 +223,11 @@
     {#if lab('quick-prices')}
         <button data-drag-tool="price" title="Insert price" aria-label="Insert price" aria-pressed={mode === 'price'} onclick={() => { pointId = price.lastPoint; select('price'); }}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12V4h8l10 10-8 7zM7.5 8h.01" stroke-linecap="round"/></svg>
+        </button>
+    {/if}
+    {#if lab('paint')}
+        <button title="Paint" aria-label="Paint" onclick={() => { select(); paint.on = true; }}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 3L9.500 13.500M7 13.500c-3 0-3.500 2-3.500 4S3 20.500 2 21c5 .8 8-1 8-4 0-2-1.200-3.500-3-3.500z" stroke-linecap="round"/></svg>
         </button>
     {/if}
     <button title="Clipboard" aria-label="Clipboard" aria-expanded={clipboard} onclick={() => { const open = !clipboard; select(); clipboard = open; }}>

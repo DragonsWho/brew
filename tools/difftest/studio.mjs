@@ -160,6 +160,26 @@ try {
         assert.deepEqual((await rules()).flat(), []);
         await editor.getByRole('button', { name: 'Done' }).click();
 
+        // Paint mode: a ready look, one card painted differently, three steps back. The clicks select nothing.
+        const design = () => page.evaluate(() => JSON.stringify([window.debugApp.styling, window.debugApp.rows]));
+        const plain = await design();
+        await page.getByRole('button', { name: 'Paint', exact: true }).click();
+        const brush = page.getByRole('complementary', { name: 'Paint' });
+        await brush.getByRole('button', { name: 'Grimoire', exact: true }).click();
+        const fill = (i) => card(i).evaluate((el) => getComputedStyle(el).backgroundColor);
+        assert.deepEqual([await fill(0), await fill(1)], ['rgb(42, 31, 24)', 'rgb(42, 31, 24)']);
+        await card(0).click({ position: { x: 8, y: 8 } });
+        await brush.getByRole('button', { name: 'This card' }).click();
+        await brush.getByLabel('Fill: code').fill('#102030');
+        await brush.getByLabel('Fill: code').press('Enter');
+        assert.deepEqual([await fill(0), await fill(1), await active()], ['rgb(16, 32, 48)', 'rgb(42, 31, 24)', [false, false]]);
+        await page.locator('[data-card] h3').first().locator('.in-place-text').click();
+        await brush.locator('header b', { hasText: 'Card title' }).waitFor(); // on the letters: the title, not the card
+        await brush.getByRole('button', { name: 'Undo' }).click();
+        await page.keyboard.press('Control+z');
+        assert.equal(await design(), plain);
+        await brush.getByRole('button', { name: 'Done' }).click();
+
         // The points on the bar: new ones, their settings, a price dragged from there, the pocket, delete.
         const points = () => page.evaluate(() => window.debugApp.pointTypes.map(p => [p.name, p.initValue, p.startingSum, p.beforeText, !!p.belowZeroNotAllowed, !!p.isNotShownPointBar, !!p.editorHidden]));
         const settings = page.getByRole('dialog', { name: 'Points' });
