@@ -151,6 +151,8 @@ async function startOfGame(base) {
     assert.deepEqual(await names(4), ['Takes another', 'One more', 'Sale', 'Lets go', 'Asks a word', 'Own colors']);
     await demo.waitForFunction(() => !document.getAnimations().some((a) => a.id.startsWith('studio-')));
     const panel = lets.locator('.card-tools').nth(3);
+    // Clear of the points bar: a scroll during the click leaves the mouse beside the panel, which then closes.
+    await panel.evaluate((el) => el.scrollIntoView({ block: 'center' }));
     await card('Lets go').hover();
     await panel.hover();
     await panel.getByRole('button', { name: 'Copy card' }).click();
