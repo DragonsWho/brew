@@ -11,7 +11,7 @@
                 {#if choice.title !== '' && !row.objectTitleRemoved}
                     {#key choiceTitleKey}
                         <h3 class="m-0" style={objectTitle}>
-                            {@html DOMPurify.sanitize(choiceTitleKey, sanitizeArg)}
+                            {@html clean(choiceTitleKey)}
                         </h3>
                     {/key}
                 {/if}
@@ -67,7 +67,7 @@
     {#if row.resultShowRowTitle || isSearch}
         {#key oriTitleKey}
             <div class="col-12" style={scoreText}>
-                {@html DOMPurify.sanitize(oriTitleKey, sanitizeArg)}
+                {@html clean(oriTitleKey)}
             </div>
         {/key}
     {/if}
@@ -107,7 +107,7 @@
     {#if choice.text !== '' && !row.objectTextRemoved}
         {#key choiceTextKey}
             <p class="mb-0" style={objectText}>
-                {@html DOMPurify.sanitize(choiceTextKey, sanitizeArg)}
+                {@html clean(choiceTextKey)}
             </p>
         {/key}
     {/if}
@@ -147,7 +147,7 @@
 {#snippet infoColumn()}
     <div class="d-column p-0 text-center" style="max-width: {100 - choiceImageBoxWidth}%">
         {#if choice.title !== '' && !row.objectTitleRemoved}
-            {#key choiceTitleKey}<h2 class="mb-0" style={objectTitle}>{@html DOMPurify.sanitize(choiceTitleKey, sanitizeArg)}</h2>{/key}
+            {#key choiceTitleKey}<h2 class="mb-0" style={objectTitle}>{@html clean(choiceTitleKey)}</h2>{/key}
         {/if}
         {@render counter(0)}
         {@render scores()}
@@ -179,7 +179,7 @@
 {/snippet}
 
 <script lang="ts">
-    import DOMPurify from 'dompurify';
+    import { clean } from '../store/text/html';
     import { backgroundImage, border, borderImage, boxShadow, copyTooltip, corners, css, dropShadow, filterCss, filtersOf, imageCss, innerCorner, lookColor, lookGradient, ownRow, textCss, type Look } from './item-style';
     import { shownAddons } from './shown-addons';
     import ViewAddon from './ViewAddon.svelte';
@@ -187,7 +187,7 @@
     import ViewRequired from './ViewRequired.svelte';
     import ViewScore from './ViewScore.svelte';
 	import type { Choice, ChoiceOptions, Row, SelectableAddon } from '../store/types';
-	import { app, sanitizeArg } from '../store/state/app.svelte';
+	import { app } from '../store/state/app.svelte';
 	import { getStyling, hexToRgba, closestByClassPrefix } from '../store/styling/styling';
 	import { checkRequirements } from '../store/engine/requirements';
 	import { replaceText } from '../store/text/words';

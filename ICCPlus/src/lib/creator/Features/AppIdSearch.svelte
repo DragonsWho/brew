@@ -14,19 +14,19 @@
                         You can use CTRL + F to find ID or Title.
                         {#each app.rows as row}
                             <div class="col-12 p-2 break-text">
-                                <b>{@html DOMPurify.sanitize(`${row.debugTitle || ''} ${removeParagraph(row.title)} / ${row.id}`, sanitizeArg)}</b>
+                                <b>{@html clean(`${row.debugTitle || ''} ${removeParagraph(row.title)} / ${row.id}`)}</b>
                                 <div class="row g-0">
                                     {#each row.objects as choice}
                                         <div class="col-lg-2 col-sm-4 p-2">
                                             <div class="row g-0">
                                                 <div class="col-12 p-0">
-                                                    {@html DOMPurify.sanitize(`${choice.debugTitle || ''} ${removeParagraph(choice.title)} / ${choice.id}`, sanitizeArg)}
+                                                    {@html clean(`${choice.debugTitle || ''} ${removeParagraph(choice.title)} / ${choice.id}`)}
                                                 </div>
                                                 {#if choice.addons}
                                                     {#each choice.addons as addon}
                                                         {#if addon.isSelectable}
                                                             <div class="col-12 p-2">
-                                                                {@html DOMPurify.sanitize(`${removeParagraph(addon.title)} / ${addon.id}`, sanitizeArg)}
+                                                                {@html clean(`${removeParagraph(addon.title)} / ${addon.id}`)}
                                                             </div>
                                                         {/if}
                                                     {/each}
@@ -60,12 +60,12 @@
     </Actions>
 </Dialog>
 <script lang="ts">
+    import { clean } from '$core/store/text/html';
     import { saveFile } from '$core/store/util/save-file';
     import Button, { Label } from '@smui/button';
     import Card, { Content as CardContent } from '@smui/card';
     import Dialog, { Title, Content, Actions } from '@smui/dialog';
-    import DOMPurify from 'dompurify';
-    import { app, sanitizeArg } from '$core/store/state/app.svelte';
+    import { app } from '$core/store/state/app.svelte';
     
     let { open, onclose }: { open: boolean; onclose: () => void } = $props();
 

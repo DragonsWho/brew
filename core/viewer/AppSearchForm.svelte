@@ -37,6 +37,7 @@
     </Actions>
 </Dialog>
 <script lang="ts">
+    import { plainText } from '../store/text/html';
     import type { Snippet } from 'svelte';
     import Autocomplete from '../custom/autocomplete/Autocomplete.svelte';
     import Button, { Label } from '@smui/button';
@@ -124,11 +125,7 @@
         const cMap = choiceMap.get(str);
         if (typeof cMap !== 'undefined') {
             const choice = cMap.choice;
-            const tempDiv = document.createElement('div');
-            
-            tempDiv.innerHTML = choice.title;
-            
-            return tempDiv.textContent;
+            return plainText(choice.title);
         }
         return '';
     }

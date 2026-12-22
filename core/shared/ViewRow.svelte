@@ -39,7 +39,7 @@
 {#snippet media()}
     {#if row.isButtonRow}
         <Button class="row-button" onclickcapture={buttonActivate} disabled={!row.buttonType && (typeof row.buttonId !== 'undefined' && activatedMap.has(row.buttonId)) || isButtonPressable} style={rowButton} variant="raised" >
-            <Label>{@html typeof row.buttonText !== 'undefined' ? row.buttonText : 'Click'}</Label>
+            <Label>{@html clean(row.buttonText ?? 'Click')}</Label>
         </Button>
     {:else if row.image}
         {#if row.imageSourceTooltip}
@@ -52,7 +52,7 @@
 
 {#snippet title()}
     {#if row.title !== ''}
-        {#key rowTitleKey}<h2 class="mb-0" style={rowTitle}>{@html DOMPurify.sanitize(rowTitleKey, sanitizeArg)}</h2>{/key}
+        {#key rowTitleKey}<h2 class="mb-0" style={rowTitle}>{@html clean(rowTitleKey)}</h2>{/key}
     {/if}
 {/snippet}
 
@@ -60,18 +60,18 @@
     {#if row.titleText !== ''}
         {#key rowTextKey}
             <p class="mb-0" style={rowText}>
-                {@html DOMPurify.sanitize(rowTextKey, sanitizeArg)}
+                {@html clean(rowTextKey)}
             </p>
         {/key}
     {/if}
 {/snippet}
 
 <script lang="ts">
+    import { clean } from '../store/text/html';
     import Button, { Label } from '@smui/button';
-    import DOMPurify from 'dompurify';
     import { backgroundImage, border, borderImage, boxShadow, copyTooltip, corners, css, dropShadow, filterCss, gradient, imageCss, textCss } from './item-style';
     import { playSet } from '../store/engine/play-state';
-    import { app, pointTypeMap, sanitizeArg, choiceMap, activatedMap, variableMap, tmpActivatedMap } from '../store/state/app.svelte';
+    import { app, pointTypeMap, choiceMap, activatedMap, variableMap, tmpActivatedMap } from '../store/state/app.svelte';
     import { getStyling, hexToRgba } from '../store/styling/styling';
     import { checkRequirements } from '../store/engine/requirements';
     import { replaceText } from '../store/text/words';

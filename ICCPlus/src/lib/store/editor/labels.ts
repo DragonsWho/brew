@@ -1,3 +1,4 @@
+import { plainText } from '$core/store/text/html';
 import { pointTypeMap, groupMap, rowMap, globalReqMap, objectDesignMap, sfxMap, wordMap, choiceMap, variableMap } from '$core/store/state/app.svelte';
 
 export function getPointTypeLabel(str: string) {
@@ -17,10 +18,7 @@ export function getGroupLabel(str: string) {
 export function getRowLabel(str: string) {
     const row = rowMap.get(str);
     if (typeof row !== 'undefined') {
-        const tempDiv = document.createElement('div');
-        
-        tempDiv.innerHTML = row.title;
-        return `${row.id} | ${row.debugTitle ? row.debugTitle : ''} ${tempDiv.textContent}`;
+        return `${row.id} | ${row.debugTitle ? row.debugTitle : ''} ${plainText(row.title)}`;
     }
     return '';
 }
@@ -56,11 +54,7 @@ export function getChoiceAndVariableLabel(str: string) {
     const cMap = choiceMap.get(str);
     if (typeof cMap !== 'undefined') {
         const choice = cMap.choice;
-        const tempDiv = document.createElement('div');
-        
-        tempDiv.innerHTML = choice.title;
-        
-        return `${choice.id} | ${choice.debugTitle ? choice.debugTitle : ''} ${tempDiv.textContent}`;
+        return `${choice.id} | ${choice.debugTitle ? choice.debugTitle : ''} ${plainText(choice.title)}`;
     }
 
     const variable = variableMap.get(str);

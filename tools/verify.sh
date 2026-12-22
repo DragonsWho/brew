@@ -103,6 +103,7 @@ if [ ${#FAIL[@]} -eq 0 ]; then
     suite editor own-play node "$ROOT/tools/difftest/compat-play.mjs" --editor "$cand" --jobs 2
     suite editor options node "$ROOT/tools/difftest/options.mjs" run --ref "$REF" --cand "$cand" --jobs 3
     suite editor studio node "$ROOT/tools/difftest/studio.mjs" "$cand"
+    suite editor hostile node "$ROOT/tools/difftest/hostile.mjs" "$ROOT/ICCPlus_Viewer/dist" "$cand"
     suite editor slots node "$ROOT/tools/difftest/slots.mjs" "$ROOT/ICCPlus_Viewer/dist" "$cand"
     wait
   fi

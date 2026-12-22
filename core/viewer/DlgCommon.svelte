@@ -6,12 +6,12 @@
     escapeKeyAction={isForced ? '' : 'close'}
 >
     <Title class="px-3 pb-0 toolbar toolbar__dialog">
-        {@html title}
+        {@html clean(title)}
     </Title>
     <Content>
         <div class="row pt-4">
             <div class="col-12">
-                {@html context}
+                {@html clean(context)}
             </div>
             {#if isWord}
                 <div class="col-12">
@@ -49,6 +49,7 @@
     </Actions>
 </Dialog>
 <script lang="ts">
+    import { clean } from '../store/text/html';
     import Button, { Label } from '@smui/button';
     import Dialog, { Title, Content, Actions } from '@smui/dialog';
     import Textfield from '../custom/textfield/index';

@@ -190,6 +190,7 @@
     </Actions>
 </Dialog>
 <script lang="ts">
+    import { plainText } from '$core/store/text/html';
     import Toggle from '$core/shared/Toggle.svelte';
     import Accordion, { Panel, Header, Content as AcdContent} from '$lib/custom/accordion';
     import Button, { Label } from '@smui/button';
@@ -226,10 +227,7 @@
     
 
     function getTextContent(str: string) {
-        const tempDiv = document.createElement('div');
-        tempDiv.innerHTML = str;
-
-        return tempDiv.textContent;
+        return plainText(str);
     }
 
     function idToTitle() {

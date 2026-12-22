@@ -12,7 +12,7 @@
                 {#each itemList as item (item.id)}
                     <Panel class="m-0" bind:open={() => openItems[item.id] ?? false, (e) => openItems[item.id] = e} conditionalRender={true}>
                         <Header>
-                            <div class:panel--active={openItems[item.id]} class="list__title">{item.num}. {item.debugTitle || ''} {@html item.title} / {item.id}</div>
+                            <div class:panel--active={openItems[item.id]} class="list__title">{item.num}. {item.debugTitle || ''} {@html clean(item.title)} / {item.id}</div>
                             {#snippet icon()}
                                 <IconButton onclickcapture={(e) => {e.preventDefault(); e.stopPropagation(); scrollToRow(item.id)}} size="mini">
                                     <Icon class="mdi mdi-target"></Icon>
@@ -25,7 +25,7 @@
                                     {#each item.objects as subItem (subItem.id)}
                                         <div class="row gx-0 ps-2 py-2 justify-space-between align-items-center">
                                             <div class="col list__title">
-                                                {subItem.num}. {subItem.debugTitle || ''} {@html subItem.title} / {subItem.id}
+                                                {subItem.num}. {subItem.debugTitle || ''} {@html clean(subItem.title)} / {subItem.id}
                                             </div>
                                             <div class="col pe-3 text-right">
                                                 <IconButton onclickcapture={(e) => {e.preventDefault(); e.stopPropagation(); scrollToObject(subItem.id)}} size="mini">
@@ -49,12 +49,12 @@
     </Actions>
 </Dialog>
 <script lang="ts">
+    import { clean } from '$core/store/text/html';
     import Accordion, { Panel, Header, Content as AcdContent} from '$lib/custom/accordion';
     import Button, { Label } from '@smui/button';
     import Dialog, { Title, Content, Actions } from '@smui/dialog';
-    import DOMPurify from 'dompurify';
     import { dndzone } from 'svelte-dnd-action';
-	import { app, choiceMap, rowMap, sanitizeArg } from '$core/store/state/app.svelte';
+	import { app, choiceMap, rowMap } from '$core/store/state/app.svelte';
 	import type { Row } from '$core/store/types';
 	import IconButton, { Icon } from '@smui/icon-button';
 
@@ -62,7 +62,7 @@
     let { open, onclose, mainDiv }: { open: boolean; onclose: () => void; mainDiv: HTMLDivElement } = $props();
 
     // svelte-ignore state_referenced_locally
-    let itemList = $state<DndItem[]>(app.rows.map(({ id, debugTitle, title, objects }, index) => ({ id, debugTitle: debugTitle ?? '', title: DOMPurify.sanitize(title, sanitizeArg), num: index + 1, objects: objects.map(({ id, debugTitle, title }, index) => ({ id, debugTitle: debugTitle ?? '', title: DOMPurify.sanitize(title, sanitizeArg), num: index + 1 }))})));
+    let itemList = $state<DndItem[]>(app.rows.map(({ id, debugTitle, title, objects }, index) => ({ id, debugTitle: debugTitle ?? '', title: clean(title), num: index + 1, objects: objects.map(({ id, debugTitle, title }, index) => ({ id, debugTitle: debugTitle ?? '', title: clean(title), num: index + 1 }))})));
     let openItems = $state<Record<string, boolean>>({});
 
     function handleDndConsider(e: CustomEvent) {

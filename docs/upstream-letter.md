@@ -140,3 +140,6 @@ throw as well. `setOldSave` puts a `$state` proxy, which cannot be cloned, so th
 
 **24. Image dialog.** `processNextImage` has no `onerror`: after one image that cannot be loaded `isProcessing` stays true and nothing is
 compressed until the dialog is opened again. `autoCompressFlag` is set only by a click, so a dropped file is never compressed.
+
+**25. Texts that reach the page unchecked.** Some `{@html}` and `innerHTML` places miss `DOMPurify.sanitize`. *Send the list of places by mail
+first, not in public.* *Fix:* one helper for all of them (`core/store/text/html.ts`).

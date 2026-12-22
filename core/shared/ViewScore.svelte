@@ -5,11 +5,11 @@
                 <p class="m-0 d-flex text-prewrap align-items-center">
                     {#if scoreIcon}
                         {#if iconBeforeTextL}<img src={iconImage} class="me-1" style="width: {iconWidth}px; height: {iconHeight}px;" alt="">{/if}
-                        {@html DOMPurify.sanitize(scoreBeforeText, sanitizeArg)}{#if iconBeforeTextR}<img src={iconImage} class="mx-1" style="width: {iconWidth}px; height: {iconHeight}px;" alt="">{/if}
-                        {@html DOMPurify.sanitize(scoreValueText, sanitizeArg)}{#if iconAfterTextL}<img src={iconImage} class="mx-1" style="width: {iconWidth}px; height: {iconHeight}px;" alt="">{/if}
-                        {@html DOMPurify.sanitize(scoreAfterText, sanitizeArg)}{#if iconAfterTextR}<img src={iconImage} class="ms-1" style="width: {iconWidth}px; height: {iconHeight}px;" alt="">{/if}
+                        {@html clean(scoreBeforeText)}{#if iconBeforeTextR}<img src={iconImage} class="mx-1" style="width: {iconWidth}px; height: {iconHeight}px;" alt="">{/if}
+                        {@html clean(scoreValueText)}{#if iconAfterTextL}<img src={iconImage} class="mx-1" style="width: {iconWidth}px; height: {iconHeight}px;" alt="">{/if}
+                        {@html clean(scoreAfterText)}{#if iconAfterTextR}<img src={iconImage} class="ms-1" style="width: {iconWidth}px; height: {iconHeight}px;" alt="">{/if}
                     {:else}
-                        {@html DOMPurify.sanitize(`${scoreFullText}`, sanitizeArg)}
+                        {@html clean(`${scoreFullText}`)}
                     {/if}
                 </p>
             {/key}
@@ -18,10 +18,10 @@
 {/if}
 
 <script lang="ts">
-    import DOMPurify from 'dompurify';
+    import { clean } from '../store/text/html';
     import { checkRequirements, checkActivated } from '../store/engine/requirements';
     import { getStyling, hexToRgba } from '../store/styling/styling';
-    import { pointTypeMap, sanitizeArg, globalReqMap, variableMap } from '../store/state/app.svelte';
+    import { pointTypeMap, globalReqMap, variableMap } from '../store/state/app.svelte';
     import type { Choice, Row, Score, SelectableAddon } from '../store/types';
     import { evaluate } from '@antv/expr';
     import { DISABLED, ACTIVE } from '../store/constants';

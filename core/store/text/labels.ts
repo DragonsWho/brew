@@ -1,3 +1,4 @@
+import { plainText } from './html';
 import { type Requireds, type ExprNode, type PointType, type Row, type ChoiceMap, type Group, type Variable, type Word, type RowDesignGroup, type ObjectDesignGroup, type GlobalRequirement } from '../types';
 import { type SvelteMap } from 'svelte/reactivity';
 import { activatedMap, rowMap, variableMap, choiceMap, app, pointTypeMap, groupMap, wordMap, rowDesignMap, objectDesignMap, scoreSet, globalReqMap, sfxMap } from '../state/app.svelte';
@@ -97,11 +98,7 @@ export function getChoiceLabel(str: string) {
     const cMap = choiceMap.get(str);
     if (typeof cMap !== 'undefined') {
         const choice = cMap.choice;
-        const tempDiv = document.createElement('div');
-        
-        tempDiv.innerHTML = choice.title;
-        
-        return `${choice.id} | ${choice.debugTitle ? choice.debugTitle : ''} ${tempDiv.textContent}`;
+        return `${choice.id} | ${choice.debugTitle ? choice.debugTitle : ''} ${plainText(choice.title)}`;
     }
     return '';
 }

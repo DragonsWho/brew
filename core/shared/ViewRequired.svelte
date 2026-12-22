@@ -4,7 +4,7 @@
             {#if globalRequired.showRequired}
                 {#key replaceText(getChoiceTitle(globalRequired))}
                     <div class="req text-prewrap" style={scoreText}>
-                        {@html DOMPurify.sanitize(replaceText(getChoiceTitle(globalRequired)), sanitizeArg)}
+                        {@html clean(replaceText(getChoiceTitle(globalRequired)))}
                     </div>
                 {/key}
             {/if}
@@ -12,16 +12,16 @@
     {:else}
         {#key reqTitle}
             <div class="req text-prewrap" style={scoreText}>
-                {@html DOMPurify.sanitize(reqTitle, sanitizeArg)}
+                {@html clean(reqTitle)}
             </div>
         {/key}
     {/if}
 {/if}
 
 <script lang="ts">
-    import DOMPurify from 'dompurify';
+    import { clean } from '../store/text/html';
     import type { Requireds } from '../store/types';
-    import { app, globalReqMap, sanitizeArg } from '../store/state/app.svelte';
+    import { app, globalReqMap } from '../store/state/app.svelte';
     import { replaceText } from '../store/text/words';
     import { getChoiceTitle } from '../store/text/labels';
     import { checkRequirements, checkReq } from '../store/engine/requirements';

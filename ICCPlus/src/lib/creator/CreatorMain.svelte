@@ -108,7 +108,7 @@
                                             {/key}
                                         {:else}
                                         {#if floating}<MoveHandle kind="row" number={i+1} />{/if}
-                                        <div class="toolbar__title">{#if lab('quiet-tools')}<small>Row {i+1}</small> {/if}{@html (typeof row.debugTitle !== 'undefined' ? row.debugTitle : '') + (row.title !== '' ? ' ' + row.title : '')}</div>
+                                        <div class="toolbar__title">{#if lab('quiet-tools')}<small>Row {i+1}</small> {/if}{@html clean(`${row.debugTitle ?? ''}${row.title && ` ${row.title}`}`)}</div>
                                         {/if}
                                         <div class="d-row">
                                             {#if lab('quiet-tools')}
@@ -253,6 +253,7 @@
 <svelte:window onkeydown={escapeMode} />
 
 <script lang="ts">
+    import { clean } from '$core/store/text/html';
     import { showPlacement } from './lab/placement-motion';
     import { lab } from './lab/flags.svelte';
     import InsertTools from './lab/InsertTools.svelte';

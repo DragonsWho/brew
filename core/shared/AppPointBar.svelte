@@ -3,23 +3,23 @@
         {#if point.iconIsOn}
             {#if point.negativeIconIsOn && !isPos}
                 {#if !point.negativeImageOnSide && !point.negativeImageSidePlacement}
-                    {@html renderIcon(point, true)}
+                    {@render icon(point, true)}
                 {/if}
             {:else}
                 {#if !point.imageOnSide && !point.imageSidePlacement}
-                    {@html renderIcon(point, false)}
+                    {@render icon(point, false)}
                 {/if}
             {/if}
         {/if}
-        {@html DOMPurify.sanitize(point.beforeText, sanitizeArg)}
+        {@html clean(point.beforeText)}
         {#if point.iconIsOn}
             {#if point.negativeIconIsOn && !isPos}
                 {#if point.negativeImageOnSide && !point.negativeImageSidePlacement}
-                    {@html renderIcon(point, true)}
+                    {@render icon(point, true)}
                 {/if}
             {:else}
                 {#if point.imageOnSide && !point.imageSidePlacement}
-                    {@html renderIcon(point, false)}
+                    {@render icon(point, false)}
                 {/if}
             {/if}
         {/if}
@@ -27,32 +27,37 @@
         {#if point.iconIsOn}
             {#if point.negativeIconIsOn && !isPos}
                 {#if !point.negativeImageOnSide && point.negativeImageSidePlacement}
-                    {@html renderIcon(point, true)}
+                    {@render icon(point, true)}
                 {/if}
             {:else}
                 {#if !point.imageOnSide && point.imageSidePlacement}
-                    {@html renderIcon(point, false)}
+                    {@render icon(point, false)}
                 {/if}
             {/if}
         {/if}
-        {@html DOMPurify.sanitize(point.afterText, sanitizeArg)}
+        {@html clean(point.afterText)}
         {#if point.iconIsOn}
             {#if point.negativeIconIsOn && !isPos}
                 {#if point.negativeImageOnSide && point.negativeImageSidePlacement}
-                    {@html renderIcon(point, true)}
+                    {@render icon(point, true)}
                 {/if}
             {:else}
                 {#if point.imageOnSide && point.imageSidePlacement}
-                    {@html renderIcon(point, false)}
+                    {@render icon(point, false)}
                 {/if}
             {/if}
         {/if}
     </span>
 </div>
 
+{#snippet icon(point: PointType, isNegative: boolean)}
+    {@const image = isNegative ? point.negativeImage : point.image}
+    {#if image}<img src={image} class="mx-1" style="width: {isNegative ? point.negativeIconWidth : point.iconWidth}px; height: {isNegative ? point.negativeIconHeight : point.iconHeight}px;" alt="">{/if}
+{/snippet}
+
 <script lang="ts">
-    import DOMPurify from 'dompurify';
-    import { app, sanitizeArg } from "../store/state/app.svelte";
+    import { clean } from '../store/text/html';
+    import { app } from "../store/state/app.svelte";
     import { hexToRgba } from "../store/styling/styling";
     import type { PointType } from "../store/types";
 
@@ -69,12 +74,4 @@
         
         return '';
     });
-
-    function renderIcon(point: PointType, isNegative: boolean) {
-        const image = isNegative ? point.negativeImage : point.image;
-        const width = isNegative ? point.negativeIconWidth : point.iconWidth;
-        const height = isNegative ? point.negativeIconHeight : point.iconHeight;
-        return image ? `<img src="${image}" class="mx-1" style="width: ${width}px; height: ${height}px;" alt="">` : '';
-    }
-
 </script>

@@ -9,7 +9,7 @@
             {#if addon.title !== '' && !row.addonTitleRemoved}
                 {#key addonTitleKey}
                     <h3 class="m-0" style={addonTitle}>
-                        {@html DOMPurify.sanitize(addonTitleKey, sanitizeArg)}
+                        {@html clean(addonTitleKey)}
                     </h3>
                 {/key}
             {/if}
@@ -94,7 +94,7 @@
     {#if addon.text !== '' && !row.addonTextRemoved}
         {#key addonTextKey}
             <p class="mb-0" style={addonText}>
-                {@html DOMPurify.sanitize(addonTextKey, sanitizeArg)}
+                {@html clean(addonTextKey)}
             </p>
         {/key}
     {/if}
@@ -112,7 +112,7 @@
 {#snippet infoColumn()}
     <div class="col p-0 text-center" style="max-width: {100 - addonImageBoxWidth}%">
         {#if addon.title !== '' && !row.addonTitleRemoved}
-            {#key addonTitleKey}<h2 class="mb-0" style={addonTitle}>{@html DOMPurify.sanitize(addonTitleKey, sanitizeArg)}</h2>{/key}
+            {#key addonTitleKey}<h2 class="mb-0" style={addonTitle}>{@html clean(addonTitleKey)}</h2>{/key}
         {/if}
         {@render counters(0)}
         {@render scores()}
@@ -126,12 +126,12 @@
 {/snippet}
 
 <script lang="ts">
-    import DOMPurify from 'dompurify';
+    import { clean } from '../store/text/html';
     import { backgroundImage, border, borderImage, boxShadow, copyTooltip, corners, css, dropShadow, filterCss, filtersOf, imageCss, innerCorner, lookColor, lookGradient, ownRow, textCss, type Look } from './item-style';
     import ViewMultiChoice from './ViewMultiChoice.svelte';
     import ViewRequired from './ViewRequired.svelte';
     import ViewScore from './ViewScore.svelte';
-    import { app, sanitizeArg, winWidth } from '../store/state/app.svelte';
+    import { app, winWidth } from '../store/state/app.svelte';
     import { checkRequirements } from '../store/engine/requirements';
     import { getStyling, hexToRgba, closestByClassPrefix } from '../store/styling/styling';
     import { replaceText } from '../store/text/words';

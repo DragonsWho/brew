@@ -51,6 +51,7 @@
     </Actions>
 </Dialog>
 <script lang="ts">
+    import { plainText } from '../store/text/html';
     import Button, { Label } from '@smui/button';
     import Dialog, { Title, Content, Actions } from '@smui/dialog';
     import FormField from '@smui/form-field';
@@ -139,10 +140,7 @@
             }
             titleText = titles.join(', ');
         }
-        const tempDiv = document.createElement('div');
-        tempDiv.innerHTML = titleText;
-
-        return replaceText(tempDiv.textContent);
+        return replaceText(plainText(titleText));
     }
 
     async function compressString(str: string): Promise<string> {

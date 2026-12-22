@@ -1,5 +1,6 @@
 // After a choice changes: scores of the other selected choices whose requirement, discount or formula it has changed.
 // Points of a score are taken ("charged") per use; `score.isActive` / `score.isActiveMul[use]` say whether they are.
+import { plainText } from '../text/html';
 import { ACTIVE, DISABLED, FULL, INACTIVE } from '../constants';
 import { SvelteMap } from 'svelte/reactivity';
 import { type ActivatedMap, type ChoiceOptions, type PointType, type Row, type Score, type TempScore } from '../types';
@@ -168,10 +169,7 @@ const noteUpdate = (choice: AnyChoice, list: string[]) => {
 function showScoresUpdated(count: number, scoreUpdate: string[]) {
     if (count === 0) {
         if (scoreUpdate.length > 0 && !app.hideScoresUpdated) {
-            const tempDiv = document.createElement('div');
-    
-            tempDiv.innerHTML = scoreUpdate.join('');
-            snackbarVariables.labelText = tempDiv.textContent || '';
+            snackbarVariables.labelText = plainText(scoreUpdate.join(''));
             snackbarVariables.isOpen = true;
         }
         scoreUpdate.splice(0);
