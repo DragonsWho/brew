@@ -1,0 +1,294 @@
+// Drafts in the author's account on cyoa.cafe, beside those of the browser (drafts.svelte.ts): every kept draft goes there too, with
+// lighter pictures. The server (site repo, cyoa_projects.go) takes a save only if it was made from its newest state, so two devices
+// never write over each other.
+import { app } from '$core/store/state/app.svelte';
+import { AppSchema, removeNulls } from '$core/store/format/schema';
+import { initializeApp } from '$core/store/format/load';
+import { compatSource } from '$lib/compat/session.svelte';
+import { draftHooks, drafts, forgetDraft, gameId, isBefore, keepDraft, newVisit, readDraft, readDrafts, type Draft } from './drafts.svelte';
+import { lighten } from './lighten';
+import { pack, unpack, unzip, zip, type Packed } from './pack';
+
+const SITE = 'https://cyoa.cafe';
+const isLocal = ['localhost', '127.0.0.1'].includes(location.hostname);
+/** Another server only for an editor on this computer: a link must not be able to send the key elsewhere. */
+const site = isLocal ? new URLSearchParams(location.search).get('site') ?? '' : SITE;
+/** The server gives keys only to the editor on its own subdomains. */
+export const hasAccounts = isLocal ? !!site : location.hostname.endsWith('.cyoa.cafe');
+
+export type AccountDraft = Draft & { rev: number; older: { rev: number; time: number }[] };
+export const account = $state<{ name: string; isOn: boolean; list: AccountDraft[]; time: number; step: string; error: string; /** The account has a newer state of the open game. */ isBehind: boolean }>(
+    { name: '', isOn: false, list: [], time: 0, step: '', error: '', isBehind: false });
+
+/** The key; of each game here the state of the account it was made from, and the time of the draft that is in it. */
+type Kept = { site: string; key: string; name: string; bases: Record<string, { rev: number; time: number }> };
+const KEY = 'cafeiccAccount';
+let kept: Kept | undefined;
+function load() {
+    try {
+        const raw = JSON.parse(localStorage.getItem(KEY) ?? 'null');
+        if (raw?.site === site && raw.key) kept = raw;
+    } catch { /* no storage: connected until the page is closed */ }
+    account.isOn = !!kept;
+    account.name = kept?.name ?? '';
+}
+function store() {
+    try {
+        if (kept) localStorage.setItem(KEY, JSON.stringify(kept));
+        else localStorage.removeItem(KEY);
+    } catch { /* as above */ }
+}
+const setBase = (id: string, rev: number, time: number) => { if (kept) { kept.bases[id] = { rev, time }; store(); } };
+/** The account has a state of the game that this browser has not seen. */
+export const isNewer = (draft: AccountDraft) => draft.rev !== kept?.bases[draft.id]?.rev;
+
+class Refused extends Error {
+    constructor(public code: string, public more: any = {}) { super(code); }
+}
+const MB = (n: number) => `${Math.round(n / 1048576)} MB`;
+function explain(error: unknown) {
+    if (!(error instanceof Refused)) return 'cyoa.cafe did not answer. The draft is safe in this browser.';
+    const { code, more } = error;
+    if (code === 'too_big') return more.limit ? `This game takes ${MB(more.bytes)}, the account holds ${MB(more.limit)} a game. It stays in this browser.` : 'This game is too large for the account. It stays in this browser.';
+    if (code === 'too_many') return `Your account holds ${more.limit} games. Delete one there; this one stays in this browser.`;
+    if (code === 'heavy') return `${more.count === 1 ? 'A picture or sound is' : `${more.count} pictures or sounds are`} too heavy for the account (up to 4 MB each, GIF and sound included). The draft stays in this browser.`;
+    if (code === 'daily_limit') return 'Too much was sent today. The account gets this draft tomorrow, the browser has it now.';
+    if (code === 'sign_in') return 'The connection has ended. Connect again.';
+    if (code === 'gone') return 'This draft is no longer in the account.';
+    return 'The account could not take this draft. It is safe in this browser.';
+}
+
+async function ask(path: string, { json, body, method = json || body ? 'POST' : 'GET' }: { json?: unknown; body?: FormData; method?: string } = {}): Promise<Response> {
+    if (!kept) throw new Refused('sign_in');
+    const { key } = kept, res = await fetch(`${site}/api/custom/cyoa-projects${path}`, {
+        method, body: json ? JSON.stringify(json) : body, headers: { authorization: `Bearer ${key}`, ...json ? { 'content-type': 'application/json' } : {} },
+    });
+    if (res.ok) return res;
+    const more = await res.json().catch(() => ({}));
+    if (res.status === 401) {
+        if (kept?.key === key) forget();
+        throw new Refused('sign_in');
+    }
+    throw new Refused(more.code ?? '', more);
+}
+function forget() {
+    kept = undefined;
+    store();
+    Object.assign(account, { isOn: false, list: [], isBehind: false });
+}
+export function disconnect() {
+    forget();
+    waiting.clear();
+    Object.assign(account, { name: '', error: '', step: '', time: 0 });
+}
+
+/** A window of cyoa.cafe asks the author; its answer is a key for the drafts alone. */
+export function connect() {
+    const state = crypto.randomUUID(), url = `${site}/connect-editor?${new URLSearchParams({ origin: location.origin, state })}`;
+    account.error = '';
+    if (!window.open(url, 'connect-editor', 'width=560,height=680')) {
+        account.error = 'The browser did not open the window of cyoa.cafe. Allow it and try again.';
+        return;
+    }
+    const answer = ({ origin, data }: MessageEvent) => {
+        if (origin !== site || data?.type !== 'cyoa-projects-key' || data.state !== state) return;
+        removeEventListener('message', answer);
+        kept = { site, key: data.key, name: data.name, bases: {} };
+        store();
+        account.isOn = true;
+        account.name = data.name;
+        void refresh().then(sendAll);
+    };
+    addEventListener('message', answer);
+}
+
+export async function refresh() {
+    if (!kept) return;
+    try {
+        const { projects, name } = await (await ask('')).json();
+        account.list = projects.map(({ game, ...rest }: any) => ({ id: game, ...rest, colors: rest.colors ?? [] }));
+        account.name = name;
+        checkOpen();
+    } catch (error) {
+        account.error = explain(error);
+    }
+}
+const inAccount = (id: string) => account.list.find((draft) => draft.id === id);
+function checkOpen() {
+    const draft = inAccount(gameId());
+    account.isBehind = !!draft && isNewer(draft);
+}
+/** What the account does not have yet: all drafts at first, later those of a page that was closed too early. */
+async function sendAll() {
+    for (const draft of drafts.list) {
+        const there = inAccount(draft.id);
+        if (isBefore(draft) || !canGo(draft.id) || waiting.has(draft.id) || kept?.bases[draft.id]?.time === draft.time || there && isNewer(there)) continue;
+        const project = await readDraft(draft.id);
+        if (project) send(draft, project);
+    }
+}
+
+/** A game with its own engine is known by its address and stays in the browser. */
+const canGo = (id: string) => /^[A-Za-z0-9-]{8,64}$/.test(id);
+const waiting = new Map<string, { draft: Draft; project: Blob }>();
+const last = new Map<string, { time: number; doc: string }>();
+const GAP = 60000;
+let isSending = false, isOpening = false, timer = 0;
+/** The newest state of each game waits for its turn: a minute after the one before it, at once if asked. */
+function send(draft: Draft, project: Blob, isAsked = false) {
+    if (!kept || !canGo(draft.id)) return;
+    waiting.set(draft.id, { draft, project });
+    if (isAsked && last.has(draft.id)) last.get(draft.id)!.time = 0;
+    void pump();
+}
+async function pump() {
+    clearTimeout(timer);
+    if (isSending || !kept) return;
+    const due = (id: string) => (last.get(id)?.time ?? 0) + GAP - Date.now();
+    const next = [...waiting.values()].sort((a, b) => due(a.draft.id) - due(b.draft.id))[0];
+    if (!next) return;
+    const wait = due(next.draft.id);
+    if (wait > 0) return void (timer = window.setTimeout(pump, wait));
+    waiting.delete(next.draft.id);
+    isSending = true;
+    try {
+        await put(next.draft, next.project);
+        account.error = '';
+    } catch (error) {
+        if (error instanceof Refused && error.code === 'newer') await refresh();
+        else if (error instanceof Refused && error.code === 'slow_down') {
+            if (!waiting.has(next.draft.id)) waiting.set(next.draft.id, next);
+            last.set(next.draft.id, { time: Date.now() - GAP + 6000, doc: last.get(next.draft.id)?.doc ?? '' });
+            return;
+        }
+        else {
+            console.warn('account:', error);
+            account.error = explain(error);
+        }
+        last.set(next.draft.id, { time: Date.now(), doc: last.get(next.draft.id)?.doc ?? '' });
+    } finally {
+        isSending = false;
+        account.step = '';
+        setTimeout(pump);
+    }
+}
+
+async function put(draft: Draft, blob: Blob) {
+    const { id } = draft;
+    account.step = 'Saving…';
+    const project = JSON.parse(await blob.text());
+    // Heavy ones that could not be made lighter are refused by the server, with a word about it.
+    await lighten(project, (n, all) => account.step = `Pictures: ${n} of ${all}`).catch((error) => console.warn(error));
+    const packed = await pack(project);
+    if (packed.doc === last.get(id)?.doc) return setBase(id, kept?.bases[id]?.rev ?? 0, draft.time);
+    account.step = 'Saving…';
+    await sendFiles(packed);
+    const form = new FormData();
+    form.set('meta', JSON.stringify({ base: kept?.bases[id]?.rev ?? 0, name: draft.name, rows: draft.rows, cards: draft.cards, colors: draft.colors, pics: [...packed.files.keys()] }));
+    form.set('project', await zip(packed.doc), 'project.gz');
+    const { rev, time } = await (await ask(`/game/${id}`, { body: form })).json();
+    setBase(id, rev, draft.time);
+    last.set(id, { time: Date.now(), doc: packed.doc });
+    if (id === gameId()) account.time = time;
+    await refresh();
+}
+
+const BATCH = 8 << 20;
+async function sendFiles({ files }: Packed) {
+    if (!files.size) return;
+    const { missing } = await (await ask('/pics/missing', { json: { hashes: [...files.keys()] } })).json() as { missing: string[] };
+    const batches: string[][] = [];
+    let size = Infinity;
+    for (const hash of missing) {
+        const n = files.get(hash)!.size;
+        if (size + n > BATCH || batches.at(-1)!.length >= 100) { batches.push([]); size = 0; }
+        batches.at(-1)!.push(hash);
+        size += n;
+    }
+    let count = 0;
+    for (const batch of batches) {
+        const form = new FormData();
+        for (const hash of batch) form.append('pic', files.get(hash)!, hash);
+        const { refused } = await (await ask('/pics/put', { body: form })).json();
+        count += Object.keys(refused).length;
+        if (Object.values(refused).includes('failed')) throw new Refused('');
+    }
+    if (count) throw new Refused('heavy', { count });
+}
+
+async function loadFiles(hashes: string[]) {
+    const files = new Map<string, Uint8Array<ArrayBuffer>>();
+    for (let left = hashes; left.length; ) {
+        const data = new Uint8Array(await (await ask('/pics/get', { json: { hashes: left } })).arrayBuffer()), view = new DataView(data.buffer);
+        let seen = 0;
+        for (let at = 0; at < data.length; seen++) {
+            const n = view.getUint32(at + 32);
+            if (n) files.set(left[seen], data.slice(at + 36, at + 36 + n));
+            at += 36 + n;
+        }
+        if (!seen) throw new Refused('');
+        left = left.slice(seen);
+        account.step = `Pictures: ${hashes.length - left.length} of ${hashes.length}`;
+    }
+    return files;
+}
+
+/** Opens a game from the account; what this browser had of it becomes its last visit. */
+export async function openFromAccount(id: string, rev = inAccount(id)?.rev ?? 0): Promise<true> {
+    account.step = 'Opening…';
+    isOpening = true; // what comes from the account does not go back to it
+    try {
+        const doc = await unzip(await (await ask(`/game/${id}?rev=${rev}`)).blob());
+        const { project, lost } = await unpack(doc, loadFiles);
+        await initializeApp(AppSchema.parse(removeNulls(project)));
+        app.editorGameId = id;
+        waiting.delete(id);
+        account.isBehind = false;
+        account.error = lost ? `${lost} pictures of this draft are missing in the account.` : '';
+        newVisit();
+        await keepDraft();
+        // An earlier state counts as a change made now.
+        const newest = inAccount(id)?.rev ?? rev;
+        setBase(id, newest, newest === rev ? drafts.saved : 0);
+        return true;
+    } catch (error) {
+        if (error instanceof Refused || error instanceof TypeError) throw new Error(explain(error));
+        throw error;
+    } finally {
+        isOpening = false;
+        account.step = '';
+    }
+}
+/** The open game goes on as a game of its own; the account keeps the newer state of the other one. */
+export async function keepAsCopy() {
+    const old = gameId();
+    app.editorGameId = crypto.randomUUID();
+    account.isBehind = false;
+    newVisit();
+    await keepDraft();
+    if (!drafts.failed) await forgetDraft(old);
+}
+export async function removeFromAccount(id: string) {
+    waiting.delete(id);
+    try {
+        await ask(`/game/${id}`, { method: 'DELETE' });
+        if (kept) { delete kept.bases[id]; store(); }
+    } catch (error) {
+        account.error = explain(error);
+    }
+    await refresh();
+}
+
+/** Returns how to stop. */
+export function watchAccount() {
+    if (!hasAccounts) return;
+    load();
+    void readDrafts().then(refresh).then(sendAll).catch(console.error);
+    draftHooks.onKept = (draft, project, isAsked) => { if (!isOpening && !account.isBehind && !compatSource.value) send(draft, project, isAsked); };
+    const back = () => { if (document.visibilityState === 'visible') void refresh(); };
+    document.addEventListener('visibilitychange', back);
+    return () => {
+        draftHooks.onKept = undefined;
+        document.removeEventListener('visibilitychange', back);
+    };
+}

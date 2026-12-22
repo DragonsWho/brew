@@ -8,28 +8,50 @@
         <label class="main" class:second={!isEmpty}>Open a file…<input type="file" accept=".json, .zip" onchange={async (e) => { const { files } = e.currentTarget; if (files?.length) await open(() => loadFromDisk(files)); (e.target as HTMLInputElement).value = ''; }} /></label>
         {#if error}<p class="error" role="alert">{error}{#if anyway} <button class="link" onclick={() => { const go = anyway!; anyway = undefined; error = ''; void go(); }}>Open the other game anyway</button>{/if}</p>{/if}
 
-        <h4>Drafts in this browser</h4>
+        <h4>Drafts</h4>
         {#if !isEmpty}
             <div class="now">
                 <span>{drafts.isBusy ? 'Keeping…' : isKept ? `Kept ${ago(drafts.saved)}` : gameId() === DEMO ? 'The demo is not kept by itself' : 'Not kept yet'}</span>
-                <button class="small" disabled={drafts.isBusy} onclick={() => { error = ''; void keepDraft(); }}>Keep now</button>
+                <button class="small" disabled={drafts.isBusy} onclick={() => { error = ''; void keepDraft(true); }}>Keep now</button>
             </div>
             {#if drafts.failed}<p class="error" role="alert">There is no room for this game in the browser. Save the project file.</p>{/if}
         {/if}
+        {#if hasAccounts}
+            {#if account.isOn}
+                <div class="now"><span>{account.step || (compatSource.value ? 'This game keeps its own engine and stays in this browser' : account.time ? `In your account ${ago(account.time)}` : `Connected to ${account.name}`)}</span><button class="link" onclick={disconnect}>Disconnect</button></div>
+            {:else}
+                <button class="wide" onclick={connect}>Keep them in your cyoa.cafe account</button>
+                <p>Then they are on all your devices. Pictures go there lighter.</p>
+            {/if}
+            {#if account.error}<p class="error" role="alert">{account.error}</p>{/if}
+            {#if account.isBehind && !isEmpty}
+                <div class="error" role="alert">
+                    Your account has a newer state of this game, from another device.
+                    <div class="two"><button class="small" onclick={() => open(() => openFromAccount(gameId()))}>Open the newer one</button><button class="small" onclick={keepAsCopy}>Keep mine as a copy</button></div>
+                </div>
+            {/if}
+        {/if}
         <ul>
             {#each shown as draft (draft.id)}
+                {@const there = account.list.find(({ id }) => id === draft.id)}
                 {@const isHere = draft.id === gameId() && !isEmpty}
                 <li class:here={isHere}>
                     <i class="look" style:background={draft.colors[0]} style:color={draft.colors[2]}><i style:background={draft.colors[1]}>Aa</i></i>
-                    <span><b>{draft.name}</b><small>{isHere ? 'open now' : isBefore(draft) ? `before the last visit, ${ago(draft.time)}` : ago(draft.time)} · {draft.cards} {draft.cards === 1 ? 'card' : 'cards'} · {mega(draft.bytes)}</small></span>
+                    <span><b>{draft.name}</b><small>{#if there}<svg class="cloud" viewBox="0 0 24 24" role="img" aria-label="in your account"><path d="M7 18h10a4 4 0 0 0 .6-8A6 6 0 0 0 6 9.2 4.5 4.5 0 0 0 7 18z"/></svg> {/if}{isHere ? 'open now' : isBefore(draft) ? `before the last visit, ${ago(draft.time)}` : ago(draft.time)} · {draft.cards} {draft.cards === 1 ? 'card' : 'cards'} · {mega(draft.bytes)}</small></span>
                     {#if !isHere}
-                        <button class="small" onclick={() => open(() => openDraft(draft.id))}>Open</button>
-                        <button class="x" class:sure={sure === draft.id} aria-label="Delete {draft.name}" title="Delete" onblur={() => sure = ''} onclick={() => { if (sure !== draft.id) sure = draft.id; else { sure = ''; void removeDraft(draft.id); } }}>{#if sure === draft.id}Delete?{:else}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>{/if}</button>
+                        <button class="small" onclick={() => open(() => there && isNewer(there) ? openFromAccount(draft.id) : openDraft(draft.id))}>Open</button>
+                        <button class="x" class:sure={sure === draft.id} aria-label="Delete {draft.name}" title="Delete" onblur={() => sure = ''} onclick={() => { if (sure !== draft.id) sure = draft.id; else { sure = ''; void removeDraft(draft.id); if (there) void removeFromAccount(draft.id); } }}>{#if sure === draft.id}{there ? 'Delete everywhere?' : 'Delete?'}{:else}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>{/if}</button>
                     {/if}
                 </li>
             {/each}
         </ul>
-        <p>{shown.length || !isEmpty ? 'Kept by themselves while you work. Clearing the data of the browser deletes them.' : 'Nothing yet. What you make is kept here by itself.'}</p>
+        {#if older?.length}
+            <details>
+                <summary>Earlier states of this game</summary>
+                {#each older as { rev, time } (rev)}<button class="wide" onclick={() => open(() => openFromAccount(gameId(), rev))}>{new Date(time).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</button>{/each}
+            </details>
+        {/if}
+        <p>{shown.length || !isEmpty ? `Kept by themselves while you work.${account.isOn ? '' : ' Clearing the data of the browser deletes them.'}` : 'Nothing yet. What you make is kept here by itself.'}</p>
 
         {#if !isEmpty}
             <h4>For players</h4>
@@ -68,6 +90,7 @@
     import { checkGame, type Problem } from '$lib/store/editor/check-game';
     import { exportWithViewer, exportZip, saveToDisk } from '$lib/store/editor/download';
     import { DEMO, drafts, gameId, isBefore, keepDraft, keepOpenGame, openDraft, removeDraft } from '$lib/store/editor/drafts.svelte';
+    import { account, connect, disconnect, hasAccounts, isNewer, keepAsCopy, openFromAccount, removeFromAccount } from '$lib/store/editor/account.svelte';
     import { loadFromDisk } from '$lib/store/editor/import-export';
     import { pictureBytes } from '$lib/store/editor/lighten';
     import AppSaveLoad from '../AppSaveLoad.svelte';
@@ -93,7 +116,9 @@
     const isKept = $derived(drafts.saved > 0 && drafts.list.some(({ id }) => id === gameId()));
     const isBad = $derived(problems.some(({ kind }) => kind === 'never' || kind === 'gone'));
     // A state of the last visit is shown after its game.
-    const shown = $derived(drafts.list.filter((draft) => !isBefore(draft)).flatMap((draft) => [draft, ...drafts.list.filter(({ id }) => id === `${draft.id}/before`)]));
+    const shown = $derived([...drafts.list.filter((draft) => !isBefore(draft)), ...account.list.filter(({ id }) => !drafts.list.some((draft) => draft.id === id))]
+        .sort((a, b) => b.time - a.time).flatMap((draft) => [draft, ...drafts.list.filter(({ id }) => id === `${draft.id}/before`)]));
+    const older = $derived(isEmpty ? undefined : account.list.find(({ id }) => id === gameId())?.older);
 
     let now = $state(Date.now());
     onMount(() => {
@@ -174,5 +199,7 @@
     .check input { width:17px; height:17px; margin-top:2px; accent-color:var(--action); }
     .bar { height:4px; margin-top:7px; border-radius:2px; overflow:hidden; background:#8884; }
     .bar div { height:100%; background:var(--ink); transition:width .2s; }
+    .cloud { width:14px; height:14px; margin:0 2px -2px 0; }
+    .two { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
     .more { margin-top:22px; }
 </style>

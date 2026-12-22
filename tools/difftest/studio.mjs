@@ -436,6 +436,105 @@ async function drafts(base) {
     await context.close();
 }
 
+/** Two devices and one account: a draft goes there with lighter pictures and opens on the other one, a newer state is never written
+ *  over, and what a closed page did not send is sent by the next one. The server here is a stand-in; the real one has its own tests. */
+async function accounts(base) {
+    const site = 'http://account.test', games = new Map(), pics = new Map(), errors = [];
+    let isDown = false;
+    const answer = async (route) => {
+        const request = route.request(), path = new URL(request.url()).pathname.replace('/api/custom/cyoa-projects', ''), headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
+        const json = (body, status = 200) => route.fulfill({ status, headers, json: body });
+        if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+        if (isDown) return route.abort();
+        const form = () => new Response(request.postDataBuffer(), { headers: { 'content-type': request.headers()['content-type'] } }).formData();
+        const game = path.split('/game/')[1];
+        if (path === '') return json({ name: 'Ann', projects: [...games].map(([id, { doc, ...rest }]) => ({ game: id, ...rest })) });
+        if (path === '/pics/missing') return json({ missing: request.postDataJSON().hashes.filter((hash) => !pics.has(hash)) });
+        if (path === '/pics/put') {
+            for (const file of (await form()).getAll('pic')) pics.set(file.name, Buffer.from(await file.arrayBuffer()));
+            return json({ refused: {} });
+        }
+        if (path === '/pics/get') return route.fulfill({ headers, body: Buffer.concat(request.postDataJSON().hashes.slice(0, 1).flatMap((hash) => {
+            const size = Buffer.alloc(4);
+            size.writeUInt32BE(pics.get(hash).length);
+            return [Buffer.from(hash), size, pics.get(hash)];
+        })) });
+        if (request.method() === 'GET') return route.fulfill({ headers, body: games.get(game).doc });
+        const data = await form(), meta = JSON.parse(data.get('meta')), rev = games.get(game)?.rev ?? 0;
+        if (meta.base !== rev) return json({ code: 'newer', rev }, 409);
+        games.set(game, { doc: Buffer.from(await data.get('project').arrayBuffer()), rev: rev + 1, time: Date.now(), bytes: 1000, rows: meta.rows, cards: meta.cards, colors: meta.colors, name: meta.name, older: [] });
+        return json({ rev: rev + 1, time: Date.now(), bytes: 1000 });
+    };
+    const device = async () => {
+        const context = await browser.newContext();
+        await context.route(site + '/**', answer);
+        await context.addInitScript((site) => { if (!localStorage.cafeiccAccount) localStorage.cafeiccAccount = JSON.stringify({ site, key: 'k', name: 'Ann', bases: {} }); }, site);
+        const page = await context.newPage(), drawer = page.locator('.drawer');
+        page.setDefaultTimeout(30000);
+        page.on('pageerror', (error) => errors.push(error.message));
+        const go = () => page.goto(`${base}?lab=studio&site=${encodeURIComponent(site)}`);
+        await go();
+        return {
+            page, drawer, go, title: () => page.evaluate(() => window.debugApp.rows[0].title),
+            start: (name) => page.getByRole('button', { name }).click(),
+            open: () => drawer.locator('li').first().getByRole('button', { name: 'Open', exact: true }).click().then(() => drawer.waitFor({ state: 'detached' })),
+            keep: async (title) => {
+                await page.evaluate((title) => { window.debugApp.rows[0].title = title; }, title);
+                if (!await drawer.count()) {
+                    await page.getByRole('button', { name: 'Menu', exact: true }).hover();
+                    await page.getByRole('navigation').getByText('Save / Load', { exact: true }).click();
+                    await page.mouse.move(300, 500);
+                }
+                await drawer.getByRole('button', { name: 'Keep now' }).click();
+            },
+        };
+    };
+    const inAccount = async (names) => { for (let i = 0; i < 100 && `${[...games.values()].map(({ name }) => name)}` !== `${names}`; i++) await new Promise((done) => setTimeout(done, 100)); assert.deepEqual([...games.values()].map(({ name }) => name), names); };
+
+    const [a, b] = await Promise.all([device(), device()]);
+    await a.start(/New project/);
+    await a.start('Blank');
+    await a.page.locator('[aria-label="Heading title"][contenteditable=true]').waitFor();
+    await a.page.keyboard.press('Escape');
+    await a.page.evaluate(() => {
+        const canvas = Object.assign(document.createElement('canvas'), { width: 1200, height: 800 }), pen = canvas.getContext('2d'), { objects } = window.debugApp.rows[0];
+        for (const i of [0, 1]) {
+            for (let n = 0; n < 1500; n++) { pen.fillStyle = `hsl(${n * (37 + i * 16) % 360} 60% 50%)`; pen.fillRect(n * 97 % 1200, n * 61 % 800, 70, 50); }
+            objects[i].image = canvas.toDataURL('image/png');
+        }
+        objects[2].image = objects[0].image;
+    });
+    await a.keep('First');
+    await inAccount(['First']);
+    assert.equal(pics.size, 2);
+
+    await b.go();
+    await b.start(/Open project/);
+    await b.open();
+    assert.equal(await b.title(), 'First');
+    const images = await b.page.evaluate(() => window.debugApp.rows[0].objects.slice(0, 3).map(({ image }) => image));
+    assert.ok(images[0].startsWith('data:image/avif;base64,') && images[1] !== images[0] && images[2] === images[0]);
+    assert.equal([...games.values()][0].rev, 1);
+    await b.keep('Second');
+    await inAccount(['Second']);
+
+    await a.keep('Third');
+    await a.drawer.getByText('newer state of this game').waitFor();
+    await inAccount(['Second']);
+    await a.drawer.getByRole('button', { name: 'Keep mine as a copy' }).click();
+    await inAccount(['Second', 'Third']);
+    assert.equal(await a.title(), 'Third');
+
+    isDown = true;
+    await b.keep('Fourth');
+    await b.drawer.getByText('cyoa.cafe did not answer').waitFor();
+    isDown = false;
+    await b.go();
+    await inAccount(['Fourth', 'Third']);
+    assert.deepEqual(errors, []);
+    await Promise.all([a.page.context().close(), b.page.context().close()]);
+}
+
 try {
     const page = await browser.newPage();
     const errors = [];
@@ -446,9 +545,10 @@ try {
     assert.equal(await page.locator('.studio-home').count(), 0);
 
     url.search = 'lab=studio&without=new-page,demo-game,page-tools,features-panel,save-window'; // these start in startOfGame
-    const start = startOfGame(url.origin + url.pathname), keeping = drafts(url.origin + url.pathname);
+    const start = startOfGame(url.origin + url.pathname), keeping = drafts(url.origin + url.pathname), sharing = accounts(url.origin + url.pathname);
     start.catch(() => {}); // told at the end
     keeping.catch(() => {});
+    sharing.catch(() => {});
     await page.goto(url.href);
     const menu = page.getByRole('button', { name: 'Menu', exact: true });
     await page.getByRole('button', { name: 'Dark theme' }).click();
@@ -1070,6 +1170,7 @@ try {
     assert.equal(await page.getByLabel('Row note').inputValue(), 'Revise later');
     await start;
     await keeping;
+    await sharing;
     assert.deepEqual(errors, []);
     console.log('same 1, DIFF 0; Studio walk-through passed');
 } catch (error) {

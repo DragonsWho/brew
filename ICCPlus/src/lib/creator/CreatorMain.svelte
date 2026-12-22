@@ -304,6 +304,7 @@
     import FormDrawer from './lab/FormDrawer.svelte';
     import GamePanel from './lab/GamePanel.svelte';
     import SaveWindow from './lab/SaveWindow.svelte';
+    import { watchAccount } from '$lib/store/editor/account.svelte';
     import { watchDrafts } from '$lib/store/editor/drafts.svelte';
     import { cardEdit, form, rowEdit } from './lab/price.svelte';
     import { SvelteSet } from 'svelte/reactivity';
@@ -376,6 +377,7 @@
     const studio = $derived(lab('studio') && !useAltMenu.value);
     const saveWindow = $derived(studio && lab('save-window'));
     $effect(() => { if (bCreatorMode && saveWindow) return watchDrafts(); });
+    $effect(() => { if (bCreatorMode && saveWindow) return watchAccount(); });
     function saveClosed() {
         currentDialog = 'none';
         if (welcome && app.rows.length) currentComponent.value = 'appCyoaCreator';

@@ -150,4 +150,9 @@ The test uses a fresh browser context and a generated example. It needs no catal
     Measured: 573 pictures, 32 → 11 MB in 22 s.
 39. `store/editor/check-game.ts` lists what to look at before publishing. Tried on 146 real games: 7 cards "never", all real mistakes.
     A requirement is asked only at the click, so "not itself" (a button that hides) and bans of other cards are not errors.
-
+40. Drafts in the account of cyoa.cafe (`store/editor/account.svelte.ts`, `pack.ts`; server: site repo, `cyoa_projects.go`). Shown only on
+    `*.cyoa.cafe`, or on this computer with `&site=http://127.0.0.1:…`. A popup of the site gives a key for the drafts alone. Each kept draft
+    is sent on: pictures lightened, then every picture and sound once by its hash, the project gzipped with `pic:<hash>:<type>` in their
+    place. A save names the state it was made from; if the account has another one, the author picks: open it, or go on as a copy.
+    A page that closed too early is caught up by the next one (`sendAll`). Games with their own engine stay in the browser.
+    Measured, 573 pictures: first save 20 s (AVIF), next 0.6 s, opening 0.9 s against a local server.

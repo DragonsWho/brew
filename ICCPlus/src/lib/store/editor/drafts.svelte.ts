@@ -1,6 +1,5 @@
 // Drafts: every game the author works on, kept without being asked. One draft a game and the state the last visit left behind.
-// Today in this browser. A place (`Place`) only lists, puts, gives and removes; the author's account on cyoa.cafe is to be another one
-// (what it needs: wiki, cafeicc-cloud-saves).
+// They live in this browser; account.svelte.ts sends each of them on to the author's account, if there is one.
 import { app } from '$core/store/state/app.svelte';
 import { deleteDB, done, openDB, write } from '$core/store/persist/idb';
 import { AppSchema, removeNulls } from '$core/store/format/schema';
@@ -14,39 +13,31 @@ import { showSnack } from './ui-misc';
 /** `id`: the game, or the game and "/before". */
 export type Draft = { id: string; name: string; time: number; bytes: number; rows: number; cards: number; colors: string[] };
 type Content = { project: Blob; compat?: unknown };
-export type Place = {
-    list(): Promise<Draft[]>;
-    put(draft: Draft, content: Content): Promise<void>;
-    get(id: string): Promise<Content | undefined>;
-    remove(ids: string[]): Promise<void>;
-    /** The draft under another id. */
-    move(from: string, to: string): Promise<void>;
-};
 
 const DB = 'cafeiccDrafts';
 let opened: Promise<IDBDatabase> | undefined;
 const db = () => opened ??= openDB(DB, { about: undefined, content: undefined }); // two stores: a list needs no projects
-export const browser: Place = {
-    list: async () => done((await db()).transaction('about').objectStore('about').getAll()),
-    async put(draft, content) {
+const place = {
+    list: async (): Promise<Draft[]> => done((await db()).transaction('about').objectStore('about').getAll()),
+    async put(draft: Draft, content: Content) {
         await write(await db(), 'content', (to) => to.put(content, draft.id));
         await write(await db(), 'about', (to) => to.put(draft, draft.id));
     },
-    get: async (id) => done((await db()).transaction('content').objectStore('content').get(id)),
-    async remove(ids) {
+    get: async (id: string): Promise<Content | undefined> => done((await db()).transaction('content').objectStore('content').get(id)),
+    async remove(ids: string[]) {
         for (const store of ['about', 'content']) await write(await db(), store, (to) => ids.forEach((id) => to.delete(id)));
     },
-    async move(from, to) {
+    /** The draft under another id. */
+    async move(from: string, to: string) {
         const about = await done<Draft | undefined>((await db()).transaction('about').objectStore('about').get(from)), content = await this.get(from);
         if (about && content) await this.put({ ...about, id: to }, content);
     },
 };
-const place = browser;
 
 export const drafts = $state<{ list: Draft[]; /** When the open game was last kept. */ saved: number; isBusy: boolean; failed: boolean }>({ list: [], saved: 0, isBusy: false, failed: false });
 const BEFORE = '/before';
 export const isBefore = ({ id }: Draft) => id.endsWith(BEFORE);
-const refresh = async () => { drafts.list = (await place.list()).sort((a, b) => b.time - a.time); };
+export const readDrafts = async () => { drafts.list = (await place.list()).sort((a, b) => b.time - a.time); };
 
 const STOCK_TITLE = 'CYOA Plus 2';
 /** What the author would call this game. */
@@ -62,9 +53,12 @@ export const DEMO = 'demo';
 /** A game with its own engine is known by its address: its file gets nothing it did not have. */
 export const gameId = () => compatSource.value ? `at ${compatSource.value.base}` : app.editorGameId ?? '';
 let keptBefore = ''; // the game whose last visit is already kept
+/** What is kept of a game now becomes its last visit with the next save. */
+export const newVisit = () => { keptBefore = ''; };
+export const draftHooks: { onKept?: (draft: Draft, project: Blob, isAsked: boolean) => void } = {};
 let queue: Promise<unknown> = Promise.resolve();
-/** Keeps the open game. The demo becomes a game of its own only when asked. */
-export const keepDraft = () => queue = queue.then(async () => {
+/** Keeps the open game. The demo becomes a game of its own only when asked. `isAsked`: by the author, not by the clock. */
+export const keepDraft = (isAsked = false) => queue = queue.then(async () => {
     if (!app.rows.length) return;
     drafts.isBusy = true;
     try {
@@ -75,11 +69,12 @@ export const keepDraft = () => queue = queue.then(async () => {
         if (keptBefore !== id && drafts.list.some((draft) => draft.id === id)) await place.move(id, id + BEFORE);
         keptBefore = id;
         const time = Date.now();
-        await place.put({ id, name: gameName(), time, bytes: project.size, rows: app.rows.length, cards: app.rows.reduce((n, row) => n + row.objects.length, 0),
-            colors: colorsOf() }, { project, compat: compatSlot() });
+        const draft = { id, name: gameName(), time, bytes: project.size, rows: app.rows.length, cards: app.rows.reduce((n, row) => n + row.objects.length, 0), colors: colorsOf() };
+        await place.put(draft, { project, compat: compatSlot() });
         drafts.saved = time;
         drafts.failed = false;
-        await refresh();
+        await readDrafts();
+        draftHooks.onKept?.(draft, project, isAsked);
     } catch (error) {
         drafts.failed = true;
         console.error(error);
@@ -101,13 +96,19 @@ export async function openDraft(id: string): Promise<true> {
     else await initializeApp(AppSchema.parse(removeNulls(project)));
     drafts.saved = drafts.list.find((draft) => draft.id === id)?.time ?? 0;
     // Opened again on purpose: what was the newest is now what stood before.
-    if (isBefore({ id } as Draft)) keptBefore = '';
+    if (isBefore({ id } as Draft)) newVisit();
     return true;
 }
 export async function removeDraft(id: string) {
     await place.remove([id, id + BEFORE]);
-    await refresh();
+    await readDrafts();
 }
+/** Its last visit stays. */
+export async function forgetDraft(id: string) {
+    await place.remove([id]);
+    await readDrafts();
+}
+export const readDraft = async (id: string) => (await place.get(id))?.project;
 /** For tests. */
 export const forgetDrafts = async () => { (await db()).close(); opened = undefined; await deleteDB(DB); drafts.list = []; };
 
@@ -115,7 +116,7 @@ const MINUTE = 60000;
 /** Keeps the game while the author works on it: a minute after a change, every five minutes for a very large one, and when the page
  *  is left. Returns how to stop. */
 export function watchDrafts() {
-    void refresh().catch((error) => { drafts.failed = true; console.error(error); });
+    void readDrafts().catch((error) => { drafts.failed = true; console.error(error); });
     let isTouched = false, last = Date.now();
     const touch = (e: Event) => { if (e.isTrusted) isTouched = true; };
     const keep = () => {
@@ -130,7 +131,7 @@ export function watchDrafts() {
         if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.code !== 'KeyS') return;
         e.preventDefault();
         isTouched = false;
-        void keepDraft().then(() => showSnack(drafts.failed ? 'There is no room in this browser. Save the project file.' : 'Kept in this browser.'));
+        void keepDraft(true).then(() => showSnack(drafts.failed ? 'There is no room in this browser. Save the project file.' : 'Kept in this browser.'));
     };
     addEventListener('keydown', save);
     const leave = () => { if (document.visibilityState === 'hidden') keep(); };
