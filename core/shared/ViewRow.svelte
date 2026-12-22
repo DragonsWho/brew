@@ -104,8 +104,8 @@
     let rowImageBoxWidth = $derived(typeof rowImageStyle.rowImageBoxWidth !== 'undefined' ? rowImageStyle.rowImageBoxWidth : 50);
     let isEnabled = $derived(checkRequirements(row.requireds));
     let isButtonPressable = $derived(row.onlyIfNoChoices && row.currentChoices !== 0);
-    // An empty heading in the editor shows where it will be.
-    let isBlank = $derived(!!edit && row.titleText === '' && !row.image && !row.isButtonRow);
+    // In a game started in this editor an empty heading shows where it will be.
+    let isBlank = $derived(!!edit && !!app.editorReadableIds && row.titleText === '' && !row.image && !row.isButtonRow);
     let rowTitleKey = $derived(replaceText(row.title));
     let rowTextKey = $derived(replaceText(row.titleText));
 

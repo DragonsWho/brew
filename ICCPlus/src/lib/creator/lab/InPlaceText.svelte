@@ -9,6 +9,7 @@
 
 <script lang="ts">
     import type { Choice, Row } from '$core/store/types';
+    import { app } from '$core/store/state/app.svelte';
     import { clean } from '$core/store/text/html';
     import { replaceText } from '$core/store/text/words';
     import { tick } from 'svelte';
@@ -17,8 +18,9 @@
 
     let { item, prop, isOn }: { item: Choice | Row; prop: 'title' | 'text' | 'titleText'; isOn: boolean } = $props();
     const kind = $derived('objects' in item ? 'Heading' : 'Choice');
-    // A new, empty card or row shows where to write; the player sees nothing there.
-    const isBlank = $derived(lab('new-page') && isOn && !item.title && !item.text && !item.titleText && !item.image && !item.scores?.length);
+    // In a game that was started here an empty card or row shows where to write; the player sees nothing there. In older games
+    // rows without a heading are meant so.
+    const isBlank = $derived(lab('new-page') && app.editorReadableIds && isOn && !item.title && !item.text && !item.titleText && !item.image && !item.scores?.length);
     let isGhost = $state(false);
     $effect(() => { if (isBlank) isGhost = true; });
     let node: HTMLElement;
