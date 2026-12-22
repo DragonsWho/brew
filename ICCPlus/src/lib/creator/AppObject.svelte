@@ -1,12 +1,15 @@
 {#if (row.isEditModeOn || choice.isEditModeOn) && own}
     <EditObject {row} {choice} {index} {bCreatorMode} {isBackpack} {mainDiv} {isSearch} />
 {:else if !row.isEditModeOn}
-    <PlayerObject {row} {choice} {windowWidth} {bCreatorMode} {preloadImages} {isBackpack} {mainDiv} {isSearch} tools={app.useChoiceEditBtn && own ? tools : undefined} edit={canEdit ? { text, score, pocket, click: cardClick } : undefined} />
+    <PlayerObject {row} {choice} {windowWidth} {bCreatorMode} {preloadImages} {isBackpack} {mainDiv} {isSearch} tools={own && (app.useChoiceEditBtn || canEdit) ? tools : undefined} edit={canEdit ? { text, score, pocket, click: cardClick } : undefined} />
 {/if}
 {#snippet tools()}
-    <div class="choice-edit-button">
-        <IconButton onclickcapture={() => choice.isEditModeOn = true} size="button"><i class="mdi mdi-wrench"></i></IconButton>
-    </div>
+    {#if app.useChoiceEditBtn}
+        <div class="choice-edit-button">
+            <IconButton onclickcapture={() => choice.isEditModeOn = true} size="button"><i class="mdi mdi-wrench"></i></IconButton>
+        </div>
+    {/if}
+    {#if canEdit && lab('rules')}<RuleKey data={choice} />{/if}
 {/snippet}
 {#snippet text(prop: 'title' | 'text')}
     <InPlaceText {choice} {prop} isOn={lab('in-place-text')} />
@@ -32,6 +35,7 @@
     import { lab } from './lab/flags.svelte';
     import HiddenPrices from './lab/HiddenPrices.svelte';
     import InPlaceScore from './lab/InPlaceScore.svelte';
+    import RuleKey from './lab/RuleKey.svelte';
     import InPlaceText from './lab/InPlaceText.svelte';
     import { cardClick } from './lab/card-click';
     import { inPocket, isHidden } from './lab/price.svelte';

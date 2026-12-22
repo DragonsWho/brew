@@ -46,6 +46,11 @@ export const NOTES: LabNote[] = [
         why: 'Nine games in ten use points, and most prices are just a number.',
     },
     {
+        id: 'rules', group: 'Choice card', title: 'Requirements by clicking cards',
+        what: 'The key on a card opens "can be taken when…": click the choices it needs, any of which it needs, or which it cannot go with. Points on the bar can be clicked too. The gear has everything else.',
+        why: '95 % of all requirement lists in 146 real games are only these. Two of three bans stood on one side, so taking the choices in the other order went around them: now both sides are set.',
+    },
+    {
         id: 'readable-ids', group: 'Project', title: 'Ids made of the titles',
         what: 'In a new game rows and choices get ids like the-forest when you save the file, once and for good. For an older game: IDs & titles, Make ids readable.',
         why: 'Builds players share are lists of ids. In 100 of 146 real games these are random letters.',

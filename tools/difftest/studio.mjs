@@ -121,6 +121,45 @@ try {
         await page.getByRole('button', { name: 'Delete price' }).click();
         assert.deepEqual((await objects())[1][2], []);
 
+        // Requirements: the key of a card, then clicks on the page. The clicks select nothing.
+        const rules = () => page.evaluate(() => window.debugApp.rows[0].objects.map(o => o.requireds.map(r => [r.type, r.required, window.debugApp.rows[0].objects.findIndex(x => x.id === r.reqId)])));
+        const editor = page.getByRole('dialog', { name: 'Requirements' });
+        const key = i => page.locator('[data-place-row="0"] .rule-key.on-card').nth(i);
+        await card(1).hover();
+        await key(1).click();
+        await card(0).click();
+        assert.deepEqual([await rules(), await active()], [[[], [['id', true, 0]]], [false, false]]);
+        await editor.getByRole('button', { name: /^Not with/ }).click();
+        await card(0).locator('.in-place').first().dblclick();
+        assert.deepEqual(await rules(), [[], [['id', true, 0]]].map(() => []), 'a double click takes it in and out');
+        await card(0).click();
+        assert.deepEqual([await rules(), await active()], [[[['id', false, 1]], [['id', false, 0]]], [false, false]]);
+        await page.keyboard.press('Escape');
+        await card(0).click({ position: { x: 5, y: 5 } });
+        await page.waitForFunction(() => window.debugApp.rows[0].objects[0].isActive);
+        await card(1).click({ position: { x: 5, y: 5 } });
+        await page.waitForTimeout(200);
+        assert.deepEqual(await active(), [true, false], 'the ban holds');
+        await card(0).click({ position: { x: 5, y: 5 } });
+        await page.waitForFunction(() => !window.debugApp.rows[0].objects[0].isActive);
+        await key(0).click();
+        await editor.getByRole('button', { name: /^Remove/ }).click();
+        assert.deepEqual(await rules(), [[], []]);
+        // As text: a name is completed, a card puts in its own, a mistake changes nothing.
+        await editor.getByRole('button', { name: 'As text' }).click();
+        const text = editor.getByRole('textbox');
+        await text.pressSequentially('not ' + (await card(0).locator('.in-place').first().innerText()).trim().slice(0, 4));
+        await page.keyboard.press('Tab');
+        await editor.getByRole('alert').waitFor(); // a choice cannot need itself
+        assert.deepEqual((await rules()).flat(), []);
+        await text.fill('');
+        await card(1).click();
+        await page.waitForFunction(() => window.debugApp.rows[0].objects[0].requireds.length === 1);
+        assert.deepEqual([await rules(), await active()], [[[['id', true, 1]], []], [false, false]]);
+        await text.fill('');
+        assert.deepEqual((await rules()).flat(), []);
+        await editor.getByRole('button', { name: 'Done' }).click();
+
         // The points on the bar: new ones, their settings, a price dragged from there, the pocket, delete.
         const points = () => page.evaluate(() => window.debugApp.pointTypes.map(p => [p.name, p.initValue, p.startingSum, p.beforeText, !!p.belowZeroNotAllowed, !!p.isNotShownPointBar, !!p.editorHidden]));
         const settings = page.getByRole('dialog', { name: 'Points' });
@@ -266,6 +305,8 @@ try {
     assert.equal(new Set(objects.map(o => o.id)).size, 4);
 
     await page.getByLabel('Add requirement', { exact: true }).click();
+    await page.getByRole('button', { name: 'As text' }).click();
+    await page.getByRole('button', { name: 'Classic form' }).click();
     await click('Add True/False Requirement');
     await click('Add Comparison Requirement');
     await click('Close');

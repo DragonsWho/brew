@@ -107,6 +107,7 @@
     import { app } from '$core/store/state/app.svelte';
     import { dlgVariables, snackbarVariables } from '$core/store/state/ui.svelte';
 	import type { Addon, Choice, Requireds, Row, Score, GlobalRequirement } from '$core/store/types';
+    import { newRequirement } from '$lib/store/editor/requirements';
     import { NUMBER, POINT, CHOICE, ROW, GROUP } from '$core/store/constants';
 
     let { open, onclose, data, orReq = false }: { open: boolean; onclose: () => void; data: Row | Choice | Addon | Score | Requireds | GlobalRequirement; orReq?: boolean } = $props();
@@ -179,7 +180,6 @@
         value: GROUP
     }];
     let pointRequire = $state('1');
-    let numberOfSelection = $state(1);
     let tfTarget = $state('id');
     let tfState = $state(true);
     let cmpSource = $state('points');
@@ -191,57 +191,9 @@
         onclose();
     }
 
-    function addNewRequired(type: string, bType: boolean, operator: string, cmpType?: number) {
-        if (orReq) {
-            const req = data as Requireds;
-            if (req.orRequireds) {
-                req.orRequireds.push({
-                    required: bType,
-                    requireds: [],
-                    orRequired: [],
-                    orRequireds: [],
-                    id: '',
-                    type: type,
-                    reqId: '',
-                    reqId1: '',
-                    reqId2: '',
-                    reqId3: '',
-                    reqPoints: 0,
-                    showRequired: app.defaultUseShowReq,
-                    operator: operator,
-                    afterText: app.defaultAfterReq,
-                    beforeText: app.defaultBeforeReq,
-                    orNum: 1,
-                    selNum: numberOfSelection,
-                    selFromOperators: '1',
-                    cmpType: cmpType,
-                    more: []
-                });
-            }
-        } else {
-            data.requireds.push({
-                required: bType,
-                requireds: [],
-                orRequired: type === 'word' ? [{req: ''}] : [],
-                orRequireds: [],
-                id: '',
-                type: type,
-                reqId: '',
-                reqId1: '',
-                reqId2: '',
-                reqId3: '',
-                reqPoints: 0,
-                showRequired: app.defaultUseShowReq,
-                operator: operator,
-                afterText: app.defaultAfterReq,
-                beforeText: app.defaultBeforeReq,
-                orNum: 1,
-                selNum: numberOfSelection,
-                selFromOperators: '1',
-                cmpType: cmpType,
-                more: []
-            });
-        }
+    function addNewRequired(type: string, required: boolean, operator: string, cmpType?: number) {
+        const list = orReq ? (data as Requireds).orRequireds : data.requireds;
+        list?.push(newRequirement(type, { required, operator, cmpType }));
     }
 
     function pasteRequired() {

@@ -72,6 +72,10 @@ build without the lab query ignores the preferences.
 20. Folded rows show their picture and the number of choices. "Row 3" stands only where a row has no title.
 21. A new game gets readable ids: `nameIds` (`store/editor/readable-ids.ts`) names rows and choices after their titles when
     the project file is saved, once and for good (`editorReadableIds` in JSON). Older games: IDs & titles → Make ids readable.
+22. The key on a card, a price or a row heading opens "… can be taken when": click choices on the page into Needs, Any of or
+    Not with; a ban is set on both choices. Points on the bar can be clicked too. The gear shows the same as text
+    (`store/editor/rule-text.ts` has the grammar), where everything the engine knows can be written and what cannot stays
+    untouched; Classic form leads to the old fields. In 146 real games 95 % of the lists need only the first view.
 
 ## Design decisions
 

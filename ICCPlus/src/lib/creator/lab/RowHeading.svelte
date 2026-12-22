@@ -2,7 +2,9 @@
     import { tick } from 'svelte';
     import { app } from '$core/store/state/app.svelte';
     import type { Row } from '$core/store/types';
+    import { lab } from './flags.svelte';
     import MoveHandle from './MoveHandle.svelte';
+    import RuleKey from './RuleKey.svelte';
     import Tiptap from '../../store/Tiptap.svelte';
 
     const { row, number, movable, folded }: {
@@ -33,6 +35,7 @@
             </button>
         {/if}
     </div>
+    {#if lab('rules')}<RuleKey data={row} inBar />{/if}
     {#if folded}<span class="count">{row.objects.length} {row.objects.length === 1 ? 'choice' : 'choices'}</span>{/if}
 </div>
 <input class="row-note" aria-label="Row note" placeholder="Add a note…" title="Author note · saved in the project file"

@@ -15,6 +15,7 @@
                     {#each app.pointTypes as type (type.id)}<option value={type.id}>{type.name || type.id}</option>{/each}
                 </select>
             {/if}
+            {#if lab('rules')}<button class="key" class:has={open.score.requireds.length} aria-label="When the price counts" title={open.score.requireds.length ? open.score.requireds.map(reqSentence).join('\n') : 'Counts only when…'} onclick={() => { rule.data = open.score; price.open = undefined; }}><i class="mdi mdi-key"></i></button>{/if}
             <button aria-label="Delete price" title="Delete price" onclick={remove}><i class="mdi mdi-trash-can"></i></button>
         {/if}
     </div>
@@ -24,7 +25,10 @@
     import { app } from '$core/store/state/app.svelte';
     import { canReprice, dropPrice, repriceScore } from '$lib/store/editor/objects';
     import { endEditingWithClick } from './card-click';
+    import { lab } from './flags.svelte';
     import { price } from './price.svelte';
+    import { reqSentence } from './req-sentence';
+    import { rule } from './rule.svelte';
 
     const open = $derived(price.open!);
     let node = $state<HTMLElement>();
@@ -87,7 +91,9 @@
         color:var(--ink, #202127); background:var(--panel, #d5d6da); border:1px solid #80838b66; box-shadow:0 4px 16px #0004; font:14px/1.4 system-ui;
     }
     button { min-width:34px; height:34px; border:0; border-radius:6px; background:transparent; color:inherit; font:inherit; }
-    button:not(.kind, :last-child) { font-size:20px; }
+    button:not(.kind, .key, :last-child) { font-size:20px; }
+    .key { opacity:.6; }
+    .key.has { opacity:1; background:#85889430; }
     button:hover { background:#85889438; }
     .kind { padding:0 10px; font-weight:600; }
     input, select { height:34px; border:0; border-radius:6px; background:var(--input, #fff); color:inherit; }
