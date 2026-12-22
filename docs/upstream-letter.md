@@ -106,3 +106,10 @@ real game is 272.
   after it. The project's value is read from `objectImageStyle` instead of `addonImageStyle`.
 - Addon background image: `isObjectBackgroundRepeat` / `isObjectBackgroundFitIn` are read instead of `isAddonBackground…`, so
   "Does it repeat?" and "Does it fit in?" do nothing.
+
+**17. Not taken back.**
+- `deselectActivateOther`, random activation by a choice that is not multi-use: `activatedRandom` holds `id/ON#2` and is looked up
+  in `choiceMap` without splitting, so the uses given to a drawn multi-use choice stay forever. After a loaded build the items
+  are `id/RON#2`.
+- `cleanActivated`: rows lose `templateStack` / `widthStack`, but keep the changed template and width. For choices
+  `defaultTemplate` / `defaultWidth` stay in the project, and a later "clear" undoes a value the author has set since.

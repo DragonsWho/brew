@@ -50,6 +50,8 @@ function strip(v: any) {
     else strip(v[k]);
   }
 }
+// The author's template and width, kept while a choice has changed them: before #28 "clear" left them in the project.
+const OWN_LOOK = /,"default(?:Template|Width)":(?:"[^"]*"|\d+)/g;
 const light = () => JSON.stringify([a.pointTypes, a.words, a.variables, [...activatedMap], [...tmpActivatedMap]]);
 // The order of the fields does not matter; sorting them is too slow for the projects of the corpus, so only a game played alone (bench.mjs) has them sorted.
 const sorted = (_: string, v: any) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, v[k]])) : v);
@@ -158,7 +160,7 @@ async function playGame(project: any, seed: number, full: boolean) {
         break;
       }
       // The whole state takes far longer to write down than the action itself.
-      const s = full || i % 4 === 3 ? state() : light();
+      const s = full || i % 4 === 3 ? state().replace(OWN_LOOK, '') : light();
       trace.push(`${name}${done ? '' : ' UNFINISHED'}${error ? ` ERROR ${error}` : ''}${lost ? ` LOST ${lost}` : ''} ${createHash('md5').update(s).digest('hex').slice(0, 12)}`);
       if (o.dump === i) fs.writeFileSync(`${o.out}.state`, s);
     }

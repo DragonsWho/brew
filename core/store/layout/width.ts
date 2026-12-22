@@ -82,3 +82,9 @@ export function revertWidth(target: Row | Choice | Addon, id: string) {
         }
     }
 }
+/** "Clear selected": back to the author's width, whoever has changed it. */
+export function resetWidth(target: Row | Choice | Addon) {
+    if (target.defaultWidth !== undefined) target[target.isSelectable ? 'addonWidth' : 'objectWidth'] = target.defaultWidth;
+    delete target.widthStack;
+    delete target.defaultWidth;
+}

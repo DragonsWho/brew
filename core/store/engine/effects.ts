@@ -155,7 +155,7 @@ export async function deselectActivateOther(localChoice: AnyChoice, options: Cho
         } else {
             const drawn = localChoice.activatedRandomMul?.[use];
             for (const item of drawn ?? localChoice.activatedRandom ?? []) {
-                const [id, n] = drawn ? item.split('/ON#') : [item];
+                const [id, n] = item.split(/\/R?ON#/); // RON: from a loaded build
                 const place = choiceMap.get(id);
                 if (!place) continue;
                 const uses = n === undefined ? 0 : Number(n);

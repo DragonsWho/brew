@@ -136,6 +136,12 @@ export function revertTemplate(target: Row | Choice | Addon, id: string) {
         }
     }
 }
+/** "Clear selected": back to the author's template, whoever has changed it. */
+export function resetTemplate(target: Row | Choice | Addon) {
+    if (target.defaultTemplate !== undefined) target.template = target.defaultTemplate;
+    delete target.templateStack;
+    delete target.defaultTemplate;
+}
 export function applyCustomCSS(text: string) {
     let style = document.getElementById('customCSS');
     if (style) {

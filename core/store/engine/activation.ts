@@ -5,6 +5,8 @@ import { DISABLED, ACTIVE, FULL } from '../constants';
 import { wordMap, activatedMap, tmpActivatedMap, choiceMap, variableMap, rowMap, app, mdObjects, groupMap } from '../state/app.svelte';
 import { musicPlayer, bgmVariables, waitingBgmList, muteBgm, stopTimer } from '../media/bgm.svelte';
 import { rt } from '../state/runtime';
+import { resetWidth } from '../layout/width';
+import { resetTemplate } from '../styling/styling';
 import { checkRequirements } from './requirements';
 import { deleteDiscount, emptyDiscount, fillDiscount } from './discount';
 import { forgetModifiers, setVariables } from './points';
@@ -43,9 +45,8 @@ export async function cleanActivated(isReset: boolean = true) {
     }
 
     function clearChoice(choice: AnyChoice) {
-        const width = choice.isSelectable ? 'addonWidth' : 'objectWidth';
-        if (typeof choice.defaultTemplate !== 'undefined') choice.template = choice.defaultTemplate;
-        if (typeof choice.defaultWidth !== 'undefined') (choice as any)[width] = choice.defaultWidth;
+        resetTemplate(choice);
+        resetWidth(choice);
         if (choice.isAutoActive) autoActiveSet.add(choice.id);
 
         choice.isActive = false;
@@ -55,8 +56,6 @@ export async function cleanActivated(isReset: boolean = true) {
         delete choice.activatedFrom;
         delete choice.numDiscountChoices;
         delete choice.appliedDisChoices;
-        delete choice.templateStack;
-        delete choice.widthStack;
 
         for (const score of choice.scores) {
             if (choice.isSelectableMultiple) {
@@ -77,8 +76,8 @@ export async function cleanActivated(isReset: boolean = true) {
         row.index = index;
         rt.isActivating = false;
         delete row.isSimpleEditMode;
-        delete row.templateStack;
-        delete row.widthStack;
+        resetTemplate(row);
+        resetWidth(row);
 
         row.objects.forEach((choice, i) => {
             choice.index = i;
