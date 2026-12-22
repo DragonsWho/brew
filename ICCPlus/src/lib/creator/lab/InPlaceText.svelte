@@ -1,7 +1,7 @@
 <!-- The title or the text of a card, written where the player reads it. -->
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <!-- svelte-ignore a11y_click_events_have_key_events -->
-<span bind:this={node} class="in-place-text" class:in-place={canEdit} class:tight={canEdit && !hasBlocks} contenteditable={isWriting} role={isWriting ? 'textbox' : undefined}
+<span bind:this={node} class="in-place-text" class:in-place={canEdit} class:tight={canEdit && !hasBlocks} class:light-text={isLight} contenteditable={isWriting} role={isWriting ? 'textbox' : undefined}
     aria-label={prop === 'title' ? 'Choice title' : 'Choice text'} data-hint={prop === 'title' ? 'Title' : 'Text'}
     title={!isOn || isWriting ? undefined : canEdit ? 'Double-click to write' : 'This text has HTML of its own: open it with the wrench'}
     onclick={() => { if (canEdit && !choice[prop]) start(); }} ondblclick={start} oninput={write} onblur={finish} onkeydown={key} onpaste={paste}></span>
@@ -17,6 +17,7 @@
     let { choice, prop, isOn }: { choice: Choice; prop: 'title' | 'text'; isOn: boolean } = $props();
     let node: HTMLElement;
     let isWriting = $state(false);
+    let isLight = $state(false);
     let written = '';
     let hadBreaks = false;
     let endsOpen = false;
@@ -46,6 +47,8 @@
     // Open for typing only now: the browser puts the caret into the nearest open field, however far from the click.
     async function start(e?: MouseEvent) {
         if (isWriting || !canEdit) return;
+        const [r, g, b] = getComputedStyle(node).color.match(/[\d.]+/g)?.map(Number) ?? [0, 0, 0];
+        isLight = r * .3 + g * .59 + b * .11 > 140;
         isWriting = true;
         await tick();
         hadBreaks = /<br/i.test(choice[prop]);
@@ -104,10 +107,13 @@
 <style>
     .in-place-text { display:block; }
     .tight:not(:empty) { display:inline-block; max-width:100%; vertical-align:top; }
-    .in-place { border-radius:4px; min-height:1em; outline:1px solid transparent; outline-offset:-1px; transition:outline-color .12s; }
+    .in-place { border-radius:4px; min-height:1em; outline:1px solid transparent; outline-offset:-1px; transition:outline-color .12s, background-color .15s, box-shadow .15s; }
     .in-place:hover { outline-color:#8886; }
     .in-place[contenteditable=true] { cursor:text; }
-    .in-place:focus { outline:2px solid var(--accent, #6b2fb3); outline-offset:-2px; }
+    /* A sheet to write on, lighter than the page. It grows by a shadow: padding would move the text. */
+    .in-place:focus { --sheet:#ffffffa8; background:var(--sheet); border-radius:5px; box-shadow:0 0 0 6px var(--sheet), 0 3px 14px 6px #0002; outline:1px solid color-mix(in srgb, currentColor 30%, transparent); outline-offset:6px; }
+    :global([data-card]:has(.in-place:focus)) { overflow:visible !important; }
+    .in-place.light-text:focus { --sheet:#ffffff2e; }
     /* An empty one takes no room, the page stays as the player sees it. */
     .in-place:empty:not(:focus) { min-height:0; height:0; position:relative; outline:none; }
     .in-place:empty:not(:focus)::before {

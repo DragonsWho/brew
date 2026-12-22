@@ -30,5 +30,5 @@
     .price :global(p) { cursor:pointer; border-radius:6px; padding:0 6px; margin:0 -6px !important; transition:box-shadow .12s; }
     .price:empty { display:none; }
     .price:hover :global(p) { box-shadow:0 0 0 1px #8889; }
-    .price.open :global(p) { box-shadow:0 0 0 2px var(--accent, #6b2fb3); }
+    .price.open :global(p) { box-shadow:0 0 0 1px color-mix(in srgb, currentColor 45%, transparent); background:#fff3; }
 </style>
