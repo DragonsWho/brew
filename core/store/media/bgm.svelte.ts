@@ -1,6 +1,5 @@
 import { writable, get } from 'svelte/store';
 import { type MusicPlayer, type BgmPlayer, type Choice, type SelectableAddon } from '../types';
-import { DISABLED } from '../constants';
 import { app, choiceMap } from '../state/app.svelte';
 import { rt } from '../state/runtime';
 
@@ -220,50 +219,44 @@ function retryAudioPlayer(bgmId: string, loop: boolean) {
 
     return newPlayer;
 }
+const fadeTime = (isOn: boolean | undefined, ms: number | undefined) => isOn && ms !== undefined && ms > 0 ? ms : 0;
+
 function bgmFadeIn(localChoice: Choice | SelectableAddon, bgmId: string, isFirst: boolean, player: MusicPlayer) {
+    const loop = !localChoice.bgmNoLoop;
+
     function bgmPlay() {
         const result = player.play();
 
         bgmVariables.noCors = false;
         Promise.resolve(result).catch(() => {
-            player = retryAudioPlayer(bgmId, !localChoice.bgmNoLoop);
+            player = retryAudioPlayer(bgmId, loop);
         });
     }
-    function playProc () {
-        let vol = 0;
+    function playProc() {
+        const time = fadeTime(localChoice.bgmFadeIn, localChoice.bgmFadeInSec);
 
-        if (isFirst) {
-            player.load(bgmId, { loop: !localChoice.bgmNoLoop });
-        }
+        if (isFirst) player.load(bgmId, { loop });
+        if (time) {
+            let vol = 0;
 
-        if (localChoice.bgmFadeIn && typeof localChoice.bgmFadeInSec !== 'undefined' && localChoice.bgmFadeInSec > 0) {
-            const stepSec = localChoice.bgmFadeInSec / 20;
-
-            bgmVariables.lastFadeTime = localChoice.bgmFadeInSec;
+            bgmVariables.lastFadeTime = time;
             player.setVolume(0);
             bgmPlay();
-            
-            stopTimer('bgmFadeInterval');
-            
             stopTimer('bgmPlayInterval');
-            
-            if (bgmVariables.isFadingOut) {
-                bgmVariables.isFadingOut = false;
-            }
-
+            stopTimer('bgmFadeInterval');
+            bgmVariables.isFadingOut = false;
             bgmVariables.bgmFadeInterval = window.setInterval(() => {
-                if (player.isPlaying()) {
-                    if (vol < app.curVolume) {
-                        vol += 5;
-                        player.setVolume(vol);
-                        bgmVariables.lastFadeTime = bgmVariables.lastFadeTime - stepSec;
-                    } else {
-                        player.setVolume(app.curVolume);
-                        stopTimer('bgmFadeInterval');
-                        bgmVariables.lastFadeTime = 0;
-                    }
+                if (!player.isPlaying()) return;
+                if (vol < app.curVolume) {
+                    vol += 5;
+                    player.setVolume(vol);
+                    bgmVariables.lastFadeTime -= time / 20;
+                } else {
+                    player.setVolume(app.curVolume);
+                    stopTimer('bgmFadeInterval');
+                    bgmVariables.lastFadeTime = 0;
                 }
-            }, stepSec);
+            }, time / 20);
         } else {
             if (bgmVariables.isFadingOut) {
                 bgmVariables.isFadingOut = false;
@@ -275,71 +268,52 @@ function bgmFadeIn(localChoice: Choice | SelectableAddon, bgmId: string, isFirst
         bgmVariables.bgmObjectId = localChoice.id;
         if (app.showMusicPlayer) {
             followTitle(() => player.getId() === bgmId && (player.getDuration() !== 0 || bgmVariables.noCors) ? player : null);
-
             followTime(() => player); // bgmPlay may put another one in its place
         }
     }
 
     if (bgmVariables.isFadingOut) {
-        const lastTime = bgmVariables.lastFadeTime;
-
         stopTimer('bgmFadeTimer');
-
-        bgmVariables.bgmFadeTimer = window.setTimeout(() => {
-            playProc();
-        }, lastTime);
+        bgmVariables.bgmFadeTimer = window.setTimeout(playProc, bgmVariables.lastFadeTime);
     } else {
         playProc();
     }
 }
+function clearMusicBar() {
+    stopTimer('bgmTitleInterval');
+    stopTimer('bgmPlayInterval');
+    bgmVariables.bgmTitle = 'No Audio Title';
+    bgmVariables.curBgmTime = 0;
+    bgmVariables.curBgmLength = 0;
+}
 function bgmFadeOut(localChoice: Choice | SelectableAddon, player: MusicPlayer) {
     const steps = app.curVolume / 5;
+    const time = fadeTime(localChoice.bgmFadeOut, localChoice.bgmFadeOutSec);
 
-    if (localChoice.bgmFadeOut && typeof localChoice.bgmFadeOutSec !== 'undefined' && localChoice.bgmFadeOutSec > 0 && steps > 0) {
-        const stepSec = localChoice.bgmFadeOutSec / steps;
-        let vol = app.curVolume;
-
-        bgmVariables.lastFadeTime = localChoice.bgmFadeOutSec;
-        bgmVariables.isFadingOut = true;
-
-        stopTimer('bgmFadeInterval');
-
-        bgmVariables.bgmFadeInterval = window.setInterval(() => {
-            if (typeof player.setVolume !== 'undefined') {
-                if (vol > 0) {
-                    vol -= 5;
-                    player.setVolume(vol);
-                    bgmVariables.lastFadeTime -= stepSec;
-                } else {
-                    if (bgmVariables.isFadingOut) {
-                        player.pause();
-                        player.setVolume(app.curVolume);
-                        stopTimer('bgmFadeInterval');
-                        bgmVariables.lastFadeTime = 0;
-                        bgmVariables.isFadingOut = false;
-
-                        stopTimer('bgmTitleInterval');
-
-                        stopTimer('bgmPlayInterval');
-
-                        bgmVariables.bgmTitle = 'No Audio Title';
-                        bgmVariables.curBgmTime = 0;
-                        bgmVariables.curBgmLength = 0;
-                    }
-                }
-            }
-        }, stepSec);
-    } else {
+    if (!time || steps <= 0) {
         player.pause();
-
-        stopTimer('bgmTitleInterval');
-
-        stopTimer('bgmPlayInterval');
-
-        bgmVariables.bgmTitle = 'No Audio Title';
-        bgmVariables.curBgmTime = 0;
-        bgmVariables.curBgmLength = 0;
+        clearMusicBar();
+        return;
     }
+    let vol = app.curVolume;
+
+    bgmVariables.lastFadeTime = time;
+    bgmVariables.isFadingOut = true;
+    stopTimer('bgmFadeInterval');
+    bgmVariables.bgmFadeInterval = window.setInterval(() => {
+        if (vol > 0) {
+            vol -= 5;
+            player.setVolume(vol);
+            bgmVariables.lastFadeTime -= time / steps;
+        } else if (bgmVariables.isFadingOut) {
+            player.pause();
+            player.setVolume(app.curVolume);
+            stopTimer('bgmFadeInterval');
+            bgmVariables.lastFadeTime = 0;
+            bgmVariables.isFadingOut = false;
+            clearMusicBar();
+        }
+    }, time / steps);
 }
 export function playBgm(localChoice: Choice | SelectableAddon, bgmId: string, count: number, isSel: boolean, currentId: number) {
     const youPlayer = get(bgmPlayer);
@@ -361,58 +335,33 @@ export function playBgm(localChoice: Choice | SelectableAddon, bgmId: string, co
         }
     }
 
-    if (player) {
-        const curId = player.getId();
-        if (curId === bgmId) {
-            if (bgmVariables.bgmObjectId === localChoice.id) {
-                if (isSel) {
-                    if (player.isStopped()) {
-                        bgmFadeIn(localChoice, bgmId, false, player);
-                    } else {
-                        player.stop();
-                        bgmFadeIn(localChoice, bgmId, false, player);
-                    }
-                    bgmVariables.bgmIsPlaying = true;
-                } else {
-                    bgmFadeOut(localChoice, player);
-                    bgmVariables.bgmIsPlaying = false;
-                }
-            } else {
-                if (isSel) {
-                    player.stop();
-                    bgmFadeIn(localChoice, bgmId, false, player);
-                    bgmVariables.bgmIsPlaying = true;
-                } else {
-                    bgmFadeOut(localChoice, player);
-                    bgmVariables.bgmIsPlaying = false;
-                }
-            }
-        } else {
-            if (isSel) {
-                if (bgmVariables.bgmIsPlaying && bgmVariables.bgmObjectId && waitingBgmList.indexOf(bgmVariables.bgmObjectId) === DISABLED) {
-                    waitingBgmList.push(bgmVariables.bgmObjectId);
-                }
-
-                stopTimer('bgmWaitTimer');
-                bgmFadeIn(localChoice, bgmId, true, player);
-                bgmVariables.bgmIsPlaying = true;
-            }
-        }
-    } else {
-        if (count < 10) {
-            window.setTimeout(() => {
-                const curPlayer = get(musicPlayer);
-
-                if (curPlayer) {
-                    const state = curPlayer.getPlayerState();
-
-                    if (state === 1) return;
-                }
-                playBgm(localChoice, bgmId, ++count, isSel, currentId);
-            }, 1000);
-        } else {
+    if (!player) {
+        if (count >= 10) {
             console.log('Failed to play bgm');
+            return;
         }
+        window.setTimeout(() => {
+            if (get(musicPlayer)?.getPlayerState() !== 1) playBgm(localChoice, bgmId, count + 1, isSel, currentId);
+        }, 1000);
+        return;
+    }
+
+    const isLoaded = player.getId() === bgmId;
+    if (isSel) {
+        if (isLoaded) {
+            // The same choice goes on where it was paused.
+            if (bgmVariables.bgmObjectId !== localChoice.id || !player.isStopped()) player.stop();
+        } else {
+            if (bgmVariables.bgmIsPlaying && bgmVariables.bgmObjectId && !waitingBgmList.includes(bgmVariables.bgmObjectId)) {
+                waitingBgmList.push(bgmVariables.bgmObjectId);
+            }
+            stopTimer('bgmWaitTimer');
+        }
+        bgmFadeIn(localChoice, bgmId, !isLoaded, player);
+        bgmVariables.bgmIsPlaying = true;
+    } else if (isLoaded) {
+        bgmFadeOut(localChoice, player);
+        bgmVariables.bgmIsPlaying = false;
     }
 }
 export function loadYouTubeAPI(): Promise<typeof YT> {
@@ -444,7 +393,7 @@ export async function initYoutubePlayer(localChoice: Choice | SelectableAddon) {
                 if (currentId !== rt.requestId) {
                     const state = player.getPlayerState();
                     if (state > 0) {
-                        if (waitingBgmList.indexOf(localChoice.id) === DISABLED) waitingBgmList.push(localChoice.id);
+                        if (!waitingBgmList.includes(localChoice.id)) waitingBgmList.push(localChoice.id);
                         return;
                     }
                 }

@@ -23,14 +23,14 @@
                 {#if imgIsUrl}
                     <div class="col col-lg-4">
                         <Textfield bind:value={() => imgObject?.imageLink || '', (e) => {imgObject.imageLink = e}} label="External Image URL" variant="filled" />
-                        <Button onclick={() => {setImage(imgObject, imgProp, imgObject.imageLink)}} variant="raised">
+                        <Button onclick={() => {setImage(imgObject.imageLink ?? '')}} variant="raised">
                             <Label>Convert URL to Image</Label>
                         </Button>
                     </div>
                     <div class="col col-lg-8">
-                        {#if (typeof getImage(imgObject, imgProp) !== 'undefined' && getImage(imgObject, imgProp) !== '')}
-                            <img class="d-block w-100" src={getImage(imgObject, imgProp)} alt="Converted" loading="lazy">
-                            <Button onclick={() => {setImage(imgObject, imgProp, ''); delete imgObject.imageLink}} variant="raised" class="my-3">
+                        {#if image}
+                            <img class="d-block w-100" src={image} alt="Converted" loading="lazy">
+                            <Button onclick={() => {setImage(''); delete imgObject.imageLink}} variant="raised" class="my-3">
                                 <Label>Remove Photo</Label>
                             </Button>
                             <Textfield bind:value={() => imgObject?.imageSourceTooltip || '', (e) => {imgObject.imageSourceTooltip = e}} label="Tooltip That Shows When Hovering over it" variant="filled" />
@@ -38,21 +38,9 @@
                     </div>
                 {:else}
                     <div class="col col-lg-4">
-                        <div>
-                            {#if (open)}
-                                <PictureInput 
-                                    hideChangeButton={true}
-                                    removable={true}
-                                    crop={false}
-                                    prefill={isDataURL(getImage(imgObject, imgProp)) ? getImage(imgObject, imgProp) : ''}
-                                    onchange={(e) => {setImage(imgObject, imgProp, e)}}
-                                    onclick={() => autoCompressFlag = app.compressImageAuto}
-                                    onremove={() => setImage(imgObject, imgProp, '')}
-                                />
-                            {/if}
-                        </div>
-                        <div class:hidden={!(getImage(imgObject, imgProp))} class="p-2">
-                            <b>Before:</b>{originalSize} kB|<b>After:</b>{compressedSize} kB
+                        <PictureInput value={isDataURL(image) ? image : ''} onpick={pick} onremove={() => setImage('')} />
+                        <div class:hidden={!image} class="p-2">
+                            <b>Before:</b>{sizeInKb(image)} kB|<b>After:</b>{sizeInKb(compressed)} kB
                         </div>
                         <Textfield bind:value={() => imgObject?.imageSourceTooltip || '', (e) => {imgObject.imageSourceTooltip = e}} label="Tooltip That Shows When Hovering over it" variant="filled" />
                     </div>
@@ -68,10 +56,10 @@
                             <PaperContent>
                                 <div class="row justify-center">
                                     <div class="col">
-                                        <Textfield bind:value={aspectWidth} onchange={setAspectWidth} label="Width Aspect" type="number" variant="filled" />
+                                        <Textfield bind:value={aspectWidth} onchange={keepAspect} label="Width Aspect" type="number" variant="filled" />
                                     </div>
                                     <div class="col">
-                                        <Textfield bind:value={aspectHeight} onchange={setAspectHeight} label="Height Aspect" type="number" variant="filled" />
+                                        <Textfield bind:value={aspectHeight} onchange={keepAspect} label="Height Aspect" type="number" variant="filled" />
                                     </div>
                                     <div class="col">
                                         <Button onclick={changeAspect} variant="raised" style="height: 100%;">
@@ -84,9 +72,9 @@
                                         <Label>Crop Image</Label>
                                     </Button>
                                 </div>
-                                {#if (isDataURL(getImage(imgObject, imgProp)))}
+                                {#if isDataURL(image)}
                                     <div>
-                                        <img bind:this={imageElement} alt="Cropper" src={getImage(imgObject, imgProp)} loading="lazy" class="cropper-image">
+                                        <img bind:this={imageElement} alt="Cropper" src={image} loading="lazy" class="cropper-image">
                                     </div>
                                 {/if}
                             </PaperContent>
@@ -95,19 +83,19 @@
                             <PaperContent>
                                 <div class="row justify-center">
                                     <div class="col">
-                                        <Textfield bind:value={scale} onchange={redraw} label="Image Scale" type="number" variant="filled" />
+                                        <Textfield bind:value={scale} onchange={compress} label="Image Scale" type="number" variant="filled" />
                                     </div>
                                     <div class="col">
-                                        <Textfield bind:value={quality} onchange={redraw} label="Image Quality" type="number" variant="filled" />
+                                        <Textfield bind:value={quality} onchange={compress} label="Image Quality" type="number" variant="filled" />
                                     </div>
                                     <div class="col">
-                                        <Button onclick={compressImage} variant="raised" style="height: 100%;">
+                                        <Button onclick={() => { if (compressed) setImage(compressed); }} variant="raised" style="height: 100%;">
                                             <Label>Compress Image</Label>
                                         </Button>
                                     </div>
-                                    {#if (isDataURL(getImage(imgObject, imgProp)))}
+                                    {#if isDataURL(image)}
                                         <div class="pt-3 col col-12">
-                                            <img class="d-block w-100" alt="Compress" src={getImage(imgObject, imgProp)} loading="lazy">
+                                            <img class="d-block w-100" alt="Compress" src={image} loading="lazy">
                                         </div>
                                     {/if}
                                 </div>
@@ -156,300 +144,91 @@
     
     let { open, onclose, imgObject, imgProp, canHaveURL = true, isDeselect = false, closeHandler = (e: CustomEvent<{ action: string }>) => {} }: { open: boolean; onclose: () => void; imgObject: CommonImage; imgProp: string; canHaveURL?: boolean; isDeselect?: boolean; closeHandler?: (e: CustomEvent<{ action: string }>) => void } = $props();
 
+    const image: string = $derived(imgObject?.[imgProp] || '');
+    // The author's last aspect ratio is kept in the row the image belongs to.
+    const row = $derived(choiceMap.get(imgObject?.parentId)?.row ?? rowMap.get(imgObject?.id ?? '') ?? choiceMap.get(imgObject?.id ?? '')?.row);
+
     let active = $state('Cropper');
-    let cropper: Cropper;
+    let cropper: Cropper | undefined;
     let scale = $state(100);
     let quality = $state(90);
-    let autoCompressFlag: boolean = false;
     let aspectHeight = $state(1);
     let aspectWidth = $state(1);
     let imageElement = $state<HTMLImageElement>();
-    let original = $state<string>();
-    let compressed = $state<string>();
+    let compressed = $state('');
     let imgIsUrl = $state(false);
-    let drawQueue: string[] = [];
-    let isProcessing = false;
+    let lastJob = 0;
 
-    let originalSize = $derived.by(() => {
-        if (original) {
-            const dataURL =  getDataURL(original);
-            const strLength = dataURL.length;
-            const sizeInBytes = strLength * (3 / 4) - 2;
-            return Math.round(sizeInBytes / 1024);
-        }
-        return 0;
-    });
-    let compressedSize = $derived.by(() => {
-        if (compressed) {
-            const dataURL = compressed.split(',')[1];
-            const strLength = dataURL.length;
-            const sizeInBytes = strLength * (3 / 4) - 2;
-            return Math.round(sizeInBytes / 1024);
-        }
-        return 0;
-    });
-    
+    const sizeInKb = (image: string) => image ? Math.round((getDataURL(image).length * (3 / 4) - 2) / 1024) : 0;
+
     $effect(() => {
-        if (imageElement) {
-            cropper = new Cropper(imageElement, {
-                viewMode: 3,
-                dragMode: 'move',
-                ready() {
-                    setCropPosition(cropper, app.cropperPosition);
-                }
-            });
-        }
-
+        if (!imageElement) return;
+        const made = cropper = new Cropper(imageElement, { viewMode: 3, dragMode: 'move', ready: placeCrop });
         return () => {
-            if (cropper) {
-                cropper.destroy();
-            }
-        }
+            made.destroy();
+            cropper = undefined;
+        };
     });
 
     onMount(() => {
-        initAspect();
-        const prefill: string = getImage(imgObject, imgProp);
-        if (prefill) {
-            original = prefill;
-            const canvas = document.createElement('canvas');
-            const ctx = canvas.getContext("2d");
-            const img = new Image;
-            img.crossOrigin = 'anonymous';
-            img.onload = () => {
-                const imgScale = scale / 100;
-                const imgWidth = img.width * imgScale;
-                const imgHeight = img.height * imgScale;
-                
-                canvas.setAttribute('width', imgWidth.toString());
-                canvas.setAttribute('height', imgHeight.toString());
-                ctx?.drawImage(img, 0, 0, imgWidth, imgHeight);
-                compressed = canvas.toDataURL("image/webp", quality / 100);
-            }
-            img.src = original;
-        }
+        aspectHeight = row?.defaultAspectHeight ?? aspectHeight;
+        aspectWidth = row?.defaultAspectWidth ?? aspectWidth;
+        compress();
     });
 
-    function setCropPosition(cropper: Cropper, position: number) {
-        const imageData = cropper.getImageData();
-        const cropData = cropper.getData();
-
-        let x = 0;
-        let y = 0;
-
-        switch (position) {
-            case 0:
-                x = 0;
-                y = 0;
-                break;
-            case 1:
-                x = (imageData.naturalWidth - cropData.width) / 2;
-                y = 0;
-                break;
-            case 2:
-                x = imageData.naturalWidth - cropData.width;
-                y = 0;
-                break;
-            case 3:
-                x = 0;
-                y = (imageData.naturalHeight - cropData.height) / 2;
-                break;
-            case 4:
-                x = (imageData.naturalWidth - cropData.width) / 2;
-                y = (imageData.naturalHeight - cropData.height) / 2;
-                break;
-            case 5:
-                x = imageData.naturalWidth - cropData.width;
-                y = (imageData.naturalHeight - cropData.height) / 2;
-                break;
-            case 6:
-                x = 0;
-                y = imageData.naturalHeight - cropData.height;
-                break;
-            case 7:
-                x = (imageData.naturalWidth - cropData.width) / 2;
-                y = imageData.naturalHeight - cropData.height;
-                break;
-            case 8:
-                x = imageData.naturalWidth - cropData.width;
-                y = imageData.naturalHeight - cropData.height;
-                break;
-        }
-
-        cropper.setData({ x, y });
+    /** Puts the frame where the settings say: 0-8, from the top left to the bottom right. */
+    function placeCrop() {
+        if (!cropper) return;
+        const { naturalWidth, naturalHeight } = cropper.getImageData();
+        const { width, height } = cropper.getData();
+        const position = app.cropperPosition;
+        cropper.setData({ x: (naturalWidth - width) * (position % 3) / 2, y: (naturalHeight - height) * Math.floor(position / 3) / 2 });
     }
 
     function beforeClose(e: CustomEvent<{ action: string }>) {
         closeHandler(e);
         onclose();
     }
-    
-    function redraw() {
-        const str = getImage(imgObject, imgProp);
-        if (str) {
-            drawImage(str);
-        }
-    }
 
-    function compressImage() {
-        if (compressed) {
-            setImage(imgObject, imgProp, compressed);
-        }
+    function keepAspect() {
+        if (row) Object.assign(row, { defaultAspectWidth: aspectWidth, defaultAspectHeight: aspectHeight });
     }
 
     function changeAspect() {
-        if (cropper) {
-            cropper.setAspectRatio(aspectWidth / aspectHeight);
-            setCropPosition(cropper, app.cropperPosition);
-        }
+        cropper?.setAspectRatio(aspectWidth / aspectHeight);
+        placeCrop();
     }
 
     function cropImage() {
-        if (cropper && imageElement) {
-            const croppedImage = cropper.getCroppedCanvas().toDataURL('image/webp');
-            imageElement.src = croppedImage;
-            setImage(imgObject, imgProp, croppedImage);
-        }
-    }
-    
-    function drawImage(str: string) {
-        drawQueue.push(str);
-        if (!isProcessing) {
-            processNextImage();
-        }
+        if (cropper) setImage(cropper.getCroppedCanvas().toDataURL('image/webp'));
     }
 
-    function processNextImage() {
-        const str = drawQueue.shift();
-        if (!str) {
-            isProcessing = false;
-            return;
-        } else {
-            isProcessing = true;
-            const canvas = document.createElement('canvas');
-            const ctx = canvas.getContext("2d");
-            const img = new Image;
-            img.crossOrigin = 'anonymous';
-            img.onload = () => {
-                const imgScale = scale / 100;
-                const imgWidth = img.width * imgScale;
-                const imgHeight = img.height * imgScale;
-                
-                canvas.setAttribute('width', imgWidth.toString());
-                canvas.setAttribute('height', imgHeight.toString());
-                ctx?.drawImage(img, 0, 0, imgWidth, imgHeight);
-                compressed = canvas.toDataURL("image/webp", quality / 100);
-                if (autoCompressFlag) {
-                    autoCompressFlag = false;
-                    compressImage();
-                }
-
-                processNextImage();
-            }
-            img.src = str;
-        }
-    }
-    
-    function setImage(obj: CommonImage, str: string, value: string) {
-        if (obj) {
-            obj[str] = value;
-            original = value;
-            if (cropper) {
-                cropper.replace(value);
-            }
-            drawImage(value);
-        }
+    async function setImage(value: string) {
+        if (!imgObject) return;
+        imgObject[imgProp] = value;
+        if (value) cropper?.replace(value);
+        await compress();
     }
 
-    function getImage(obj: CommonImage, str: string) {
-        if (obj && obj[str]) {
-            return obj[str];
-        }
-        return '';
+    async function pick(picked: string) {
+        await setImage(picked);
+        if (app.compressImageAuto && compressed) await setImage(compressed);
     }
 
-    function initAspect() {
-        if (imgObject.parentId) {
-            const cMap = choiceMap.get(imgObject.parentId);
-
-            if (typeof cMap !== 'undefined') {
-                if (typeof cMap.row.defaultAspectHeight !== 'undefined') aspectHeight = cMap.row.defaultAspectHeight;
-                if (typeof cMap.row.defaultAspectWidth !== 'undefined') aspectWidth = cMap.row.defaultAspectWidth;
-            }
-            return;
-        }
-
-        if (imgObject.id) {
-            const row = rowMap.get(imgObject.id);
-
-            if (typeof row !== 'undefined') {
-                if (typeof row.defaultAspectHeight !== 'undefined') aspectHeight = row.defaultAspectHeight;
-                if (typeof row.defaultAspectWidth !== 'undefined') aspectWidth = row.defaultAspectWidth;
-                return;
-            }
-            
-            const cMap = choiceMap.get(imgObject.id);
-
-            if (typeof cMap !== 'undefined') {
-                if (typeof cMap.row.defaultAspectHeight !== 'undefined') aspectHeight = cMap.row.defaultAspectHeight;
-                if (typeof cMap.row.defaultAspectWidth !== 'undefined') aspectWidth = cMap.row.defaultAspectWidth;
-                return;
-            }
-        }
+    /** Makes `compressed` from the image; the last call wins. */
+    async function compress() {
+        const job = ++lastJob;
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.src = image;
+        const loaded = !!image && await img.decode().then(() => true, () => false);
+        if (job !== lastJob) return;
+        const canvas = document.createElement('canvas');
+        canvas.width = img.width * scale / 100;
+        canvas.height = img.height * scale / 100;
+        compressed = '';
+        if (!loaded || !canvas.width || !canvas.height) return;
+        canvas.getContext('2d')?.drawImage(img, 0, 0, canvas.width, canvas.height);
+        compressed = canvas.toDataURL('image/webp', quality / 100);
     }
-
-    function setAspectWidth() {
-        if (imgObject.parentId) {
-            const cMap = choiceMap.get(imgObject.parentId);
-
-            if (typeof cMap !== 'undefined') {
-                cMap.row.defaultAspectWidth = aspectWidth;
-                return;
-            }
-        }
-
-        if (imgObject.id) {
-            const row = rowMap.get(imgObject.id);
-
-            if (typeof row !== 'undefined') {
-                row.defaultAspectWidth = aspectWidth;
-                return;
-            }
-
-            const cMap = choiceMap.get(imgObject.id);
-
-            if (typeof cMap !== 'undefined') {
-                cMap.row.defaultAspectWidth = aspectWidth;
-                return;
-            }
-        }
-    }
-
-    function setAspectHeight() {
-        if (imgObject.parentId) {
-            const cMap = choiceMap.get(imgObject.parentId);
-
-            if (typeof cMap !== 'undefined') {
-                cMap.row.defaultAspectHeight = aspectHeight;
-                return;
-            }
-        }
-
-        if (imgObject.id) {
-            const row = rowMap.get(imgObject.id);
-
-            if (typeof row !== 'undefined') {
-                row.defaultAspectHeight = aspectHeight;
-                return;
-            }
-            
-            const cMap = choiceMap.get(imgObject.id);
-
-            if (typeof cMap !== 'undefined') {
-                cMap.row.defaultAspectHeight = aspectHeight;
-                return;
-            }
-        }
-    }
-
 </script>

@@ -137,3 +137,6 @@ so on a site with a game in the root and another in a folder the remaining slots
 `item.title` should be `item.value.title`, and the old database is deleted before its slots are written. More than 99 old builds
 throw as well. `setOldSave` puts a `$state` proxy, which cannot be cloned, so the ICC Plus 1 auto save is lost.
 *Fix:* accept only `slot-N` / `autoSave` after the path, add missing stores with a version bump, write first and delete then.
+
+**24. Image dialog.** `processNextImage` has no `onerror`: after one image that cannot be loaded `isProcessing` stays true and nothing is
+compressed until the dialog is opened again. `autoCompressFlag` is set only by a click, so a dropped file is never compressed.
