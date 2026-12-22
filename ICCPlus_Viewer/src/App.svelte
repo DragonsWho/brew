@@ -10,7 +10,7 @@
     import { app, currentTheme, externalImages, hasAvif } from '$core/store/state/app.svelte';
     import { AppSchema, removeNulls } from '$core/store/format/schema';
     import { bgmPlayer } from '$core/store/media/bgm.svelte';
-    import { initBuildSaves } from '$core/store/persist/saves.svelte';
+    import { buildSlots } from '$core/store/persist/saves.svelte';
     import { initializeApp } from '$core/store/format/load';
     import { snackbarVariables } from '$core/store/state/ui.svelte';
     import { isMediaSupport } from '$core/store/export/image';
@@ -265,7 +265,7 @@
     onMount(() => {
         window.debugApp = app;
         autoModeWatcher();
-        initBuildSaves();
+        buildSlots.init();
         loadProject();
         
         onDestroy(() => {

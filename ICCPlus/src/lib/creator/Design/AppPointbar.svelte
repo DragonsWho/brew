@@ -23,14 +23,7 @@
             </div>
             <div class="text-center col-lg-4 col-sm-6 col-12 px-5 gy-2 mb-3">
                 <div class="col-12">Bar Background Image</div>
-                {#if styling.barBackgroundImage}
-                    <button type="button" onclickcapture={() => pickImage('barBackgroundImage')} class="btn--image-background">
-                        <img src={styling.barBackgroundImage} alt="Bar Background" loading="lazy" class="btn--image" style="max-height: 140px;" />
-                    </button>
-                {/if}
-                <Button onclickcapture={() => pickImage('barBackgroundImage')} variant="raised">
-                    <Label>Change Image</Label>
-                </Button>
+                <ImageButton image={styling.barBackgroundImage} pick={() => pickImage('barBackgroundImage')} alt="Bar Background" />
             </div>
             {#if styling.barBackgroundImage}
                 <div class="col-lg-4 col-sm-6 col-12">
@@ -65,8 +58,8 @@
 </DesignDialog>
 
 <script lang="ts">
+    import ImageButton from '../ImageButton.svelte';
     import DesignDialog, { stylingOf } from './DesignDialog.svelte';
-    import Button, { Label } from '@smui/button';
     import Toggle from '$core/shared/Toggle.svelte';
     import ColorPicker, { ChromeVariant } from '$lib/custom/svelte-awesome-color-picker';
     import Textfield from '$core/custom/textfield/Textfield.svelte';

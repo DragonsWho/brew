@@ -1,4 +1,5 @@
 // Shared import/export of design (styling) files and the private-design menu entries.
+import { saveFile } from '$core/store/util/save-file';
 import { appVersion } from '$core/store/constants';
 import { getTimestamp } from '$core/store/text/labels';
 import { initStyling } from '$core/store/styling/styling';
@@ -88,20 +89,7 @@ export function importDesignFile(files: FileList | null, onLoaded: (styling: Sty
 
 export function exportDesignFile(styling: Styling | undefined) {
     if (styling) {
-        const design: {version: string, styling: Styling} = {version: appVersion, styling: {}};
-        design.styling = styling;
-
-        const saveData = JSON.stringify(design);
-        const blob = new Blob([saveData], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        const filename = `design_${getTimestamp()}.json`;
-
-        a.href = url;
-        a.download = filename;
-        a.click();
-
-        URL.revokeObjectURL(url);
+        saveFile(JSON.stringify({ version: appVersion, styling }), `design_${getTimestamp()}.json`);
     }
 }
 

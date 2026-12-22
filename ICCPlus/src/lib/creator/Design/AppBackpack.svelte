@@ -19,14 +19,7 @@
                     }}
                 >Does it fit in?</Toggle>
                 <div class="px-5">
-                    {#if styling.backpackBgImage}
-                        <button type="button" onclickcapture={() => pickImage('backpackBgImage')} class="btn--image-background">
-                            <img src={styling.backpackBgImage} alt="Addon Background" loading="lazy" class="btn--image" style="max-height: 140px;" />
-                        </button>
-                    {/if}
-                    <Button onclickcapture={() => pickImage('backpackBgImage')} variant="raised">
-                        <Label>Change Image</Label>
-                    </Button>
+                    <ImageButton image={styling.backpackBgImage} pick={() => pickImage('backpackBgImage')} alt="Backpack Background" />
                 </div>
             </div>
         </div>
@@ -39,8 +32,8 @@
 </DesignDialog>
 
 <script lang="ts">
+    import ImageButton from '../ImageButton.svelte';
     import DesignDialog, { stylingOf } from './DesignDialog.svelte';
-    import Button, { Label } from '@smui/button';
     import Toggle from '$core/shared/Toggle.svelte';
     import ColorPicker, { ChromeVariant } from '$lib/custom/svelte-awesome-color-picker';
     import Textfield from '$core/custom/textfield/Textfield.svelte';

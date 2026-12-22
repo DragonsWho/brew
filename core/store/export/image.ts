@@ -1,3 +1,4 @@
+import { saveFile } from '../util/save-file';
 import { type ImageExportFailure } from '../types';
 import canvasSize from '$core/utils/canvas-size.esm.min.js';
 import { toBlob } from 'html-to-image';
@@ -184,17 +185,7 @@ export async function downloadAsImage(printDiv?: HTMLDivElement) {
                             throw new Error('blob creation failed');
                         }
 
-                        const url = URL.createObjectURL(blob);
-                        const a = document.createElement('a');
-
-                        a.href = url;
-                        a.download = `Build_${getTimestamp()}_part${part++}.png`;
-                        a.target = '_blank';
-                        a.click();
-
-                        setTimeout(() => {
-                            URL.revokeObjectURL(url);
-                        }, 1000);
+                        saveFile(blob, `Build_${getTimestamp()}_part${part++}.png`);
                     } catch (error) {
                         snackbarVariables.labelText = 'Download failed: Unable to generate the image.';
                         snackbarVariables.isOpen = true;
@@ -213,17 +204,7 @@ export async function downloadAsImage(printDiv?: HTMLDivElement) {
                     throw new Error('blob creation failed');
                 }
 
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement('a');
-
-                a.href = url;
-                a.download = `Build_${getTimestamp()}.png`;
-                a.target = '_blank';
-                a.click();
-
-                setTimeout(() => {
-                    URL.revokeObjectURL(url);
-                }, 1000);
+                saveFile(blob, `Build_${getTimestamp()}.png`);
 
                 snackbarVariables.labelText = 'Image download complete.';
                 snackbarVariables.isOpen = true;

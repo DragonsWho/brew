@@ -131,14 +131,7 @@
                         <Toggle of={styling} key="isAddonBackgroundRepeat" class="w-100" on={() => ({ isAddonBackgroundFitIn: false })}>Does it repeat?</Toggle>
                         <Toggle of={styling} key="isAddonBackgroundFitIn" class="w-100" on={() => ({ isAddonBackgroundRepeat: false })}>Does it fit in?</Toggle>
                         <div>
-                            {#if styling.addonBackgroundImage}
-                                <button type="button" onclickcapture={() => pickImage('addonBackgroundImage')} class="btn--image-background">
-                                    <img src={styling.addonBackgroundImage} alt="Addon Background" loading="lazy" class="btn--image" style="max-height: 80px;" />
-                                </button>
-                            {/if}
-                            <Button onclickcapture={() => pickImage('addonBackgroundImage')} variant="raised">
-                                <Label>Change Image</Label>
-                            </Button>
+                            <ImageButton image={styling.addonBackgroundImage} pick={() => pickImage('addonBackgroundImage')} alt="Addon Background" size="max-height: 80px;" />
                         </div>
                     {/if}
                 </div>
@@ -147,14 +140,7 @@
                 <div class="col-12 text-center">Border Image</div>
                 <div class="col-lg-4 col-12 gy-2">
                     <div class="col-12 text-center px-5">
-                        {#if styling.addonBorderImage}
-                            <button type="button" onclickcapture={() => pickImage('addonBorderImage')} class="btn--image-background">
-                                <img src={styling.addonBorderImage} alt="Addon Border" loading="lazy" class="btn--image" style="max-height: 140px;" />
-                            </button>
-                        {/if}
-                        <Button onclickcapture={() => pickImage('addonBorderImage')} variant="raised">
-                            <Label>Change Image</Label>
-                        </Button>
+                        <ImageButton image={styling.addonBorderImage} pick={() => pickImage('addonBorderImage')} alt="Addon Border" />
                     </div>
                 </div>
                 <div class="col-lg-8 col-12 gy-2">
@@ -183,9 +169,9 @@
 </DesignDialog>
 
 <script lang="ts">
+    import ImageButton from '../ImageButton.svelte';
     import DesignDialog, { stylingOf, type Designed } from './DesignDialog.svelte';
     import { borderStyles, borderImageRepeat } from '../options';
-    import Button, { Label } from '@smui/button';
     import Toggle from '$core/shared/Toggle.svelte';
     import ColorPicker, { ChromeVariant } from '$lib/custom/svelte-awesome-color-picker';
     import FormField from '@smui/form-field';

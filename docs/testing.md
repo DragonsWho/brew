@@ -39,6 +39,7 @@ By hand:
 ## Suites added 2026-12-22
 - **Guided clicks** (`difftest.mjs run --guided`, part of verify): prefers choices whose engine functions are rare in the
   corpus. Random clicks alone ran 7 % of `discount.ts`.
+- **slots** (`slots.mjs`, both apps): save slots, also after older engines and other pages left theirs in the browser.
 - **compat-save**, **own-play**, **studio** (`compat-save.mjs`, `compat-play.mjs`, `studio.mjs`): see `docs/compat.md` and
   `docs/studio.md`. They run after the difftests with the machine to themselves, like the UI walk.
 - **Styles** (`node tools/difftest/styles.mjs --ref <build> --cand <build> --tier all --random 40`, 3 min; not part of verify):

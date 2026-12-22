@@ -232,6 +232,7 @@
         <Item onclickcapture={menuVariables.paste}>
             <Text>Paste</Text>
         </Item>
+        {#if menuVariables.importType}
         <Separator style="opacity: .25;" />
         <Item onclickcapture={menuVariables.export}>
             <Text>Export</Text>
@@ -240,6 +241,7 @@
             <input type="file" accept=".{menuVariables.importType}" bind:this={fileInput} bind:files={valueTypeFiles} onchange={() => importData(valueTypeFiles, menuVariables.importNum, menuVariables.importType, menuVariables.parent)} style="display: none;">
             <Text>Import</Text>
         </Item>
+        {/if}
         <Separator style="opacity: .25;" />
         <Item onclickcapture={menuVariables.clear}>
             <Text>Clear</Text>

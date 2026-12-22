@@ -44,7 +44,7 @@
                                 <Toggle of={app} key="enableHalfRow" switch>Enable Half Row on Small Screens{appHooks.profile === 'editor' ? '.' : ''}</Toggle>
                             </div>
                             <div class="col-12">
-                                <Toggle of={app} key="buildAutoSaveIsOn" switch onchange={(on) => { if (on) saveProcess(); }}>Enable Auto Save</Toggle>
+                                <Toggle of={app} key="buildAutoSaveIsOn" switch onchange={(on) => { if (on) buildSlots.restartAutoSave(); }}>Enable Auto Save</Toggle>
                             </div>
                             {#if app.buildAutoSaveIsOn}
                                 <div class="col-12 px-3 mt-0">
@@ -52,7 +52,7 @@
                                         if (app.buildAutoSaveInterval < 1) {
                                             app.buildAutoSaveInterval = 1;
                                         }
-                                        saveProcess();
+                                        buildSlots.restartAutoSave();
                                     }} />
                                 </div>
                             {/if}
@@ -129,19 +129,12 @@
 	import { appVersion, CROPPER_POSITIONS, PER_ROW_LIMITS } from '$core/store/constants';
 	import { toggleMusicBar } from '$core/store/media/bgm.svelte';
 	import { applyAllowDeselect, currentSettings, keepChangedSettings } from '$core/store/persist/reader-settings';
-	import { buildAutoSave, buildAbortController } from '$core/store/persist/saves.svelte';
+	import { buildSlots } from '$core/store/persist/saves.svelte';
 	import { viewerSettings } from '$core/store/state/ui.svelte';
     import { Wrapper } from '$core/custom/tooltip/index';
 
     let { open, onclose }: { open: boolean; onclose: () => void; } = $props();
     let active = $state('General');
-
-    function saveProcess() {
-        if (buildAbortController) {
-            buildAbortController.abort();
-        }
-        buildAutoSave();
-    }
 
     const before = currentSettings();
     function close() {

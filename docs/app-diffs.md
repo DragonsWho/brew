@@ -19,7 +19,7 @@ set by each app at startup next to the hooks (`state/app-hooks.ts`).
 | `format/load.ts` end | categories → `categoryMap`; `restartAutoSave`; shortcuts | – | already hooks (1.4) except `categoryMap` (editor data) → hook `afterLoad`. |
 | `format/schema.ts` | – | `isAvif()` | move to shared (pure). |
 | `state/app.svelte.ts` | `currentComponent = 'appMain'`; `defaultVariables` has id counters (`point`, `variable`, …) | `currentComponent = 'appCyoaViewer'`; `externalImages`, `hasAvif` | initial component set by the app at startup; id counters and image sets live in shared state (unused by the other app). |
-| `persist/saves.svelte.ts` | project save slots (`saveSlots`, 99) kept in sync on save/delete | – | slots array shared or editor hook on save/delete; the IndexedDB code is the same. |
+| `persist/saves.svelte.ts` | the author's projects: `store/editor/project-slots.ts` | the player's builds: `buildSlots` | done: `createSlots(store, content, autoSave)` makes both; the dialogs share `core/shared/SlotList.svelte`. |
 | `types.ts` | 5 point-bar background fields, `imageSourceTooltip`, `unselAddonRemoved`, `unmetAddonRemoved`, `MenuVariables`, id counter fields | lacks them | take the editor version (superset). Check: does the viewer **schema** keep those fields on load? (zod strips unknown keys unless `.passthrough()` – affects the viewer only if it re-saves, which it does not). |
 | `lib/viewer/ViewerMain.svelte` | top bar: back to menu, "Download Image", "Load Project" | – | prop `showEditorBar`. |
 | `lib/viewer/AppGlobalSettings.svelte` | closes directly | saves the 12 viewer settings to `localStorage` on close; label without final dot | prop/profile; keep each app's label text as is. |

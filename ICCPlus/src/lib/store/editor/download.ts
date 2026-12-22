@@ -2,24 +2,13 @@ import { app } from '$core/store/state/app.svelte';
 import { appVersion } from '$core/store/constants';
 import { snackbarVariables } from '$core/store/state/ui.svelte';
 import { getTimestamp, getSelectedObjectId } from '$core/store/text/labels';
+import { saveFile } from '$core/store/util/save-file';
 import { compatSource, engineName, projectToSave } from '$lib/compat/session.svelte';
 
 export function saveToDisk() {
     try {
         app.activated = getSelectedObjectId().split(',');
-        const tempApp = projectToSave();
-
-        const saveData = JSON.stringify(tempApp);
-        const blob = new Blob([saveData], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        const filename = `project_${getTimestamp()}.json`;
-
-        a.href = url;
-        a.download = filename;
-        a.click();
-
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        saveFile(JSON.stringify(projectToSave()), `project_${getTimestamp()}.json`);
         const src = compatSource.value;
         snackbarVariables.labelText = src ? `Saved for its own engine: ${engineName(src)}.` : `The latest viewer version is ${appVersion}.`;
         snackbarVariables.isOpen = true;

@@ -120,3 +120,20 @@ discount although the limit is exceeded. *Fix:* a set of indexes.
 
 **19. `checkRequirements`, type `gid`.** A global requirement that needs itself (A needs B, B needs A) recurses until the stack
 overflows, and no choice that uses it can be shown. *Fix:* keep the ids being checked; one that comes up again is not met.
+
+**20. Editor, deleting a group of a choice.** `deleteGroup` in EditObject and EditAddon removes the row's id from `group.rowElements`,
+though `row.groups` still has the group. The group misses the row until the project is loaded again. *Fix:* touch only `elements`.
+
+**21. Editor, menu of the "Group" and "Design Group" buttons.** `groupContext` / `dGroupContext` do not set `importType` and `parent`, so Import
+adds the file to the object of the previous menu. *Fix:* reset both, and hide Export / Import there.
+
+**22. Project as a zip.** `imageSeparation` names the `bgImage` files of backpack choices `R1C1_Change`, like those of the page: with both
+present one image is lost. `replaceImages` does not know `barBackgroundImage`, `backpackBgImage`, `image` / `negativeImage` of points.
+The last `.json` of the archive is taken for the project. *Fix:* `BR1C1_Change`; prefer `project.json`; add the missing fields.
+
+**23. Save slots.** `initBuildSaves` / `initStoreSaves`: a key like `/game/slot-0` starts with `/`, the index becomes `NaN` and the handler throws,
+so on a site with a game in the root and another in a folder the remaining slots look empty (and get overwritten).
+`cyoaPlusDB` can be made without `cyoaStore` when only builds were migrated; the editor then never saves. In the migration
+`item.title` should be `item.value.title`, and the old database is deleted before its slots are written. More than 99 old builds
+throw as well. `setOldSave` puts a `$state` proxy, which cannot be cloned, so the ICC Plus 1 auto save is lost.
+*Fix:* accept only `slot-N` / `autoSave` after the path, add missing stores with a version bump, write first and delete then.

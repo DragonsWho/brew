@@ -17,14 +17,7 @@
                         <div class="col-xl-3 col-lg-6 col-12 gy-2">
                             <div class="col-12 px-3">Background Color</div>
                             <ColorPicker bind:hex={app.viewerConfig.loadingBgColor} components={ChromeVariant} sliderDirection="horizontal" />
-                            {#if app.viewerConfig.loadingBgImage}
-                                <button type="button" onclickcapture={() => {currentDialog = 'appImageUpload'; imgProp = 'loadingBgImage'}} class="btn--image-background">
-                                    <img src={app.viewerConfig.loadingBgImage} alt="Loading" loading="lazy" class="btn--image" style="max-width: 100px;" />
-                                </button>
-                            {/if}
-                            <Button onclickcapture={() => {currentDialog = 'appImageUpload'; imgProp = 'loadingBgImage'}} variant="raised">
-                                <Label>{app.viewerConfig.loadingBgImage === '' ? 'Set Background Image' : 'Change Image'}</Label>
-                            </Button>
+                            <ImageButton image={app.viewerConfig.loadingBgImage} pick={() => {currentDialog = 'appImageUpload'; imgProp = 'loadingBgImage'}} alt="Loading" size="max-width: 100px;" label={app.viewerConfig.loadingBgImage === '' ? 'Set Background Image' : 'Change Image'} />
                             <div class="col-12 text-center">A large image may not be fully displayed before loading ends.</div>
                         </div>
                         <div class="col-xl-3 col-lg-6 col-12 gy-2">
@@ -79,14 +72,7 @@
                         <div class="col-12 text-center">Tab</div>
                         <div class="col-lg-4 gy-2">
                             <div class="col-12 text-center px-5">
-                                {#if app.viewerConfig.favicon}
-                                    <button type="button" onclickcapture={() => {currentDialog = 'appImageUpload'; imgProp = 'favicon'}} class="btn--image-background">
-                                        <img src={app.viewerConfig.favicon} alt="Favicon" loading="lazy" class="btn--image" style="max-width: 48px; aspect-ratio: 1 / 1;" />
-                                    </button>
-                                {/if}
-                                <Button onclickcapture={() => {currentDialog = 'appImageUpload'; imgProp = 'favicon'}} variant="raised">
-                                    <Label>{app.viewerConfig.favicon === '' ? 'Set Favicon' : 'Change Favicon'}</Label>
-                                </Button>
+                                <ImageButton image={app.viewerConfig.favicon} pick={() => {currentDialog = 'appImageUpload'; imgProp = 'favicon'}} alt="Favicon" size="max-width: 48px; aspect-ratio: 1 / 1;" label={app.viewerConfig.favicon === '' ? 'Set Favicon' : 'Change Favicon'} />
                             </div>
                             <div class="col-12 text-center">
                                 Tab icon. Square image (32x32 recommended).
@@ -132,6 +118,7 @@
     <ImageUpload open={currentDialog === 'appImageUpload'} onclose={() => (currentDialog = 'none')} imgObject={app.viewerConfig} imgProp={imgProp} canHaveURL={true} />
 {/if}
 <script lang="ts">
+    import ImageButton from './ImageButton.svelte';
     import Toggle from '$core/shared/Toggle.svelte';
     import Accordion, { Panel, Header, Content as AcdContent} from '$lib/custom/accordion';
     import Button, { Label } from '@smui/button';

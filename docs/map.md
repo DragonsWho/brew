@@ -48,7 +48,7 @@ map `tools/refactor/maps/store.json`); importers import from the module directly
 | `format/normalise.ts` | step 1: the parsed file normalised in place – old shapes → current (`normaliseRows`/`normaliseChoice`/…, `normaliseReqList`) |
 | `format/index-maps.ts` | ids (generated, de-duplicated) and lookup maps (`rowMap`, `choiceMap`, …); dangling group / design-group ids dropped |
 | `format/migrate.ts` | `compareVersion`, `migrateReq` (<2.11 requirement shape) |
-| `persist/saves.svelte.ts` | IndexedDB: project save slots (editor), build saves/autosave (viewer) |
+| `persist/saves.svelte.ts`, `persist/idb.ts` | save slots and auto save in IndexedDB (`createSlots`): the player's builds; the editor's projects in `project-slots.ts` |
 | `media/bgm.svelte.ts`, `media/sfx.ts` | background music (YouTube / audio), sound effects |
 | `styling/styling.ts` | CSS generation from styling, theme, templates, custom CSS |
 | `text/labels.ts`, `text/words.ts` | ids, labels, word replacement |
@@ -60,7 +60,7 @@ map `tools/refactor/maps/store.json`); importers import from the module directly
 Other files: `core/store/types.ts` (TS types of the format, ~1300 lines), `core/store/constants.ts`,
 `core/store/ImageUpload.svelte`, `core/store/PictureInput.svelte`; editor-only in `ICCPlus/src/lib/store/`: `editor/` (editor only, split from the former `editor.svelte.ts` by `maps/editor.json`):
 `state.svelte.ts` (fonts list, categories, menu state), `id-lists.svelte.ts` (derived id lists for
-pickers), `labels.ts`, `autosave.ts` (project autosave/slots), `import-export.ts` (load from disk,
+pickers), `labels.ts`, `project-slots.ts` (project slots, auto save), `zip-images.ts` (images as files of a zip), `import-export.ts` (load from disk,
 export, import rows/choices from other projects), `clipboard.ts` (copy/paste of choices, scores,
 addons, requirements, groups), `ui-misc.ts` (shortcuts, dates, scrolling), `install.ts`
 (`installEditorHooks`, called by `src/main.ts`), `download.ts` (save to disk, exports), **`objects.ts`** (the only place that adds,
@@ -71,7 +71,7 @@ a changed id), `rows.ts` (row commands on top of it, page and backpack). `state/
 
 ## `core/shared/` – rendering a game
 `item-style.ts` = CSS of a row, a choice and an addon from the project's design (one set of functions, fields told apart by
-prefix); `page-style.ts` = the page around them. `PointBar`, `MusicBar`, `PlayDialogs` are used by the viewer and by the
+prefix); `page-style.ts` = the page around them; `shown-addons.ts` = which addons are on it. `SlotList` + `AskDialog` = the save slots of both apps. `PointBar`, `MusicBar`, `PlayDialogs` are used by the viewer and by the
 editor's canvas; `Toggle` = one yes/no option.
 `ViewRow`, `ViewObject` (a choice), `ViewAddon`, `ViewScore`, `ViewMultiChoice`, `ViewRequired`,
 `AppPointBar`, `AppBuildForm`, `ViewSelectDialog`. DOM hooks used by tests: `.choice-<id>`,

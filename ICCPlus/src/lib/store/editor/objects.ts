@@ -40,6 +40,45 @@ function unlinkChoice(choice: Choice | SelectableAddon) {
     }
 }
 
+type GroupKind = 'groups' | 'objectDesignGroups';
+const members = (obj: Choice | SelectableAddon, kind: GroupKind, id: string) => kind === 'groups' ? groupMap.get(id)?.elements
+    : objectDesignMap.get(id)?.[choiceMap.get(obj.id)?.row.isBackpack ? 'backpackElements' : 'elements'];
+
+/** The group's list follows a choice that takes, or gives up, the group `id`. */
+export const joined = (obj: Choice | SelectableAddon, kind: GroupKind, id: string) => add(members(obj, kind, id), obj.id);
+export const left = (obj: Choice | SelectableAddon, kind: GroupKind, id: string) => drop(members(obj, kind, id), obj.id);
+
+/** Adds a group, or an empty place to pick one in. */
+export function joinGroup(obj: Choice | SelectableAddon, kind: GroupKind, id = '') {
+    obj[kind] ??= [];
+    (obj[kind] as string[]).push(id);
+    if (id) joined(obj, kind, id);
+}
+export function leaveGroup(obj: Choice | SelectableAddon, kind: GroupKind, at: number) {
+    const list = obj[kind] as string[];
+    const [id] = list.splice(at, 1);
+    if (!list.includes(id)) left(obj, kind, id);
+}
+
+/** A score with the author's defaults. */
+export function addScore(obj: Choice | SelectableAddon) {
+    obj.scores ??= [];
+    obj.scores.push({
+        idx: generateId(0, 5, 's'),
+        id: '',
+        value: 0,
+        type: '',
+        requireds: [],
+        beforeText: app.defaultBeforePoint,
+        afterText: app.defaultAfterPoint,
+        showScore: app.defaultUseShowScore
+    });
+}
+export function removeScore(obj: Choice | SelectableAddon, at: number) {
+    const [score] = obj.scores.splice(at, 1);
+    scoreSet.delete(score.idx);
+}
+
 /** New score ids; nothing of a play-through stays on the scores. */
 export function resetScores(scores: Score[] | undefined) {
     for (const score of scores ?? []) {

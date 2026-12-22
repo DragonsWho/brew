@@ -76,14 +76,7 @@
                 {/if}
                 <div class="col-md-6 col-12">
                     <div class="p-3">
-                        {#if currentPoint.image}
-                            <button type="button" onclickcapture={() => {currentDialog = 'appImageUpload'; imgProp = 'image'}} class="btn--image-background">
-                                <img src={currentPoint.image} alt="Icon for Positive Number" loading="lazy" class="btn--image" style="max-height: 140px;" />
-                            </button>
-                        {/if}
-                        <Button onclickcapture={() => {currentDialog = 'appImageUpload'; imgProp = 'image'}} variant="raised">
-                            <Label>Change Image</Label>
-                        </Button>
+                        <ImageButton image={currentPoint.image} pick={() => {currentDialog = 'appImageUpload'; imgProp = 'image'}} alt="Icon for Positive Number" />
                     </div>
                 </div>
                 <div class="col-md-6 col-12">
@@ -102,14 +95,7 @@
                     <div class="col-12 text-center">Icon for negative</div>
                     <div class="col-md-6 col-12">
                         <div class="p-3">
-                            {#if currentPoint.negativeImage}
-                                <button type="button" onclickcapture={() => {currentDialog = 'appImageUpload'; imgProp = 'negativeImage'}} class="btn--image-background">
-                                    <img src={currentPoint.negativeImage} alt="Icon for Negative Number" loading="lazy" class="btn--image" style="max-height: 140px;" />
-                                </button>
-                            {/if}
-                            <Button onclickcapture={() => {currentDialog = 'appImageUpload'; imgProp = 'negativeImage'}} variant="raised">
-                                <Label>Change Image</Label>
-                            </Button>
+                            <ImageButton image={currentPoint.negativeImage} pick={() => {currentDialog = 'appImageUpload'; imgProp = 'negativeImage'}} alt="Icon for Negative Number" />
                         </div>
                     </div>
                     <div class="col-md-6 col-12">
@@ -138,6 +124,7 @@
     <ImageUpload open={currentDialog === 'appImageUpload'} onclose={() => (currentDialog = 'none')} imgObject={currentPoint} imgProp={imgProp} />
 {/if}
 <script lang="ts">
+    import ImageButton from '../ImageButton.svelte';
     import Toggle from '$core/shared/Toggle.svelte';
     import Button, { Label } from '@smui/button';
     import ColorPicker, { ChromeVariant } from '$lib/custom/svelte-awesome-color-picker';

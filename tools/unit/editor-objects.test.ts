@@ -3,9 +3,10 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { app, choiceMap, defaultApp, groupMap, objectDesignMap, rowMap } from '$core/store/state/app.svelte';
 import { initializeApp } from '$core/store/format/load';
 import { cloneRow, createNewRow, deleteRow, moveChoice, moveRowDown } from '$lib/store/editor/rows';
-import { commitChoiceId, commitRowId, insertAddons, insertChoice, moveChoices, removeAddon, removeChoice } from '$lib/store/editor/objects';
-import { pasteObject } from '$lib/store/editor/clipboard';
+import { addScore, commitChoiceId, commitRowId, insertAddons, insertChoice, joinGroup, leaveGroup, moveChoices, removeAddon, removeChoice, removeScore } from '$lib/store/editor/objects';
+import { choiceContext, groupContext, pasteObject, scoreContext } from '$lib/store/editor/clipboard';
 import { renameRefs } from '$lib/store/editor/refs';
+import { menuVariables } from '$lib/store/editor/state.svelte';
 import { importElement } from '$lib/store/editor/import-export';
 
 const req = (reqId: string, more = {}) => ({ required: true, type: 'id', reqId, requireds: [], orRequired: [], orRequireds: [], ...more });
@@ -152,6 +153,65 @@ describe('references follow an id', () => {
     expect(c2.requireds[1].selRows).toEqual(['r1_dup']);
     expect(c2.activateThisChoice).toBe('c1_dup/ON#2,c3,r1');
     expect(a.rows[0].objects[1].requireds[0].reqId).toBe('c1/ON#2');
+    consistent();
+  });
+});
+
+describe('groups of a choice', () => {
+  it('a choice that leaves a group does not take its row along', () => {
+    leaveGroup(a.rows[0].objects[0], 'groups', 0);
+    expect(a.rows[0].objects[0].groups).toEqual([]);
+    expect(a.groups[0].elements).toEqual(['a1']);
+    expect(a.groups[0].rowElements).toEqual(['r1']);
+    consistent();
+  });
+  it('a group listed twice is left with the last entry', () => {
+    const c = a.rows[0].objects[0];
+    joinGroup(c, 'groups', 'g');
+    leaveGroup(c, 'groups', 0);
+    expect(a.groups[0].elements).toContain('c1');
+    leaveGroup(c, 'groups', 0);
+    expect(a.groups[0].elements).not.toContain('c1');
+  });
+  it('a design group keeps the backpack apart', () => {
+    leaveGroup(a.backpack[0].objects[0], 'objectDesignGroups', 0);
+    expect(a.objectDesignGroups[0]).toMatchObject({ elements: ['c1'], backpackElements: [] });
+    joinGroup(a.backpack[0].objects[0], 'objectDesignGroups', 'd');
+    expect(a.objectDesignGroups[0]).toMatchObject({ elements: ['c1'], backpackElements: ['b1'] });
+  });
+  it('scores come and go', () => {
+    const c = a.rows[0].objects[0];
+    addScore(c);
+    expect(c.scores).toHaveLength(1);
+    removeScore(c, 0);
+    expect(c.scores).toHaveLength(0);
+  });
+});
+
+describe('the clipboard menu', () => {
+  const open = (show: (e: MouseEvent) => void) => {
+    const button = document.body.appendChild(document.createElement('div')).appendChild(document.createElement('button'));
+    button.oncontextmenu = show;
+    button.dispatchEvent(new MouseEvent('contextmenu'));
+  };
+  it('offers no import for groups after a menu that has one', () => {
+    const [c1, c2] = a.rows[0].objects;
+    open((e) => scoreContext(e, c1));
+    expect(menuVariables).toMatchObject({ importType: 'score' });
+    open((e) => groupContext(e, c1));
+    expect(menuVariables).toMatchObject({ importType: '', parent: null });
+    menuVariables.copy();
+    open((e) => groupContext(e, c2));
+    menuVariables.paste();
+    expect(c2.groups).toEqual(['g']);
+    consistent();
+  });
+  it('copies a choice', () => {
+    open((e) => choiceContext(e, a.rows[0], a.rows[0].objects[0]));
+    expect(menuVariables.importNum).toBe(1);
+    menuVariables.copy();
+    menuVariables.paste();
+    expect(a.rows[0].objects).toHaveLength(3);
     consistent();
   });
 });

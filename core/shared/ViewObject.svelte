@@ -181,6 +181,7 @@
 <script lang="ts">
     import DOMPurify from 'dompurify';
     import { backgroundImage, border, borderImage, boxShadow, copyTooltip, corners, css, dropShadow, filterCss, filtersOf, imageCss, innerCorner, lookColor, lookGradient, ownRow, textCss, type Look } from './item-style';
+    import { shownAddons } from './shown-addons';
     import ViewAddon from './ViewAddon.svelte';
     import ViewMultiChoice from './ViewMultiChoice.svelte';
     import ViewRequired from './ViewRequired.svelte';
@@ -197,29 +198,8 @@
     
     // svelte-ignore state_referenced_locally
     const options: ChoiceOptions = {linkedObjects: [], mainDiv: mainDiv, bCreatorMode: bCreatorMode, isBackpack: isBackpack, isOverDlg: false, isOverImg: false};
-    const nAddons = $derived.by(() => {
-        const list = choice.addons;
-        if (!list || list.length === 0) return null;
-
-        const result = [];
-        for (let i = 0; i < list.length; i++) {
-            const addon = list[i];
-            const isEnabled = addon.isActive || checkRequirements(addon.requireds);
-            if (addon.isSelectable !== true && (!row.unmetAddonRemoved || isEnabled) && (app.showAllAddons > 0 || (!addon.hideAddon || choice.isActive) && (addon.showAddon || isEnabled))) result.push(addon);
-        }
-        return result.length === 0 ? null : result;
-    });
-    const sAddons = $derived.by(() => {
-        const list = choice.addons;
-        if (!list || list.length === 0) return null;
-        
-        const result = [];
-        for (let i = 0; i < list.length; i++) {
-            const addon = list[i];
-            if (addon.isSelectable === true && (!row.unselAddonRemoved || addon.isActive) && (!row.isResultRow || addon.isActive) && (app.showAllAddons > 0 || (!addon.hideAddon || choice.isActive) && (addon.showAddon || checkRequirements(addon.requireds)))) result.push(addon);
-        }
-        return result.length === 0 ? null : result;
-    });
+    const nAddons = $derived(shownAddons(row, choice, false));
+    const sAddons = $derived(shownAddons(row, choice, true));
 
     let firstAddonIndex = $derived.by(() => {
         if (nAddons) {

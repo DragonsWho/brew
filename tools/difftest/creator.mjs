@@ -267,6 +267,8 @@ function exportDiff(a, b) {
     if (!r || !c || typeof r !== 'object' || typeof c !== 'object') return;
     // known-issues #15: upstream's clone of a row with a selected choice counts it, with nothing selected in the clone.
     if (c.currentChoices === 0 && r.currentChoices > 0 && c.objects && ![...r.objects, ...c.objects].some((x) => x.isActive)) r.currentChoices = 0;
+    // known-issues #28: upstream leaves what the choice looked like before the play.
+    for (const k of ['defaultTemplate', 'defaultWidth']) if (!(k in c)) delete r[k];
     for (const k of Object.keys(c)) {
       if (typeof c[k] === 'string' && typeof r[k] === 'string') {
         const text = c[k] !== r[k] && kept.has(c[k]) && plain(c[k]) === plain(r[k]);

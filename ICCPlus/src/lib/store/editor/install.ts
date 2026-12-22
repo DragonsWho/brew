@@ -2,7 +2,7 @@ import { appHooks } from '$core/store/state/app-hooks';
 import { app, rowMap } from '$core/store/state/app.svelte';
 import { categoryMap, textFonts } from './state.svelte';
 import type { Category } from '$core/store/types';
-import { cyoaAbortController, autoSave } from './autosave';
+import { projectSlots } from './project-slots';
 import { setShortcut } from './ui-misc';
 import { closeCompat } from '$lib/compat/session.svelte';
 
@@ -28,11 +28,6 @@ export function installEditorHooks() {
             categoryMap.set(`${cat.type}_${cat.idx}`, cat);
         }
     };
-    appHooks.restartAutoSave = () => {
-        if (cyoaAbortController) {
-            cyoaAbortController.abort();
-        }
-        autoSave();
-    };
+    appHooks.restartAutoSave = () => void projectSlots.restartAutoSave();
     appHooks.shortcut = setShortcut;
 }

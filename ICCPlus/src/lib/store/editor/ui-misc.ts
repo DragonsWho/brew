@@ -1,5 +1,7 @@
 import { currentComponent } from '$core/store/state/app.svelte';
-import { snackbarVariables } from '$core/store/state/ui.svelte';
+import { imgDialog, snackbarVariables } from '$core/store/state/ui.svelte';
+import type { Addon, Choice, MenuVariables, Row } from '$core/store/types';
+import { tick } from 'svelte';
 import { useAltMenu, menuVariables } from './state.svelte';
 
 export function setShortcut(e: KeyboardEvent) {
@@ -50,13 +52,21 @@ export function toggleAltMenu() {
     const altMenu = useAltMenu.value ? 'true' : 'false';
     localStorage.setItem('altMenu', altMenu);
 }
+/** Opens the upload dialog for an image field of a row, a choice or an addon. */
+export function pickImage(data: Row | Choice | Addon, imgProp: string) {
+    Object.assign(imgDialog, { currentDialog: 'appImageUpload', data, imgProp });
+}
+const NO_ACTIONS = { copy: () => {}, paste: () => {}, clear: () => {}, export: () => {} };
 export function removeAnchor() {
-    if (menuVariables.anchor) {
-        menuVariables.isOpen = false;
-        menuVariables.copy = () => {};
-        menuVariables.paste = () => {};
-        menuVariables.clear = () => {};
-        menuVariables.export = () => {};
-        menuVariables.anchor = null;
-    }
+    if (menuVariables.anchor) Object.assign(menuVariables, { isOpen: false, anchor: null, ...NO_ACTIONS });
+}
+
+/** Opens the clipboard menu at a toolbar button. Export and Import are there only for what has an `importType`. */
+export function openMenu(e: MouseEvent, actions: Partial<MenuVariables>) {
+    const target = e.currentTarget as HTMLElement;
+    e.preventDefault();
+    target.blur();
+    removeAnchor();
+    Object.assign(menuVariables, { importType: '', importNum: 0, parent: null, ...NO_ACTIONS, ...actions, anchor: target.parentElement });
+    tick().then(() => { menuVariables.isOpen = true; });
 }

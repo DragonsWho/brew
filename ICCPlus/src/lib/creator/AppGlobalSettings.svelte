@@ -30,7 +30,7 @@
                             <div class="col-12">
                                 <Toggle of={app} key="autoSaveIsOn" switch
                                     onchange={(on) => {
-                                        if (on) saveProcess();
+                                        if (on) projectSlots.restartAutoSave();
                                     }}
                                 >Enable Auto Save</Toggle>
                             </div>
@@ -40,7 +40,7 @@
                                         if (app.autoSaveInterval < 1) {
                                             app.autoSaveInterval = 1;
                                         }
-                                        saveProcess();
+                                        projectSlots.restartAutoSave();
                                     }} />
                                 </div>
                             {/if}
@@ -292,7 +292,7 @@
 	import { toggleMusicBar } from '$core/store/media/bgm.svelte';
 	import { snackbarVariables } from '$core/store/state/ui.svelte';
     import { textFonts, useAltMenu } from '$lib/store/editor/state.svelte';
-    import { autoSave, cyoaAbortController } from '$lib/store/editor/autosave';
+    import { projectSlots } from '$lib/store/editor/project-slots';
     import { toggleAltMenu } from '$lib/store/editor/ui-misc';
 
     let { open, onclose }: { open: boolean; onclose: () => void; } = $props();
@@ -314,13 +314,6 @@
         
         return styles.join(' ');
     });
-
-    function saveProcess() {
-        if (cyoaAbortController) {
-            cyoaAbortController.abort();
-        }
-        autoSave();
-    }
 
     async function importFont() {
         if (importFromUrl) {

@@ -1145,7 +1145,7 @@ Owner: `choice` = Choice, `addon` = Addon, `row` = Row, `app` = project root,
 |---|---|---|---|---|---|
 | 29 |  | Textfield | Max Size of Images after compress (KB) | `~maxSize` |  |
 
-## Object/EditDesignGroup.svelte (1)
+## Object/EditGroup.svelte (1)
 
 | line | section | control | label | field | used |
 |---|---|---|---|---|---|

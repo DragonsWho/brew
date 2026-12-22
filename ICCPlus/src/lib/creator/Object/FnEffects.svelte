@@ -87,14 +87,7 @@
         >Use Backgrond Image</Toggle>
         {#if choice.changeBgImage}
             <div class="col-12 px-5 py-3">
-                {#if choice.bgImage && !app.hideImages}
-                    <button type="button" onclickcapture={() => {imgDialog.currentDialog = 'appImageUpload'; imgDialog.data = choice; imgDialog.imgProp = 'bgImage'}} class="btn--image-background">
-                        <img src={choice.bgImage} alt="" loading="lazy" class="btn--image" style="max-height: 175px"/>
-                    </button>
-                {/if}
-                <Button onclickcapture={() => {imgDialog.currentDialog = 'appImageUpload'; imgDialog.data = choice; imgDialog.imgProp = 'bgImage'}} variant="raised">
-                    <Label>Change Image</Label>
-                </Button>
+                <ImageButton image={!app.hideImages && choice.bgImage} pick={() => pickImage(choice, 'bgImage')} size="max-height: 175px;" />
             </div>
         {:else}
             <div class="col-12 m-1 px-4">
@@ -184,15 +177,15 @@
 </div>
 
 <script lang="ts">
+    import ImageButton from '../ImageButton.svelte';
+    import { pickImage } from '$lib/store/editor/ui-misc';
     import Toggle from '$core/shared/Toggle.svelte';
     import Autocomplete from '$core/custom/autocomplete/Autocomplete.svelte';
-    import Button, { Label } from '@smui/button';
     import ColorPicker, { ChromeVariant } from '$lib/custom/svelte-awesome-color-picker';
     import Textfield from '$core/custom/textfield/index';
     import type { Choice } from '$core/store/types';
     import { app } from '$core/store/state/app.svelte';
     import { getChoiceLabel } from '$core/store/text/labels';
-    import { imgDialog } from '$core/store/state/ui.svelte';
     import { getRowLabel, getSfxLabel } from '$lib/store/editor/labels';
     import { getChoices, getRows, getBackpackChoices, getBackpackRows, getSoundEffects } from '$lib/store/editor/id-lists.svelte';
 

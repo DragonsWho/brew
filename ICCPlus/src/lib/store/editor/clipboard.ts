@@ -1,297 +1,111 @@
-import { tick } from 'svelte';
 import { app, groupMap, objectDesignMap } from '$core/store/state/app.svelte';
 import { deleteDiscount } from '$core/store/engine/discount';
-import { snackbarVariables } from '$core/store/state/ui.svelte';
-import { type Row, type Choice, type SelectableAddon, type Addon } from '$core/store/types';
-import { menuVariables } from './state.svelte';
+import type { Row, Choice, SelectableAddon, Addon } from '$core/store/types';
 import { exportData } from './import-export';
-import { removeAnchor, showSnack } from './ui-misc';
-import { copyOf, insertAddons, insertChoice, resetScores } from './objects';
+import { openMenu, showSnack } from './ui-misc';
+import { copyOf, insertAddons, insertChoice, joinGroup, resetScores } from './objects';
 
-export function pasteObject(row: Row, num: number) {
-    if (!app.tmpChoice?.length) showSnack('The clipboard is empty.');
-    else insertChoice(row, app.tmpChoice[0], num === -1 ? undefined : num);
-}
+// The clipboards live in the project (app.tmp…), so they survive a save. Order: the numbers of clearClipboard.
+const CLIPBOARDS = [
+    ['tmpRow', 'Row'], ['tmpChoice', 'Choice'], ['tmpRequired', 'Requirement'], ['tmpScore', 'Score'],
+    ['tmpAddon', 'Addon'], ['tmpGroup', 'Group'], ['tmpDesignGroup', 'Design Group'],
+] as const;
+type Clipboard = (typeof CLIPBOARDS)[number][0];
+
 export function clearClipboard(type: number) {
-    switch (type) {
-        case 0:
-            app.tmpRow = [];
-            snackbarVariables.labelText = 'Row clipboard cleared.';
-            break;
-        case 1:
-            app.tmpChoice = [];
-            snackbarVariables.labelText = 'Choice clipboard cleared.';
-            break;
-        case 2:
-            app.tmpRequired = [];
-            snackbarVariables.labelText = 'Requirement clipboard cleared.';
-            break;
-        case 3:
-            app.tmpScore = [];
-            snackbarVariables.labelText = 'Score clipboard cleared.';
-            break;
-        case 4:
-            app.tmpAddon = [];
-            snackbarVariables.labelText = 'Addon clipboard cleared.';
-            break;
-        case 5:
-            app.tmpGroup = [];
-            snackbarVariables.labelText = 'Group clipboard cleared.';
-            break;
-        case 6:
-            app.tmpDesignGroup = [];
-            snackbarVariables.labelText = 'Design Group clipboard cleared.';
-            break;
-    }
-    snackbarVariables.isOpen = true;
+    const [key, name] = CLIPBOARDS[type];
+    app[key] = [];
+    showSnack(`${name} clipboard cleared.`);
 }
-function copyObject(localChoice: Choice) {
-    if (typeof app.tmpChoice === 'undefined') app.tmpChoice = [];
-    const tmpChoice = JSON.parse(JSON.stringify(localChoice));
 
-    tmpChoice.isActive = false;
-    delete tmpChoice.forcedActivated;
-    delete tmpChoice.appliedDisChoices;
-    if (typeof tmpChoice.scores !== 'undefined' && tmpChoice.scores.length > 0) {
-        for (let i = 0; i < tmpChoice.scores.length; i++) {
-            const tmpScore = tmpChoice.scores[i];
-            deleteDiscount(tmpScore);
-        }
-    }
-    app.tmpChoice.length = 0;
-    app.tmpChoice.push(tmpChoice);
-    showSnack('Copied to clipboard.');
-}
-function copyScores(data: Choice | SelectableAddon) {
-    if (data.scores && data.scores.length > 0) {
-        if (typeof app.tmpScore === 'undefined') app.tmpScore = [];
-        app.tmpScore.length = 0;
-        for (let i = 0; i < data.scores.length; i++) {
-            const score = JSON.parse(JSON.stringify(data.scores[i]));
-            deleteDiscount(score);
-            app.tmpScore.push(score);
-        }
-        showSnack('Copied to clipboard.');
-    } else {
+function copy(key: Clipboard, list: unknown[] | undefined) {
+    if (!list?.length) {
         showSnack('Nothing to copy.');
-    }
-}
-function pasteScore(data: Choice | SelectableAddon) {
-    if (!app.tmpScore?.length) {
-        showSnack('The clipboard is empty.');
         return;
     }
-    const scores = copyOf(app.tmpScore);
+    (app as Record<string, unknown>)[key] = copyOf(list);
+    showSnack('Copied to clipboard.');
+}
+
+/** What the clipboard holds, as copies of its own; says so if there is nothing. */
+function pasted<K extends Clipboard>(key: K): NonNullable<typeof app[K]> | undefined {
+    const list = app[key];
+    if (!list?.length) {
+        showSnack('The clipboard is empty.');
+        return undefined;
+    }
+    return copyOf(list) as NonNullable<typeof app[K]>;
+}
+
+export function pasteObject(row: Row, num: number) {
+    const choices = pasted('tmpChoice');
+    if (choices) insertChoice(row, choices[0], num === -1 ? undefined : num);
+}
+function copyObject(localChoice: Choice) {
+    const choice = copyOf(localChoice);
+    choice.isActive = false;
+    delete choice.forcedActivated;
+    delete choice.appliedDisChoices;
+    choice.scores?.forEach(deleteDiscount);
+    copy('tmpChoice', [choice]);
+}
+function copyScores(data: Choice | SelectableAddon) {
+    const scores = copyOf(data.scores ?? []);
+    scores.forEach(deleteDiscount);
+    copy('tmpScore', scores);
+}
+function pasteScore(data: Choice | SelectableAddon) {
+    const scores = pasted('tmpScore');
+    if (!scores) return;
     resetScores(scores);
     data.scores ??= [];
     data.scores.push(...scores);
 }
-function copyAddons(localChoice: Choice) {
-    if (localChoice.addons && localChoice.addons.length > 0) {
-        if (typeof app.tmpAddon === 'undefined') app.tmpAddon = [];
-        app.tmpAddon.length = 0;
-        for (let i = 0; i < localChoice.addons.length; i++) {
-            const addon = JSON.parse(JSON.stringify(localChoice.addons[i]));
-            app.tmpAddon.push(addon);
-        }
-        showSnack('Copied to clipboard.');
-    } else {
-        showSnack('Nothing to copy.');
-    }
+function pasteAddon(row: Row, choice: Choice) {
+    const addons = pasted('tmpAddon');
+    if (addons) insertAddons(row, choice, addons);
 }
-function pasteAddon(localRow: Row, localChoice: Choice) {
-    if (!app.tmpAddon?.length) showSnack('The clipboard is empty.');
-    else insertAddons(localRow, localChoice, app.tmpAddon);
-}
-function copyRequireds(data: Choice | Addon) {
-    if (data.requireds && data.requireds.length > 0) {
-        if (typeof app.tmpRequired === 'undefined') app.tmpRequired = [];
-        app.tmpRequired.length = 0;
-        for (let i = 0; i < data.requireds.length; i++) {
-            const required = JSON.parse(JSON.stringify(data.requireds[i]));
-            app.tmpRequired.push(required);
-        }
-        showSnack('Copied to clipboard.');
-    } else {
-        showSnack('Nothing to copy.');
-    }
-}
-function pasteRequired(data: Choice | Addon) {
-    if (typeof app.tmpRequired === 'undefined' || app.tmpRequired.length === 0) {
-        showSnack('The clipboard is empty.');
-    } else {
-        for (var i = 0; i < app.tmpRequired.length; i++) {
-            const tmpRequired = JSON.parse(JSON.stringify(app.tmpRequired[i]));
-            if (typeof data.requireds === 'undefined') data.requireds = [];
-            data.requireds.push(tmpRequired);
-        }
-    }
-}
-function copyGroups(data: Choice | SelectableAddon) {
-    if (data.groups && data.groups.length > 0) {
-        if (typeof app.tmpGroup === 'undefined') app.tmpGroup = [];
-        app.tmpGroup.length = 0;
-        for (let i = 0; i < data.groups.length; i++) {
-            app.tmpGroup.push(data.groups[i]);
-        }
-        showSnack('Copied to clipboard.');
-    } else {
-        showSnack('Nothing to copy.');
-    }
+function pasteRequired(data: Row | Choice | Addon) {
+    data.requireds ??= [];
+    data.requireds.push(...pasted('tmpRequired') ?? []);
 }
 function pasteGroup(data: Choice | SelectableAddon) {
-    if (typeof app.tmpGroup === 'undefined' || app.tmpGroup.length === 0) {
-        showSnack('The clipboard is empty.');
-    } else {
-        for (var i = 0; i < app.tmpGroup.length; i++) {
-            const group = groupMap.get(app.tmpGroup[i]);
-            if (typeof group !== 'undefined') {
-                if (typeof data.groups === 'undefined') data.groups = [];
-                data.groups.push(app.tmpGroup[i]);
+    for (const id of pasted('tmpGroup') ?? []) if (groupMap.has(id)) joinGroup(data, 'groups', id);
+}
+function pasteDesignGroup(choice: Choice) {
+    for (const id of pasted('tmpDesignGroup') ?? []) if (objectDesignMap.has(id)) joinGroup(choice, 'objectDesignGroups', id);
+}
 
-                const elementIndex = group.elements.indexOf(data.id);
-                if (elementIndex === -1) group.elements.push(data.id);
-            }
-        }
-    }
-}
-function copyDesignGroups(localChoice: Choice) {
-    if (localChoice.objectDesignGroups && localChoice.objectDesignGroups.length > 0) {
-        if (typeof app.tmpDesignGroup === 'undefined') app.tmpDesignGroup = [];
-        app.tmpDesignGroup.length = 0;
-        for (let i = 0; i < localChoice.objectDesignGroups.length; i++) {
-            app.tmpDesignGroup.push(localChoice.objectDesignGroups[i]);
-        }
-        showSnack('Copied to clipboard.');
-    } else {
-        showSnack('Nothing to copy.');
-    }
-}
-function pasteDesignGroup(localChoice: Choice) {
-    if (typeof app.tmpDesignGroup === 'undefined' || app.tmpDesignGroup.length === 0) {
-        showSnack('The clipboard is empty.');
-    } else {
-        for (var i = 0; i < app.tmpDesignGroup.length; i++) {
-            const dGroup = objectDesignMap.get(app.tmpDesignGroup[i]);
-            if (typeof dGroup !== 'undefined') {
-                if (typeof localChoice.objectDesignGroups === 'undefined') localChoice.objectDesignGroups = [];
-                localChoice.objectDesignGroups.push(app.tmpDesignGroup[i]);
-
-                const elementIndex = dGroup.elements.indexOf(localChoice.id);
-                if (elementIndex === -1) dGroup.elements.push(localChoice.id);
-            }
-        }
-    }
-}
-export function choiceContext(e: MouseEvent, localRow: Row, localChoice: Choice) {
-    const target = e.currentTarget as HTMLElement;
-    e.preventDefault();
-    target.blur();
-    if (menuVariables.isOpen) {
-        menuVariables.isOpen = false;
-        removeAnchor();
-    }
-    menuVariables.anchor = target.parentElement;
-    menuVariables.copy = () => copyObject(localChoice);
-    menuVariables.paste = () => pasteObject(localRow, localChoice.index);
-    menuVariables.clear = () => clearClipboard(1);
-    menuVariables.export = () => exportData(localChoice, 'choice');
-    menuVariables.parent = localRow;
-    menuVariables.importType = 'choice';
-    menuVariables.importNum = localChoice.index + 1;
-    tick().then(() => {
-        menuVariables.isOpen = true;
+// The menus of the toolbar buttons (right click).
+export function choiceContext(e: MouseEvent, row: Row, choice: Choice) {
+    openMenu(e, {
+        copy: () => copyObject(choice), paste: () => pasteObject(row, choice.index), clear: () => clearClipboard(1), export: () => exportData(choice, 'choice'),
+        importType: 'choice', importNum: choice.index + 1, parent: row,
     });
 }
-export function requiredContext(e: MouseEvent, data: Choice | Addon) {
-    const target = e.currentTarget as HTMLElement;
-    e.preventDefault();
-    target.blur();
-    if (menuVariables.isOpen) {
-        menuVariables.isOpen = false;
-        removeAnchor();
-    }
-    menuVariables.anchor = target.parentElement;
-    menuVariables.copy = () => copyRequireds(data);
-    menuVariables.paste = () => pasteRequired(data);
-    menuVariables.clear = () => clearClipboard(2);
-    menuVariables.export = () => exportData(data.requireds, 'req');
-    menuVariables.parent = data;
-    menuVariables.importType = 'req';
-    menuVariables.importNum = data.requireds.length;
-    tick().then(() => {
-        menuVariables.isOpen = true;
+export function requiredContext(e: MouseEvent, data: Row | Choice | Addon) {
+    openMenu(e, {
+        copy: () => copy('tmpRequired', data.requireds), paste: () => pasteRequired(data), clear: () => clearClipboard(2), export: () => exportData(data.requireds, 'req'),
+        importType: 'req', parent: data,
     });
 }
-export function scoreContext(e: MouseEvent, data : Choice | SelectableAddon) {
-    const target = e.currentTarget as HTMLElement;
-    e.preventDefault();
-    target.blur();
-    if (menuVariables.isOpen) {
-        menuVariables.isOpen = false;
-        removeAnchor();
-    }
-    menuVariables.anchor = target.parentElement;
-    menuVariables.copy = () => copyScores(data);
-    menuVariables.paste = () => pasteScore(data);
-    menuVariables.clear = () => clearClipboard(3);
-    menuVariables.export = () => exportData(data.scores, 'score');
-    menuVariables.parent = data;
-    menuVariables.importType = 'score';
-    menuVariables.importNum = data.scores.length;
-    tick().then(() => {
-        menuVariables.isOpen = true;
+export function scoreContext(e: MouseEvent, data: Choice | SelectableAddon) {
+    openMenu(e, {
+        copy: () => copyScores(data), paste: () => pasteScore(data), clear: () => clearClipboard(3), export: () => exportData(data.scores, 'score'),
+        importType: 'score', parent: data,
     });
 }
-export function addonContext(e: MouseEvent, localRow: Row, localChoice: Choice) {
-    const target = e.currentTarget as HTMLElement;
-    e.preventDefault();
-    target.blur();
-    if (menuVariables.isOpen) {
-        menuVariables.isOpen = false;
-        removeAnchor();
-    }
-    menuVariables.anchor = target.parentElement;
-    menuVariables.copy = () => copyAddons(localChoice);
-    menuVariables.paste = () => pasteAddon(localRow, localChoice);
-    menuVariables.clear = () => clearClipboard(4);
-    menuVariables.export = () => exportData(localChoice.addons, 'addon');
-    menuVariables.parent = localChoice;
-    menuVariables.importType = 'addon';
-    menuVariables.importNum = localChoice.addons.length;
-    tick().then(() => {
-        menuVariables.isOpen = true;
+export function addonContext(e: MouseEvent, row: Row, choice: Choice) {
+    openMenu(e, {
+        copy: () => copy('tmpAddon', choice.addons), paste: () => pasteAddon(row, choice), clear: () => clearClipboard(4), export: () => exportData(choice.addons, 'addon'),
+        importType: 'addon', parent: choice,
     });
 }
 export function groupContext(e: MouseEvent, data: Choice | SelectableAddon) {
-    const target = e.currentTarget as HTMLElement;
-    e.preventDefault();
-    target.blur();
-    if (menuVariables.isOpen) {
-        menuVariables.isOpen = false;
-        removeAnchor();
-    }
-    menuVariables.anchor = target.parentElement;
-    menuVariables.copy = () => copyGroups(data);
-    menuVariables.paste = () => pasteGroup(data);
-    menuVariables.clear = () => clearClipboard(5);
-    tick().then(() => {
-        menuVariables.isOpen = true;
-    });
+    openMenu(e, { copy: () => copy('tmpGroup', data.groups), paste: () => pasteGroup(data), clear: () => clearClipboard(5) });
 }
-export function dGroupContext(e: MouseEvent, localChoice: Choice) {
-    const target = e.currentTarget as HTMLElement;
-    e.preventDefault();
-    target.blur();
-    if (menuVariables.isOpen) {
-        menuVariables.isOpen = false;
-        removeAnchor();
-    }
-    menuVariables.anchor = target.parentElement;
-    menuVariables.copy = () => copyDesignGroups(localChoice);
-    menuVariables.paste = () => pasteDesignGroup(localChoice);
-    menuVariables.clear = () => clearClipboard(6);
-    tick().then(() => {
-        menuVariables.isOpen = true;
-    });
+export function dGroupContext(e: MouseEvent, choice: Choice) {
+    openMenu(e, { copy: () => copy('tmpDesignGroup', choice.objectDesignGroups), paste: () => pasteDesignGroup(choice), clear: () => clearClipboard(6) });
 }
+
+export const copyAddon = (addon: Addon) => copy('tmpAddon', [addon]);

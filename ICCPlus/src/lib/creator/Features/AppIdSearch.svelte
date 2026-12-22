@@ -60,6 +60,7 @@
     </Actions>
 </Dialog>
 <script lang="ts">
+    import { saveFile } from '$core/store/util/save-file';
     import Button, { Label } from '@smui/button';
     import Card, { Content as CardContent } from '@smui/card';
     import Dialog, { Title, Content, Actions } from '@smui/dialog';
@@ -109,16 +110,7 @@
             result.push('');
         }
 
-        const csv = '\uFEFF' + result.join('\n');
-        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
-
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'data.csv';
-        a.click();
-
-        URL.revokeObjectURL(url);
+        saveFile('\uFEFF' + result.join('\n'), 'data.csv', 'text/csv;charset=utf-8');
     }
 
     function removeParagraph(str: string) {

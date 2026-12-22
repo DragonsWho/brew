@@ -106,14 +106,7 @@
             <div class="col-12 text-center">Border Image</div>
             <div class="col-lg-4 col-12 gy-2">
                 <div class="col-12 text-center px-5">
-                    {#if styling.objectBorderImage}
-                        <button type="button" onclickcapture={() => pickImage('objectBorderImage')} class="btn--image-background">
-                            <img src={styling.objectBorderImage} alt="Choice Border" loading="lazy" class="btn--image" style="max-height: 140px;" />
-                        </button>
-                    {/if}
-                    <Button onclickcapture={() => pickImage('objectBorderImage')} variant="raised">
-                        <Label>Change Image</Label>
-                    </Button>
+                    <ImageButton image={styling.objectBorderImage} pick={() => pickImage('objectBorderImage')} alt="Choice Border" />
                 </div>
             </div>
             <div class="col-lg-8 col-12 gy-2">
@@ -141,9 +134,9 @@
 </DesignDialog>
 
 <script lang="ts">
+    import ImageButton from '../ImageButton.svelte';
     import DesignDialog, { stylingOf, type Designed } from './DesignDialog.svelte';
     import { borderStyles, borderImageRepeat } from '../options';
-    import Button, { Label } from '@smui/button';
     import Toggle from '$core/shared/Toggle.svelte';
     import ColorPicker, { ChromeVariant } from '$lib/custom/svelte-awesome-color-picker';
     import Textfield from '$core/custom/textfield/Textfield.svelte';

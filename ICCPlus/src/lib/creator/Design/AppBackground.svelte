@@ -21,14 +21,7 @@
                     <Toggle of={styling} key="isBackgroundFitIn" class="w-100" on={() => ({ isBackgroundRepeat: false })}>Does it fit in?</Toggle>
                 {/if}
                 <div class="px-5">
-                    {#if styling.backgroundImage}
-                        <button type="button" onclickcapture={() => pickImage('backgroundImage')} class="btn--image-background">
-                            <img src={styling.backgroundImage} alt="Addon Background" loading="lazy" class="btn--image" style="max-height: 140px;" />
-                        </button>
-                    {/if}
-                    <Button onclickcapture={() => pickImage('backgroundImage')} variant="raised">
-                        <Label>Change Image</Label>
-                    </Button>
+                    <ImageButton image={styling.backgroundImage} pick={() => pickImage('backgroundImage')} alt="Page Background" />
                 </div>
             </div>
             <div class="col-lg-4 col-12 gy-2">
@@ -48,14 +41,7 @@
                     <Toggle of={styling} key="isRowBackgroundFitIn" class="w-100" on={() => ({ isRowBackgroundRepeat: false })}>Does it fit in?</Toggle>
                 {/if}
                 <div class="px-5">
-                    {#if styling.rowBackgroundImage}
-                        <button type="button" onclickcapture={() => pickImage('rowBackgroundImage')} class="btn--image-background">
-                            <img src={styling.rowBackgroundImage} alt="Addon Background" loading="lazy" class="btn--image" style="max-height: 140px;" />
-                        </button>
-                    {/if}
-                    <Button onclickcapture={() => pickImage('rowBackgroundImage')} variant="raised">
-                        <Label>Change Image</Label>
-                    </Button>
+                    <ImageButton image={styling.rowBackgroundImage} pick={() => pickImage('rowBackgroundImage')} alt="Row Background" />
                 </div>
             </div>
             <div class="col-lg-4 col-12 gy-2">
@@ -75,14 +61,7 @@
                     <Toggle of={styling} key="isObjectBackgroundFitIn" class="w-100" on={() => ({ isObjectBackgroundRepeat: false })}>Does it fit in?</Toggle>
                 {/if}
                 <div class="px-5">
-                    {#if styling.objectBackgroundImage}
-                        <button type="button" onclickcapture={() => pickImage('objectBackgroundImage')} class="btn--image-background">
-                            <img src={styling.objectBackgroundImage} alt="Addon Background" loading="lazy" class="btn--image" style="max-height: 140px;" />
-                        </button>
-                    {/if}
-                    <Button onclickcapture={() => pickImage('objectBackgroundImage')} variant="raised">
-                        <Label>Change Image</Label>
-                    </Button>
+                    <ImageButton image={styling.objectBackgroundImage} pick={() => pickImage('objectBackgroundImage')} alt="Choice Background" />
                 </div>
             </div>
         </div>
@@ -90,8 +69,8 @@
 </DesignDialog>
 
 <script lang="ts">
+    import ImageButton from '../ImageButton.svelte';
     import DesignDialog, { stylingOf, type Designed } from './DesignDialog.svelte';
-    import Button, { Label } from '@smui/button';
     import Toggle from '$core/shared/Toggle.svelte';
     import ColorPicker, { ChromeVariant } from '$lib/custom/svelte-awesome-color-picker';
     import { backgroundStyling } from '$core/store/state/styling-defaults';

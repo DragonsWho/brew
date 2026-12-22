@@ -4,7 +4,7 @@ import { defaultApp, activatedMap, pointTypeMap, rowMap, choiceMap, groupMap, gl
 import { appVersion } from '../constants';
 import { restoreSettings } from '../persist/reader-settings';
 import { musicPlayer, bgmVariables, bgmPlayer, stopTimer } from '../media/bgm.svelte';
-import { buildAbortController, buildAutoSave } from '../persist/saves.svelte';
+import { buildSlots } from '../persist/saves.svelte';
 import { rt } from '../state/runtime';
 import { applyCustomCSS } from '../styling/styling';
 import { audioBuffers, loadSfx } from '../media/sfx';
@@ -162,12 +162,7 @@ async function finishLoad() {
         appHooks.restartAutoSave?.();
     }
 
-    if (app.buildAutoSaveIsOn) {
-        if (buildAbortController) {
-            buildAbortController.abort();
-        }
-        buildAutoSave();
-    }
+    if (app.buildAutoSaveIsOn) void buildSlots.restartAutoSave();
 
     if (typeof app.isMute !== 'boolean') {
         app.curVolume = 100;

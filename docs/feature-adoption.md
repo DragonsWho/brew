@@ -239,7 +239,7 @@ core: 47, common: 81, niche: 127, single-game: 43, never used: 149, too new to j
 | `app.orderOrReqText` | AppDefaults › Default Settings - Requirement › Order of Text | 2.0.0 | 144 | 8 | 6% | 0/5 | 8/139 | 0 |
 | `choice.changedBgColorCode` | EditObject › Effects | 2.0.0 | 144 | 8 | 6% | 0/5 | 8/139 | 0 |
 | `choice.hideCounterUntilSelect` | EditObject › This Choice › Hide Counter Until First Selection | 2.0.0 | 144 | 8 | 6% | 0/5 | 8/139 | 0 |
-| `choice.objectDesignGroups` | EditDesignGroup › Design Group | 2.0.0 | 144 | 8 | 6% | 0/5 | 8/139 | 0 |
+| `choice.objectDesignGroups` | EditGroup › Design Group | 2.0.0 | 144 | 8 | 6% | 0/5 | 8/139 | 0 |
 | `score.multiplyByTimes` | EditScore › Functions: › Muliply by number of selections | 2.0.0 | 144 | 8 | 6% | 0/5 | 8/139 | 0 |
 | `score.expValue` | EditScore › Functions: › Expression | 2.6.0 | 130 | 7 | 5% | 1/27 | 6/103 | 0 |
 | `choice.hideScoreValue` | EditObject › Other Choices › Hide Score Value | 2.2.4 | 139 | 7 | 5% | 0/1 | 7/138 | 0 |

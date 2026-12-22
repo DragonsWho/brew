@@ -58,16 +58,15 @@ duplication 2.4 can remove (one `reindex()` or mutation helpers).
 | `isProcessingTempChoices`, `selectionMutationDepth`, `tempActivationPending`, `tempActivationOptions` | :10-13 | `let` | " |
 | `audioBuffers` | media/sfx.ts:6 | Map<id,AudioBuffer> | sfx, load, AppSoundEffects |
 | `externalImages`, `hasAvif` | state/app.svelte.ts:379-380 | Set / box | format/normalise.ts |
-| `buildAbortController` | persist/saves.svelte.ts:309 | `export let` | saves |
-| `dbInstance`, `dbInstanceOld` | persist/saves.svelte.ts:31-32 | `let` IDB | saves |
+| `opened` | persist/saves.svelte.ts | `let` promise of the IDB | saves |
 | `currentComponent`, `currentTheme` | state/app.svelte.ts:368-369 | `$state` box | App.svelte (both), ViewerMain, CreatorMain, styling.ts, ui-misc |
 | `dlgVariables`, `wordDialog`, `imgDialog`, `snackbarVariables`, `viewerSettings` | state/ui.svelte.ts:3-17 | `$state` | ~20 components; engine/effects writes `wordDialog` |
 | `defaultVariables`, `lastPages` | state/app.svelte.ts:374, 386 | `$state` | lastPages: AppSaveLoad (both), AppCategories |
-| save slots `buildAutoSaveSlot`, `buildSaveSlots`, `oldSaveSlots`, `saveSlots` | persist/saves.svelte.ts:7-25 | `$state` | saves |
+| `buildSlots` (`slots`, `auto`), `oldSaveSlots` | persist/saves.svelte.ts | `$state` | saves; the editor's `projectSlots`: `project-slots.ts` |
 
 ### (e) Editor-only (`ICCPlus/src/lib/store/editor/`)
 `state.svelte.ts:4-30` – `textFonts`, `categoryMap` (SvelteMap), `useAltMenu`, `menuVariables`, `autoSaveSlot`,
-7 `*Categories` arrays; `autosave.ts:9 cyoaAbortController`; `import-export.ts:128 idMaps` (Map, per-import scratch).
+7 `*Categories` arrays; `import-export.ts:128 idMaps` (Map, per-import scratch).
 Viewer (`ICCPlus_Viewer/src`) holds no own engine state – all in core.
 
 ## 2. Numbers

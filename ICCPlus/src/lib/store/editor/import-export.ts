@@ -12,97 +12,37 @@ import { menuVariables } from './state.svelte';
 import { insertAddons, insertChoice, insertRow, resetScores, type NewId } from './objects';
 import { renameRefs } from './refs';
 import { showSnack } from './ui-misc';
+import { projectFromZip } from './zip-images';
+import { saveFile } from '$core/store/util/save-file';
 
-export async function loadFromDisk(valueTypeFiles: FileList | null) {
-    if (valueTypeFiles) {
-        const file = valueTypeFiles[0];
-        const ext = file.type === 'application/json' ? 'json' : (file.type === 'application/x-zip-compressed' || file.type === 'application/zip' || file.name.endsWith('.zip')) ? 'zip' : 'error';
-        const reader = new FileReader;
-        
-        showSnack('Loading data...');
-        reader.onload = async () => {
-            try {
-                if (!reader.result) return;
+/** Opens a project: a game saved from the compatibility mode goes on with its own engine. */
+async function openProject(raw: any) {
+    const mark = compatMark(raw);
+    if (mark) {
+        const src = await openCompat(raw, mark);
+        showSnack(`This game was made for ${engineName(src)}. It keeps its own engine.`);
+        return;
+    }
+    await initializeApp(AppSchema.parse(removeNulls(raw)));
+    showSnack('Data loaded successfully.');
+}
 
-                if (ext === 'json') {
-                    const raw = JSON.parse(reader.result as string);
-                    const mark = compatMark(raw);
-                    if (mark) {
-                        const src = await openCompat(raw, mark);
-                        showSnack(`This game was made for ${engineName(src)}. It keeps its own engine.`);
-                        return;
-                    }
-                    const cleanedData = removeNulls(raw);
-                    const parsed = AppSchema.safeParse(cleanedData);
-
-                    if (parsed.success) {
-                        await initializeApp(parsed.data);
-                        showSnack('Data loaded successfully.');
-                    } else {
-                        showSnack('Failed to load data.');
-                        console.error(parsed.error);
-                    }
-                } else if (ext === 'zip') {
-                    const zip = await new JSZip().loadAsync(reader.result as ArrayBuffer);
-                    const requests: Promise<void>[] = [];
-                    const imgMap: Map<string, string> = new Map();
-                    let jFile: JSZip.JSZipObject | undefined;
-
-                    for (const fileName of Object.keys(zip.files)) {
-                        const zFile = zip.files[fileName];
-
-                        if (fileName.endsWith('.json')) {
-                            jFile = zFile;
-                        } else if (/\.[^\.]+$/.test(fileName)) {
-                            requests.push(
-                                zFile.async('blob').then((blob) => {
-                                    return new Promise<void>((resolve) => {
-                                        const r = new FileReader();
-                                        r.onload = () => {
-                                            const mimeType = getMimeFromBlob(fileName);
-                                            const dataUrl = (r.result as string).replace(
-                                                'data:application/octet-stream',
-                                                `data:${mimeType}`
-                                            );
-                                            imgMap.set(fileName, dataUrl);
-                                            resolve();
-                                        }
-                                        r.readAsDataURL(blob);
-                                    });
-                                })
-                            );
-                        }
-                    }
-                    await Promise.all(requests);
-
-                    if (jFile) {
-                        const jsonStr = await jFile.async('string');
-                        const cleanedData = removeNulls(JSON.parse(jsonStr));
-                        const parsed = AppSchema.safeParse(cleanedData);
-
-                        if (parsed.success) {
-                            await initializeApp(parsed.data);
-                            replaceImages(imgMap);
-                            showSnack('Data loaded successfully.');
-                        } else {
-                            showSnack('Failed to load data.');
-                            console.error(parsed.error);
-                        }
-                    }
-                }
-            } catch (error) {
-                showSnack('Failed to load data.');
-                console.error(error);
-            }
-        }
-        
-        if (ext === 'json') {
-            reader.readAsText(file);
-        } else if (ext === 'zip') {
-            reader.readAsArrayBuffer(file);
-        } else {
-            showSnack('Invalid file type.');
-        }
+export async function loadFromDisk(files: FileList | null) {
+    const file = files?.[0];
+    if (!file) return;
+    const isJson = file.type === 'application/json' || file.name.endsWith('.json');
+    if (!isJson && !/zip/.test(file.type) && !file.name.endsWith('.zip')) {
+        showSnack('Invalid file type.');
+        return;
+    }
+    showSnack('Loading data...');
+    try {
+        const raw = isJson ? JSON.parse(await file.text()) : await projectFromZip(await JSZip.loadAsync(await file.arrayBuffer()));
+        if (raw) await openProject(raw);
+        else showSnack('There is no project.json in this archive.');
+    } catch (error) {
+        showSnack('Failed to load data.');
+        console.error(error);
     }
 }
 export function exportData(data: Row | Choice | Addon[] | Score[] | Requireds[], type: string) {
@@ -111,19 +51,8 @@ export function exportData(data: Row | Choice | Addon[] | Score[] | Requireds[],
 
         return;
     }
-    const saveData = { version: appVersion, ...data };
-    const str = JSON.stringify(saveData);
-    const blob = new Blob([str], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    const filename = `${!Array.isArray(data) && 'id' in data ? data.id || type : type}_${getTimestamp()}.${type}`;
-    
-    a.href = url;
-    a.download = filename;
-    a.click();
-
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-
+    const name = !Array.isArray(data) && 'id' in data ? data.id || type : type;
+    saveFile(JSON.stringify({ version: appVersion, ...data }), `${name}_${getTimestamp()}.${type}`);
     showSnack(`The exported ${type} has been downloaded.`);
 }
 // Requirements of an imported element (its own, its scores', addons' and choices') in today's format.
@@ -190,107 +119,5 @@ export async function importData(valueTypeFiles: FileList | null, num: number, t
     } finally {
         menuVariables.importType = '';
         menuVariables.parent = null;
-    }
-}
-function getMimeFromBlob(str: string) {
-    const ext = str.split('.').pop()?.toLowerCase();
-    const mt: Record<string, string> = {
-        jpg: 'image/jpeg',
-        svg: 'image/svg+xml',
-        ico: 'image/x-icon'
-    }
-
-    return ext ? (mt[ext] || `image/${ext}`) : 'application/octet-stream';
-}
-function replaceFields(obj: any, keysToReplace: string[], imgMap: Map<string, string>) {
-    for (let i = 0; i < keysToReplace.length; i++) {
-        const key = keysToReplace[i];
-
-        if (typeof obj[key] === 'string') {
-            const img = imgMap.get(obj[key]);
-
-            if (img) {
-                obj[key] = img;
-            }
-        }
-    }
-}
-function replaceImages(imgMap: Map<string, string>) {
-    const styleKeysToReplace = ['backgroundImage', 'rowBackgroundImage', 'objectBackgroundImage', 'addonBackgroundImage', 'rowBorderImage', 'objectBorderImage', 'addonBorderImage'];
-    const imageKeyToReplace = ['image'];
-    const choiceKeysToReplace = ['image', 'bgImage'];
-
-    replaceFields(app.styling, styleKeysToReplace, imgMap);
-
-    for (let i = 0; i < app.rows.length; i++) {
-        const row = app.rows[i];
-
-        if (typeof row.styling !== 'undefined') {
-            replaceFields(row.styling, styleKeysToReplace, imgMap);
-        }
-        replaceFields(row, imageKeyToReplace, imgMap);
-
-        for (let j = 0; j < row.objects.length; j++) {
-            const choice = row.objects[j];
-
-            if (typeof choice.styling !== 'undefined') {
-                replaceFields(choice.styling, styleKeysToReplace, imgMap);
-            }
-            replaceFields(choice, choiceKeysToReplace, imgMap);
-
-            for (let k = 0; k < choice.addons.length; k++) {
-                const addon = choice.addons[k];
-
-                replaceFields(addon, choiceKeysToReplace, imgMap);
-            }
-        }
-    }
-    
-    for (let i = 0; i < app.backpack.length; i++) {
-        const row = app.backpack[i];
-
-        if (typeof row.styling !== 'undefined') {
-            replaceFields(row.styling, styleKeysToReplace, imgMap)
-        }
-        replaceFields(row, imageKeyToReplace, imgMap);
-
-        for (let j = 0; j < row.objects.length; j++) {
-            const choice = row.objects[j];
-
-            if (typeof choice.styling !== 'undefined') {
-                replaceFields(choice.styling, styleKeysToReplace, imgMap);
-            }
-            replaceFields(choice, choiceKeysToReplace, imgMap);
-
-            for (let k = 0; k < choice.addons.length; k++) {
-                const addon = choice.addons[k];
-
-                replaceFields(addon, choiceKeysToReplace, imgMap);
-            }
-        }
-    }
-
-    if (typeof app.rowDesignGroups !== 'undefined') {
-        for (let i = 0; i < app.rowDesignGroups.length; i++) {
-            const dGroup = app.rowDesignGroups[i];
-
-            if (typeof dGroup.styling !== 'undefined') {
-                replaceFields(dGroup.styling, styleKeysToReplace, imgMap);
-            }
-        }
-    }
-
-    if (typeof app.objectDesignGroups !== 'undefined') {
-        for (let i = 0; i < app.objectDesignGroups.length; i++) {
-            const dGroup = app.objectDesignGroups[i];
-
-            if (typeof dGroup.styling !== 'undefined') {
-                replaceFields(dGroup.styling, styleKeysToReplace, imgMap);
-            }
-        }
-    }
-
-    if (typeof app.viewerConfig !== 'undefined') {
-        replaceFields(app.viewerConfig, ['loadingBgImage', 'favicon'], imgMap);
     }
 }

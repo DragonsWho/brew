@@ -70,10 +70,10 @@
     import { app, currentComponent, currentTheme, activatedMap, tmpActivatedMap } from '$core/store/state/app.svelte';
     import { appVersion } from '$core/store/constants';
     import { bgmPlayer, waitingBgmList, bgmVariables } from '$core/store/media/bgm.svelte';
-    import { initBuildSaves } from '$core/store/persist/saves.svelte';
+    import { buildSlots } from '$core/store/persist/saves.svelte';
     import { snackbarVariables } from '$core/store/state/ui.svelte';
     import { isMediaSupport } from '$core/store/export/image';
-    import { initStoreSaves } from '$lib/store/editor/autosave';
+    import { initProjectSlots } from '$lib/store/editor/project-slots';
     import { getDate, setShortcut } from '$lib/store/editor/ui-misc';
     import { useAltMenu } from '$lib/store/editor/state.svelte';
     import { onDestroy, onMount } from 'svelte';
@@ -163,8 +163,8 @@
             bgmVariables: bgmVariables
         };
         autoModeWatcher();
-        initStoreSaves();
-        initBuildSaves();
+        initProjectSlots();
+        buildSlots.init();
         
         if (app.enableShortcut) {
             window.addEventListener('keydown', setShortcut);

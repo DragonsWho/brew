@@ -40,14 +40,7 @@
                     </div>
                 {/if}
                 <div class="py-3 px-5 col-12">
-                    {#if choice.image && !app.hideImages}
-                        <button type="button" onclickcapture={() => {imgDialog.currentDialog = 'appImageUpload', imgDialog.data = choice, imgDialog.imgProp = 'image'}} class="btn--image-background">
-                            <img src={choice.image} alt="" loading="lazy" class="btn--image" style="max-height: 175px"/>
-                        </button>
-                    {/if}
-                    <Button onclickcapture={() => {imgDialog.currentDialog = 'appImageUpload', imgDialog.data = choice, imgDialog.imgProp = 'image'}} variant="raised">
-                        <Label>Change Image</Label>
-                    </Button>
+                    <ImageButton image={!app.hideImages && choice.image} pick={() => pickImage(choice, 'image')} size="max-height: 175px;" />
                 </div>                    
                 <div class="row g-1 px-2 py-2">
                     <div class="col-12">
@@ -120,135 +113,47 @@
                     {/each}
                     {#if app.useDesignGroupBtn}
                         <Wrapper text="L: Add to Design Group<br>R: Context Menu">
-                            <IconButton disabled={choice.isActive} onclickcapture={() => { 
-                                if (typeof choice.objectDesignGroups === 'undefined') choice.objectDesignGroups = [];
-                                choice.objectDesignGroups.push('');
-                            }} oncontextmenu={(e: MouseEvent) => { dGroupContext(e, choice)}}><i class="mdi mdi-pencil"></i></IconButton>
+                            <IconButton disabled={choice.isActive} onclickcapture={() => joinGroup(choice, 'objectDesignGroups')} oncontextmenu={(e: MouseEvent) => dGroupContext(e, choice)}><i class="mdi mdi-pencil"></i></IconButton>
                         </Wrapper>
                     {/if}
                 </div>
                 <Accordion>
-                {#if choice.scores && choice.scores.length > 0}
-                    <Panel class="bordered-panel{panelScore ? ' on-top' : ''}" bind:open={panelScore} variant="unelevated" conditionalRender={true}>
-                        <Header class="p-0">
-                            Scores: {choice.scores.length}
-                        </Header>
-                        <AcdContent style="overflow:visible">
-                            {#if panelScore}
-                            <div class="row gy-4">
-                                {#each choice.scores as score, i (score)}
-                                    <div class="col-12 p-0">
-                                        <EditScore score={score} data={choice} num={i} />
-                                        <Button onclickcapture={() => {choice.scores.splice(i, 1); scoreSet.delete(score.idx)}} class="w-100 mt-1" variant="raised" disabled={choice.isActive}>
-                                            <Label>Delete</Label>
-                                        </Button>
-                                    </div>
+                <ListPanel title="Scores" items={choice.scores} spaced remove={(i) => removeScore(choice, i)} isLocked={() => choice.isActive}>
+                    {#snippet entry(score, i)}<EditScore {score} data={choice} num={i} />{/snippet}
+                </ListPanel>
+                <ListPanel title="Addons" items={choice.addons} spaced remove={(i) => removeAddon(choice, i)} isLocked={(addon) => !!addon.isActive}>
+                    {#snippet top()}
+                        <Wrapper text="Applies only when the choice image template is left or right." innerClass="mt-3 p-0">
+                            <Toggle of={choice} key="useSeperateAddon" class="col-12 p-0" clear>Use Seperate Layout</Toggle>
+                        </Wrapper>
+                        <div class="col-12 p-0 mt-0">
+                            <Select bind:value={choice.addonJustify} label="Addon Justify" variant="filled">
+                                {#each justifies as justify (justify)}
+                                    <Option value={justify}>{justify}</Option>
                                 {/each}
-                            </div>
-                            {/if}
-                        </AcdContent>
-                    </Panel>
-                {/if}
-                {#if choice.addons && choice.addons.length > 0}
-                    <Panel class="bordered-panel{panelAddon ? ' on-top' : ''}" bind:open={panelAddon} variant="unelevated" conditionalRender={true}>
-                        <Header class="p-0">
-                            Addons: {choice.addons.length}
-                        </Header>
-                        <AcdContent style="overflow:visible">
-                            {#if panelAddon}
-                            <div class="row gy-4">
-                                <Wrapper text="Applies only when the choice image template is left or right." innerClass="mt-3 p-0">
-                                    <Toggle of={choice} key="useSeperateAddon" class="col-12 p-0" clear>Use Seperate Layout</Toggle>
-                                </Wrapper>
-                                <div class="col-12 p-0 mt-0">
-                                    <Select bind:value={choice.addonJustify} label="Addon Justify" variant="filled">
-                                        {#each justifies as justify (justify)}
-                                            <Option value={justify}>{justify}</Option>
-                                        {/each}
-                                    </Select>
-                                </div>
-                                {#each choice.addons as addon, i (addon)}
-                                    <div class="col-12 p-0">
-                                        <EditAddon row={row} choice={choice} addon={addon} index={i} isBackpack={isBackpack} />
-                                        <Button disabled={addon.isActive} onclickcapture={() => deleteAddon(i)} class="w-100 mt-1" variant="raised">
-                                            <Label>Delete</Label>
-                                        </Button>
-                                    </div>
-                                {/each}
-                            </div>
-                            {/if}
-                        </AcdContent>
-                    </Panel>
-                {/if}
-                {#if choice.requireds && choice.requireds.length > 0}
-                    <Panel class="bordered-panel{panelReq ? ' on-top' : ''}" bind:open={panelReq} variant="unelevated" conditionalRender={true}>
-                        <Header class="p-0">
-                            Requirements: {choice.requireds.length}
-                        </Header>
-                        <AcdContent style="overflow:visible">
-                            {#if panelReq}
-                            <div class="row">
-                                {#each choice.requireds as req, i (req)}
-                                    <div class="{(req.requireds && req.requireds.length > 0) || req.type === 'or' ? 'col-12' : reqCol} p-2">
-                                        <EditRequired required={req} data={choice} index={i} />
-                                        <Button onclickcapture={() => choice.requireds.splice(i, 1)} class="w-100 mt-1" variant="raised" disabled={choice.isActive}>
-                                            <Label>Delete</Label>
-                                        </Button>
-                                    </div>
-                                {/each}
-                            </div>
-                            {/if}
-                        </AcdContent>
-                    </Panel>
-                {/if}
-                {#if choice.groups && choice.groups.length > 0}
-                    <Panel class="bordered-panel{panelGroup ? ' on-top' : ''}" bind:open={panelGroup} variant="unelevated" conditionalRender={true}>
-                        <Header class="p-0">
-                            Groups: {choice.groups.length}
-                        </Header>
-                        <AcdContent style="overflow:visible">
-                            {#if panelGroup}
-                            <div class="row">
-                                {#each choice.groups, i}
-                                    <div class="col-12 p-0 pb-2">
-                                        <EditGroup choice={choice} index={i} />
-                                        <Button onclickcapture={() => deleteGroup(i)} class="w-100 mt-1" variant="raised" disabled={choice.isActive}>
-                                            <Label>Delete</Label>
-                                        </Button>
-                                    </div>
-                                {/each}
-                            </div>
-                            {/if}
-                        </AcdContent>
-                    </Panel>
-                {/if}
-                {#if app.useDesignGroupBtn && choice.objectDesignGroups && choice.objectDesignGroups.length > 0}
-                    <Panel class="bordered-panel{panelDGroup ? ' on-top' : ''}" bind:open={panelDGroup} variant="unelevated" conditionalRender={true}>
-                        <Header class="p-0">
-                            Design Groups: {choice.objectDesignGroups.length}
-                        </Header>
-                        <AcdContent style="overflow:visible">
-                            {#if panelDGroup}
-                            <div class="row">
-                                {#each choice.objectDesignGroups, i}
-                                    <div class="col-12 p-0 pb-2">
-                                        <ObjectDesignGroup choice={choice} index={i} />
-                                        <Button onclickcapture={() => deleteDesignGroup(i)} class="w-100 mt-1" variant="raised">
-                                            <Label>Delete</Label>
-                                        </Button>
-                                    </div>
-                                {/each}
-                            </div>
-                            {/if}
-                        </AcdContent>
-                    </Panel>
+                            </Select>
+                        </div>
+                    {/snippet}
+                    {#snippet entry(addon, index)}<EditAddon {row} {choice} {addon} {index} {isBackpack} />{/snippet}
+                </ListPanel>
+                <ListPanel title="Requirements" items={choice.requireds} remove={(i) => choice.requireds.splice(i, 1)} isLocked={() => choice.isActive}
+                    entryClass={(req) => `${req.requireds?.length > 0 || req.type === 'or' ? 'col-12' : reqCol} p-2`}>
+                    {#snippet entry(required, i)}<EditRequired {required} data={choice} index={i} />{/snippet}
+                </ListPanel>
+                <ListPanel title="Groups" items={choice.groups} remove={(i) => leaveGroup(choice, 'groups', i)} isLocked={() => choice.isActive} entryClass="col-12 p-0 pb-2">
+                    {#snippet entry(_, index)}<EditGroup choice={choice} {index} />{/snippet}
+                </ListPanel>
+                {#if app.useDesignGroupBtn}
+                    <ListPanel title="Design Groups" items={choice.objectDesignGroups} remove={(i) => leaveGroup(choice, 'objectDesignGroups', i)} entryClass="col-12 p-0 pb-2">
+                        {#snippet entry(_, index)}<EditGroup {choice} {index} kind="objectDesignGroups" />{/snippet}
+                    </ListPanel>
                 {/if}
                 <Panel class="bordered-panel" variant="unelevated">
                     <Header class="p-0">
                         Functions:
                     </Header>
                     <AcdContent class="p-0">
-                        <Functions {choice} {col6} {isBackpack} {templates} {toggleAutoActive} hasAddons={!!sAddons} />
+                        <Functions {choice} {col6} {isBackpack} {templates} {toggleAutoActive} {hasAddons} />
                     </AcdContent>
                 </Panel>
                 </Accordion>
@@ -258,6 +163,8 @@
 </div>
 
 <script lang="ts">
+    import ImageButton from './ImageButton.svelte';
+    import { pickImage } from '$lib/store/editor/ui-misc';
     import Toggle from '$core/shared/Toggle.svelte';
     import { showPlacement } from './lab/placement-motion';
     let advanced = $state(false);
@@ -265,29 +172,27 @@
     import { lab } from './lab/flags.svelte';
     import Functions from './Object/Functions.svelte';
     import Accordion, { Panel, Header, Content as AcdContent} from '$lib/custom/accordion';
-    import Button, { Label } from '@smui/button';
     import Card, { Content as CardContent } from '@smui/card';
     import IconButton, { Icon } from '@smui/icon-button';
     import EditAddon from './Object/EditAddon.svelte';
-    import ObjectDesignGroup from './Object/EditDesignGroup.svelte';
     import EditGroup from './Object/EditGroup.svelte';
     import EditRequired from './Object/EditRequired.svelte';
+    import ListPanel from './Object/ListPanel.svelte';
     import EditScore from './Object/EditScore.svelte';
     import Select, { Option } from '$core/custom/select/index';
     import Textfield from '$core/custom/textfield/index';
     import Tiptap from '$lib/store/Tiptap.svelte';
     import { Wrapper } from '$core/custom/tooltip/index';
 	import type { Choice, ChoiceOptions, Row } from '$core/store/types';
-	import { app, choiceMap, groupMap, objectWidths, tmpActivatedMap, objectDesignMap, winWidth, scoreSet } from '$core/store/state/app.svelte';
+	import { app, choiceMap, objectWidths, tmpActivatedMap, winWidth } from '$core/store/state/app.svelte';
 	import { choiceTemplates as templates } from './options';
-	import { generateId } from '$core/store/text/labels';
-	import { checkRequirements } from '$core/store/engine/requirements';
+	import { shownAddons } from '$core/shared/shown-addons';
 	import { responsiveColClass } from '$core/store/layout/columns';
-	import { dlgVariables, imgDialog } from '$core/store/state/ui.svelte';
+	import { dlgVariables } from '$core/store/state/ui.svelte';
 	import { selectObject, deselectObject, selectedOneMore, selectedOneLess } from '$core/store/engine/select';
     import MoveHandle from './lab/MoveHandle.svelte';
     import { addChoice } from '../store/editor/rows';
-    import { commitChoiceId, insertChoice, removeAddon, removeChoice } from '$lib/store/editor/objects';
+    import { addScore, commitChoiceId, insertChoice, joinGroup, leaveGroup, removeAddon, removeChoice, removeScore } from '$lib/store/editor/objects';
     import { choiceContext, scoreContext, addonContext, requiredContext, groupContext, dGroupContext } from '$lib/store/editor/clipboard';
     
     const { row, choice, index, bCreatorMode, isBackpack, mainDiv, isSearch = false }: { row: Row, choice: Choice, index: number, bCreatorMode: boolean, isBackpack?: boolean, mainDiv?: HTMLDivElement, isSearch?: boolean } = $props();
@@ -324,7 +229,7 @@
         'mdi mdi-group': 'Group',
     };
     const choiceBottomToolbarButtons = [{
-        action: () => { createNewScore() },
+        action: () => { addScore(choice) },
         contextAction: (e: MouseEvent) => { scoreContext(e, choice) },
         text: 'L: Create Score<br>R: Context Menu',
         icon: 'mdi mdi-numeric-9-plus-box'
@@ -339,7 +244,7 @@
         text: 'L: Create Requirement<br>R: Context Menu',
         icon: 'mdi mdi-key-plus'
     }, {
-        action: () => { choice.groups.push('') },
+        action: () => { joinGroup(choice, 'groups') },
         contextAction: (e: MouseEvent) => { groupContext(e, choice) },
         text: 'L: Add to Group<br>R: Context Menu',
         icon: 'mdi mdi-group'
@@ -348,35 +253,13 @@
 
     // svelte-ignore state_referenced_locally
     const options: ChoiceOptions = {linkedObjects: [], mainDiv: mainDiv, bCreatorMode: bCreatorMode, isBackpack: isBackpack, isOverDlg: false, isOverImg: false};
-    const sAddons = $derived.by(() => {
-        const list = choice.addons;
-        if (!list || list.length === 0) return null;
-        
-        const result = [];
-        for (let i = 0; i < list.length; i++) {
-            const addon = list[i];
-            if (addon.isSelectable === true && (!row.unselAddonRemoved || addon.isActive) && (!row.isResultRow || addon.isActive) && (app.showAllAddons > 0 || (!addon.hideAddon || choice.isActive) && (addon.showAddon || checkRequirements(addon.requireds)))) result.push(addon);
-        }
-        return result.length === 0 ? null : result;
-    });
-
-    let panelScore = $state(false);
-    let panelReq = $state(false);
-    let panelAddon = $state(false);
-    let panelGroup = $state(false);
-    let panelDGroup = $state(false);
+    const hasAddons = $derived(!!shownAddons(row, choice, true));
 
     let width = $state(0);
     let choiceId = '';
 
-    let col6 = $derived.by(() => {
-        if (width > 278) return 'col-6';
-        else return 'col-12';
-    });
-    let reqCol = $derived.by(() => {
-        if (width > 600) return 'col-6';
-        else return 'col-12';
-    })
+    const col6 = $derived(width > 278 ? 'col-6' : 'col-12');
+    const reqCol = $derived(width > 600 ? 'col-6' : 'col-12');
 
     $effect(() => {
         if (mainDiv) options.mainDiv = mainDiv;
@@ -401,43 +284,7 @@
         });
     }
 
-    function createNewScore() {
-        if (typeof choice.scores === 'undefined') choice.scores = [];
-        choice.scores.push({
-            idx: generateId(0, 5, 's'),
-            id: '',
-            value: 0,
-            type: '',
-            requireds: [],
-            beforeText: app.defaultBeforePoint,
-            afterText: app.defaultAfterPoint,
-            showScore: app.defaultUseShowScore
-        });
-    }
-
     const cloneObject = () => insertChoice(row, choice, index + 1);
-
-    function deleteGroup(num: number) {
-        const group = groupMap.get(choice.groups[num]);
-        choice.groups.splice(num, 1);
-        if (typeof group !== 'undefined') {
-            const elementIndex = group.elements.indexOf(choice.id);
-            const rowElementIndex = group.rowElements.indexOf(row.id);
-            if (elementIndex !== -1) group.elements.splice(elementIndex, 1);
-            if (rowElementIndex !== -1) group.rowElements.splice(rowElementIndex, 1);
-        }
-    }
-
-    function deleteDesignGroup(num: number) {
-        if (choice.objectDesignGroups) {
-            const group = objectDesignMap.get(choice.objectDesignGroups[num]);
-            choice.objectDesignGroups.splice(num, 1);
-            if (typeof group !== 'undefined') {
-                const elementIndex = group.elements.indexOf(choice.id);
-                if (elementIndex !== -1) group.elements.splice(elementIndex, 1);
-            }
-        }
-    }
 
     function deleteObject() {
         // A result row shows choices of other rows.
@@ -454,8 +301,6 @@
             if (e.detail.action === 'accept') remove();
         };
     }
-
-    const deleteAddon = (num: number) => removeAddon(choice, num);
 
     function moveChoiceLeft() {
         if (index > 0) {
@@ -529,5 +374,4 @@
             }
         }
     }
-
 </script>

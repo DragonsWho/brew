@@ -1,32 +1,17 @@
 import { app, groupMap } from '$core/store/state/app.svelte';
 import { dlgVariables } from '$core/store/state/ui.svelte';
-import { menuVariables } from '$lib/store/editor/state.svelte';
-import { insertChoice, insertRow, moveChoices, removeRow } from '$lib/store/editor/objects';
-import { removeAnchor, showSnack } from '$lib/store/editor/ui-misc';
+import { copyOf, insertChoice, insertRow, moveChoices, removeRow } from '$lib/store/editor/objects';
+import { openMenu, showSnack } from '$lib/store/editor/ui-misc';
 import { clearClipboard } from '$lib/store/editor/clipboard';
 import { exportData } from '$lib/store/editor/import-export';
 import type { Row } from '$core/store/types';
-import { tick } from 'svelte';
 
 // Row commands of the creator. `list` is app.rows or app.backpack; the bookkeeping is in objects.ts.
 
 export function rowContext(e: MouseEvent, row: Row, num: number) {
-    const target = e.currentTarget as HTMLElement;
-    e.preventDefault();
-    target.blur();
-    if (menuVariables.isOpen) {
-        menuVariables.isOpen = false;
-        removeAnchor();
-    }
-    menuVariables.anchor = target.parentElement;
-    menuVariables.copy = () => copyRow(row);
-    menuVariables.paste = () => pasteRow(num);
-    menuVariables.clear = () => clearClipboard(0);
-    menuVariables.export = () => exportData(row, 'row');
-    menuVariables.importType = 'row';
-    menuVariables.importNum = num + 1;
-    tick().then(() => {
-        menuVariables.isOpen = true;
+    openMenu(e, {
+        copy: () => copyRow(row), paste: () => pasteRow(num), clear: () => clearClipboard(0), export: () => exportData(row, 'row'),
+        importType: 'row', importNum: num + 1,
     });
 }
 
@@ -64,9 +49,7 @@ export function createNewRow(index: number, list = app.rows) {
 }
 
 export function copyRow(row: Row) {
-    if (typeof app.tmpRow === 'undefined') app.tmpRow = [];
-    app.tmpRow.length = 0;
-    app.tmpRow.push(JSON.parse(JSON.stringify(row)));
+    app.tmpRow = [copyOf(row)];
     showSnack('Copied to clipboard.');
 }
 

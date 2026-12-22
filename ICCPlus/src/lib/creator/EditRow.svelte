@@ -61,14 +61,7 @@
                         <Label>Open Button Settings</Label>
                     </Button>
                 {:else}
-                    {#if row.image && !app.hideImages}
-                        <button type="button" onclickcapture={() => {imgDialog.currentDialog = 'appImageUpload'; imgDialog.data = row; imgDialog.imgProp = 'image';}} class="btn--image-background">
-                            <img src={row.image} alt="" loading="lazy" class="btn--image" style="max-height:140px;"/>
-                        </button>
-                    {/if}
-                    <Button onclickcapture={() => {imgDialog.currentDialog = 'appImageUpload'; imgDialog.data = row; imgDialog.imgProp = 'image';}} variant="raised">
-                        <Label>Change Image</Label>
-                    </Button>
+                    <ImageButton image={!app.hideImages && row.image} pick={() => pickImage(row, 'image')} />
                 {/if}
                 
             </div>
@@ -281,7 +274,7 @@
             <i class="mdi {listOpen ? 'mdi-chevron-up' : 'mdi-chevron-down'}" aria-hidden="true"></i>
         </button>
         <button aria-label="Add requirement" title="Add requirement · Right-click for clipboard"
-            onclick={rowActions[0].action} oncontextmenu={reqContext}>
+            onclick={rowActions[0].action} oncontextmenu={(e) => requiredContext(e, row)}>
             <i class="mdi mdi-plus" aria-hidden="true"></i>
         </button>
     </div>
@@ -312,6 +305,8 @@
 {/snippet}
 
 <script lang="ts">
+    import ImageButton from './ImageButton.svelte';
+    import { pickImage } from '$lib/store/editor/ui-misc';
     import Toggle from '$core/shared/Toggle.svelte';
     import { showPlacement } from './lab/placement-motion';
     import AppRowSettings from './AppRowSettings.svelte';
@@ -327,13 +322,10 @@
     import { app, objectWidths } from '$core/store/state/app.svelte';
     import { rowTemplates as templates, rowJustifies as justifies } from './options';
     import { commitRowId } from '$lib/store/editor/objects';
-    import { dlgVariables, snackbarVariables, imgDialog } from '$core/store/state/ui.svelte';
+    import { dlgVariables } from '$core/store/state/ui.svelte';
     import { getGroups } from '$lib/store/editor/id-lists.svelte';
     import { getGroupLabel } from '$lib/store/editor/labels';
-    import { pasteObject, clearClipboard } from '$lib/store/editor/clipboard';
-    import { menuVariables } from '$lib/store/editor/state.svelte';
-    import { removeAnchor } from '$lib/store/editor/ui-misc';
-    import { exportData } from '$lib/store/editor/import-export';
+    import { pasteObject, requiredContext } from '$lib/store/editor/clipboard';
     import { addChoice } from '$lib/store/editor/rows';
     import type { Row, Requireds } from '$core/store/types';
     import { reqSentence } from './lab/req-sentence';
@@ -347,7 +339,6 @@
         'mdi mdi-key-plus': 'Requirement',
         'mdi mdi-cog': 'Row settings',
     };
-    import { tick } from 'svelte';
     import Tiptap from '$lib/store/Tiptap.svelte';
 
     const { row, width }: { row: Row, width: number } = $props();
@@ -401,7 +392,7 @@
     }];
     const rowActions = [{
         action: () => { dlgVariables.currentDialog = 'appRequirement'; dlgVariables.data = row; dlgVariables.isWord = false; },
-        contextAction: (e: MouseEvent) => { reqContext(e) },
+        contextAction: (e: MouseEvent) => requiredContext(e, row),
         text: 'L: Create Requirement<br>R: Context Menu',
         icon: 'mdi mdi-key-plus'
     }, {
@@ -443,53 +434,6 @@
         }
     }
 
-    function reqContext(e: MouseEvent) {
-        const target = e.currentTarget as HTMLElement;
-        e.preventDefault();
-        target.blur();
-        if (menuVariables.isOpen) {
-            menuVariables.isOpen = false;
-            removeAnchor();
-        }
-        menuVariables.anchor = target.parentElement;
-        menuVariables.copy = () => copyRequireds();
-        menuVariables.paste = () => pasteRequired();
-        menuVariables.clear = () => clearClipboard(2);
-        menuVariables.export = () => exportData(row.requireds, 'req');
-        menuVariables.parent = row;
-        menuVariables.importType = 'req';
-        tick().then(() => {
-            menuVariables.isOpen = true;
-        });
-    }
-
-    function copyRequireds() {
-        if (row.requireds && row.requireds.length > 0) {
-            if (typeof app.tmpRequired === 'undefined') app.tmpRequired = [];
-            app.tmpRequired.length = 0;
-            for (let i = 0; i < row.requireds.length; i++) {
-                const required = JSON.parse(JSON.stringify(row.requireds[i]));
-                app.tmpRequired.push(required);
-            }
-            snackbarVariables.labelText = 'Copied to clipboard.';
-            snackbarVariables.isOpen = true;
-        } else {
-            snackbarVariables.labelText = 'Nothing to copy.';
-            snackbarVariables.isOpen = true;
-        }
-    }
-
-    function pasteRequired() {
-        if (typeof app.tmpRequired === 'undefined' || app.tmpRequired.length === 0) {
-            snackbarVariables.labelText = 'The clipboard is empty.';
-            snackbarVariables.isOpen = true;
-        } else {
-            for (var i = 0; i < app.tmpRequired.length; i++) {
-                const tmpRequired = JSON.parse(JSON.stringify(app.tmpRequired[i]));
-                row.requireds.push(tmpRequired);
-            }
-        }
-    }
 </script>
 <style>
     .compact-text { --bs-gutter-x:0; margin-inline:0; }

@@ -292,7 +292,7 @@ TS types: `Choice`, `ChoiceFunc`. Open type: other keys allowed.
 | `addons` * | `Addon[]` | – | v2.0.0 | 221 | – | addons |
 | `scores` * | `Score[]` | – | v2.0.0 (generic - not dated) | 417 | – | point costs/gains |
 | `groups` * | `string[]` | – | v2.0.0 (generic - not dated) | 126 | Object/EditGroup › Group | ids of groups the choice belongs to |
-| `objectDesignGroups` | `string[]` | – | v2.0.0 | 14 | Object/EditDesignGroup › Design Group | UI: Design Group |
+| `objectDesignGroups` | `string[]` | – | v2.0.0 | 14 | Object/EditGroup › Design Group | UI: Design Group |
 | `isPrivateStyling` | `boolean` | – | v2.0.0 | 167 | – | ? |
 | `privateFilterIsOn` | `boolean` | – | v2.0.0 | 71 | Design/AppFilter › <span class="title--text">Filter</span> | UI: <span class="title--text">Filter</span> |
 | `privateTextIsOn` | `boolean` | – | v2.0.0 | 68 | Design/AppText › <span class="title--text">Text</span> | UI: <span class="title--text">Text</span> |
