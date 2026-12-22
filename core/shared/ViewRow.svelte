@@ -119,7 +119,7 @@
     import { checkRequirements } from '../store/engine/requirements';
     import { replaceText } from '../store/text/words';
     import { snackbarVariables } from '../store/state/ui.svelte';
-    import { selectUpdateScore } from '../store/engine/activation';
+    import { selectUpdateScore } from '../store/engine/recalculate';
     import { selectedOneMore, selectedOneLess, deselectObject, selectObject } from '../store/engine/select';
     import { activateTempChoices } from '../store/engine/selection-queue';
     import { tooltip } from '../custom/tooltip/store.svelte';

@@ -1,13 +1,14 @@
 // Loading a build code: puts the saved choices back without their dialogs, sounds, delays and requirement checks.
 import { playSet } from './play-state';
-import { type Choice, type Row, type SelectableAddon, type ActivatedMap, type TempScore } from '../types';
-import { ACTIVE, ADD, DISABLED, SUBTRACT } from '../constants';
+import { type Choice, type Row, type SelectableAddon, type ActivatedMap, type PointType, type Score, type TempScore } from '../types';
+import { ADD, DISABLED, SUBTRACT } from '../constants';
 import { SvelteMap } from 'svelte/reactivity';
 import { activatedMap, app, choiceMap, groupMap, pointTypeMap, rowMap, tmpActivatedMap, variableMap, wordMap } from '../state/app.svelte';
 import { checkRequirements } from './requirements';
 import { selectDiscountOther } from './discount';
 import { setVariables, selectCalculateScore, selectModifyPoint, setScoreValue } from './points';
-import { addCount, cleanActivated, updateCount } from './activation';
+import { cleanActivated } from './activation';
+import { type At, applyDiscountSets, discounters, hasUses, isCounted, rounded, setCharged, shiftUses, shiftValue } from './recalculate';
 import { activateTempChoices } from './selection-queue';
 import { deselectMissingReq, selectEffectProc, selectHideContent } from './effects';
 import { countsInRow } from './select';
@@ -199,7 +200,7 @@ async function loadSelected(str: string, activatedIds: Set<string>) {
     loadShown(localChoice, entry.word, entry.img);
     tmpActivatedMap.delete(localChoice.id);
 
-    await updateScores(localChoice, localRow, tmpScores, 0);
+    await updateScores(localChoice, localRow, tmpScores);
 }
 
 /** One use of a multi-use choice; the entry is the same for every use. */
@@ -255,7 +256,7 @@ async function loadOneMore(str: string, activatedIds: Set<string>) {
         if (tmpAct.multiple === 0) tmpActivatedMap.delete(localChoice.id);
     }
 
-    await updateScores(localChoice, localRow, tmpScores, 0);
+    await updateScores(localChoice, localRow, tmpScores);
 }
 
 /** Random activation of a multi-use choice: every use has drawn `perUse` choices. Without a record all are guessed at the first use. */
@@ -323,268 +324,106 @@ async function loadOneLess(localChoice: AnyChoice, localRow: Row) {
 
     allowChoices(localChoice, SUBTRACT);
 
-    await updateScores(localChoice, localRow, tmpScores, 0);
+    await updateScores(localChoice, localRow, tmpScores);
 }
-async function updateScores(localChoice: AnyChoice, localRow: Row, tmpScores: TempScore, count: number, changedScores = new Set<string>()) {
-    const activated = Array.from(activatedMap.keys());
-
-    for (let i = 0; i < activated.length; i++) {
-        const id = activated[i];
+/** selectUpdateScore of recalculate.ts for a build code: nothing is deselected, points may pass below zero on the way. */
+async function updateScores(localChoice: AnyChoice, localRow: Row, tmpScores: TempScore, changedScores = new Set<string>()) {
+    for (const id of [...activatedMap.keys()]) {
         const cMap = choiceMap.get(id);
         if (typeof cMap === 'undefined') continue;
 
-        const aRow = cMap.row;
-        const aChoice = cMap.choice;
-        const thisTmpScores = new SvelteMap<string, number>();
-        const addSet = new Set<Choice | SelectableAddon>();
-        const removeSet = new Set<Choice | SelectableAddon>();
+        const { choice: aChoice, row: aRow } = cMap;
+        const isSelf = localChoice.id === id;
+        const moved: TempScore = new Map();
+        const added = new Set<AnyChoice>();
+        const removed = new Set<AnyChoice>();
         let isChanged = false;
         if (localChoice.useDiscountCount && !localChoice.appliedDisChoices) localChoice.appliedDisChoices = [];
-        for (let j = 0; j < aChoice.scores.length; j++) {
-            const aScore = aChoice.scores[j];
-            if (aScore.isNotRecalculateSelf && localChoice.id === id) continue;
-            if (aScore.isNotRecalculatable && localChoice.id !== id) continue;
 
+        for (const aScore of aChoice.scores) {
+            if (isSelf ? aScore.isNotRecalculateSelf : aScore.isNotRecalculatable) continue;
             const point = pointTypeMap.get(aScore.id);
             if (typeof point === 'undefined') continue;
+            const at: At = { choice: aChoice, row: aRow, score: aScore, point, isLoad: true };
 
-            const isActive = aChoice.isSelectableMultiple && aChoice.isMultipleUseVariable ? true : aScore.isActive;
-
-            if (aScore.appliedDiscount && aScore.isChangeDiscount && isActive && typeof aScore.tmpDisScore !== 'undefined' && localChoice.id !== aChoice.id) {
-                const mul = aChoice.multipleUseVariable;
-
-                if (aChoice.isSelectableMultiple && aChoice.isMultipleUseVariable && typeof aChoice.numMultipleTimesMinus !== 'undefined') {
-                    let isChangedMul = false;
-                    let totalScore = 0;
-                    for (let k = mul - 1; k >= 0; k--) {
-                        if (aChoice.isActive && aScore.isActiveMul && aScore.isActiveMul[k]) {
-                            let tmpScore = aScore.multiplyByTimes ? aScore.tmpDisScore * (k + 1) : aScore.tmpDisScore;
-                            point.startingSum += tmpScore;
-                            totalScore += tmpScore;
-                            isChangedMul = true;
-                        }
-                    }
-
-                    if (isChangedMul) {
-                        isChanged = true;
-                    }
-
-                    thisTmpScores.set(aScore.id, totalScore);
+            if (aScore.appliedDiscount && aScore.isChangeDiscount && (isCounted(aChoice) || aScore.isActive) && typeof aScore.tmpDisScore !== 'undefined' && !isSelf) {
+                if (hasUses(aChoice)) {
+                    const { hit, total } = shiftUses(at, aScore.tmpDisScore, aChoice.multipleUseVariable);
+                    if (hit) isChanged = true;
+                    moved.set(aScore.id, total);
                 } else if (!aChoice.isSelectableMultiple) {
                     point.startingSum += aScore.tmpDisScore;
-                    thisTmpScores.set(aScore.id, aScore.tmpDisScore);
+                    moved.set(aScore.id, aScore.tmpDisScore);
                     isChanged = true;
                 }
-
-                if (isChanged) {
-                    if (aScore.appliedDiscount && typeof aScore.discounts !== 'undefined') {
-                        for (let k = 0; k < aScore.discounts.length; k++) {
-                            const dc = aScore.discounts[k];
-
-                            if (dc.state === ACTIVE && dc.count !== DISABLED) {
-                                const cMap = choiceMap.get(dc.id);
-
-                                if (typeof cMap !== 'undefined') {
-                                    const dChoice = cMap.choice;
-
-                                    addSet.add(dChoice);
-                                }
-                            }
-                        }
-                    }
-                }
+                if (isChanged) for (const by of discounters(aScore)) added.add(by);
             }
             delete aScore.isChangeDiscount;
             delete aScore.tmpDisScore;
 
             if (!aChoice.isActive) break;
 
-            let isChangedExp = false;
-            let expVal = aScore.value;
+            let diff = 0;
             if (aScore.useExpression) {
                 const oldVal = aScore.value;
-                
-                setScoreValue(point, aScore, aChoice.isSelectableMultiple && aChoice.isMultipleUseVariable, aChoice.multipleUseVariable);
-                if (oldVal !== aScore.value) {
-                    expVal = oldVal - aScore.value;
-                    if (!isChangedExp) {
-                        isChangedExp = true;
-                    }
-                }
+                setScoreValue(point, aScore, isCounted(aChoice), aChoice.multipleUseVariable);
+                if (oldVal !== aScore.value) diff = oldVal - aScore.value;
             }
             if (!changedScores.has(aScore.idx)) {
-                const hasScore = localChoice && localChoice.scores.length > 0;
-                const scoreLeng = localChoice && localChoice.scores.length || 1;
-                for (let k = 0; k < scoreLeng; k++) {
+                for (const lScore of localChoice.scores.length > 0 ? localChoice.scores : [undefined]) {
                     if (!aChoice.isActive) break;
-                    
-                    const lScore = hasScore ? localChoice.scores[k] : null;
-                    const tmpScore = lScore ? (tmpScores.get(lScore.id) || 0) : 0;
-                    const lPoint = lScore ? pointTypeMap.get(lScore.id) : null;
-                    if (hasScore && !lPoint) continue;
-                    
-                    const afterSelected = checkRequirements(aScore.requireds);
-                    const tmpActivated = new SvelteMap<string, ActivatedMap>([...activatedMap].map(([key, value]) => [key, {...value}]));
-                    if (localChoice.isSelectableMultiple && localChoice.isMultipleUseVariable) {
-                        if (localChoice.multipleUseVariable === 0) {
-                            tmpActivated.delete(localChoice.id);
-                            localRow.currentChoices += 1;
-                        } else {
-                            tmpActivated.set(localChoice.id, {multiple: localChoice.multipleUseVariable + 1});
-                            if (localChoice.multipleUseVariable === 1) {
-                                localRow.currentChoices -= 1;
-                            }
-                        }
-                    } else {
-                        tmpActivated.delete(localChoice.id);
-                        localRow.currentChoices -= 1;
-                    }
-                    if (lPoint) lPoint.startingSum += tmpScore;
-                    const beforeSelected = checkRequirements(aScore.requireds, tmpActivated);
-                    if (localChoice.isSelectableMultiple && localChoice.isMultipleUseVariable) {
-                        if (localChoice.multipleUseVariable === 0) {
-                            localRow.currentChoices -= 1;
-                        } else if (localChoice.multipleUseVariable === 1) {
-                            localRow.currentChoices += 1;
-                        }
-                    } else {
-                        localRow.currentChoices += 1;
-                    }
-                    if (lPoint) lPoint.startingSum -= tmpScore;
-                    if (beforeSelected === afterSelected) continue;
 
-                    if (!aScore.setValue) setScoreValue(point, aScore, aChoice.isSelectableMultiple && aChoice.isMultipleUseVariable, aChoice.multipleUseVariable);
-                    let scoreVal = aScore.discountIsOn && typeof aScore.discountScore !== 'undefined' && aScore.appliedDiscount ? aScore.discountScore : aScore.value;
-                    scoreVal = point.allowFloat ? scoreVal : Math.floor(scoreVal);
-                    if (beforeSelected) {
-                        if (aChoice.isSelectableMultiple && aChoice.isMultipleUseVariable && typeof aChoice.numMultipleTimesMinus !== 'undefined') {
-                            const mul = aChoice.multipleUseVariable;
-                            
-                            for (let l = mul - 1; l >= 0; l--) {
-                                if (typeof aScore.isActiveMul === 'undefined') break;
-                                if (!aScore.isActiveMul[l]) continue;
-                                if (localChoice.id === aChoice.id && l < mul - 1) break;
+                    const lPoint = lScore && pointTypeMap.get(lScore.id);
+                    if (lScore && !lPoint) continue;
 
-                                const sValue = aScore.multiplyByTimes ? scoreVal * (l + 1) : scoreVal;
-                                point.startingSum += sValue;
-                                thisTmpScores.set(aScore.id, sValue);
-                                aScore.isActiveMul[l] = false;
-                            }
-                        } else if (!aChoice.isSelectableMultiple) {
-                            if (aScore.isActive) {
-                                point.startingSum += scoreVal;
-                                thisTmpScores.set(aScore.id, scoreVal);
-                                delete aScore.isActive;
-                            }
-                        }
+                    const isMet = checkRequirements(aScore.requireds);
+                    if (wasMetBefore(aScore, localChoice, localRow, lPoint, lScore ? tmpScores.get(lScore.id) || 0 : 0) === isMet) continue;
+
+                    if (!aScore.setValue) setScoreValue(point, aScore, isCounted(aChoice), aChoice.multipleUseVariable);
+                    const value = rounded(point, aScore.discountIsOn && typeof aScore.discountScore !== 'undefined' && aScore.appliedDiscount ? aScore.discountScore : aScore.value);
+                    setCharged(at, isMet, () => value, isSelf, moved);
+                    if (isMet) {
+                        for (const by of discounters(aScore)) added.add(by);
+                    } else {
                         if (aScore.setValue) delete aScore.setValue;
-                        if (aScore.appliedDiscount && typeof aScore.discounts !== 'undefined') {
-                            for (let k = 0; k < aScore.discounts.length; k++) {
-                                const dc = aScore.discounts[k];
-
-                                if (dc.state === ACTIVE && dc.count !== DISABLED) {
-                                    const cMap = choiceMap.get(dc.id);
-
-                                    if (typeof cMap !== 'undefined') {
-                                        const dChoice = cMap.choice;
-
-                                        if (!addSet.has(dChoice)) {
-                                            removeSet.add(dChoice);
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    } else {
-                        if (aChoice.isSelectableMultiple && aChoice.isMultipleUseVariable && typeof aChoice.numMultipleTimesMinus !== 'undefined') {
-                            const mul = aChoice.multipleUseVariable;
-                            if (typeof aScore.isActiveMul === 'undefined') aScore.isActiveMul = [];
-                            for (let l = mul - 1; l >= 0; l--) {
-                                if (aScore.isActiveMul[l]) continue;
-                                if (localChoice.id === aChoice.id && l < mul - 1) break;
-
-                                const sValue = aScore.multiplyByTimes ? scoreVal * (l + 1) : scoreVal;
-                                point.startingSum -= sValue;
-                                thisTmpScores.set(aScore.id, sValue);
-                                aScore.isActiveMul[l] = true;
-                            }
-                        } else if (!aChoice.isSelectableMultiple) {
-                            if (!aScore.isActive) {
-                                point.startingSum -= scoreVal;
-                                thisTmpScores.set(aScore.id, scoreVal);
-                                aScore.isActive = true;
-                            }
-                        }
-                        if (aScore.appliedDiscount && typeof aScore.discounts !== 'undefined') {
-                            for (let k = 0; k < aScore.discounts.length; k++) {
-                                const dc = aScore.discounts[k];
-
-                                if (dc.state === ACTIVE && dc.count !== DISABLED) {
-                                    const cMap = choiceMap.get(dc.id);
-
-                                    if (typeof cMap !== 'undefined') {
-                                        const dChoice = cMap.choice;
-
-                                        addSet.add(dChoice);
-                                    }
-                                }
-                            }
-                        }
+                        for (const by of discounters(aScore)) if (!added.has(by)) removed.add(by);
                     }
-                    if (!isChanged) {
-                        isChanged = true;
-                    }
+                    isChanged = true;
                     changedScores.add(aScore.idx);
                 }
             }
-            if (isChangedExp && !isChanged) {
-                if (aChoice.isSelectableMultiple && aChoice.isMultipleUseVariable && typeof aChoice.numMultipleTimesMinus !== 'undefined') {
-                    const mul = aChoice.multipleUseVariable;
-
-                    for (let l = mul - 1; l >= 0; l--) {
-                        if (typeof aScore.isActiveMul !== 'undefined' && aScore.isActiveMul[l]) {
-                            const sValue = aScore.multiplyByTimes ? expVal * (l + 1) : expVal;
-                            point.startingSum += sValue;
-                            thisTmpScores.set(aScore.id, sValue);
-                            isChanged = true;
-                        }
-                    }
-                } else if (!aChoice.isSelectableMultiple) {
-                    if (aScore.isActive) {
-                        point.startingSum += expVal;
-                        thisTmpScores.set(aScore.id, expVal);
-                        isChanged = true;
-                    }
-                }
-            }
+            if (diff !== 0 && !isChanged && shiftValue(at, diff, moved).hit) isChanged = true;
         }
-        if (removeSet.size > 0) {
-            const arr = Array.from(removeSet);
 
-            for (let i = 0; i < arr.length; i++) {
-                const dChoice = arr[i];
-
-                if (!addSet.has(dChoice)) await updateCount(aChoice, dChoice);
-            }
-        }
-        if (addSet.size > 0) {
-            const arr = Array.from(addSet);
-
-            for (let i = 0; i < arr.length; i++) {
-                const dChoice = arr[i];
-
-                if (aChoice.isSelectableMultiple && aChoice.isMultipleUseVariable && dChoice.countPerSelection && typeof dChoice.discountCount !== 'undefined') {
-                    for (let j = 0; j < Math.min(aChoice.multipleUseVariable, dChoice.discountCount); j++) {
-                        await addCount(aChoice, dChoice);
-                    }
-                } else {
-                    await addCount(aChoice, dChoice);
-                }
-            }
-        }
-        if (isChanged) await updateScores(aChoice, aRow, thisTmpScores, ++count, changedScores);
+        await applyDiscountSets(aChoice, added, removed, (by) =>
+            isCounted(aChoice) && by.countPerSelection && typeof by.discountCount !== 'undefined' ? Math.min(aChoice.multipleUseVariable, by.discountCount) : 1);
+        if (isChanged) await updateScores(aChoice, aRow, moved, changedScores);
     }
 }
+
+function wasMetBefore(score: Score, localChoice: AnyChoice, localRow: Row, lPoint: PointType | undefined, lValue: number) {
+    const map = new SvelteMap<string, ActivatedMap>([...activatedMap].map(([key, value]) => [key, {...value}]));
+    const uses = localChoice.multipleUseVariable;
+    let taken = 0;
+    if (!isCounted(localChoice)) {
+        map.delete(localChoice.id);
+        taken = -1;
+    } else if (uses === 0) {
+        map.delete(localChoice.id);
+        taken = 1;
+    } else {
+        map.set(localChoice.id, {multiple: uses + 1});
+        if (uses === 1) taken = -1;
+    }
+
+    localRow.currentChoices += taken;
+    if (lPoint) lPoint.startingSum += lValue;
+    const result = checkRequirements(score.requireds, map);
+    localRow.currentChoices -= taken;
+    if (lPoint) lPoint.startingSum -= lValue;
+    return result;
+}
+
 export async function activateProc(str: string) {
     const strList = str.split(',');
     const actList = new Set(strList.map(item => item.split('/ON#')[0]));

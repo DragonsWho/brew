@@ -46,7 +46,9 @@ function strip(v: any) {
   }
 }
 const light = () => JSON.stringify([a.pointTypes, a.words, a.variables, [...activatedMap], [...tmpActivatedMap]]);
-const state = () => JSON.stringify([a.rows, a.backpack, a.pointTypes, a.words, a.variables, a.groups, a.styling, a.showAllAddons, a.btnBackpackIsOn, a.hideBackpackBtn, a.fadeTransitionColor, a.fadeTransitionIsOn, a.fadeTransitionTime, [...activatedMap], [...tmpActivatedMap]]);
+// The order of the fields does not matter; sorting them is too slow for the projects of the corpus.
+const sorted = (_: string, v: any) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, v[k]])) : v);
+const state = () => JSON.stringify([a.rows, a.backpack, a.pointTypes, a.words, a.variables, a.groups, a.styling, a.showAllAddons, a.btnBackpackIsOn, a.hideBackpackBtn, a.fadeTransitionColor, a.fadeTransitionIsOn, a.fadeTransitionTime, [...activatedMap], [...tmpActivatedMap]], o.games[0]?.path ? undefined : sorted);
 
 /** Blocks of core/store/engine nobody has run, as the text of the compiled module: { file: [[start, end]], source }. */
 async function coverage() {

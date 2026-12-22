@@ -112,7 +112,7 @@ for (const g of games) {
   let a = ref.get(g.id), b = cand.get(g.id);
   steps += a.length;
   odd += a.filter((s) => /ERROR|LOST|UNFINISHED|CRASH/.test(s)).length;
-  if ([...a, ...b].some((s) => /HANG|LOOP/.test(s))) { hung++; continue; }
+  if ([...a, ...b].some((s) => /HANG|LOOP/.test(s))) { hung++; if (!o.random) console.log(`endless: ${g.id}: ${[a, b].map((t) => t.find((s) => /HANG|LOOP/.test(s)) ?? 'ends').join(' | ')}`); continue; }
   if (firstDiff(a, b) < 0) continue;
   // Games before it in the same process leave things behind when they break off: only a game played alone counts.
   [[a], [b]] = (await Promise.all([0, 1].map((side) => play(side, `alone${++alone}`, [g])))).map(([f]) => read(f).map((t) => t.trace));

@@ -33,7 +33,8 @@ map `tools/refactor/maps/store.json`); importers import from the module directly
 | `state/runtime.ts` | `rt`: mutable flags shared across modules (`isActivating`, `tempEffectTimer`, `requestId`, `audioContext`, …) |
 | `engine/select.ts` | entry points of play: `selectObject`, `deselectObject`, `selectedOneMore/Less` (multi-use). Each checks, waits (delay, dialogs, fade), then calls its `apply*`; the steps they share are small functions above them |
 | `engine/load-build.ts` | build codes: `loadActivated`, `activateProc`; entry format in `parseEntry` |
-| `engine/activation.ts` | `cleanActivated`, forced/random activation, counts, `select/deselectUpdateScore` (largest functions) |
+| `engine/activation.ts` | `cleanActivated`, forced/random activation, discount counts |
+| `engine/recalculate.ts` | after a choice changes: scores of the other selected choices (`select/deselectUpdateScore`); its steps are shared with `updateScores` of `load-build.ts` and must stay synchronous |
 | `engine/effects.ts` | side effects of a choice: activate/deactivate others, hide content, word/image dialogs, scroll |
 | `engine/points.ts` | point checks and changes, variables; shared `simulateModifiedSum` / `undoModifiedSum` helpers (former 3 copies each) |
 | `engine/discount.ts` | discounts (`calcStackDiscount`, select/deselect discount, shared helpers) |
