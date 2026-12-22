@@ -56,6 +56,16 @@ export const NOTES: LabNote[] = [
         why: 'The old demo was one row of two cards. How a thing is made is seen fastest in a game that has it.',
     },
     {
+        id: 'stamps', group: 'Choice card', title: 'Mark cards from the toolbar',
+        what: 'Mark cards on the toolbar: Several times, Only a text, and your groups. Drag one onto a card, or click it and then click cards one after another; the cards that have it are marked, a second click takes it off. In paint mode a ready look can be dragged onto one card or row.',
+        why: 'Counted in 146 real games: 67 % have cards taken several times, 53 % cards that are only a text, 47 % groups with 18 800 cards in them, each put there through a form.',
+    },
+    {
+        id: 'scroll-map', group: 'Workspace', title: 'The scroll bar shows the rows',
+        what: 'Instead of the scroll bar: a colored piece for every row, as long as the row; the frame is what is on the screen. Point at it for the names, click or drag to go there.',
+        why: 'A game has dozens of rows of very different length; the plain bar says nothing about where they are.',
+    },
+    {
         id: 'picture-edges', group: 'Look', title: 'Pictures: drag the edges',
         what: 'Point at the picture of a row or a card: its edges can be dragged. Above or below the text this is its width, beside the text the share between the two. Point at a heading: its own width. Ctrl+Z takes it back.',
         why: 'A picture of a row takes the whole width by default, or exactly half beside the text; both can be changed, but only by a number in the design menu.',

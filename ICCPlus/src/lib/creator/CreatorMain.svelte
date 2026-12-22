@@ -71,6 +71,7 @@
     {/if}
     {#if bCreatorMode && !preview && lab('quick-prices')}<PriceEditor />{/if}
     {#if barEdit}<PointEditor />{/if}
+    {#if lab('scroll-map') && studio && !preview && !paint.on && mainDiv}<ScrollMap canvas={mainDiv} />{/if}
     {#if paint.on && bCreatorMode && !preview}<Paint />
     {:else if bCreatorMode && !preview && !rule.data && (lab('picture-edges') || lab('picture-frame') || lab('picture-drop'))}<PictureTools />{/if}
     {#if rule.data && bCreatorMode && !preview}{#key rule.data}<RuleEditor data={rule.data} />{/key}{/if}
@@ -267,6 +268,7 @@
     import RuleEditor from './lab/RuleEditor.svelte';
     import { rule, takeOver } from './lab/rule.svelte';
     import Paint from './lab/Paint.svelte';
+    import ScrollMap from './lab/ScrollMap.svelte';
     import PictureTools from './lab/PictureTools.svelte';
     import { paint } from './lab/paint.svelte';
     import { buildDemo } from './lab/demo';

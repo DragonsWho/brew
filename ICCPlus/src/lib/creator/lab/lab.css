@@ -53,6 +53,7 @@ body.lab-studio.studio-dark, body.lab-quiet-tools.studio-dark {
     --panel:#222224; --header:#303034; --ink:#e4e4e8; --accent:#ff4358;
     --action:#494950; --input:#19191b;
 }
+body:has(.map) aside[aria-label="Insert tools"] { right:20px; }
 body .s-main.studio-main { margin-left:0 !important; }
 .studio-main :is(.pointBar,.music-player) { max-width:100% !important; }
 .studio-return { position:fixed; left:0; top:50%; z-index:50; background:var(--panel); color:var(--ink); border:0; padding:10px; border-radius:0 8px 8px 0; font:500 14px system-ui; }

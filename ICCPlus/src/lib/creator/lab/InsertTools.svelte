@@ -7,11 +7,12 @@
     import { paint } from './paint.svelte';
     import { price, putInPocket } from './price.svelte';
     import { pasteRow } from '$lib/store/editor/rows';
+    import { addGroup, canStamp, has, nameOf, toggle, type Stamp } from '$lib/store/editor/stamps';
     import { reqSentence } from './req-sentence';
 
     let { canvas, insertRow }: { canvas: HTMLDivElement; insertRow: (index: number) => void } = $props();
-    type Mode = 'row' | 'choice' | 'paste' | 'pasteRow' | 'price' | 'pocket';
-    type Target = { row: number; choice?: number; card?: Choice; label: string; rect: DOMRect; isPocket?: boolean };
+    type Mode = 'row' | 'choice' | 'paste' | 'pasteRow' | 'price' | 'pocket' | 'stamp';
+    type Target = { row: number; choice?: number; card?: Choice; any?: Choice; label: string; rect: DOMRect; isPocket?: boolean };
     let mode = $state<Mode>();
     type Origin = { row: number; index?: number };
     let moving = $state<Origin>();
@@ -24,7 +25,10 @@
     // A price the player does not see, taken to the pocket of its card or back.
     let hidden: { choice: Choice; score: Score } | undefined;
     let hiddenText = $state('');
-    const dragged = $derived(mode === 'pocket' ? hiddenText : mode === 'price' ? (pointTypeMap.get(pointId ?? '') ?? app.pointTypes[0])?.name || 'Points' : '');
+    let stamp = $state<Stamp>();
+    const dragged = $derived(mode === 'pocket' ? hiddenText : mode === 'stamp' && stamp ? nameOf(stamp) : mode === 'price' ? (pointTypeMap.get(pointId ?? '') ?? app.pointTypes[0])?.name || 'Points' : '');
+    let marks = $state(false); // the list of what can be put on cards is open
+    let newGroup = $state('');
     let target = $state<Target>();
     let pointer: { x: number; y: number } | undefined;
 
@@ -34,8 +38,13 @@
         if (press && canvas.hasPointerCapture(press.id)) canvas.releasePointerCapture(press.id);
         press = drag = undefined;
         target = pointer = hidden = price.moving = undefined;
-        clipboard = false;
+        clipboard = marks = false;
     }
+    function pickStamp(next: Stamp) {
+        select('stamp');
+        stamp = next;
+    }
+    const stampOf = (text = ''): Stamp => text === 'many' || text === 'info' ? { kind: text } : { kind: 'group', id: text.slice(6) };
 
     function grip(e: MouseEvent) {
         const el = e.target instanceof Element && e.target.closest('.move-choice, .move-row');
@@ -50,7 +59,8 @@
         if (!e.isPrimary || e.button !== 0) return;
         const origin = grip(e);
         const tool = origin ? (origin.index === undefined ? 'row' : 'choice') : e.target instanceof Element && e.target.closest<HTMLElement>('[data-drag-tool]')?.dataset.dragTool;
-        if (tool === 'row' || tool === 'choice' || tool === 'paste' || tool === 'price' || tool === 'pocket') {
+        if (tool === 'row' || tool === 'choice' || tool === 'paste' || tool === 'price' || tool === 'pocket' || tool === 'stamp') {
+            if (tool === 'stamp') stamp = stampOf((e.target as Element).closest<HTMLElement>('[data-stamp]')?.dataset.stamp);
             if (tool === 'pocket') {
                 const el = (e.target as Element).closest<HTMLElement>('[data-score]')!;
                 const choice = choiceMap.get(el.closest<HTMLElement>('[data-card]')?.dataset.card ?? '')?.choice as Choice | undefined;
@@ -76,17 +86,17 @@
                 price.open = undefined;
                 price.moving = hidden?.choice;
             }
-            clipboard = false;
+            clipboard = marks = false;
         }
         drag = { x:e.clientX, y:e.clientY };
-        if (mode === 'paste' || mode === 'price' || mode === 'pocket') aim(e);
+        if (mode === 'paste' || mode === 'price' || mode === 'pocket' || mode === 'stamp') aim(e);
     }
 
     function release(e: PointerEvent) {
         if (!press || e.pointerId !== press.id) return;
         press = undefined;
         if (!drag) return;
-        if (mode === 'paste' || mode === 'price' || mode === 'pocket') place(e);
+        if (mode === 'paste' || mode === 'price' || mode === 'pocket' || mode === 'stamp') place(e);
         else targets?.drop(e.clientX, e.clientY);
         if (drag) select();
     }
@@ -126,6 +136,12 @@
     function locate(x: number, y: number): Target | undefined {
         const elements = document.elementsFromPoint(x, y);
         if (mode === 'price') return locateCard(elements);
+        if (mode === 'stamp') {
+            const hit = locateCard(elements), card = hit?.any;
+            if (!hit || !card || !stamp) return;
+            const isFree = canStamp(stamp, card);
+            return { ...hit, card: isFree ? card : undefined, label: !isFree ? 'Deselect this choice first' : has(stamp, card) ? `Take off: ${nameOf(stamp)}` : `Put on: ${nameOf(stamp)}` };
+        }
         if (mode === 'pocket') return locatePocket(elements);
         const section = elements.find(el => el.hasAttribute('data-place-row'));
         if (!section || !canvas.contains(section)) return;
@@ -145,7 +161,7 @@
         const row = Number(el.closest<HTMLElement>('[data-place-row]')?.dataset.placeRow);
         const card = el.dataset.card === undefined ? app.rows[row]?.objects[Number(el.dataset.placeChoice)] : choiceMap.get(el.dataset.card)?.choice as Choice;
         if (!card) return;
-        return { row, card: canReprice(card) ? card : undefined, label: canReprice(card) ? 'Drop the price here' : 'Deselect this choice first', rect: el.getBoundingClientRect() };
+        return { row, any: card, card: canReprice(card) ? card : undefined, label: canReprice(card) ? 'Drop the price here' : 'Deselect this choice first', rect: el.getBoundingClientRect() };
     }
 
     // Only on its own card: into the pocket or out of it.
@@ -156,20 +172,32 @@
         return { row: 0, isPocket: !!pocket, label: pocket ? 'Put into the pocket' : 'Keep on the card', rect: (pocket ?? card).getBoundingClientRect() };
     }
 
+    // The cards that have it.
+    const marked = $derived.by(() => {
+        if (mode !== 'stamp' || !stamp) return '';
+        const cards = app.rows.flatMap((row) => row.objects.filter((card) => has(stamp!, card)).map((card) => `[data-card="${CSS.escape(card.id)}"]`));
+        return cards.length ? `:is(${cards}){outline:3px solid #2f6fd0 !important;outline-offset:-3px}:is(${cards})::after{content:${JSON.stringify(nameOf(stamp))} !important;position:absolute !important;inset:-9px auto auto 12px !important;width:auto !important;height:auto !important;opacity:1 !important;z-index:6;padding:1px 9px;border-radius:9px;background:#2f6fd0;color:#fff;font:600 12px/17px system-ui}:is(${cards}){position:relative;overflow:visible !important}` : '';
+    });
     function aim(e: MouseEvent) {
         pointer = { x: e.clientX, y: e.clientY };
         target = locate(pointer.x, pointer.y);
     }
 
     function refresh() {
-        if ((mode === 'paste' || mode === 'price') && pointer) target = locate(pointer.x, pointer.y);
+        if ((mode === 'paste' || mode === 'price' || mode === 'stamp') && pointer) target = locate(pointer.x, pointer.y);
     }
 
     function place(e: MouseEvent) {
         const hit = locate(e.clientX, e.clientY);
         if (!hit) return;
         const action = mode;
-        if (action === 'price' && !hit.card) return;
+        if ((action === 'price' || action === 'stamp') && !hit.card) return;
+        if (action === 'stamp') {
+            toggle(stamp!, hit.card!);
+            if (drag) select();
+            else aim(e); // the next card
+            return;
+        }
         if (action === 'pocket') {
             putInPocket(hidden!.score, !!hit.isPocket);
             return select();
@@ -200,7 +228,7 @@
         placeRow={mode === 'choice' ? undefined : mode === 'pasteRow' ? pasteRow : insertRow} />
 {:else if mode}
     <button class="aim" aria-label="Place item" onpointermove={aim} onclick={place}></button>
-    {#if (mode === 'price' || mode === 'pocket') && drag}
+    {#if (mode === 'price' || mode === 'pocket' || mode === 'stamp') && drag}
         <span class="lifted" style:left={drag.x + 'px'} style:top={drag.y + 'px'}>{dragged}</span>
     {/if}
     {#if target}
@@ -209,7 +237,7 @@
             style:width={r.width+'px'} style:height={r.height+'px'}></div>
     {/if}
     <div class="hint">
-        {target?.label ?? (mode === 'price' ? 'Choose a card' : mode === 'pocket' ? 'Drop it on its card or into the pocket there' : 'Choose a row or card in edit mode')}
+        {target?.label ?? (mode === 'stamp' && stamp ? `${nameOf(stamp)}: click cards` : mode === 'price' ? 'Choose a card' : mode === 'pocket' ? 'Drop it on its card or into the pocket there' : 'Choose a row or card in edit mode')}
         <button aria-label="Cancel placement" onclick={() => select()}>Esc ×</button>
     </div>
 {/if}
@@ -229,6 +257,23 @@
         <button title="Paint" aria-label="Paint" onclick={() => { select(); paint.on = true; }}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 3L9.500 13.500M7 13.500c-3 0-3.500 2-3.500 4S3 20.500 2 21c5 .8 8-1 8-4 0-2-1.200-3.500-3-3.500z" stroke-linecap="round"/></svg>
         </button>
+    {/if}
+    {#if lab('stamps')}
+        <button title="Mark cards" aria-label="Mark cards" aria-expanded={marks} aria-pressed={mode === 'stamp'} onclick={() => { const open = !marks && mode !== 'stamp'; select(); marks = open; }}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h7zM20 13h-5a2 2 0 0 0-2 2v5"/></svg>
+        </button>
+    {/if}
+    {#if marks}
+        <section class="marks">
+            <p>Drag onto a card, or click and then click cards.</p>
+            {@render chip({ kind: 'many' }, 'many', 'more than once')}
+            {@render chip({ kind: 'info' }, 'info', 'cannot be taken')}
+            <strong>Groups</strong>
+            {#each app.groups as group (group.id)}{@render chip({ kind: 'group', id: group.id }, 'group:' + group.id, `${group.elements.length} ${group.elements.length === 1 ? 'card' : 'cards'}`)}{/each}
+            <form onsubmit={(e) => { e.preventDefault(); if (newGroup.trim()) pickStamp({ kind: 'group', id: addGroup(newGroup.trim()).id }); newGroup = ''; }}>
+                <input placeholder="New group…" aria-label="New group" bind:value={newGroup} />
+            </form>
+        </section>
     {/if}
     <button title="Clipboard" aria-label="Clipboard" aria-expanded={clipboard} onclick={() => { const open = !clipboard; select(); clipboard = open; }}>
         <i class="mdi mdi-clipboard-outline"></i>
@@ -252,7 +297,19 @@
     {/if}
 </aside>
 
+{#snippet chip(what: Stamp, key: string, hint: string)}
+    <button data-drag-tool="stamp" data-stamp={key} onclick={() => pickStamp(what)}>{nameOf(what)}<em>{hint}</em></button>
+{/snippet}
+{#if mode === 'stamp' && stamp}
+    <svelte:element this={'style'}>{marked}</svelte:element>
+{/if}
+
 <style>
+    .marks strong { display:block; margin-top:10px; }
+    .marks button { display:flex; justify-content:space-between; align-items:baseline; gap:10px; padding:7px 10px; margin-top:5px; }
+    .marks em { font-size:12px; font-style:normal; opacity:.7; text-align:right; }
+    .marks { max-height:70vh; overflow:auto; }
+    .marks input { width:100%; height:34px; margin-top:5px; padding:0 10px; border:0; border-radius:6px; background:var(--input); color:inherit; font:inherit; }
     aside, .hint { position:fixed; z-index:62; display:flex; align-items:center; }
     aside, .hint, section { color:var(--ink); background:var(--panel); box-shadow:0 2px 12px #0003; border:1px solid #80838b66; font:14px/1.4 system-ui; border-radius:10px; padding:4px; }
     aside { top:50%; right:6px; transform:translateY(-50%); flex-direction:column; }

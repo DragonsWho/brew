@@ -70,7 +70,7 @@
 
 <style>
     .add-card { position:absolute; left:50%; bottom:-15px; z-index:4; translate:-50% 0; width:30px; height:30px; padding:0; border:0; border-radius:50%; color:#fff; background:var(--action, #454955); box-shadow:0 2px 8px #0005; opacity:0; transition:opacity .15s, scale .15s; }
-    :global(.row-bg:hover) > :global(.row) > .add-card, :global([data-place-row]:hover) .add-card, .add-card:focus-visible { opacity:.55; }
+    :global([data-place-row]:hover) .add-card, .add-card:focus-visible { opacity:.55; }
     .add-card:hover { opacity:1 !important; scale:1.15; }
     .first { opacity:.55; }
     svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:2.4; stroke-linecap:round; }

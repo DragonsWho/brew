@@ -1,6 +1,6 @@
 <!-- Paint mode: click anything on the page, change its look here; or put on a ready look. -->
 <svelte:window onclickcapture={pick} ondblclickcapture={hold} onmousedowncapture={hold} onpointermove={aim} onscrollcapture={() => over = undefined}
-    onkeydowncapture={keys} />
+    onkeydowncapture={keys} ondragover={lookOver} ondragend={() => over = undefined} ondrop={lookDropped} />
 <svelte:element this={'style'}>{marks}</svelte:element>
 {#if over}
     <div class="over" style:left={over.rect.x + 'px'} style:top={over.rect.y + 'px'} style:width={over.rect.width + 'px'} style:height={over.rect.height + 'px'}><span>{NAME[over.part]}</span></div>
@@ -81,7 +81,7 @@
             {/if}
             <button class="all" onclick={() => dialog = part}>All settings</button>
         {:else}
-            <p class="lead">Click anything on the page to paint it. Or take a ready look:</p>
+            <p class="lead">Click anything on the page to paint it. Or take a ready look – dragged onto a card or a row, it goes only there:</p>
             {#if worn && app.rows.some((row) => row.isPrivateStyling || row.objects.some((choice) => choice.isPrivateStyling))}
                 <p>Some rows or cards keep a look of their own. <button onclick={() => dropOwn(app.rows.flatMap((row) => [row, ...row.objects]).filter((item) => item.isPrivateStyling))}>Repaint them too</button></p>
             {/if}
@@ -103,7 +103,7 @@
     import { checkRequirements } from '$core/store/engine/requirements';
     import type { Choice, Row } from '$core/store/types';
     import { contrast, hexOf } from '$lib/store/editor/color';
-    import { canUndo, dropOwn, exceptions, paintOver, scopeOf, styleFor, undo, type Scope, type Values } from '$lib/store/editor/paint.svelte';
+    import { canUndo, dropOwn, exceptions, paintOver, scopeOf, styleFor, undo, type Place, type Scope, type Values } from '$lib/store/editor/paint.svelte';
     import { textFonts } from '$lib/store/editor/state.svelte';
     import AppBackground from '../Design/AppBackground.svelte';
     import AppChoiceDesign from '../Design/AppChoiceDesign.svelte';
@@ -114,7 +114,7 @@
     import AppRowImage from '../Design/AppRowImage.svelte';
     import AppText from '../Design/AppText.svelte';
     import { isPicture, LOOKS, styleOf, useFonts, type Look } from './looks';
-    import Looks from './Looks.svelte';
+    import Looks, { LOOK } from './Looks.svelte';
     import { paint } from './paint.svelte';
 
     type Part = 'page' | 'head' | 'rowTitle' | 'rowText' | 'rowImage' | 'card' | 'title' | 'text' | 'price' | 'image' | 'addonTitle' | 'addonText' | 'bar';
@@ -198,15 +198,28 @@
         return [...new Set(used.filter(Boolean).map((c) => hexOf(c as string)[0].toLowerCase()))].slice(0, 9);
     });
 
-    function wear(next: Look) {
+    function wear(next: Look, to: Scope = 'all', place: Place = {}) {
         const values = styleOf(next);
         for (const [image, prefix] of [['backgroundImage', 'is'], ['rowBackgroundImage', 'isRow'], ['objectBackgroundImage', 'isObject']]) {
-            if (isPicture(app.styling[image])) for (const key of [image, `${prefix}BackgroundRepeat`, `${prefix}BackgroundFitIn`, `${prefix}BackgroundOverlay`]) delete values[key];
+            if (isPicture(styleFor(image, to, place)[image])) for (const key of [image, `${prefix}BackgroundRepeat`, `${prefix}BackgroundFitIn`, `${prefix}BackgroundOverlay`]) delete values[key];
         }
-        paintOver('all', {}, values);
+        paintOver(to, place, to === 'row' ? { ...values, bgColorIsOn: true } : values);
         useFonts(next.fonts, textFonts);
     }
 
+    function lookOver(e: DragEvent) {
+        if (!e.dataTransfer?.types.includes(LOOK)) return;
+        const found = isMine(e.target as Element) ? undefined : find(e);
+        over = found?.row && { part: found.choice ? 'card' : 'page', rect: (found.choice ? found.el.closest('[data-card]')! : found.el.closest('.row-bg') ?? found.el).getBoundingClientRect() };
+        if (over) e.preventDefault();
+    }
+    function lookDropped(e: DragEvent) {
+        const next = LOOKS.find((x) => x.name === e.dataTransfer?.getData(LOOK)), found = next && find(e);
+        over = undefined;
+        if (!next || !found?.row) return;
+        e.preventDefault();
+        wear(next, found.choice ? 'one' : 'row', { row: found.row, choice: found.choice });
+    }
     // A text is hit on its letters only: beside them it is the card or the heading.
     function lettersOf(el: Element) {
         const range = document.createRange();
@@ -274,7 +287,7 @@
     // Everything the next change will reach lights up for a moment.
     const WHERE: Record<Part, string> = { page: '.row-bg', head: '.row-header', rowTitle: '.row-header h2', rowText: '.row-header p', rowImage: '.row-header img', card: '', title: 'h3', text: 'p.mb-0', price: '.price p', image: 'img', addonTitle: '.addon h3', addonText: '.addon p', bar: '.pointBar' };
     const marks = $derived.by(() => {
-        const base = '[data-place-row],[data-place-row] *{cursor:crosshair !important}[data-place-row] :is(.choice-edit-button,.row-edit-button,.rule-key.on-card){display:none !important}@media(min-width:1000px){.ab-0{margin-right:330px}.ab-0 .pointBar{width:calc(100% - 330px) !important;right:330px !important}.lab-panel{right:342px !important}}';
+        const base = '[data-place-row],[data-place-row] *{cursor:crosshair !important}[data-place-row] :is(.choice-edit-button,.row-edit-button,.rule-key.on-card,.add-card){display:none !important}@media(min-width:1000px){.ab-0{margin-right:330px}.ab-0 .pointBar{width:calc(100% - 330px) !important;right:330px !important}.lab-panel{right:342px !important}}';
         if (!at || !part) return base;
         const row = app.rows.indexOf(at.row!);
         const card = scope === 'one' ? `[data-card="${CSS.escape(at.choice!.id)}"]` : '[data-card]';

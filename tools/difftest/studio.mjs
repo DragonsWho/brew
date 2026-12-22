@@ -75,6 +75,30 @@ async function startOfGame(base) {
     await demo.getByText('“Good night, Ada,” says the moon.').first().waitFor();
     assert.equal(await demo.locator('[data-place-row="8"] .choice').count(), 5);
 
+    // Marks: a group clicked onto two cards, off one of them; "Several times" dragged onto a third.
+    const pocket = demo.locator('[data-place-row="2"] [data-card]');
+    const spot = async (i) => { const box = await pocket.nth(i).boundingBox(); return [box.x + 60, box.y + 70]; };
+    await pocket.nth(0).evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await demo.getByRole('button', { name: 'Mark cards' }).click();
+    await demo.getByLabel('New group').fill('Burdens');
+    await demo.keyboard.press('Enter');
+    for (const i of [0, 3, 0]) await demo.mouse.click(...await spot(i));
+    await demo.keyboard.press('Escape');
+    await demo.getByRole('button', { name: 'Mark cards' }).click();
+    const chip = await demo.getByRole('button', { name: /Several times/ }).boundingBox();
+    await demo.mouse.move(chip.x + 20, chip.y + 10);
+    await demo.mouse.down();
+    await demo.mouse.move(...await spot(2), { steps: 5 });
+    await demo.mouse.up();
+    assert.deepEqual(await demo.evaluate(() => [window.debugApp.groups.map((x) => [x.name, x.elements]), window.debugApp.rows[2].objects.map((x) => !!x.isSelectableMultiple)]),
+        [[['Burdens', ['a-letter-you-never-sent']]], [false, false, true, false]]);
+
+    // The scroll bar as a map: a click near its end shows the last rows.
+    const map = await demo.getByRole('scrollbar', { name: 'Rows' }).boundingBox();
+    await demo.mouse.click(map.x + map.width - 4, map.y + map.height * .95);
+    assert.ok(await demo.evaluate(() => scrollY > document.documentElement.scrollHeight * .6));
+    await demo.mouse.move(300, 300);
+
     // Its companions go into the other game: points and the cards they need are known there or left out.
     await demo.locator('[data-place-row="4"]').getByRole('button', { name: /content-copy|Clone/ }).or(demo.locator('[data-place-row="4"] .mdi-content-copy')).first().click();
     await page.getByRole('button', { name: 'Clipboard' }).click();

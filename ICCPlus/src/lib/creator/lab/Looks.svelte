@@ -7,7 +7,7 @@
     {#each LOOKS.filter((look) => mood === 'All' || look.mood === mood) as look (look.name)}
         {@const { head, card, taken, bar, fonts: [titleFont, textFont] } = look}
         {@const frame = (color: string) => `border:${Math.min(card.width ?? 1, 2)}px ${card.style ?? 'solid'} ${color}; border-radius:${Math.min(look.radius, 12)}px; text-align:${look.align ?? 'center'}`}
-        <button class="look" aria-label={look.name} aria-pressed={current === look.name} onclick={() => onpick(look)}>
+        <button class="look" aria-label={look.name} aria-pressed={current === look.name} draggable={!blank} ondragstart={(e) => e.dataTransfer?.setData(LOOK, look.name)} onclick={() => onpick(look)}>
             <span class="page" style="background:{look.pattern ? `url('${look.pattern}') ` : ''}{look.page}">
                 <span class="head" style="color:{head.title}; background:{head.gradient ? `linear-gradient(${head.gradient})` : head.bg ?? 'none'}; border:{head.border ? `1px solid ${head.border}` : 0}; border-radius:{Math.min(look.radius, 8)}px; font-family:'{titleFont}'">{look.name}</span>
                 <span class="cards">
@@ -23,6 +23,11 @@
         </button>
     {/each}
 </div>
+
+<script module lang="ts">
+    /** Type of a dragged look; the data is its name. */
+    export const LOOK = 'application/x-cafeicc-look';
+</script>
 
 <script lang="ts">
     import { onMount } from 'svelte';
