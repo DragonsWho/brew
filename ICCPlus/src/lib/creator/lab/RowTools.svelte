@@ -41,7 +41,8 @@
         showPlacement(number);
     }
 
-    // Right of the title, wherever the look and the picture put it; over its end when there is no room.
+    // Right of the title, wherever the look and the picture put it; over its end when there is no room. Without a title the cards begin
+    // there: above their tools.
     $effect(() => {
         void [isClosed, row.template, row.image, row.isButtonRow, row.isSimpleEditMode];
         const section = node.parentElement!, sizes = new ResizeObserver(place);
@@ -53,7 +54,9 @@
             const half = isGhost ? size * 2.1 : 52;
             const right = !isEmpty ? it.right : style.textAlign === 'left' ? it.left + half * 2 : it.left + it.width / 2 + half;
             const x = right - box.left + 14, isRoom = x < box.width - 270;
-            at = { x: isRoom ? x : Math.max(8, box.width - 270), y: Math.max(3, it.top - box.top + (isRoom ? (isEmpty && !isGhost ? 0 : it.height / 2) - 14 : -22)) };
+            const y = Math.max(3, it.top - box.top + (isRoom ? (isEmpty && !isGhost ? 0 : it.height / 2) - 14 : -22));
+            const cards = isEmpty && !isGhost ? section.querySelector('.card-tools')?.getBoundingClientRect() : undefined;
+            at = { x: isRoom ? x : Math.max(8, box.width - 270), y: cards?.height ? Math.min(y, cards.top - box.top - node.offsetHeight - 3) : y };
         }
         void tick().then(() => {
             title = section.querySelector<HTMLElement>('.fold-title, .row-header h2 > .in-place-text');

@@ -66,6 +66,17 @@ async function startOfGame(base) {
     await card('Costs').waitFor();
     const height = await demo.evaluate(() => document.documentElement.scrollHeight);
     assert.ok(height < 1150, `the cheat sheet is ${height} px long`);
+    // A row of an older game without a title: its tools stand above those of its cards, not among them.
+    const bars = await demo.evaluate(async () => {
+        const app = window.debugApp, row = app.rows[1], was = [app.editorReadableIds, row.title, row.titleText];
+        [app.editorReadableIds, row.title, row.titleText] = [false, '', ''];
+        await new Promise((done) => setTimeout(done, 300));
+        const section = document.querySelector('[data-place-row="1"]'), end = section.querySelector('.row-tools').getBoundingClientRect().bottom;
+        const tops = [...section.querySelectorAll('.card-tools')].map((el) => el.getBoundingClientRect().top);
+        [app.editorReadableIds, row.title, row.titleText] = was;
+        return { end, top: Math.min(...tops) };
+    });
+    assert.ok(bars.end <= bars.top, `tools of a row over those of a card: ${JSON.stringify(bars)}`);
     const taken = () => demo.evaluate(() => window.debugApp.rows.flatMap((row) => row.objects.filter((x) => x.isActive).map((x) => x.id)));
     const sums = () => demo.evaluate(() => window.debugApp.pointTypes.map((x) => x.startingSum));
     const does = async (titles, ids, points) => {

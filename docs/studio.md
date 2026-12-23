@@ -114,7 +114,7 @@ experiment.
 Run the editor locally, then run
 `DIFFTEST_CHROME=/usr/bin/chromium node tools/difftest/studio.mjs http://localhost:8192/`.
 The test uses a fresh browser context and a generated example. It needs no catalog data.
-28. No bars between rows (`page-tools`). `RowTools.svelte` stands right of the title (measured, any template), `CardTools.svelte` on the
+28. No bars between rows (`page-tools`). `RowTools.svelte` stands right of the title (measured, any template; no title: above the tools of the cards), `CardTools.svelte` on the
     corner of a card: at rest the grip, the key if something is needed, the note. The pencil opens a small window with the everyday
     settings (`RowPanel`, `CardPanel` in `SidePanel`), its last button `FormDrawer.svelte`: the old forms at the side of the page.
     A collapsed row (`FoldedRow.svelte`) is its title in the letters of the game and the row in small: as many cards a line, their
