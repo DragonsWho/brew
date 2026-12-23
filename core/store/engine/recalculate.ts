@@ -126,7 +126,8 @@ const stepBack = ({ choice, row }: At, options: ChoiceOptions) => hasUses(choice
 
 /** The requirement of a score as it was before localChoice was selected (or deselected) and moved `lPoint` by `lValue`. */
 function wasMetBefore(score: Score, localChoice: AnyChoice, localRow: Row, isSelected: boolean, lPoint: PointType | undefined, lValue: number) {
-    const map = new SvelteMap<string, ActivatedMap>([...activatedMap].map(([key, value]) => [key, {...value}]));
+    if (!score.requireds?.length) return true; // most of them: asked for every price of every selected choice at every click
+    const map = new SvelteMap<string, ActivatedMap>(activatedMap); // its values are only read
     const counted = isCounted(localChoice);
     const now = counted ? localChoice.multipleUseVariable : Number(isSelected);
     const was = isSelected ? now - 1 : now + 1;

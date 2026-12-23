@@ -1,0 +1,122 @@
+// Automatic players: what `play` takes and gives. Everything in here is plain data: it goes through postMessage and can be kept.
+
+/** How a player chooses. All go from the first row to the last and then look once more at what has opened since.
+ *  random: takes at random what is open. spender: takes until nothing more can be paid. saver: little, and only what is cheap for it.
+ *  dear: the most expensive first. drawbacks: first everything that gives points. theme: what goes with the cards it already has. */
+export const STYLES = ['random', 'spender', 'saver', 'dear', 'drawbacks', 'theme'] as const;
+export type Style = typeof STYLES[number];
+
+export type PlayOptions = {
+    /** 300 if not given. They are shared out evenly between the styles. */
+    runs?: number;
+    styles?: readonly Style[];
+    /** The same seed, project, runs and styles give the same result (unless stopped or out of time). */
+    seed?: number;
+    /** After this long the players stop and what they have is returned; 20 000 if not given. */
+    maxMs?: number;
+    onProgress?: (done: number, runs: number) => void;
+    /** Rejects with an AbortError. */
+    signal?: AbortSignal;
+};
+
+/** Quartiles over the plays. */
+export type Spread = { q1: number; median: number; q3: number };
+
+/** What has kept a card closed: `needs` this and did not have it, or is `against` this and had it. `id`: a card, a point type, a row, a
+ *  group, a shared requirement; '' for a condition that names none. `against` its own row: the row was full. */
+export type Closer = { id: string; how: 'needs' | 'against'; n: number };
+
+/** A card or a selectable addon. Numbers are plays. there = open + dear + closed + given. */
+export type CardStats = {
+    id: string;
+    row: string;
+    /** The card an addon stands on. */
+    parent?: string;
+    /** Its row was shown (an addon: its card was taken). */
+    there: number;
+    /** The player could take it at some moment. */
+    open: number;
+    /** Its rules were met, the points never were enough. */
+    dear: number;
+    /** Its rules were never met. */
+    closed: number;
+    /** Another card took it before the player could. */
+    given: number;
+    /** The player has it in the end, however it came. */
+    taken: number;
+    /** What closed it, the most frequent first, at most 5. */
+    by: Closer[];
+    /** When it was too dear: the points that were short, its price and what the player had. */
+    short?: { point: string; price: number; left: number; n: number };
+    /** Index into Stats.examples: a play in which it could not be taken. Only for cards that hardly ever can. */
+    example?: number;
+};
+
+export type RowStats = {
+    id: string;
+    /** Plays in which it was shown. */
+    there: number;
+    /** …and nothing in it was taken. */
+    none: number;
+    /** …and nothing in it could be taken. */
+    shut: number;
+    /** …and as much was taken as the row allows (0 for a row without a limit). */
+    full: number;
+    /** …and exactly one card could be taken, of several that stand there. */
+    single: number;
+    /** Cards taken in it. */
+    taken: Spread;
+};
+
+/** Points when a player leaves a row for the first time. */
+export type SectionStats = {
+    row: string;
+    /** Plays that came here. */
+    n: number;
+    left: Spread;
+    /** Plays with nothing left (0 or less). */
+    empty: number;
+    /** Median of each kind of player. */
+    styles: Partial<Record<Style, number>>;
+};
+export type PointStats = {
+    id: string;
+    /** Something to pay with, that a player keeps above zero; false: a counter, like strength. See prices.ts. */
+    isMoney: boolean;
+    start: number;
+    sections: SectionStats[];
+    /** When the play is over. */
+    end: Omit<SectionStats, 'row'>;
+    gained: Spread;
+    spent: Spread;
+    /** Plays in which some card could not be paid. */
+    short: number;
+    /** Plays in which it never changed. */
+    untouched: number;
+    /** Index into Stats.examples: a play in which nothing was left the earliest. */
+    example?: number;
+};
+
+/** A finished play. `code`: a build code, as loadActivated of the engine takes it. The same style and seed play it again (playOn). */
+export type Example = { style: Style; seed: number; code: string };
+
+export type Stats = {
+    /** Plays that count. */
+    runs: number;
+    styles: Partial<Record<Style, number>>;
+    seed: number;
+    ms: number;
+    /** Out of time before all were played. */
+    isCut: boolean;
+    /** Plays the engine did not finish: they do not count. */
+    broken: number;
+    cards: CardStats[];
+    rows: RowStats[];
+    points: PointStats[];
+    /** First a typical play of each kind of player; then plays that show what `example` of a card or a point type is about. */
+    examples: Example[];
+};
+
+/** A hint for the author. `ids`: rows, cards or point types it is about, the main one first. */
+export type Finding = { kind: FindingKind; /** 0–100, the list is sorted by it. */ weight: number; ids: string[]; text: string; why: string; /** Index into Stats.examples: a play that shows it. */ example?: number };
+export type FindingKind = 'unpaid' | 'unreached' | 'gone-early' | 'never-short' | 'unused-points' | 'free-lunch' | 'price' | 'skipped-row' | 'closer' | 'no-choice';
