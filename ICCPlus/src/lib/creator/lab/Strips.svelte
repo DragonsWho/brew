@@ -4,7 +4,7 @@
     <div class="place">
         <label class="check"><input type="checkbox" checked={!!one} onchange={(e) => put(place, e.currentTarget.checked ? first(place) : undefined)} /> {label}</label>
         {#if one}
-            <span class="look" style:background="{svgUrl(paintSvg(stripSvg({ ...one, size: 24 }), palette, lines))} center / 100% 24px no-repeat"></span>
+            <button class="look" aria-label="{label}: how it looks" onclick={() => open = open === place ? '' : place} style:background="{svgUrl(paintSvg(stripSvg({ ...one, size: 24 }), palette, lines))} center / 100% 24px no-repeat"></button>
             <button class="small" aria-expanded={open === place} aria-label="Change: {label}" onclick={() => open = open === place ? '' : place}>{open === place ? '▴' : '▾'}</button>
         {/if}
     </div>
@@ -57,7 +57,7 @@
 <style>
     .place { display:flex; align-items:center; gap:10px; min-height:36px; }
     .check { display:flex; align-items:center; gap:8px; flex:none; width:150px; }
-    .look { flex:1; height:24px; }
+    .look { flex:1; height:30px; border:0; border-radius:7px; }
     .small { width:27px; height:30px; padding:0; border:0; border-radius:7px; background:none; color:inherit; }
     .small:hover { background:#8883; }
     .knobs { margin-bottom:8px; padding:4px 10px 10px; border-radius:9px; background:#8882; }

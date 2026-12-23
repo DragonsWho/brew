@@ -176,6 +176,25 @@ async function startOfGame(base) {
     assert.match(await demo.evaluate(() => document.activeElement.getAttribute('aria-label')), /title/);
     await demo.keyboard.press('Escape');
     assert.match((await item('gives')).text, /<span data-not="if-1">Nothing <span data-if="if-2">at all<\/span><\/span>$/);
+    // A text is a step of undo like all else; copied words keep their conditions; the cursor gets out behind a condition.
+    const its1 = (await item('gives')).text;
+    await words('Gives').dblclick();
+    await demo.keyboard.press('Control+a');
+    await demo.keyboard.press('Control+c');
+    await demo.keyboard.press('End');
+    await demo.keyboard.press('ArrowRight');
+    await demo.keyboard.type(' End');
+    await demo.keyboard.press('Escape');
+    assert.equal((await item('gives')).text, its1 + ' End');
+    await demo.keyboard.press('Control+z');
+    assert.equal((await item('gives')).text, its1);
+    await words('Two prices').dblclick();
+    await demo.keyboard.press('Control+a');
+    await demo.keyboard.press('Control+v');
+    await demo.keyboard.press('Escape');
+    const copied = await demo.evaluate(() => window.debugApp.rows[0].objects.find((x) => x.title === 'Two prices'));
+    assert.equal(copied.text.replace(/if-\d/g, ''), its1.replace(/if-\d/g, ''));
+    assert.equal(copied.textRules.length, 2);
     // A deleted card comes back with its id.
     await card('Gives').hover();
     const before = await demo.evaluate(() => window.debugApp.rows[0].objects.map((x) => x.id));
@@ -846,7 +865,7 @@ try {
         await brush.getByLabel('Paste its answer here').fill('Here:\n{"palette":{"card":"#101418","text":"#e8e8e8","title":"#ffffff"},"corners":3}');
         await brush.getByRole('status').waitFor();
         assert.deepEqual([await styling('objectBgColor'), await styling('objectBorderRadiusTopLeft')], ['#101418', 3]);
-        while (await brush.getByRole('button', { name: 'Undo' }).isEnabled()) await brush.getByRole('button', { name: 'Undo' }).click();
+        while (await design() !== plain && await brush.getByRole('button', { name: 'Undo' }).isEnabled()) await brush.getByRole('button', { name: 'Undo' }).click();
         assert.equal(await design(), plain);
         await brush.getByRole('button', { name: 'Back to the palette' }).click();
         await brush.getByRole('button', { name: 'Ready looks' }).click();

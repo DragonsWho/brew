@@ -14,6 +14,7 @@ be typed, the bar shows how, and nothing has to be learned to start.
   `{if not "The old key": …}`. One name needs no quotes. Conditions may stand inside each other.
 - Typed marks are read when the writing ends (`text-marks.ts`). A pair counts only before and after a word: "Wow!! Really!!" and
   "2 * 3 * 4" stay. What cannot be read stays as typed and a line at the bottom says why.
+- Copied words carry their marks, so a condition arrives whole in another card or in a dialogue. Writing a text is one step of Ctrl+Z.
 - In the editor words that are not there now stand faintly; the player does not get them at all.
 
 ## What it becomes
@@ -41,7 +42,7 @@ The merchant looks up. “What do you want?”
 ```
 
 `>` is an answer of the player, the reply stands below it, deeper is further to the right (or `>>`). `{if …}` opens an answer, `{take …}`
-takes a card, `{back}` offers the answers from before once more. In the project the names are ids of `textRules` (`talk-text.ts`).
+takes a card, `{back}` offers the answers beside this one once more, `{start}` the first ones. In the project the names are ids of `textRules` (`talk-text.ts`).
 The player sees replies added below like in a chat; "Start over" also gives back what the dialogue took. What was said is not in the
 project: it is in `talks` (`core/store/engine/talk.ts`) and goes into the code of a build as `shop/TALK#0.3`.
 

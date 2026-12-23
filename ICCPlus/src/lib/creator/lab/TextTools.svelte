@@ -1,6 +1,6 @@
 <!-- Above the words marked while writing on the page: how they look, when they are there, what they mean. -->
 <svelte:document onselectionchange={look} />
-<svelte:window onscrollcapture={look} onresize={look} />
+<svelte:window onscrollcapture={() => { if (at) place(); }} onresize={() => { if (at) place(); }} onkeydowncapture={(e) => { if (e.key === 'Escape' && open) { e.preventDefault(); e.stopPropagation(); open = ''; editing = undefined; } }} />
 <svelte:element this={'style'}>{allStyles().map((style) => styleCss(style, `.text-tools .look-${style.id}`)).join('\n')}</svelte:element>
 {#if now && at}
     <div bind:this={node} class="text-tools" role="toolbar" aria-label="Words" tabindex="-1" bind:clientWidth={width} bind:clientHeight={height} style:left="{left}px" style:top="{top}px" onkeydown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); open = ''; now?.node.focus(); } }}>
@@ -17,9 +17,9 @@
         {#if isMarked || tip || styled}
             <div class="line">
                 {#if isMarked}
-                    <button onpointerdown={hold} title="Bold: **words**" aria-label="Bold" onclick={() => run('bold')}><b>B</b></button>
-                    <button onpointerdown={hold} title="Slanted: *words*" aria-label="Slanted" onclick={() => run('italic')}><i>I</i></button>
-                    <button onpointerdown={hold} title="Underlined: __words__" aria-label="Underlined" onclick={() => run('underline')}><u>U</u></button>
+                    <button onpointerdown={hold} title="Bold: **words**" aria-label="Bold" aria-pressed={on.bold} onclick={() => run('bold')}><b>B</b></button>
+                    <button onpointerdown={hold} title="Slanted: *words*" aria-label="Slanted" aria-pressed={on.italic} onclick={() => run('italic')}><i>I</i></button>
+                    <button onpointerdown={hold} title="Underlined: __words__" aria-label="Underlined" aria-pressed={on.underline} onclick={() => run('underline')}><u>U</u></button>
                     <button onpointerdown={hold} aria-expanded={open === 'color'} onclick={() => toggle('color')}>Color</button>
                 {/if}
                 <button onpointerdown={hold} aria-expanded={open === 'style'} onclick={() => toggle('style')}>Style{styled ? `: ${styled.name}` : ''}</button>
@@ -54,7 +54,7 @@
                 <label>Font <select bind:value={() => editing!.font ?? '', (font) => editing!.font = font || undefined}><option value="">As around it</option>{#each textFonts as font (font)}<option value={font}>{font}</option>{/each}</select></label>
                 <svelte:element this={'style'}>{styleCss(editing, '.text-tools .try')}</svelte:element>
                 <p style:background={palette.card} style:color={palette.text}><span class="try">{editing.name || 'Words'}</span></p>
-                <div class="line"><button class="go" onclick={() => { const style = $state.snapshot(editing!) as TextStyle; editing = undefined; useStyle(style); if (isMarked && styled?.id !== style.id) dress(style); }}>{isMarked ? 'Save and use' : 'Save'}</button><button onclick={() => editing = undefined}>Cancel</button></div>
+                <div class="line"><button class="go" onclick={() => { const style = $state.snapshot(editing!) as TextStyle; editing = undefined; useStyle(style); open = ''; if (isMarked && styled?.id !== style.id) dress(style); }}>{isMarked ? 'Save and use' : 'Save'}</button><button onclick={() => editing = undefined}>Cancel</button></div>
             </div>
         {/if}
     </div>
@@ -79,6 +79,7 @@
     let range: Range | undefined;
     let isMarked = $state(false), open = $state<'' | 'color' | 'style' | 'hint'>(''), hint = $state('');
     let part = $state.raw<Element>(), tip = $state.raw<Element>(), dressed = $state.raw<Element>();
+    let on = $state.raw<Record<string, boolean>>({});
     let editing = $state<TextStyle>(), offered = $state.raw<Offer[]>([]);
     const now = $derived(writing.now), rule = $derived(now?.item.textRules?.find((one) => one.id === ruleOf(part!)));
     const styled = $derived(dressed && styleOf(dressed));
@@ -86,7 +87,7 @@
     const colors = $derived.by(() => { const { title, text, accent } = palette; return [...new Set([title, text, accent, '#e5484d', '#f2811d', '#f5c542', '#46a758', '#3e9bff', '#9a6bff', '#ff5fa8', '#ffffff', '#111318'])]; });
     // Above the words, or below when an open list would not fit there: the bar does not jump when one opens.
     const ROOM = 330;
-    const left = $derived(at ? Math.max(8, Math.min(innerWidth - width - 8, at.left + at.width / 2 - width / 2)) : 0);
+    const left = $derived(at ? Math.max(8, Math.min(innerWidth - width - 8, at.left - 14)) : 0);
     const top = $derived(!at ? 0 : at.top > ROOM ? at.top - height - 12 : Math.min(innerHeight - height - 8, at.bottom + 12));
 
     const hold = (e: PointerEvent) => e.preventDefault(); // the words stay marked
@@ -108,8 +109,14 @@
         dressed = around('[class*="t-"]');
         offered = range.collapsed && from.nodeType === 3 ? offers(from.textContent!.slice(0, range.startOffset), ': ') : [];
         if (!offered.length && !isMarked && !part && !tip && !(dressed && styleOf(dressed))) { at = undefined; open = ''; editing = undefined; return; }
+        on = Object.fromEntries(['bold', 'italic', 'underline'].map((name) => [name, document.queryCommandState(name)]));
+        place();
+    }
+    /** With words marked at them, else outside the text: what is being written stays in sight. */
+    function place() {
+        if (!now || !range) return;
         const box = range.getBoundingClientRect();
-        at = box.width || box.height ? box : (part ?? tip ?? dressed ?? now.node).getBoundingClientRect();
+        at = isMarked && (box.width || box.height) ? box : now.node.getBoundingClientRect();
     }
     $effect(() => { if (!now) look(); });
 
@@ -139,6 +146,7 @@
         document.execCommand('styleWithCSS', false, String(command === 'foreColor'));
         document.execCommand(command, false, value);
         now?.write();
+        look();
     }
     function paint(color: string) {
         run('foreColor', color);

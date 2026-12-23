@@ -121,7 +121,7 @@ export function skinCss(skin: Skin, p: Colors, { card = '.choice', margin = 0, m
     const own = skin.ornaments ?? [], hasLines = every.some((piece) => piece.kind === 'line'), hasStickers = !!own.length || every.some((piece) => piece.kind === 'sticker' || piece.kind === 'sprinkle');
 
     rule(box(), `--k: 1; --m: ${margin}px; position: relative; isolation: isolate`);
-    for (const [row, n] of Object.entries(margins)) if (n !== margin) rule(box(`.row-${row}`), `--m: ${n}px`);
+    for (const [name, n] of Object.entries(margins)) if (n !== margin) rule(box('.' + name), `--m: ${n}px`);
     rule(card, [corner && `clip-path: ${outline(corner)}; border-radius: 0 !important`, (frame || hasLines) && 'border-color: transparent !important; box-shadow: none !important', skin.inside !== undefined && `padding: ${k(skin.inside)} !important`,
         texture && `background-image: ${svgUrl(paintSvg(still(texture.svg), p, lines))} !important; background-size: ${texture.size}px !important; background-repeat: repeat !important`].filter(Boolean).join('; '));
 
@@ -138,7 +138,9 @@ export function skinCss(skin: Skin, p: Colors, { card = '.choice', margin = 0, m
         // One layer for all: it is laid out at its own size and scaled as a whole, smaller on phones and larger on wide cards.
         const drawn = sets.map((set) => sizes.map((size) => linesSvg(part(set, size).filter((piece): piece is Line => piece.kind === 'line'), corner ?? { shape: 'round', size: 0 }, frame?.out)));
         const at = frame?.out ?? 0;
-        rule(`${box()}::after`, `content: ""; position: absolute; z-index: 1; box-sizing: border-box; left: calc(var(--m) - var(--out) * var(--k)); top: calc(var(--m) - var(--out) * var(--k)); width: calc((100% - 2 * var(--m)) / var(--k) + 2 * var(--out)); height: calc((100% - 2 * var(--m)) / var(--k) + 2 * var(--out)); transform: scale(var(--k)); transform-origin: 0 0; border: 1px solid transparent; background: var(--lines, none) border-box 0 0 / 100% 100% no-repeat; ${frame ? `border-image: ${image(still(frame.svg), 'usual')} 33.333% / ${frame.width}px ${frame.isRepeated ? 'round' : 'stretch'}` : ''}; pointer-events: none`);
+        // A drawing of its own is not scaled with the layer, or its nine parts come apart by a hair; only its width is.
+        const by = frame ? '1' : 'var(--k)';
+        rule(`${box()}::after`, `content: ""; position: absolute; z-index: 1; box-sizing: border-box; left: calc(var(--m) - var(--out) * ${by}); top: calc(var(--m) - var(--out) * ${by}); width: calc((100% - 2 * var(--m)) / ${by} + 2 * var(--out)); height: calc((100% - 2 * var(--m)) / ${by} + 2 * var(--out)); ${frame ? '' : 'transform: scale(var(--k)); transform-origin: 0 0; '}border: 1px solid transparent; background: var(--lines, none) border-box 0 0 / 100% 100% no-repeat; ${frame ? `border-image: ${image(still(frame.svg), 'usual')} 33.333% / ${k(frame.width)} ${frame.isRepeated ? 'round' : 'stretch'}; border-image-width: round(${k(frame.width)}, 1px)` : ''}; pointer-events: none`);
         const vars = (state: keyof typeof STATE) => drawn.flatMap((bySize, s) => bySize.flatMap((one, z) => { const url = one && image(one.svg, state); return !one || state !== 'usual' && url === image(one.svg, 'usual') ? [] : [`--l${s}${z}: ${url}`]; })).join('; ');
         const take = (s: number, z: number) => { const one = drawn[s][z]; return `--lines: ${one ? `var(--l${s}${z})` : 'none'}; --out: ${Math.max(one?.out ?? 0, frame ? at : 0)}px`; };
         rule(box(), [vars('usual'), take(0, 0)].filter(Boolean).join('; '));
@@ -201,7 +203,7 @@ export function skinCss(skin: Skin, p: Colors, { card = '.choice', margin = 0, m
         rule(`${card}.choice-selected::before`, `content: ""; position: absolute; z-index: 1; inset: 0; background: linear-gradient(105deg, transparent 40%, #fff5 50%, transparent 60%); transform: translateX(110%); animation: brew-shine .9s ease-out; pointer-events: none`, moving);
         if (!isPart) moving.push('@keyframes brew-shine { from { transform: translateX(-110%) } }');
     }
-    if (locked !== 'none') rule(STATE.locked, locked === 'dim' ? 'opacity: .55' : 'filter: grayscale(1) opacity(.75)');
+    if (locked !== 'none') { rule(`${STATE.locked}::before, ${STATE.locked}::after`, `opacity: ${locked === 'dim' ? .5 : .7}`); if (locked === 'grey') rule(STATE.locked, 'filter: grayscale(1)'); }
 
     if (!isPart) {
         if (skin.head) {

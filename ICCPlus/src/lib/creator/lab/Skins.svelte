@@ -2,7 +2,7 @@
 <svelte:element this={'style'}>{tiles}</svelte:element>
 <div class="first">
     <button aria-pressed={!skin} onclick={() => { keepMine(); wearSkin(undefined); }}>None</button>
-    <button aria-pressed={skin?.name === EMPTY.name} onclick={() => { keepMine(); version = 0; wearSkin(structuredClone(EMPTY)); }}>+ Build your own</button>
+    <button aria-pressed={skin?.name === EMPTY.name} onclick={() => { if (skin?.name === EMPTY.name) return; keepMine(); version = 0; wearSkin(structuredClone(EMPTY)); }}>+ Build your own</button>
 </div>
 <details bind:open={isListed}>
     <summary>Ready frames{#if skin}<small>{skin.name}</small>{/if}</summary>
@@ -75,7 +75,7 @@
         {@render list('Locked', skin.effects?.locked ?? 'none', LOCKEDS, (locked) => ({ effects: { ...skin.effects, locked } }))}
         {#if ['glow', 'pulse', 'shine'].includes(skin.effects?.taken ?? '') || skin.effects?.hover === 'glow'}{@render slider('Glow', skin.effects?.glow ?? 10, 0, 40, (glow) => ({ effects: { ...skin.effects, glow } }))}{/if}
         <h5>Fill of taken cards, in turns</h5>
-        <Tints label="Colors" several least={0} isPlain value={fills.filter((fill) => fill.startsWith('#'))} onpick={(colors) => putFills([...colors, ...fills.filter((fill) => !fill.startsWith('#'))])} />
+        <Tints label="Colors" several least={0} isPlain first={palette.taken} value={fills.filter((fill) => fill.startsWith('#'))} onpick={(colors) => putFills([...colors, ...fills.filter((fill) => !fill.startsWith('#'))])} />
         <div class="line"><span>Pictures</span><div class="tints">
             {#each fills as fill, n (n)}{#if !fill.startsWith('#')}<button class="shot" title="Take it off" aria-label="Take the picture off" style:background-image="url({fill})" onclick={() => putFills(fills.toSpliced(n, 1))}></button>{/if}{/each}
             {#if fills.length < 7}<label class="shot plus" title="Pictures from your computer">+<input type="file" accept="image/*" multiple onchange={async (e) => { const files = [...e.currentTarget.files ?? []].slice(0, 7 - fills.length); e.currentTarget.value = ''; putFills([...fills, ...await Promise.all(files.map((file) => shrink(file, 700)))]); }} /></label>{/if}
@@ -183,7 +183,15 @@
         version = Math.max(0, at - 1);
     }
     const putFills = (next: string[]) => change({ fills: next.length ? next : undefined });
-    const ROOMY = 10;
+    /** Half of what the two cards beside each other put over their edges, 10 px at least where anything does. */
+    function roomFor(frame: Skin): number {
+        const outs = [frame.pieces, ...frame.variants ?? []].flat().flatMap((piece) => {
+            if (piece?.kind === 'line') return [-piece.at + piece.width / 2];
+            if (piece?.kind === 'sprinkle') return [piece.size / 2];
+            return piece?.kind === 'sticker' && !piece.on && piece.at.some((at) => /left|right/.test(at)) ? [piece.size / 2 - (piece.x ?? 0)] : [];
+        }), out = Math.max(frame.frame?.out ?? 0, ...outs, ...(frame.ornaments ?? []).map((one) => (/left|right/.test(one.at) ? one.size / 2 - (one.x ?? 0) : 0)));
+        return out > 1 ? Math.round(Math.min(18, Math.max(10, out * .75))) : 0;
+    }
     /** A frame the author has changed is kept before another takes its place. */
     function keepMine() {
         if (!skin || skin.name === EMPTY.name && !skin.variants && skin.pieces?.length === EMPTY.pieces?.length) return;
@@ -196,11 +204,11 @@
     }
     function wear({ group: _, palette: own, fonts, ...frame }: Preset) {
         keepMine();
-        const before = mark(), stands = [frame.pieces, ...frame.variants ?? []].flat().some((piece) => piece?.kind === 'sticker' || piece?.kind === 'sprinkle' || piece?.kind === 'line' && piece.at < 0);
+        const before = mark(), needed = roomFor(frame as Skin);
         version = 0;
         swapping = '';
         // What stands out over the edge needs room, or the cards of a row grow into one.
-        if (stands && Number(app.styling.objectMargin) < ROOMY) paintOver('all', {}, { objectMargin: ROOMY });
+        if (Number(app.styling.objectMargin) < needed) paintOver('all', {}, { objectMargin: needed });
         if (withColors && (own || fonts)) {
             const values: Values = own ? paletteStyle({ ...palette, ...own }, app.styling) : {};
             useFonts([fonts?.title, fonts?.text].filter(Boolean) as string[]);
@@ -225,7 +233,7 @@
 </script>
 
 <style>
-    .skins { display:grid; grid-template-columns:1fr 1fr; gap:10px; max-height:302px; margin-top:8px; padding:3px; overflow-y:auto; }
+    .skins { display:grid; grid-template-columns:1fr 1fr; gap:10px; max-height:345px; margin-top:8px; padding:3px 3px 26px; overflow-y:auto; mask-image:linear-gradient(#000 calc(100% - 30px), #0002); }
     .tile { height:92px; padding:0; border:0; border-radius:10px; overflow:hidden; box-shadow:0 1px 4px #0004; }
     .tile[aria-pressed=true] { outline:3px solid var(--action); outline-offset:2px; }
     .first { display:grid; grid-template-columns:1fr 2fr; gap:8px; }

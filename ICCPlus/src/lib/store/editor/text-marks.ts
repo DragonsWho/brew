@@ -117,10 +117,11 @@ function marks(html: string): string {
         ...list.flatMap((style, n): typeof all => (style.mark ? [[style.mark, style.mark, styled(n)]] : [])),
         ['**', '**', (words) => `<b>${words}</b>`], ['__', '__', (words) => `<u>${words}</u>`], ['*', '*', (words) => `<i>${words}</i>`],
     ];
-    for (const [open, close, wrap] of all) {
+    // One inside another: the outer pair is seen only when the inner one has become a tag.
+    for (let last = ''; last !== html;) for (const [open, close, wrap] of (last = html, all)) {
         if (!html.includes(open)) continue;
         // Never inside a tag; the words begin and end with something other than a space.
-        const find = new RegExp(`<[^>]*>|(?<=^|[\\s>(“"'«—–-]|&nbsp;|&quot;)${escaped(open)}(?![\\s${escaped(close[0])}]|&nbsp;)((?:<[^>]*>|[^<\\n])*?)(?<![\\s${escaped(close[0])}]|&nbsp;)${escaped(close)}(?=$|[\\s<.,!?:;)”"'»…—–-]|&nbsp;|&quot;)`, 'g');
+        const find = new RegExp(`<[^>]*>|(?<=^|[\\s>(“"'«—–-]|&nbsp;|&quot;)${escaped(open)}(?![\\s${escaped(close[0])}]|&nbsp;)((?:<[^>]*>|(?!${escaped(close)})[^<\\n])*?)(?<![\\s${escaped(close[0])}]|&nbsp;)${escaped(close)}(?=$|[\\s<.,!?:;)”"'»…—–-]|&nbsp;|&quot;)`, 'g');
         html = html.replace(find, (whole, words) => (words === undefined || !isWhole(words) ? whole : wrap(words)));
     }
     return html;
@@ -162,7 +163,7 @@ export interface Offer { label: string; insert: string; /** So many letters befo
 export function offers(before: string, after: string, isTalk = false): Offer[] {
     const [, typed] = /\{([^{}]*)$/.exec(before) ?? [];
     if (typed === undefined) return [];
-    if (/^\w*$/.test(typed)) return [['if ', 'if Card: words | other words'], ['hint ', 'hint word: explanation'], ...(isTalk ? [['take ', 'take Card'], ['back}', 'back']] : [])]
+    if (/^\w*$/.test(typed)) return [['if ', 'if Card: words | other words'], ['hint ', 'hint word: explanation'], ...(isTalk ? [['take ', 'take Card'], ['back}', 'back: the answers beside this one again'], ['start}', 'start: the first answers again']] : [])]
         .filter(([insert]) => insert.startsWith(typed.toLowerCase())).map(([insert, label]) => ({ label, insert: insert.slice(typed.length), cut: 0 }));
     const [, what, rest] = /^(if|take)\s+(.*)$/i.exec(typed) ?? [];
     if (!what || /^(?:"[^"]*"|[^":])*:/.test(rest)) return [];

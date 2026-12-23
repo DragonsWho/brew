@@ -159,7 +159,8 @@
     header b { max-width:260px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:15px; }
     .tools, .ask { flex:1; display:flex; flex-wrap:wrap; gap:4px; }
     .ask { padding:6px 10px; border-radius:7px; background:#4a90d940; }
-    button { height:30px; padding:0 10px; border:0; border-radius:7px; background:#8883; color:inherit; font:inherit; }
+    @media (max-width:700px) { .tools { order:1; flex:0 0 100%; flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; } header b { flex:1; } }
+    button { flex:none; height:30px; padding:0 10px; border:0; border-radius:7px; background:#8883; color:inherit; font:inherit; }
     button:hover { background:#8586; }
     .done, .done:hover { padding:0 16px; background:var(--action, #454955); color:#fff; }
     .page { position:relative; height:min(36vh, 330px); border-radius:9px; background:var(--input, #fff8); overflow:hidden; }

@@ -16,6 +16,7 @@ it('marks around words become tags', () => {
     expect(read('A **big** and *slanted* __line__')).toBe('A <b>big</b> and <i>slanted</i> <u>line</u>');
     expect(read('He said: !!run!!')).toBe('He said: <span class="t-shout">run</span>');
     expect(read('2##psst##, ||a secret||.')).toBe('<span class="t-whisper">psst</span>, <span class="t-secret">a secret</span>.');
+    expect(read('**very ==poor==** ==**a**==')).toBe('<b>very <span class="t-marker">poor</span></b> <span class="t-marker"><b>a</b></span>');
     expect(textCss()).toMatch(/\.t-shout \{/);
     expect(read('{if Mage: **a** *b*}')).toBe('<span data-if="if-1"><b>a</b> <i>b</i></span>');
     expect(read('**all <i>of</i> it**')).toBe('<b>all <i>of</i> it</b>');
@@ -67,7 +68,7 @@ it('a tag without a mark of its own stays', () => { expect(writeMarks('<i class=
 it('after a brace come the things that can stand there', () => {
     const labels = (before: string, isTalk = false) => offers(before, ': ', isTalk).map(({ label }) => label);
     expect(labels('x {')).toHaveLength(2);
-    expect(labels('x {', true)).toHaveLength(4);
+    expect(labels('x {', true)).toHaveLength(5);
     expect(offers('{h', ': ')).toEqual([{ label: 'hint word: explanation', insert: 'int ', cut: 0 }]);
     expect(offers('{if Ma', ': ')).toEqual([{ label: 'Mage', insert: '"Mage": ', cut: 2 }]);
     expect(offers('{take key', ': ', true)).toMatchObject([{ label: 'The old key', insert: '"The old key"}', cut: 3 }]);

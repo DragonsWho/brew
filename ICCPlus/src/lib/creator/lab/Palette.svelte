@@ -34,7 +34,7 @@
         </button>
     {/each}
 </div>
-<p class="hint">{isMade ? MOODS.find((x) => x.name === how.mood)?.hint : 'These are the colors of your game. Turn the wheel, or pick a harmony or a mood to try others.'}</p>
+{#if isMade}<p class="hint">{MOODS.find((x) => x.name === how.mood)?.hint}</p>{/if}
 <div class="roles">
     {#each ROLES as role (role)}
         <div class="role">

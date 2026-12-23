@@ -4,17 +4,18 @@
 <span bind:this={node} class="in-place-text" class:in-place={canEdit} class:tight={canEdit && !hasBlocks} class:light-text={isLight} class:ghost={isGhost && isOn} contenteditable={isWriting} role={isWriting ? 'textbox' : undefined}
     aria-label="{kind} {prop === 'title' ? 'title' : 'text'}" data-hint="{'objects' in item ? 'Row' : 'Choice'} {prop === 'title' ? 'title' : 'text'}"
     title={!isOn || isWriting ? undefined : canEdit ? 'Double-click to write' : 'This text has HTML of its own: open the card for editing'}
-    onclick={() => { if (canEdit && !item[prop]) start(); }} ondblclick={start} oninput={write} onblur={(e) => { if (!inTools(e.relatedTarget)) finish(); }} onkeydown={key} onpaste={paste}></span>
+    onclick={() => { if (canEdit && !item[prop]) start(); }} ondblclick={start} oninput={write} onblur={(e) => { if (!inTools(e.relatedTarget)) finish(); }} onkeydown={key} onpaste={paste} oncopy={copy} oncut={copy}></span>
 <svelte:window onpointerdowncapture={isWriting ? outside : undefined} />
 
 <script lang="ts">
-    import type { Choice, Row } from '$core/store/types';
+    import { rememberEdit } from '$lib/store/editor/paint.svelte';
+    import type { Choice, Row, TextRule } from '$core/store/types';
     import { app } from '$core/store/state/app.svelte';
     import { clean } from '$core/store/text/html';
     import { replaceText } from '$core/store/text/words';
     import { tick } from 'svelte';
     import { isShown, RULE } from '$core/store/text/living';
-    import { readMarks, tidyRules } from '$lib/store/editor/text-marks';
+    import { readMarks, tidyRules, writeMarks } from '$lib/store/editor/text-marks';
     import { lab } from './flags.svelte';
     import { endEditingWithClick } from './card-click';
     import { rule } from './rule.svelte';
@@ -31,6 +32,7 @@
     let isWriting = $state(false);
     let isLight = $state(false);
     let written = '';
+    let before: { html: string; rules?: TextRule[] };
     let hadBreaks = false;
     let endsOpen = false;
 
@@ -72,6 +74,7 @@
         const hasWords = replaceText(item[prop]) !== item[prop];
         if (hasWords) node.innerHTML = clean(item[prop]); // words show what they stand for: write with their ids
         for (const el of node.querySelectorAll('.is-away')) { el.classList.remove('is-away'); if (!el.className) el.removeAttribute('class'); }
+        before = { html: item[prop], rules: $state.snapshot(item.textRules) as TextRule[] | undefined };
         written = node.innerHTML;
         writing.now = { node, item, prop, write, finish };
         node.focus({ preventScroll: true });
@@ -99,7 +102,7 @@
         written = node.innerHTML;
         const isEmpty = !node.textContent?.trim() && !node.querySelector('img, iframe, hr, table');
         // The browser holds a last empty line open with one more break, and leaves it there.
-        const html = endsOpen ? written : written.replace(/(<br>|\n)$/, '');
+        const html = (endsOpen ? written : written.replace(/(<br>|\n)$/, '')).replaceAll(STEP, '');
         const text = hadBreaks ? html : html.replace(/<br>/g, '\n');
         item[prop] = isEmpty ? '' : text.replace(/&amp;(?!#?\w+;)/g, '&'); // a lone & needs no escape
     }
@@ -110,11 +113,33 @@
         if (html !== item[prop]) item[prop] = html;
         if (!rule.data) tidyRules(item);
         complain(errors);
+        if ((item[prop] ?? '') !== (before.html ?? '')) {
+            const { html, rules } = before, [at, what] = [item, prop];
+            rememberEdit(() => { at[what] = html; if (rules) at.textRules = rules; else delete at.textRules; });
+        }
         isWriting = false;
         writing.now = undefined;
     }
+    // Behind a condition or a style at the end of the text there is no place for the cursor: one is made.
+    const STEP = '\u200B';
+    function stepOut() {
+        const selection = getSelection()!, at = selection.focusNode;
+        const span = (at instanceof Element ? at : at?.parentElement)?.closest('span, b, i, u, font');
+        if (!selection.isCollapsed || !span || span === node || !node.contains(span)) return false;
+        const rest = document.createRange();
+        rest.setStart(at!, selection.focusOffset);
+        rest.setEndAfter(node.lastChild!);
+        if (rest.toString()) return false;
+        let top: Node = span;
+        while (top.parentNode !== node) top = top.parentNode!;
+        const place = document.createTextNode(STEP);
+        (top as ChildNode).after(place);
+        selection.collapse(place, 1);
+        return true;
+    }
     function key(e: KeyboardEvent) {
         if (e.isComposing) return;
+        if ((e.key === 'ArrowRight' || e.key === 'End') && !e.shiftKey && stepOut()) return e.preventDefault();
         if (e.key === 'Escape') node.blur();
         else if (e.key === 'Tab') {
             // On to the text, and from there to the next card.
@@ -135,17 +160,37 @@
             else document.execCommand('insertLineBreak');
         }
     }
+    // Copied words carry their marks: {if Card: …}. So they mean the same in another card, and in a dialogue.
+    function copy(e: ClipboardEvent) {
+        const range = getSelection()!.getRangeAt(0), box = document.createElement('div');
+        box.append(range.cloneContents());
+        if (!box.querySelector('span, b, i, u')) return;
+        e.preventDefault();
+        for (const br of box.querySelectorAll('br')) br.replaceWith('\n');
+        e.clipboardData?.setData('text/plain', writeMarks(box.innerHTML, item).replaceAll(STEP, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'));
+        if (e.type === 'cut') document.execCommand('delete');
+    }
     function paste(e: ClipboardEvent) {
         e.preventDefault();
         const text = document.createElement('p');
         text.textContent = e.clipboardData?.getData('text/plain').replace(/\r/g, '') ?? '';
-        document.execCommand('insertHTML', false, text.innerHTML.replace(/\n/g, '<br>'));
+        const { html } = lab('living-text') ? readMarks(text.innerHTML, item) : { html: text.innerHTML };
+        if (html === text.innerHTML) document.execCommand('insertHTML', false, html.replace(/\n/g, '<br>'));
+        else {
+            // The browser would take the conditions off: put in by hand.
+            const range = getSelection()!.getRangeAt(0), fresh = document.createElement('template');
+            fresh.innerHTML = clean(html.replace(/\n/g, '<br>'));
+            range.deleteContents();
+            range.insertNode(fresh.content);
+            range.collapse(false);
+            write();
+        }
     }
 </script>
 
 <style>
     .in-place-text { display:block; }
-    .tight:not(:empty) { display:inline-block; max-width:100%; vertical-align:top; }
+    .tight:not(:empty) { display:inline-block; max-width:100%; overflow-wrap:anywhere; vertical-align:top; }
     .in-place { border-radius:4px; min-height:1em; outline:1px solid transparent; outline-offset:-1px; transition:outline-color .12s, background-color .15s, box-shadow .15s; }
     .in-place:hover { outline-color:#8886; }
     .in-place[contenteditable=true] { cursor:text; }

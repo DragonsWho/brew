@@ -345,7 +345,10 @@
         if (dialog || picture || whole) return;
         if (e.key === 'Escape') {
             e.stopPropagation();
-            if (at) at = undefined;
+            // First what is open in the panel, then the panel.
+            const opened = [...node.querySelectorAll<HTMLElement>('.dot[aria-expanded=true], .chip[aria-expanded=true]')].at(-1);
+            if (opened) opened.click();
+            else if (at) at = undefined;
             else if (room !== 'palette') room = 'palette';
             else paint.on = false;
         } else if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ' && !(e.target as Element).closest('input:not([type=range]), textarea')) {

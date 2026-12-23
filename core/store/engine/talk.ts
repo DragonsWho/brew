@@ -4,7 +4,7 @@
 //     Five coins.
 //     > Deal {take do-1}          an answer to that; {take} takes a card
 //   > {if if-1} Show the staff    only while the condition is true
-//     He bows. {back}             the answers from before are there again
+//     He bows. {back}             the answers beside this one are there again; {start}: the first ones
 // Deeper is further to the right, or has more signs: ">>". {if} and {take} name rules in `textRules` of the card; the editor
 // shows them by their names (talk-text.ts).
 import { SvelteMap } from 'svelte/reactivity';
@@ -17,7 +17,7 @@ export interface Line {
     /** Its number in the text, what a save keeps. The beginning is -1. */ n: number;
     /** What the player says. */ say: string;
     /** What is said to it. */ text: string;
-    rule?: string; takes: string[]; isBack: boolean;
+    rule?: string; takes: string[]; isBack: boolean; isStart?: boolean;
     answers: Line[]; from?: Line;
 }
 
@@ -40,10 +40,11 @@ export function readTalk(source: string): { start: Line; lines: Line[] } {
         }
     }
     for (const line of [start, ...lines]) {
-        const take = (text: string) => text.replace(/\{(if|take|back)\s*([^{}\s]*)\}\s?/g, (_, what, id) => {
+        const take = (text: string) => text.replace(/\{(if|take|back|start)\s*([^{}\s]*)\}\s?/g, (_, what, id) => {
             if (what === 'if') line.rule = id;
             else if (what === 'take') line.takes.push(id);
-            else line.isBack = true;
+            else if (what === 'back') line.isBack = true;
+            else line.isStart = true;
             return '';
         }).trim();
         line.say = take(line.say);
@@ -67,6 +68,7 @@ export function talkNow(choice: Choice) {
         if (!line || line.from !== now) break; // the author has changed the text since
         said.push(line);
         now = line;
+        if (now.isStart) now = start;
         while (now.isBack && now.from) now = now.from;
     }
     return { start, said, answers: now.answers.filter((line) => isOpen(choice, line)) };
