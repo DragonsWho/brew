@@ -137,7 +137,13 @@ function overActivated() {
 
 /** The requirement of a score as it was before localChoice was selected (or deselected) and moved `lPoint` by `lValue`. */
 function wasMetBefore(score: Score, localChoice: AnyChoice, localRow: Row, isSelected: boolean, lPoint: PointType | undefined, lValue: number) {
-    if (!score.requireds?.length) return true; // most of them: asked for every price of every selected choice at every click
+    // Most of them: asked for every price of every selected choice at every click. Variables are really set and set back below, and what
+    // another choice has made of them in between is lost: that stays as it was.
+    if (!score.requireds?.length && !localChoice.isChangeVariables) {
+        // The same rounding as below: 1.6666666666666667 becomes 1.666666666666667, as ever.
+        if (lPoint && !Number.isInteger(lPoint.startingSum + lValue)) lPoint.startingSum = lPoint.startingSum + lValue - lValue;
+        return true;
+    }
     const map = overActivated();
     const counted = isCounted(localChoice);
     const now = counted ? localChoice.multipleUseVariable : Number(isSelected);
