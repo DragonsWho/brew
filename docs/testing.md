@@ -4,17 +4,23 @@ What "nothing broke" means here: on real games, the candidate build behaves exac
 reference build (`baseline-2.11.4`). We compare observable behaviour, never internals, so the
 tests survive any refactor.
 
-## Gates (the first one before every push that touches `src/`)
+## When
+Rarely, on the author's word (2026-12-23): after serious changes – the engine, the format, saving, a big rebuild of the editor. Small changes go
+without: a late bug costs less than the waiting. GitHub runs the unit tests, the full build and the types on every push, and does not deploy if they fail.
+
+## Gates
 One command for all of them (any worktree, Node 24 picked up by itself; last line is the verdict,
 exit 0 = pass, logs in the shared `.difftest/verify/`):
 ```
 tools/verify.sh                    # both apps: unit, build, svelte-check, the game with everything in it (zoo)
 tools/verify.sh --games            # + 27 real games (~3 min more): now and then, or for work on compatibility; not for each change
 tools/verify.sh --ui               # + the editor's own suites (~3 min more); needed for src/lib/creator, store/editor, compat
+tools/verify.sh --app editor        # only the editor was changed: no viewer, no zoo
 tools/verify.sh --weekly           # all of these + the walk through the dialogs of ICC Plus (~20 min): once a week, and after work on compatibility
 tools/verify.sh --games --tier all --jobs 4
 tools/verify.sh --app viewer --no-build
 ```
+Except with `--weekly` the editor is built without its copy for old browsers (`NO_LEGACY=1`: 13 s instead of 90): such a `dist` is not for a release.
 By hand:
 1. Build both apps (`npm run build` in `ICCPlus/`, `ICCPlus_Viewer/`).
 2. `npx svelte-check --tsconfig ./tsconfig.app.json` in both: zero errors outside `src/lib/custom/`.

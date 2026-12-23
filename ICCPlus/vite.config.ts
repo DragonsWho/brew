@@ -8,6 +8,8 @@ export default defineConfig({
   plugins: [
     svelte(),
     legacy({
+      // The copy for old browsers is most of the build time: tools/verify.sh leaves it out, a release never does.
+      renderLegacyChunks: !process.env.NO_LEGACY,
       // The browsers the page lets into the modern build anyway (it asks for import.meta.resolve). By default the plugin
       // adds es2020 to them, which turns the private fields of Svelte into WeakMaps: 20 % slower.
       modernTargets: ['chrome >= 105', 'edge >= 105', 'firefox >= 106', 'safari >= 16.4', 'ios_saf >= 16.4'],

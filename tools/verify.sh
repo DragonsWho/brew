@@ -62,7 +62,8 @@ for app in $APPS; do types "$app" & done
 if [ $BUILD = 1 ]; then
   for app in $APPS; do
     step "$app" build
-    if (cd "$(dir_of "$app")" && npm run build) >"$LOGS/$app-build.log" 2>&1; then echo ok; PARTS+=("$app build ok")
+    # The editor without its copy for old browsers: 13 s instead of 90. --weekly and the release build all of it.
+    if (cd "$(dir_of "$app")" && { [ $WALK = 1 ] || export NO_LEGACY=1; } && npm run build) >"$LOGS/$app-build.log" 2>&1; then echo ok; PARTS+=("$app build ok")
     else echo "FAIL ($LOGS/$app-build.log)"; FAIL+=("$app build"); fi
   done
 fi

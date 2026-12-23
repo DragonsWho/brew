@@ -10,7 +10,7 @@ UI is being rebuilt and simplified (`docs/studio.md`, plan phase 5); what the pl
 ## Read first
 1. `docs/map.md` – where things are.
 2. `docs/refactor-plan.md` – what is being done, in which order, what is done.
-3. `docs/testing.md` – how we prove nothing broke. Run it before every commit that touches `src/`.
+3. `docs/testing.md` – how we prove nothing broke. Only after serious changes; a small one needs none (GitHub checks the build on push).
 4. Coordination with the other agent: `.coord/README.md` (not in git; shared live board).
 
 ## Layout
@@ -25,7 +25,7 @@ UI is being rebuilt and simplified (`docs/studio.md`, plan phase 5); what the pl
 - Branch `upstream`: only wahaha303 releases, one commit per release, tags `upstream-vX.Y.Z`.
   Never commit our work there. Tag `baseline-2.11.4` = upstream + the build fix; the test reference.
 - `main`: our line. A second agent works in its own worktree/branch (see `.coord/README.md`).
-- Commit small, one idea per commit; message says what moved and that difftest passed.
+- Commit small, one idea per commit; message says what moved.
 
 ## Toolchain
 - Node 24: `source ~/.nvm/nvm.sh && nvm use 24` (the machine default is 20).
