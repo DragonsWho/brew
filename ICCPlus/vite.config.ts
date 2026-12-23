@@ -2,7 +2,6 @@ import { defineConfig } from 'vite'
 import { svelte } from '@sveltejs/vite-plugin-svelte'
 import { fileURLToPath, URL } from 'node:url'
 import legacy from '@vitejs/plugin-legacy'
-import { plainState } from './build/plain-state.mjs'
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -35,8 +34,8 @@ export default defineConfig({
     }
   },
   base: './',
-  // Modules: the picture encoder (lighten.worker.ts) and the automatic players (analysis/worker.ts).
-  worker: { format: 'es', plugins: () => [plainState()] },
+  // The picture encoder (lighten.worker.ts) is a module.
+  worker: { format: 'es' },
   build: {
     assetsDir: 'assets',
     cssCodeSplit: true,

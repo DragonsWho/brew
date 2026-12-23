@@ -213,17 +213,15 @@ The test uses a fresh browser context and a generated example. It needs no catal
     asks for at least 1. The functions are in `deeds.ts`.
 51. Ctrl+Z for everything and versions of a game ([history.md](history.md)): `store/editor/history.svelte.ts` watches each card, row and field, so
     no place has to tell of its edits; `versions.ts` keeps what every save leaves. Undo and redo stand in the menu and in the look panel.
-52. **Test and balance** (`lab/TestPanel.svelte`; the pill `PlayPill.svelte` opens it while something is taken). Four tabs, from simple to advanced:
-    - *Play* – `store/editor/test-play.svelte.ts`. A play is a build code. Clear and bring back; test builds in the project (`app.editorBuilds`, ids in
+52. **Test and balance** (`lab/TestPanel.svelte`; the pill `PlayPill.svelte` opens it while something is taken). Three tabs:
+    - *Check* – `store/editor/check-game.ts`: rules that cannot be met, read off the project and told anew after every change. One closed card closes what needs it.
+      Only what is certain. Automatic players and hints about taste or prices were tried and taken out: authors put in cards nobody is meant to take.
+      Also tried and taken out (last in commit a1d3fbb, `lib/analysis`): builds an AI has thought up, and builds of players from cyoa.cafe. Those were
+      made for the old prices, so of course they do not fit the new ones, and a new game has none. Statistics of players belong on the site.
+    - *Test builds* – `store/editor/test-play.svelte.ts`. A play is a build code. Clear and bring back; test builds in the project (`app.editorBuilds`, ids in
       them follow `renameRefs`); `stageTo(row)` shows the play up to a row and keeps the part behind it, so one can change something there and go on.
       What a kept card has taken by itself stays with it. `sections()` counts the points left after each row from what the taken cards have paid, no replay.
-    - *Check* – `check-game.ts`: rules that cannot be met, read off the project and told anew after every change. One closed card closes what needs it.
-      Only what is certain. Automatic players and hints about taste or prices were tried and taken out: authors put in cards nobody is meant to take.
-    - *Builds* – `store/editor/players.svelte.ts`. Builds that players have posted on cyoa.cafe (`compat/cafe-builds.ts`: public comments, the names are not
-      asked for; the project keeps only the link): what is left of the points in the end, what most and what nobody took, and which builds a change of
-      the game has broken. Also a prompt for any AI chat to play as ten people (`app.editorPlayers`). `lib/analysis` runs
-      both on the real engine and tells what cannot be had and why. What real players took goes along with the game to *Ask your AI*.
-    - *Ask your AI* – `store/editor/agent-logic.ts`: the game as a text, the answer as a list of `Change` with before, after and why. Nothing is changed before
+    - *Balance with AI* – `store/editor/agent-logic.ts`: a question about prices only, the game as a text, the answer as a list of `Change` with before, after and why. Nothing is changed before
       the author presses the button; all of it is one step of undo. A change that cannot be made says why, and that text can be copied back.
     Preview from the menu starts with nothing taken and gives back what was.
 53. **On a phone** (`lab/phone.svelte.ts`, `lab/phone.css`; test `tools/difftest/studio-phone.mjs`). Narrow (650 px): the toolbar is one button that

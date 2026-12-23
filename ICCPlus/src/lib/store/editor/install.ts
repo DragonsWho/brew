@@ -1,5 +1,4 @@
 import { forgetPlays } from './test-play.svelte';
-import { forgetCrowds } from './players.svelte';
 import { appHooks } from '$core/store/state/app-hooks';
 import { app, rowMap } from '$core/store/state/app.svelte';
 import { categoryMap, textFonts } from './state.svelte';
@@ -20,7 +19,7 @@ export function installEditorHooks() {
         closeCompat();
         pauseHistory();
     };
-    appHooks.onProjectLoaded = () => { forgetSteps(); forgetPlays(); forgetCrowds(); };
+    appHooks.onProjectLoaded = () => { forgetSteps(); forgetPlays(); };
     appHooks.onFontsReset = () => {
         textFonts.splice(0, textFonts.length, 'Times New Roman', 'Arial', 'Roboto', 'Courier New', 'Courier', 'Verdana', 'Georgia', 'Comic Sans MS', 'Candara', 'Arial Black', 'Impact', 'Helvetica', 'Calibri', 'Cambria', 'Trebuchet MS', 'Tahoma');
         listFonts();

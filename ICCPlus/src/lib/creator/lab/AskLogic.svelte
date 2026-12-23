@@ -1,14 +1,12 @@
-<!-- The rules by the author's own AI: copy the game with a question, paste the answer, look through the changes, make those you like. -->
+<!-- The prices by the author's own AI: copy the game, paste the answer, look through the changes, make those you like. -->
 <ol>
     <li>
-        <div class="chips">{#each WISHES as [name, words] (name)}<button aria-pressed={wish === words} onclick={() => wish = wish === words ? '' : words}>{name}</button>{/each}</div>
-        <textarea rows="3" aria-label="What should it look at?" bind:value={wish} placeholder="What should it look at?"></textarea>
+        <p>Any AI chat can look at your prices: copy the game into it, paste its answer here and choose what to change.</p>
         <div class="line">
             <select aria-label="Which rows" bind:value={from}><option value="">The whole game</option>{#each app.rows as row (row.id)}<option value={row.id}>{rowName(row)}</option>{/each}</select>
             <select aria-label="Texts" bind:value={texts}><option value="full">with all texts</option><option value="short">texts cut short</option><option value="none">rules only</option></select>
         </div>
         <CopyTask {task} />
-        {#if cafe.sound.length}<small>With what {cafe.sound.length} real players have taken.</small>{/if}
     </li>
     <li>
         <textarea rows="4" aria-label="Its answer" bind:value={answer} oninput={take} spellcheck="false" placeholder="Paste its answer here"></textarea>
@@ -34,19 +32,18 @@
 <script lang="ts">
     import { SvelteSet } from 'svelte/reactivity';
     import { app } from '$core/store/state/app.svelte';
-    import { logicTask, readAnswer, WISHES, type Change, type Shown } from '$lib/store/editor/agent-logic';
+    import { BALANCE, logicTask, readAnswer, type Change, type Shown } from '$lib/store/editor/agent-logic';
     import { rowName } from '$lib/store/editor/labels';
     import { checkNotes } from '$lib/store/editor/check-game';
-    import { cafe, cafeNotes } from '$lib/store/editor/players.svelte';
     import CopyTask from './CopyTask.svelte';
     import { showCard } from './rule.svelte';
 
-    let wish = $state(WISHES[0][1]), from = $state(''), texts = $state<Shown['texts']>('short');
+    let from = $state(''), texts = $state<Shown['texts']>('short');
     let answer = $state(''), error = $state(''), notes = $state(''), copied = $state('');
     let changes = $state.raw<Change[]>([]);
     const lost = $derived(changes.filter(({ problem }) => problem));
     const chosen = new SvelteSet<number>(), made = new SvelteSet<number>();
-    const task = $derived(logicTask(wish, { rows: from ? app.rows.filter(({ id }) => id === from) : undefined, texts, notes: [...checkNotes(), ...cafeNotes()], taken: cafe.sound.length ? { count: cafe.count, of: cafe.sound.length } : undefined }));
+    const task = $derived(logicTask(BALANCE, { rows: from ? app.rows.filter(({ id }) => id === from) : undefined, texts, notes: checkNotes() }));
 
     async function copy(what: string, text: string) {
         try {
@@ -85,13 +82,11 @@
     button:hover:not(:disabled) { background:color-mix(in srgb, var(--input), currentColor 12%); }
     button:disabled { opacity:.5; }
     textarea { width:100%; padding:8px 10px; resize:vertical; }
-    .chips, .line { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:6px; }
-    .chips button { min-height:30px; }
-    .chips [aria-pressed=true], .go, .go:hover:not(:disabled) { background:var(--action); color:#fff; }
-    .line { margin:6px 0 0; }
+    p:first-child { margin:0 0 10px; font-size:13px; opacity:.85; }
+    .line { display:flex; flex-wrap:wrap; gap:6px; }
+    .go, .go:hover:not(:disabled) { background:var(--action); color:#fff; }
     select { padding:0 10px; }
     .line > * { flex:1; min-width:0; height:34px; }
-    small { display:block; margin-top:5px; opacity:.75; }
     .notes { margin:10px 0; white-space:pre-wrap; }
     .error { color:#a01728; }
     ul { margin:10px 0; }

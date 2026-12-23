@@ -4,10 +4,28 @@ import { countsInRow } from '$core/store/engine/select';
 import type { Choice, Requireds, Row } from '$core/store/types';
 import { choiceName, rowName } from './labels';
 import { idOf, modeOf } from './requirements';
-import { itemsOf, priceOf } from '$lib/analysis/money';
 
 /** `id`: the card it is about, or the row. never, gone: something is broken. lost: a card does less than it says. */
 export type Problem = { kind: 'never' | 'gone' | 'lost' | 'empty' | 'away'; id: string; name: string; text: string };
+
+type Obj = Record<string, any>;
+/** Every card and selectable addon that can be taken from its own row, with the row. */
+function* itemsOf(project: Obj): Generator<{ item: Obj; row: Obj; parent?: Obj }> {
+    for (const row of project.rows ?? []) {
+        if (row.isResultRow || row.isGroupRow) continue;
+        for (const card of row.objects ?? []) {
+            yield { item: card, row };
+            for (const addon of card.addons ?? []) if (addon.isSelectable) yield { item: addon, row, parent: card };
+        }
+    }
+}
+
+/** How a score moves its points: more than zero is a price. What is rolled or counted has no fixed price. */
+function priceOf(score: Obj): number {
+    if (score.isRandom || score.useExpression) return NaN;
+    const value = Number(score.value);
+    return Number.isFinite(value) ? value : 0;
+}
 
 const isPlain = (req: Requireds) => !req.requireds?.length;
 /** Choices that must (or must not) be taken whatever else is. */

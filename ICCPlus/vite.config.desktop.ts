@@ -1,5 +1,4 @@
 import { defineConfig } from 'vite'
-import { plainState } from './build/plain-state.mjs'
 import { svelte } from '@sveltejs/vite-plugin-svelte'
 import { fileURLToPath, URL } from 'node:url'
 
@@ -14,8 +13,8 @@ export default defineConfig({
     }
   },
   base: './',
-  // As in vite.config.ts.
-  worker: { format: 'es', plugins: () => [plainState()] },
+  // The picture encoder (lighten.worker.ts) is a module.
+  worker: { format: 'es' },
   build: {
     assetsDir: 'assets',
     outDir: 'dist/desktop',

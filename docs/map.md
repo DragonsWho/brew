@@ -65,7 +65,7 @@ Other files: `core/store/types.ts` (TS types of the format, ~1300 lines), `core/
 pickers), `labels.ts`, `project-slots.ts` (project slots, auto save), `zip-images.ts` (images as files of a zip), `rich-text.ts` (project text <-> text editor), `import-export.ts` (load from disk,
 export, import rows/choices from other projects), `clipboard.ts` (copy/paste of choices, scores,
 addons, requirements, groups), `ui-misc.ts` (shortcuts, dates, scrolling), `install.ts`
-(`installEditorHooks`, called by `src/main.ts`), `download.ts` (save to disk, exports), `drafts.svelte.ts` (drafts of the browser), `account.svelte.ts` + `pack.ts` (drafts in the account), `publish.svelte.ts` (to the author's hosting), `lighten.ts` (AVIF), `check-game.ts`, `test-play.svelte.ts` (clear, bring back, test builds, stages), `trial.svelte.ts` (results of the automatic players of `lib/analysis`), `agent-logic.ts` (the rules for the author's AI and its answer), **`history.svelte.ts`** (undo and redo of every edit; `tree.ts` its states, `what-changed.ts` their names), `versions.ts` (earlier states of a game in the browser), `palette.ts` + `paint.svelte.ts` (colors, the look), `skin.ts` + `skin-read.ts` (frames, effects), `free.ts` (cards let loose), `game-css.ts` (both as CSS of the game), `agent.ts` (texts for an AI), **`objects.ts`** (the only place that adds,
+(`installEditorHooks`, called by `src/main.ts`), `download.ts` (save to disk, exports), `drafts.svelte.ts` (drafts of the browser), `account.svelte.ts` + `pack.ts` (drafts in the account), `publish.svelte.ts` (to the author's hosting), `lighten.ts` (AVIF), `check-game.ts`, `test-play.svelte.ts` (clear, bring back, test builds, stages), `agent-logic.ts` (the rules for the author's AI and its answer), **`history.svelte.ts`** (undo and redo of every edit; `tree.ts` its states, `what-changed.ts` their names), `versions.ts` (earlier states of a game in the browser), `palette.ts` + `paint.svelte.ts` (colors, the look), `skin.ts` + `skin-read.ts` (frames, effects), `free.ts` (cards let loose), `game-css.ts` (both as CSS of the game), `agent.ts` (texts for an AI), **`objects.ts`** (the only place that adds,
 moves, renames and removes rows, choices and addons: ids, lookup maps, group lists, indexes), **`refs.ts`** (references follow
 a changed id), `rows.ts` (row commands on top of it, page and backpack). `state/app-hooks.ts`: hooks the shared store calls
 (`restartAutoSave`, `shortcut`) so it never imports editor code. Other editor-only files:
@@ -109,13 +109,9 @@ download image / load project) and `AppGlobalSettings` (the viewer's saves reade
 - `fn-visibility.ts` – show/hide controls in a Functions panel; `common-options.ts` – generated list of common options (`tools/uimap/common_options.py`).
 - `settings-scope.ts` – tags Global Settings controls as "editor" or "game".
 
-## `ICCPlus/src/lib/analysis/` – builds taken on the real engine (editor only, `docs/analysis.md`)
-- `play.ts` – `follow` (cards somebody has thought up), `reload` (build codes of players) in a worker; `player.ts` – both on the engine; `money.ts` – which points are a budget.
-
 ## `ICCPlus/src/lib/compat/` – compatibility mode (editor only, `docs/compat.md`)
 - `detect.ts` – parse a cafe/game link, find the game's address and the engine it ships with (pure, injected fetch).
 - `session.svelte.ts` – the open compat project: original json, engine, what to save (`projectToSave`), the `cafeicc` mark.
-- `cafe-builds.ts` – builds posted under a game on cyoa.cafe (public comments, no names).
 - `patch.ts` – original json + the author's edits (`patchProject`); which fields belong to play, not to the author.
 - `open-link.ts` – open a game by link, `playOnOwnEngine`.
 - `play.ts` + `ICCPlus/public/play.html` – the game's own page in a sandboxed frame with the editor's `project.json`.

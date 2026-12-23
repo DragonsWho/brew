@@ -74,7 +74,7 @@
     {#if floating && rowEdit.open}{#key rowEdit.open}<RowPanel {...rowEdit.open} onclose={() => rowEdit.open = undefined} />{/key}{/if}
     {#if floating && !paint.on && !form.open && lab('test-panel')}
         {#if currentDialog === 'test'}<TestPanel onclose={() => currentDialog = 'none'} onpreview={() => { currentDialog = 'none'; startPreview(false); }} />
-        {:else}<PlayPill onopen={() => currentDialog = 'test'} />{/if}
+        {:else}<PlayPill onopen={() => { testView.tab = 'play'; currentDialog = 'test'; }} />{/if}
     {/if}
     {#if floating && cardPick.open}<PickCards choice={cardPick.open.choice} key={cardPick.open.key} done={() => { const { row, choice, at } = cardPick.open!; cardEdit.open = { row, choice, at }; cardPick.open = undefined; }} />{/if}
     {#if floating && cardEdit.open}{#key cardEdit.open}<CardPanel {...cardEdit.open} onclose={() => cardEdit.open = undefined} />{/key}{/if}
@@ -283,7 +283,7 @@
     import InsertTools from './lab/InsertTools.svelte';
     import { isTouch, watchKeyboard } from './lab/phone.svelte';
     import PlayPill from './lab/PlayPill.svelte';
-    import TestPanel from './lab/TestPanel.svelte';
+    import TestPanel, { view as testView } from './lab/TestPanel.svelte';
     import { clearPlay, loadPlay, whole } from '$lib/store/editor/test-play.svelte';
     import PickCards from './lab/PickCards.svelte';
     import PriceEditor from './lab/PriceEditor.svelte';

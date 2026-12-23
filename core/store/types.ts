@@ -1089,10 +1089,6 @@ export type App = {
     editorMySkins?: object[],
     /** Plays the author keeps to test the game with (test-play.svelte.ts). */
     editorBuilds?: object[],
-    /** Players the author's AI has thought up, with the cards they take (players.svelte.ts). */
-    editorPlayers?: object[],
-    /** Where the game is on cyoa.cafe: the builds of its players come from there. */
-    editorCafeLink?: string,
     /** Editor only: the author's text styles; the page gets them as CSS. */
     textStyles?: object[],
     /** Editor only: how the palette of the game was made (palette.ts). */

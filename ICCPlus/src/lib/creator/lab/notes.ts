@@ -285,7 +285,7 @@ export const NOTES: LabNote[] = [
         id: 'test-panel',
         group: 'Menus',
         title: 'Test and balance',
-        what: 'While cards are taken in the editor, a pill at the bottom left counts them: × clears, "Bring back" takes it back. It opens Test and balance: save what is taken as a test build, load one, paste the code of a player, and go through it section by section with the points left after each. Preview starts with nothing taken and gives back what was. Check names cards nobody can take and rules that name what is not there. Builds takes the builds players have posted on cyoa.cafe: what they are left with, what they love, and which builds a change has broken; or any chat AI plays as ten people. "Ask your AI" copies the rules of the game with a question for any chat, and shows its answer as a list of changes to tick.',
+        what: 'While cards are taken in the editor, a pill at the bottom left counts them: × clears, "Bring back" takes it back. It opens Test and balance, the tab Test builds: save what is taken as a test build, load one, paste the code of a player, and go through it section by section with the points left after each. Preview starts with nothing taken and gives back what was. Check names cards nobody can take and rules that name what is not there. "Balance with AI" copies the game with a question about its prices for any chat, and shows its answer as a list of changes to tick.',
         why: 'Trying a game meant clicking through all of it again after every change of a price. Numbered slots kept whole projects, and nothing told where the points had gone.',
     },
     {

@@ -214,10 +214,9 @@ async function startOfGame(base) {
     // The game as a player meets it, and back to what was taken.
     await test.getByRole('button', { name: 'Clear', exact: true }).click();
     await test.getByRole('button', { name: 'Delete Gives, Mage' }).click();
-    // The rules by the author's own AI: its answer is a list of changes, made in one step and taken back in one.
+    // The prices by the author's own AI: its answer is a list of changes, made in one step and taken back in one.
     const aiPanel = demo.getByRole('complementary', { name: 'Test and balance' }), mageTitle = () => demo.evaluate(() => window.debugApp.rows.flatMap((x) => x.objects).find((x) => x.id === 'mage').title);
-    await aiPanel.getByRole('tab', { name: 'Ask your AI' }).click();
-    await test.getByRole('button', { name: 'Holes' }).click();
+    await aiPanel.getByRole('tab', { name: 'Balance with AI' }).click();
     await test.getByLabel('Its answer').fill('Sure! {"notes":"One name is dull.","changes":[{"card":"mage","title":"Archmage","why":"louder"},{"card":"nobody","title":"x"}]}');
     await test.getByText('There is no card of this name').waitFor();
     const titleBefore = await mageTitle();
@@ -228,26 +227,6 @@ async function startOfGame(base) {
     // What is broken in the rules, told at once after a change.
     await aiPanel.getByRole('tab', { name: 'Check' }).click();
     await test.getByText('No broken rules').waitFor();
-    // Builds of real players from cyoa.cafe, by the link of the game.
-    const five = await demo.evaluate(() => window.debugApp.rows.flatMap((x) => x.objects).filter((x) => !x.isNotSelectable && !x.scores.length && !x.requireds.length && !x.textfieldIsOn).slice(0, 6).map((x) => x.id).join());
-    await demo.route('https://cyoa.cafe/api/**', (route) => route.fulfill({ json: route.request().url().includes('/comments/')
-        ? { totalItems: 12, totalPages: 1, items: Array.from({ length: 12 }, () => ({ content: `\`\`\`cyoa-build\n{"cyoaBuild":1,"code":"${five}"}\n\`\`\`` })) } : { items: [{ id: 'g', title: 'Demo' }] } }));
-    // Players thought up by an AI: their cards are taken by the rules, what they could not have is told; the build is shown on the page.
-    await aiPanel.getByRole('tab', { name: 'Builds' }).click();
-    await test.getByLabel('The game on cyoa.cafe').fill('https://cyoa.cafe/game/demo');
-    await test.getByRole('button', { name: 'Take builds' }).click();
-    await test.getByText('12 builds, without names').waitFor({ timeout: 20000 });
-    await test.getByText('Taken most').click();
-    await test.getByText('12 of 12').first().waitFor();
-    await test.getByLabel('Its builds').fill('```json\n{"builds":[{"name":"The mage","who":"Wants magic.","cards":["mage","gives","dragon"],"said":"Fine."}]}\n```');
-    await test.getByText('1 could not have all they wanted').waitFor({ timeout: 20000 });
-    await test.locator('summary', { hasText: 'The mage' }).click();
-    await test.getByText('No card of this game: dragon').waitFor();
-    await test.getByRole('button', { name: 'Show this build' }).click();
-    await test.getByText('2 taken').waitFor();
-    await pill.waitFor({ state: 'detached' }); // the pill is away while the panel is open
-    await test.getByRole('button', { name: 'Clear', exact: true }).click();
-    await test.getByText('Nothing is taken').waitFor();
     await demo.getByRole('complementary', { name: 'Test and balance' }).getByRole('button', { name: 'Done' }).click();
     // Another price while some card is taken: chosen by a click, then the amount.
     const costs = demo.locator('[data-card=costs]'), amounts = async () => (await item('costs')).scores.map((one) => [one.value, one.requireds.map((req) => (req.required ? '' : 'not ') + req.reqId).join()]);

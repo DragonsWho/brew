@@ -4,7 +4,7 @@ import { sanitizeArg } from '../state/app.svelte';
 
 // Of our own, with a lasting config: given with the call, the config is read anew for every text (a quarter of the time of a big row).
 const purifier = DOMPurify(window);
-purifier.setConfig?.(sanitizeArg); // without a page (a worker, lib/analysis) there is none, and nothing to clean
+purifier.setConfig(sanitizeArg);
 
 /** For {@html}: only the tags and attributes of sanitizeArg are left. */
 export const clean = (html: string | undefined): string => purifier.sanitize(html as string);
