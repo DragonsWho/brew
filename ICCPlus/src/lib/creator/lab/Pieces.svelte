@@ -13,11 +13,12 @@
             {#if madeOf.open === i}
                 <div class="knobs">
                     {#if piece.kind === 'line'}
-                        {@render choice('Kind', piece.style, STYLES, (style) => set(i, { style, width: Math.max(LEAST[style] ?? 0, Math.min(MOST[style] ?? 40, piece.width)), ...(isHanging(style) ? { sides: undefined } : {}), second: style === 'stripe' ? piece.second ?? 'card' : undefined }), { barbed: 'Barbed wire' })}
+                        {@render choice('Kind', piece.style, STYLES, (style) => set(i, { style, width: Math.max(LEAST[style] ?? 0, Math.min(MOST[style] ?? 40, piece.width)), ...(isHanging(style) ? { sides: undefined } : {}), second: style === 'stripe' ? piece.second ?? 'card' : undefined, third: undefined }), { barbed: 'Barbed wire' })}
                         {#if piece.style === 'beads'}<ArtPick value={piece.art ?? 'heart'} onpick={(art) => set(i, { art })} />{/if}
                         {@render slider(i, 'Width', piece.width, .5, 40, (width) => ({ width }), .5)}
                         {@render slider(i, 'Inwards', piece.at, -16, 30, (at) => ({ at }))}
-                        {#if piece.style !== 'beads' || !isPainted(piece.art)}<Tints label="Color" value={[piece.color]} onpick={([color]) => set(i, { color })} />{/if}
+                        {#if piece.style === 'stripe'}<Tints label="Colors" several most={2} value={[piece.color, ...(piece.third ? [piece.third] : [])]} onpick={([color, third]) => set(i, { color, third })} />
+                        {:else if piece.style !== 'beads' || !isPainted(piece.art)}<Tints label="Color" value={[piece.color]} onpick={([color]) => set(i, { color })} />{/if}
                         {#if piece.style === 'stripe'}<Tints label="Between" value={[piece.second ?? 'card']} onpick={([second]) => set(i, { second })} />{/if}
                         <div class="line"><span>Sides</span><div class="places" role="group" aria-label="Sides">
                             {#each GRID as place, n (n)}
@@ -130,7 +131,7 @@
         if (piece.kind === 'line' && piece.style === 'beads') return isOwnPicture(piece.art ?? '') ? piece.art! : asImage(stickerSvg(piece.art ?? 'heart', seen(piece.color)));
         if (piece.kind === 'line') {
             // The line itself, on a card as small as the picture.
-            const width = ({ solid: 3, dashes: 3, dots: 3, pencil: 1.5, double: 6, lace: 4, drips: 20, icicles: 20, barbed: 12 } as Record<string, number>)[piece.style] ?? 8, drawn = linesSvg([{ ...piece, color: seen(piece.color), second: piece.second && seen(piece.second), x: 0, y: 0, width, at: isHanging(piece.style) ? 2 : width / 2 }], { shape: 'round', size: 6 });
+            const width = ({ solid: 3, dashes: 3, dots: 3, pencil: 1.5, double: 6, lace: 4, drips: 20, icicles: 20, barbed: 12 } as Record<string, number>)[piece.style] ?? 8, drawn = linesSvg([{ ...piece, color: seen(piece.color), second: piece.second && seen(piece.second), third: piece.third && seen(piece.third), x: 0, y: 0, width, at: isHanging(piece.style) ? 2 : width / 2 }], { shape: 'round', size: 6 });
             return asImage(drawn!.svg.replace('width="100%" height="100%"', 'width="44" height="44"'));
         }
         if (piece.kind === 'pattern' && !(piece.art in ARTS) && !piece.art.startsWith('text:') && !isOwnPicture(piece.art)) return asImage(box(`<path d="M0 0H20V20H0ZM20 20H40V40H20Z" fill="${seen(piece.color)}" opacity=".6"/>`));
