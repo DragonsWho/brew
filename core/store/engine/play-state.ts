@@ -36,3 +36,10 @@ export function undoPlay<T>(copy: T): T {
 export function forgetPlay() {
     written.clear();
 }
+
+/** The records themselves, for a state of play that is put back as it was (undo of the editor). */
+export const playRecords = () => [...written].map(([at, rec]) => [at, { ...rec }] as const);
+export function putPlayRecords(records: ReturnType<typeof playRecords>) {
+    written.clear();
+    for (const [at, rec] of records) written.set(at, { ...rec });
+}

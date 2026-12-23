@@ -125,13 +125,55 @@ it('what is played is not an edit, and stays taken', async () => {
     removeChoice(app.rows[0], 0);
     closeStep(true);
     await undo();
-    expect([!!card('c1').isActive, app.pointTypes[0].startingSum]).toEqual([false, 20]); // what is deleted is no longer taken
+    expect([!!card('c1').isActive, app.pointTypes[0].startingSum, [...activatedMap.keys()]]).toEqual([true, 15, ['c1', 'c3', 'd1', 'd2']]);
+    await deselectObject(card('c1'), app.rows[0], { linkedObjects: [] } as never);
     for (const id of ['c3', 'd1', 'd2']) await deselectObject(card(id), choiceMap.get(id)!.row, { linkedObjects: [] } as never);
     closeStep(true);
     await cleanActivated();
     closeStep(true);
     expect(history.canRedo).toBe(true); // playing on does not end it
     consistent();
+});
+
+it('an edit that has nothing to do with what is taken leaves the game being played alone', async () => {
+    // What a build code does not hold: here points and a flag that depend on the order of clicks.
+    await selectObject(card('c1'), app.rows[0], { linkedObjects: [] } as never);
+    app.pointTypes[0].startingSum = 7;
+    card('c1').scores[0].discountScore = 3;
+    closeStep(true);
+    addChoice(app.rows[2]);
+    closeStep(true);
+    await selectObject(card('d1'), app.rows[1], { linkedObjects: [] } as never);
+    closeStep(true);
+    const state = () => [app.pointTypes[0].startingSum, card('c1').scores[0].discountScore, [...activatedMap.keys()], app.words[0].replaceText];
+    const was = state();
+    for (const go of [undo, redo, undo]) { await go(); expect(state()).toEqual(was); }
+    consistent();
+});
+
+it('an edit of a taken card, undone after more clicks: as if they had been made without it', async () => {
+    const click = (id: string) => selectObject(card(id), choiceMap.get(id)!.row, { linkedObjects: [] } as never);
+    await click('c1');
+    app.pointTypes[0].startingSum -= 1; // left by the order of clicks
+    closeStep(true);
+    repriceScore(card('c1'), card('c1').scores[0], 9);
+    closeStep(true);
+    expect(app.pointTypes[0].startingSum).toBe(10);
+    await click('c2');
+    closeStep(true);
+    await undo();
+    expect([app.pointTypes[0].startingSum, [...activatedMap.keys()]]).toEqual([11, ['c1', 'c2']]);
+    await redo();
+    expect([app.pointTypes[0].startingSum, [...activatedMap.keys()]]).toEqual([7, ['c1', 'c2']]);
+});
+
+it('how often a card must be taken at least comes back too', async () => {
+    Object.assign(card('d1'), { isSelectableMultiple: true, isMultipleUseVariable: true, numMultipleTimesMinus: 0, initMultipleTimesMinus: 0, numMultipleTimesPluss: 5 });
+    closeStep(true);
+    card('d1').numMultipleTimesMinus = card('d1').initMultipleTimesMinus = 2;
+    closeStep(true);
+    await undo();
+    expect([card('d1').numMultipleTimesMinus, card('d1').initMultipleTimesMinus]).toEqual([0, 0]);
 });
 
 it('the player\'s view and back: the steps are still there', async () => {

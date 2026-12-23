@@ -7,18 +7,20 @@ import { cleanActivated } from '$core/store/engine/activation';
 import { loadActivated } from '$core/store/engine/load-build';
 import { loadSfx } from '$core/store/media/sfx';
 import { applyCustomCSS } from '$core/store/styling/styling';
+import { talks } from '$core/store/engine/talk';
 import { getSelectedObjectId } from '$core/store/text/labels';
 import type { Choice, Row, SelectableAddon } from '$core/store/types';
 import { listFonts } from './fonts';
+import { isCopy, LISTS, matters, onlyEdit, playNow, putCopies, putPlay, takeCopies, type Play } from './kept-play';
 import { renumber } from './objects';
 import { categoryMap } from './state.svelte';
 import { change, equal, isOfGame, read, readRow, readTop, weight, type Tree } from './tree';
 import { showSnack } from './ui-misc';
 import { tell, whereIs } from './what-changed';
 
-type Step = { tree: Tree; at: number; weight: number; /** The slider or color field that made it. */ by?: Element };
+type Step = { tree: Tree; at: number; weight: number; /** The slider or color field that made it. */ by?: Element;
+    /** The game being played on either side of the step (kept-play.ts); none: nothing was taken. */ before?: Play; after?: Play };
 const MOST = 200, HEAVIEST = 250e6; // steps; letters kept only for steps, pictures above all
-const LISTS = ['rows', 'backpack'] as const;
 
 let steps: Step[] = [], now = 0, start: Tree, ahead: Tree;
 /** For the buttons. */
@@ -57,14 +59,11 @@ const fields = new Map<string, Watch>();
 const cards = new Map<Choice, Watch>();
 const lists: Partial<Record<(typeof LISTS)[number], Rows>> = {};
 const same = (a: unknown[] | undefined, b: unknown[]) => a?.length === b.length && b.every((x, i) => x === a[i]);
-/** Rows that play has copied from others (editing/rows.ts) come again with the choice that makes them. */
-const isCopy = (row: Row) => /\/D#\d+$/.test(row.id);
 
 /** The tree of the project as it is now. */
 const look = () => untrack(readAll);
 function readAll(): Tree {
-    for (const it of dirty) it.look();
-    dirty.clear();
+    for (const it of dirty) if (it !== played) { it.look(); dirty.delete(it); }
     keys ??= watch(() => Object.keys(app).filter((key) => isOfGame(key) && !LISTS.includes(key as never)));
     for (const key of keys.node) if (!fields.has(key)) fields.set(key, watch((was) => readTop(app, key, was)));
     for (const [key, it] of fields) if (!keys.node.includes(key)) { it.stop(); fields.delete(key); }
@@ -94,7 +93,24 @@ function readAll(): Tree {
     const names = Object.keys(tree);
     return last && names.length === Object.keys(last).length && names.every((key) => tree[key] === last[key]) ? last : tree;
 }
+// The game being played now. Read when something was played, so before the next edit; the same object as long as it is the same play.
+let play: Play | undefined, played: Watch | undefined;
+const lookAtPlay = () => untrack(() => {
+    if (played) { played.look(); dirty.delete(played); }
+    else played = watch(() => [[...activatedMap], [...tmpActivatedMap], [...talks], app.pointTypes.map((x) => x.startingSum), app.words.map((x) => x.replaceText)]);
+});
+const isPlayed = () => !!played && dirty.has(played);
+function readPlay(tree: Tree) {
+    lookAtPlay();
+    const next = play || activatedMap.size || tmpActivatedMap.size ? untrack(() => playNow(tree)) : undefined;
+    if (next && !next.taken.length && !next.waiting.length) return play = undefined;
+    return play = play && next && equal(play, next) ? play : next;
+}
+const takenIn = (at: Play | undefined) => new Set((at?.taken ?? []).map(([id]: Tree[]) => id));
+
 function stopWatching() {
+    played?.stop();
+    played = play = undefined;
     for (const it of [keys, ...fields.values(), ...cards.values(), ...LISTS.flatMap((name) => { const at = lists[name]; return at ? [at.list, ...[...at.rows.values()].flatMap((x) => [x.own, x.cards])] : []; })]) it?.stop();
     keys = undefined;
     fields.clear();
@@ -125,20 +141,24 @@ function keep() {
     if (!steps.length) return begin();
     if (!dirty.size && !ahead) return;
     ahead = undefined;
-    const last = steps[now], tree = look();
-    if (tree === last.tree) return;
-    if (equal(tree, last.tree)) return void (last.tree = tree);
+    const hasPlayed = isPlayed(), last = steps[now], tree = look();
+    if (tree === last.tree) return void (hasPlayed && readPlay(tree));
+    if (equal(tree, last.tree)) { last.tree = tree; if (hasPlayed) readPlay(tree); return; }
     const at = Date.now(), control = document.activeElement;
     if (isFontHere(last.tree, tree)) return void (last.tree = tree);
     const isLate = !isTouched && isQuiet;
     const by = control instanceof HTMLInputElement && ['range', 'color'].includes(control.type) ? control : undefined;
     const isMore = by && last.by === by && at - last.at < SAME_CONTROL && now > 0;
     isTouched = false;
-    if (isLate || isMore) Object.assign(last, { tree, at: isMore ? at : last.at });
+    // Cards that were taken while the edit was made: the play before it is not known.
+    let before = play;
+    const after = readPlay(tree), had = takenIn(before);
+    if (after !== before && [...takenIn(after)].some((id) => !had.has(id))) before = after;
+    if (isLate || isMore) Object.assign(last, { tree, at: isMore ? at : last.at, after });
     else {
         isQuiet = false;
         steps.length = now + 1;
-        steps.push({ tree, at, by, weight: weight(tree, last.tree) });
+        steps.push({ tree, at, by, weight: weight(tree, last.tree), before, after });
         now++;
         let sum = 0, from = steps.length - 1;
         while (from > 0 && steps.length - from < MOST && (sum += steps[from].weight) < HEAVIEST) from--;
@@ -155,40 +175,43 @@ export function closeStep(isAuthor = false) {
     keep();
 }
 
-// Nothing here changes how a card behaves: with these alone the game being played needs no second look.
-const PLAIN = /^(title|text|titleText|debugTitle|image|imageLink|textRules|isPrivateStyling|private\w+|editor\w*|customCSS|custom\w*Fonts|googleFonts|styling|textStyles|beforeText|afterText)$/;
-function isPlain(cur: Tree, next: Tree): boolean {
-    for (const key of new Set([...Object.keys(cur), ...Object.keys(next)])) {
-        if (cur[key] === next[key] || equal(cur[key], next[key])) continue;
-        if (key === 'rows' || key === 'backpack' || key === 'objects') {
-            if (cur[key].length !== next[key].length || !next[key].every((x: Tree, i: number) => x === cur[key][i] || x.id === cur[key][i].id && isPlain(cur[key][i], x))) return false;
-        }
-        else if (!PLAIN.test(key)) return false;
-    }
-    return true;
-}
-/** The project becomes `next`; it is `cur` now. What is taken stays taken: it is let go before and taken again by the rules that are
- *  true then, as when a draft is opened. */
-async function restore(cur: Tree, next: Tree) {
+/** The project becomes `next`; it is `cur` now. The game being played goes on: untouched if nothing taken has to do with the edit; else as
+ *  it was on that side of the step (`kept`); else, when it was played on since, what is taken is taken again, by the functions that open a
+ *  draft, before and after, and only the difference counts. `lost`: cards that went with the step while they were taken. */
+async function restore(cur: Tree, next: Tree, kept: Play | false, lost: Tree[]) {
     isRestoring = true;
     try {
-        const copies = LISTS.some((name) => cur[name] !== next[name] && app[name].some(isCopy));
-        let taken = activatedMap.size && (copies || app.bgImageStack || app.bgColorStack || !isPlain(cur, next)) ? getSelectedObjectId() : '';
-        const places = taken ? [...activatedMap.keys()].map((id) => [id, choiceMap.get(id)?.choice] as const) : [];
-        const forms = taken ? [...app.rows, ...app.backpack].flatMap((row) => [row, ...row.objects]).filter((x) => x.isEditModeOn || x.isSimpleEditMode).map((x) => [x, x.isEditModeOn, x.isSimpleEditMode] as const) : [];
+        const isAgain = !kept && (lost.length > 0 || matters(cur, next));
+        let taken = isAgain ? [getSelectedObjectId(), ...lost.map(([id, { multiple }]) => multiple ? `${id}/ON#${multiple}` : id)].filter(Boolean).join(',') : '';
+        const places = isAgain ? [...activatedMap.keys()].map((id) => [id, choiceMap.get(id)?.choice] as const) : [];
+        const forms = isAgain ? [...app.rows, ...app.backpack].flatMap((row) => [row, ...row.objects]).filter((x) => x.isEditModeOn || x.isSimpleEditMode).map((x) => [x, x.isEditModeOn, x.isSimpleEditMode] as const) : [];
         const { curVolume, isMute } = app;
-        if (taken) await cleanActivated(false);
-        if (copies) for (const name of LISTS) for (let i = app[name].length - 1; i >= 0; i--) if (isCopy(app[name][i])) app[name].splice(i, 1);
-        if (change(app, cur, next) || copies) index();
+        // A card that was deleted while taken has left its points behind: then only taking all of it anew is right.
+        const played = isAgain && !lost.length ? playNow(cur) : undefined;
+        if (played) await loadActivated(taken);
+        const before = played && playNow(cur);
+        if (isAgain) await cleanActivated(false);
+        const copies = kept || isAgain || LISTS.some((name) => cur[name] !== next[name]) ? takeCopies() : [];
+        const isMoved = change(app, cur, next);
+        if (kept) putPlay(kept, next);
+        else if (!isAgain) putCopies(copies);
+        if (isMoved || copies.length || kept && kept.copies.length) index();
         for (const font of app.googleFonts) link(font.replace(/ /g, '+'), `https://fonts.googleapis.com/css2?family=${font.replace(/ /g, '+')}&display=swap`);
         if (cur.customFonts !== next.customFonts) {
             for (const address of app.customFonts) link(address, address);
             listFonts();
         }
         if ((cur.customCSS ?? '') !== (next.customCSS ?? '')) applyCustomCSS(next.customCSS ?? '');
-        if (taken) {
-            for (const [id, choice] of places) if (choice && choice.id !== id) taken = taken.split(',').map((one) => one === id || one.startsWith(id + '/') ? choice.id + one.slice(id.length) : one).join(',');
+        if (isAgain) {
+            const renamed = new Map(places.flatMap(([id, choice]) => choice && choice.id !== id ? [[id, choice.id]] : []));
+            for (const [id, to] of renamed) taken = taken.split(',').map((one) => one === id || one.startsWith(id + '/') ? to + one.slice(id.length) : one).join(',');
             await loadActivated(taken);
+            if (played && before && !renamed.size) {
+                const after = playNow(next);
+                takeCopies();
+                putPlay(onlyEdit(played, before, after), next);
+                index();
+            }
             for (const [x, isEditModeOn, isSimple] of forms) { x.isEditModeOn = isEditModeOn; if (isSimple) x.isSimpleEditMode = isSimple; }
             Object.assign(app, { curVolume, isMute });
         }
@@ -246,12 +269,23 @@ function goTo(to: (at: number) => number, word?: string, isCut = false): Promise
         const from = now, at = to(now);
         if (at === from || !steps[at]) return;
         const cur = steps[from].tree, next = steps[at].tree;
+        // Through the steps between, as long as it is the play each of them was left with.
+        let kept: Play | undefined | false = play;
+        for (let i = from; kept !== false && i !== at; i += Math.sign(at - from)) {
+            const [here, there] = at < from ? [steps[i].after, steps[i].before] : [steps[i + 1].before, steps[i + 1].after];
+            kept = here === kept ? there : false;
+        }
+        const was = play, left = steps[from], isStill = new Set(left.after?.taken.map(([id]) => id));
+        const lost = at === from - 1 && !kept ? (left.before?.taken ?? []).filter(([id]) => !isStill.has(id) && !choiceMap.has(id) && !rowMap.has(id)) : [];
         now = at;
         if (isCut) steps.length = now + 1;
         isQuiet = true;
         isTouched = false;
-        await restore(cur, next);
+        await restore(cur, next, kept ?? false, lost);
         steps[now].tree = look(); // what the project is now, whatever it was meant to be
+        readPlay(steps[now].tree);
+        if (at === from - 1 && steps[from]) Object.assign(steps[from], { before: play, after: was });
+        if (at === from + 1) Object.assign(steps[at], { before: was, after: play });
         show();
         if (!word) return;
         const [older, newer] = at < from ? [next, cur] : [cur, next];
@@ -277,6 +311,7 @@ export function joinSteps(step: Step | undefined) {
     if (at < 0 || now - at < 2) return;
     const gone = steps.splice(at + 1, now - at - 1);
     now = at + 1;
+    steps[now].before = gone[0].before;
     steps[now].weight += gone.reduce((sum, x) => sum + x.weight, 0);
     show();
 }
@@ -307,6 +342,7 @@ export function forgetSteps() {
 }
 function begin() {
     steps = [{ tree: start = look(), at: Date.now(), weight: 0 }];
+    readPlay(start);
     isQuiet = true;
     isTouched = false;
     show();
