@@ -4,7 +4,7 @@
     {#if !row.isButtonRow}
         <section>
             {#if !row.title || !row.titleText}<div class="line first">{#if !row.title}<button onclick={() => writeIn('title')}>+ Title</button>{/if}{#if !row.titleText}<button onclick={() => writeIn('text')}>+ Text</button>{/if}</div>{/if}
-            <button class="picture" onclick={() => pickImage(row, 'image')}>{#if row.image}<img src={row.image} alt="" />Another picture{:else}Add a picture{/if}</button>
+            <PictureButtons item={row} {row} {onclose} />
             {#if row.image}<PicturePlace kind="row" template={row.template} onpick={(template) => row.template = template} />{/if}
         </section>
     {/if}
@@ -54,9 +54,9 @@
     import type { Row } from '$core/store/types';
     import { rowName } from '$lib/store/editor/labels';
     import { cloneRow, deleteRow } from '$lib/store/editor/rows';
-    import { pickImage } from '$lib/store/editor/ui-misc';
     import { lab } from './flags.svelte';
     import { addPicture, letLoose, putBack } from './loose.svelte';
+    import PictureButtons from './PictureButtons.svelte';
     import PicturePlace from './PicturePlace.svelte';
     import { showPlacement } from './placement-motion';
     import { openForm } from './price.svelte';

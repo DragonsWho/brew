@@ -2,7 +2,7 @@
 <SidePanel {at} side label="Card settings" title={isPicture(choice) ? 'Picture' : choiceName(choice)} {onclose}
     tools={[{ name: 'Requirements', act: needs, isOn: choice.requireds.length > 0 }, { name: 'Copy', act: copy }, { name: 'Delete', act: drop }]}>
     <section>
-        <button class="picture" onclick={() => pickImage(choice, 'image')}>{#if choice.image}<img src={choice.image} alt="" />Another picture{:else}Add a picture{/if}</button>
+        <PictureButtons item={choice} {row} {onclose} />
         {#if choice.image && !isPicture(choice)}<PicturePlace kind="choice" template={choice.template} onpick={(template) => choice.template = template} />{/if}
     </section>
     {#if isPicture(choice)}{#if lab('loose-cards')}<LoosePanel {row} {choice} />{/if}
@@ -60,9 +60,9 @@
     import { putPrice } from '$lib/store/editor/objects';
     import { cloneChoice, deleteChoice } from '$lib/store/editor/rows';
     import { toggle } from '$lib/store/editor/stamps';
-    import { pickImage } from '$lib/store/editor/ui-misc';
     import { isMemory, type CardList } from '$lib/store/editor/deeds';
     import Deeds from './Deeds.svelte';
+    import PictureButtons from './PictureButtons.svelte';
     import PicturePlace from './PicturePlace.svelte';
     import { lab } from './flags.svelte';
     import LoosePanel from './LoosePanel.svelte';

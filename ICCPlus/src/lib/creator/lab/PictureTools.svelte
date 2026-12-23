@@ -31,7 +31,7 @@
 {/if}
 
 <script lang="ts">
-    import { tick } from 'svelte';
+    import { tick, untrack } from 'svelte';
     import { app, choiceMap } from '$core/store/state/app.svelte';
     import type { Choice, Row } from '$core/store/types';
     import { joinSteps, mark } from '$lib/store/editor/history.svelte';
@@ -39,6 +39,7 @@
     import { bareHeading, isWholeRow, setPictureWidth, pictureWidth } from '$lib/store/editor/picture-size';
     import { lab } from './flags.svelte';
     import PictureFrame from './PictureFrame.svelte';
+    import { pictureAsk } from './price.svelte';
 
     type Found = { item: Row | Choice; row: Row; img?: HTMLImageElement; rect?: DOMRect; /** Which side of the texts it is on; 0: above or below them. */ side: number; head?: DOMRect };
     type Kind = 'head' | 'width' | 'height';
@@ -131,6 +132,18 @@
         if (hit?.img) frame = { item: hit.item, row: hit.row, img: hit.img };
     }
 
+    // From the window of a card or a row (PictureButtons.svelte).
+    $effect(() => {
+        const ask = pictureAsk.now;
+        if (!ask) return;
+        pictureAsk.now = undefined;
+        untrack(() => {
+            if (ask.what) return void put(ask, ask.what);
+            const img = pictureOf(ask.item);
+            if (img) frame = { item: ask.item, row: ask.row, img };
+        });
+    });
+
     // A file from the computer lands on a card or on a heading.
     const hasFile = (e: DragEvent) => lab('picture-drop') && !document.querySelector('.mdc-dialog--open') && !!e.dataTransfer?.types.includes('Files');
     function dragOver(e: DragEvent) {
@@ -159,18 +172,21 @@
         return [...document.querySelectorAll<HTMLImageElement>(place + ' img')].find((x) => x.src === item.image || x.getAttribute('src') === item.image);
     }
     /** The file becomes the picture; with the frame open it takes the place of the one in it. */
-    async function put(to: { item: Row | Choice; row: Row }, file: File) {
-        const image = await new Promise<string>((done) => {
+    async function put(to: { item: Row | Choice; row: Row }, file: File | string) {
+        const isLink = typeof file === 'string';
+        const image = isLink ? file : await new Promise<string>((done) => {
             const reader = new FileReader();
             reader.onload = () => done(reader.result as string);
             reader.readAsDataURL(file);
         });
         const from = frame?.from ?? { step: mark() };
         to.item.image = image;
-        delete (to.item as { imageLink?: string }).imageLink;
+        if (isLink) (to.item as { imageLink?: string }).imageLink = file;
+        else delete (to.item as { imageLink?: string }).imageLink;
         if (!frame && isRow(to.item) && to.item.title === '' && app.editorReadableIds) bareHeading(to.item);
         joinSteps(from.step);
-        if (!lab('picture-frame') || file.type === 'image/gif') return frame = undefined;
+        // What is on another site stays there: mostly it may not be cut.
+        if (!lab('picture-frame') || isLink || file.type === 'image/gif') return frame = undefined;
         await tick();
         const img = pictureOf(to.item);
         await img?.decode().catch(() => {});
