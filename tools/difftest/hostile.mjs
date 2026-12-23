@@ -38,7 +38,7 @@ for (const [app, dir] of Object.entries(dirs)) {
     }
   };
   const panels = () => page.evaluate(() => { for (const x of document.querySelectorAll('.mdc-dialog--open .smui-accordion__header, .mdc-dialog--open .list__title')) x.click(); });
-  await page.goto(BASE + 'index.html');
+  await page.goto(BASE + 'index.html?classic');
   if (app === 'editor') {
     await page.getByRole('button', { name: /open cyoa creator/i }).click();
     await page.evaluate(C.clickNth, ['.mdc-drawer .mdc-deprecated-list-item:has(.mdi-content-save), .mdc-top-app-bar button:has(.mdi-content-save)', 0]);

@@ -69,7 +69,7 @@ const browser = await chromium.launch({ executablePath: L.CHROME, args: L.CHROME
 async function record(build, job) {
   const { ctx, page } = await L.openPage(browser, build, job.data, 1, P.seedRandom);
   try {
-    await page.goto(L.BASE + 'index.html', { waitUntil: 'domcontentloaded' });
+    await page.goto(L.BASE + 'index.html?classic', { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(P.loaded, null, { timeout: 60000, polling: 200 });
     const rnd = L.prng(1);
     const out = [await L.settle(page, styles)];

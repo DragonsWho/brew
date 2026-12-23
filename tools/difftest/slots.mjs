@@ -40,7 +40,7 @@ async function openSlots(page, app) {
   await page.evaluate(C.quiet); // an opening dialog takes the focus: what is typed before that is lost
 }
 async function start(page, app) {
-  await page.goto(BASE + 'index.html', { waitUntil: 'domcontentloaded' });
+  await page.goto(BASE + 'index.html?classic', { waitUntil: 'domcontentloaded' });
   if (app === 'editor') await page.getByRole('button', { name: /open cyoa creator/i }).click();
   await openSlots(page, app);
 }

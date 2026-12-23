@@ -49,7 +49,7 @@ async function openMenuItem(page, icon) {
 }
 
 async function loaded(page, o) {
-  await page.goto(BASE + 'index.html', { waitUntil: 'domcontentloaded', timeout: 30000 });
+  await page.goto(BASE + 'index.html?classic', { waitUntil: 'domcontentloaded', timeout: 30000 });
   await page.waitForFunction(P.loaded, null, { timeout: o.loadTimeout, polling: 200 });
 }
 

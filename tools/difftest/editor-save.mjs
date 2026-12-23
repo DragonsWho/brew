@@ -21,7 +21,7 @@ async function closeAll(page) {
 export async function saveThroughEditor(browser, editorDir, bytes) {
   const { ctx, page } = await openPage(browser, editorDir, bytes, 1, P.seedRandom);
   try {
-    await page.goto(BASE + 'index.html', { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await page.goto(BASE + 'index.html?classic', { waitUntil: 'domcontentloaded', timeout: 30000 });
     await page.getByRole('button', { name: /open cyoa creator/i }).click({ timeout: 30000 });
     await page.waitForSelector(TOOLBAR, { timeout: 15000 });
     if (!(await page.evaluate(C.clickNth, [tb('mdi-content-save'), 0]))) throw new Error('no save/load');

@@ -58,7 +58,7 @@
 
     // Each flag that is on puts body.lab-<id>: CSS-only proposals in lab.css hang on it.
     $effect(() => {
-        for (const n of NOTES) document.body.classList.toggle(`lab-${n.id}`, labEnabled && !!labFlags[n.id]);
+        for (const n of NOTES) document.body.classList.toggle(`lab-${n.id}`, !!labFlags[n.id]);
     });
 
     let expanded = $state<Record<string, boolean>>({});

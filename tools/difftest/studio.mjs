@@ -1,4 +1,4 @@
-// Studio (?lab=studio) walk-through: node tools/difftest/studio.mjs [http://localhost:8192/ | <editor dist>]
+// Studio walk-through: node tools/difftest/studio.mjs [http://localhost:8192/ | <editor dist>]
 // Without a URL it serves the built editor (default ICCPlus/dist) itself. Last line is in the suites' format.
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -33,7 +33,7 @@ async function startOfGame(base) {
         await page.goto(base + search);
         return page;
     };
-    const page = await open('?lab=studio');
+    const page = await open('');
     await page.getByRole('button', { name: /New project/ }).click();
     await page.getByRole('button', { name: 'Graphite', exact: true }).click();
     await page.locator('[aria-label="Heading title"][contenteditable=true]').waitFor();
@@ -51,7 +51,7 @@ async function startOfGame(base) {
     assert.deepEqual(await texts(), [['The lighthouse', 'A storm is coming.', ['', '', '', '', '', '', 'Climb up']]]);
 
     // The demo is a cheat sheet: every card does what it says. It fits on one large screen.
-    const demo = await open('?lab=studio&demo');
+    const demo = await open('?demo');
     const card = (title) => demo.locator('[data-place-row]:not([data-place-row="6"]) [data-card]').filter({ has: demo.locator('h3', { hasText: new RegExp(`^\\s*${title}\\s*$`) }) }).first();
     const take = (title) => card(title).click({ position: { x: 8, y: 8 } });
     await card('Costs').waitFor();
@@ -269,7 +269,7 @@ async function startOfGame(base) {
     }), [[[], [], [], [], ['coins'], []], [['Coins', 10]]]);
     // A blank game: cards with borders from the start, in the tone of the editor. A picture of the row: beside the text, wider
     // than the text, another file while the frame is open; Cancel takes back everything.
-    const blank = await open('?lab=studio');
+    const blank = await open('');
     await blank.getByRole('button', { name: /New project/ }).click();
     await blank.getByRole('button', { name: 'Blank', exact: true }).click();
     await blank.locator('[aria-label="Heading title"][contenteditable=true]').waitFor();
@@ -377,10 +377,10 @@ async function drafts(base) {
         await page.mouse.move(300, 500);
     };
     const visit = async () => {
-        await page.goto(base + '?lab=studio');
+        await page.goto(base);
         await page.getByRole('button', { name: /Open project/ }).click();
     };
-    await page.goto(base + '?lab=studio');
+    await page.goto(base);
     await page.getByRole('button', { name: /New project/ }).click();
     await page.getByRole('button', { name: 'Blank', exact: true }).click();
     await page.locator('[aria-label="Heading title"][contenteditable=true]').waitFor();
@@ -484,7 +484,7 @@ async function accounts(base) {
         const page = await context.newPage(), drawer = page.locator('.drawer');
         page.setDefaultTimeout(30000);
         page.on('pageerror', (error) => errors.push(error.message));
-        const go = () => page.goto(`${base}?lab=studio&site=${encodeURIComponent(site)}`);
+        const go = () => page.goto(`${base}?site=${encodeURIComponent(site)}`);
         await go();
         return {
             page, drawer, go, title: () => page.evaluate(() => window.debugApp.rows[0].title),
@@ -564,7 +564,7 @@ try {
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     const click = text => page.getByText(text, { exact: true }).first().click();
-    await page.goto(url.href);
+    await page.goto(url.href + '?classic');
     await page.getByText(/Open Cyoa Creator/i).first().waitFor();
     assert.equal(await page.locator('.studio-home').count(), 0);
 

@@ -74,7 +74,7 @@ async function tryOptions(browser, buildDir, name) {
   const trace = [];
   try {
     await page.addInitScript(keepProject);
-    await openInEditor(page, BASE + 'index.html', Buffer.from(JSON.stringify(PROJECT)), 45000);
+    await openInEditor(page, BASE + 'index.html?classic', Buffer.from(JSON.stringify(PROJECT)), 45000);
     const c = control(page);
     c.project = PROJECT;
     const steps = Object.fromEntries(PARTS);

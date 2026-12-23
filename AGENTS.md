@@ -1,6 +1,7 @@
-# cafeicc – agent guide
+# CYOA Brew – agent guide
 
-Fork of ICC Plus 2 (Interactive CYOA Creator Plus, wahaha303, MIT), working name **cafeicc**.
+Fork of ICC Plus 2 (Interactive CYOA Creator Plus, wahaha303, MIT), named **CYOA Brew**. Working name `cafeicc`: storage keys, message types and the `cafeicc` field
+of saved projects keep it, renaming them would lose what people have.
 Goal: a clean, simple editor for new authors on cyoa.cafe, with code agents can work in.
 
 **How a game plays must not change** unless an upstream bug is fixed on purpose (test + `docs/known-issues.md`). The editor's

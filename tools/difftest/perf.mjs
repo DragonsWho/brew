@@ -21,7 +21,7 @@ async function measure(dir, game) {
   if (o.profile) { await cdp.send('Profiler.enable'); await cdp.send('Profiler.start'); }
   try {
     const t0 = performance.now();
-    await page.goto(BASE + 'index.html', { waitUntil: 'commit' });
+    await page.goto(BASE + 'index.html?classic', { waitUntil: 'commit' });
     await page.waitForFunction(P.loaded, null, { timeout: 60000, polling: 'raf' });
     await page.evaluate(frames);
     const load = performance.now() - t0;

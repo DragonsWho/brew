@@ -1,18 +1,13 @@
-// UI lab (phase 5 prototypes): each proposed UI change sits behind its own flag. Without the lab
-// (production build without ?lab) every flag reads false, so the editor is exactly upstream.
-// The author turns flags on one by one in the floating panel and decides what to keep.
+// The new interface (Studio) is a set of flags, one per change. It opens by itself; ?classic opens the interface of ICC Plus 2
+// (every flag off), ?lab the panel with the flags as they were left, ?lab=studio Studio with that panel in its menu.
 import { NOTES } from './notes';
 
 const KEY = 'cafeicc-lab';
 
-// The lab exists in dev builds, or in any build opened with ?lab in the URL.
-export const labEnabled: boolean = (() => {
-    try {
-        return import.meta.env.DEV || new URLSearchParams(location.search).has('lab');
-    } catch {
-        return false;
-    }
-})();
+const query = new URLSearchParams(location.search);
+
+/** The panel of flags is for those who work on the editor. */
+export const labEnabled = query.has('lab');
 
 function load(): Record<string, boolean> {
     try {
@@ -28,10 +23,10 @@ function recommended(id: string) {
 }
 
 function initialFlags() {
-    if (!labEnabled) return {};
-    if (new URLSearchParams(location.search).get('lab') !== 'studio') return load();
+    if (query.has('classic')) return {};
+    if (labEnabled && query.get('lab') !== 'studio') return load();
     const flags: Record<string, boolean> = {};
-    const without = new URLSearchParams(location.search).get('without')?.split(',') ?? [];
+    const without = query.get('without')?.split(',') ?? [];
     for (const note of NOTES) flags[note.id] = recommended(note.id) && !without.includes(note.id);
     return flags;
 }
@@ -51,9 +46,8 @@ export function studioPreset() {
     for (const note of NOTES) setFlag(note.id, recommended(note.id));
 }
 
-// True only when the lab is on AND the flag is set: use this in components.
 export function lab(id: string): boolean {
-    return labEnabled && !!labFlags[id];
+    return !!labFlags[id];
 }
 
 /** The list of flags; Studio opens it from its menu. */

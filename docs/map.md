@@ -99,8 +99,8 @@ download image / load project) and `AppGlobalSettings` (the viewer's saves reade
 - `AppRow`, `AppObject` wrap `core/viewer/AppRow`, `AppObject` and add the edit forms through snippets.
 - `PrivateDesignMenu.svelte` – Import/Export + design-dialog buttons of a private-styling block. Map of what each dialog edits: TODO (see plan).
 
-## `ICCPlus/src/lib/creator/lab/` – UI lab (behind `?lab`, editor only)
-- `flags.svelte.ts` – lab flags (all false without `?lab`); `notes.ts` – what/why per flag; `LabPanel.svelte` – floating flag panel; `lab.css`.
+## `ICCPlus/src/lib/creator/lab/` – the new interface (off with `?classic`, editor only)
+- `flags.svelte.ts` – a flag per change (all on but three, all false with `?classic`); `notes.ts` – what/why per flag; `LabPanel.svelte` – floating flag panel; `lab.css`.
 - `OpenFromCafe.svelte` – flag open-from-cafe: open a published game by link, play it on its own engine (uses `$lib/compat`).
 - `StartCard.svelte` – "Getting started" card for an empty project; `TemplatePreviews.svelte` – the 8 style templates as mini previews.
 - `DesignHint.svelte` – one-line hint on top of design dialogs; `req-sentence.ts` – a requirement as a plain sentence.

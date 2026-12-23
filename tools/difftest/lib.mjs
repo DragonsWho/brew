@@ -189,7 +189,7 @@ export async function play(browser, buildDir, game, o) {
   const trace = { steps: [], errors, status: 'ok' };
   try {
     if (o.enter) page = await o.enter(page, game); // another way in; returns the page or frame that shows the game
-    else await page.goto(BASE + 'index.html', { waitUntil: 'domcontentloaded', timeout: 30000 });
+    else await page.goto(BASE + (o.app === 'editor' ? 'index.html?classic' : 'index.html'), { waitUntil: 'domcontentloaded', timeout: 30000 });
     if (o.app === 'editor') {
       await page.getByRole('button', { name: /open cyoa viewer/i }).click({ timeout: 30000 });
       await page.locator('input[type=file][accept*=".json"]').first().setInputFiles({ name: 'project.json', mimeType: 'application/json', buffer: projectBytes });

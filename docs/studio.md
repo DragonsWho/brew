@@ -1,8 +1,8 @@
 # Studio lab
 
-Open the editor with `?lab=studio` for a fresh Studio preview. Use `?lab` for the last
-combination saved with the Lab buttons. Original turns off every experiment. A production
-build without the lab query ignores the preferences.
+Studio is the interface the editor opens with. `?classic` opens that of ICC Plus 2 (the difftests use it), `?lab` the last
+combination saved with the Lab buttons, `?lab=studio` Studio with the panel of switches in its menu. Original turns off every
+experiment.
 
 ## What to try
 
@@ -91,7 +91,7 @@ build without the lab query ignores the preferences.
     dropped anywhere in a row, open for editing or not (`PlacementTargets.svelte`), and its title is written at once. Try the demo builds a cheat sheet (`lab/demo.ts`): small cards that say
     what they do and do it, a line under each heading says where that is set; Examples in the menu opens it in a tab of its own. What is copied in one tab can be inserted in another
     (`store/editor/shared-clip.ts`): points and words come along, requirements that name choices of the other game are left out.
-    `?lab=studio&without=new-page,demo-game` starts as before.
+    `?without=new-page,demo-game` starts as before.
 26. Mark cards on the toolbar (`store/editor/stamps.ts`): several times, only a text, groups – dragged onto a card or clicked onto
     many. A ready look can be dragged from the paint panel onto one card or row.
 27. The scroll bar has the rows on it in colors (`ScrollMap.svelte`); not on touch screens.
@@ -156,7 +156,7 @@ The test uses a fresh browser context and a generated example. It needs no catal
     place. A save names the state it was made from; if the account has another one, the author picks: open it, or go on as a copy.
     A page that closed too early is caught up by the next one (`sendAll`). Games with their own engine stay in the browser.
     Measured, 573 pictures: first save 20 s (AVIF), next 0.6 s, opening 0.9 s against a local server.
-    On the site: `npm run build` in `ICCPlus/`, `node tools/pack-hosting.mjs`, the archive goes to the hosting as a game.
+    On the site: `brew.cyoa.cafe` is GitHub Pages of this repo, a push to `main` publishes it. Spare way: `tools/pack-hosting.mjs`, an archive for the hosting.
 41. Publishing on cyoa.cafe (`store/editor/publish.svelte.ts`; site repo, `PublishFromEditor.tsx`), shown where the account is. The editor
     packs the game and hands the file to a window of the site; that window, logged in as the author, shows title and address and uploads to
     the author's subdomain by the ordinary hosting routes, then offers a catalog card. No key of the editor can publish: a project opened

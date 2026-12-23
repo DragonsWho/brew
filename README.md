@@ -1,14 +1,16 @@
-# cafeicc
+# CYOA Brew
 
-A fork of [ICC Plus 2](https://github.com/wahaha303/ICCPlus) by wahaha303 (MIT), made for
-[cyoa.cafe](https://cyoa.cafe): the goal is a clean, simple editor for new CYOA authors.
-Work in progress: the code is being tidied without changing behaviour; UI ideas sit behind
-switches that are off by default.
+A visual editor of interactive CYOA for [cyoa.cafe](https://cyoa.cafe): a fork of
+[ICC Plus 2](https://github.com/wahaha303/ICCPlus) by wahaha303 (MIT) with a clean, simple interface for
+new authors. Games and projects of ICC Plus 2 open and play as before.
 
-- Try the editor online: https://dragonswho.github.io/cafeicc/ (built from `main` on every push)
-- The UI lab: https://dragonswho.github.io/cafeicc/?lab – the "Lab" button, bottom right
-- [Studio preview and design notes](docs/studio.md) – open with `?lab=studio` or choose Lab → Studio.
+- Open the editor: https://brew.cyoa.cafe/ (built from `main` on every push)
+- The interface of ICC Plus 2: add `?classic`. Switches of single changes: `?lab`
+- [Design notes](docs/studio.md)
 - Docs for contributors: `CLAUDE.md`, `docs/map.md`, `docs/refactor-plan.md`, `docs/testing.md`
+
+The working name was cafeicc; code, storage keys and the `cafeicc` field of saved projects keep it.
+The program that had the name Brew before, a converter of static CYOA, is now Brew Static.
 
 The upstream README follows.
 

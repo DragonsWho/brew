@@ -1,6 +1,6 @@
 <script lang="ts">
     import { app, currentComponent } from '$core/store/state/app.svelte';
-    import { lab, labPanel } from './flags.svelte';
+    import { lab, labEnabled, labPanel } from './flags.svelte';
     import { saveToDisk } from '../../store/editor/download';
     import { rowName } from '../../store/editor/labels';
 
@@ -40,13 +40,13 @@
         </svg>
     </button>
     <div class="items" inert={!expanded}>
-        <button class="brand" onclick={() => run(() => currentComponent.value = 'appMain')}>CafeICC · Home</button>
+        <button class="brand" onclick={() => run(() => currentComponent.value = 'appMain')}>CYOA Brew · Home</button>
         {#each primary as item, i}
             <button title={item.text} onclick={() => run(item.action)}>
                 <i class={item.icon}></i>{labels[i]}
             </button>
         {/each}
-        {#if lab('demo-game')}<button title="The demo in a new tab: copy a row there, insert it here" onclick={() => run(() => open(location.pathname + '?lab=studio&demo', '_blank'))}><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M7 14C7 11 4.500 10.500 4.500 7A5.500 5.500 0 0 1 15.500 7C15.500 10.500 13 11 13 14ZM7.500 17H12.500" stroke="currentColor" stroke-width="1.6" fill="none"/></svg> Examples</button>{/if}
+        {#if lab('demo-game')}<button title="The demo in a new tab: copy a row there, insert it here" onclick={() => run(() => open(location.pathname + '?demo', '_blank'))}><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M7 14C7 11 4.500 10.500 4.500 7A5.500 5.500 0 0 1 15.500 7C15.500 10.500 13 11 13 14ZM7.500 17H12.500" stroke="currentColor" stroke-width="1.6" fill="none"/></svg> Examples</button>{/if}
         <button onclick={() => run(saveToDisk)}><i class="mdi mdi-download"></i> Download JSON</button>
         <hr/>
         <button onclick={() => run(onpreview)}><i class="mdi mdi-play"></i>Preview game</button>
@@ -72,7 +72,7 @@
                     <i class={item.icon}></i>{tools[i]}
                 </button>
             {/each}
-            <button onclick={() => run(() => labPanel.isOpen = true)}><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M7.500 3H12.500M8.500 3V8L4 16Q4 17.500 5.500 17.500H14.500Q16 17.500 16 16L11.500 8V3M6.500 13H13.500" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round"/></svg>UI lab</button>
+            {#if labEnabled}<button onclick={() => run(() => labPanel.isOpen = true)}><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M7.500 3H12.500M8.500 3V8L4 16Q4 17.500 5.500 17.500H14.500Q16 17.500 16 16L11.500 8V3M6.500 13H13.500" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round"/></svg>UI lab</button>{/if}
         </div>
     </div>
 </nav>

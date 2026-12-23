@@ -5,8 +5,10 @@ import App from './App.svelte'
 import 'core-js/features/string/replace-all'
 import ResizeObserver from 'resize-observer-polyfill';
 import { installEditorHooks } from '$lib/store/editor/install';
+import { forgetOldBrewKeys } from '$lib/store/editor/old-brew';
 
 installEditorHooks();
+forgetOldBrewKeys();
 
 if (typeof window.ResizeObserver === 'undefined') {
   window.ResizeObserver = ResizeObserver;

@@ -56,7 +56,7 @@ async function exportWebPackage(page, browser, o) {
     if (pj) {
       const v = await openPage(browser, dir, fs.readFileSync(path.join(dir, 'project.json')), o.seed, P.seedRandom);
       try {
-        await v.page.goto(BASE + 'index.html', { waitUntil: 'domcontentloaded', timeout: 30000 });
+        await v.page.goto(BASE + 'index.html?classic', { waitUntil: 'domcontentloaded', timeout: 30000 });
         await v.page.waitForFunction(P.loaded, null, { timeout: o.loadTimeout, polling: 200 });
         loads = true;
         choices = (await settle(v.page, P.snapshot)).choices.length;
@@ -203,7 +203,7 @@ async function walkGame(browser, buildDir, game, o) {
   const trace = { steps: [], errors, status: 'ok', shots: [] };
   const c = control(page);
   try {
-    await openInEditor(page, BASE + 'index.html', projectBytes, o.loadTimeout);
+    await openInEditor(page, BASE + 'index.html?classic', projectBytes, o.loadTimeout);
   } catch (e) {
     trace.status = 'noload';
     trace.error = String(e).slice(0, 200);
