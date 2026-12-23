@@ -1,9 +1,11 @@
 <!-- The everyday settings of a card, beside it; the rest is one button away (EditObject.svelte). -->
-<SidePanel {at} side label="Card settings" title={choiceName(choice)} {onclose}>
+<SidePanel {at} side label="Card settings" title={isPicture(choice) ? 'Picture' : choiceName(choice)} {onclose}>
     <section>
         <button class="picture" onclick={() => pickImage(choice, 'image')}>{#if choice.image}<img src={choice.image} alt="" />Another picture{:else}Add a picture{/if}</button>
-        {#if choice.image}<PicturePlace kind="choice" template={choice.template} onpick={(template) => choice.template = template} />{/if}
+        {#if choice.image && !isPicture(choice)}<PicturePlace kind="choice" template={choice.template} onpick={(template) => choice.template = template} />{/if}
     </section>
+    {#if isPicture(choice)}{#if lab('loose-cards')}<LoosePanel {row} {choice} />{/if}
+    {:else}
     <section>
         <h4>The player can take it</h4>
         <div class="line" role="group" aria-label="The player can take it">
@@ -23,11 +25,13 @@
         {/each}
         <button class="item add" onclick={newPrice}>+ Price</button>
     </section>
+    {/if}
     <section>
         <h4>Needs</h4>
         {#each choice.requireds as rule (rule)}<button class="item" onclick={needs}><span>{reqSentence(rule)}</span></button>{/each}
         <button class="item add" onclick={needs}>{choice.requireds.length ? 'Change' : '+ Requirement'}</button>
     </section>
+    {#if !isPicture(choice)}
     {#if lab('loose-cards')}<LoosePanel {row} {choice} />{/if}
     <section>
         <label class="line width">Width <select value={choice.objectWidth} onchange={(e) => choice.objectWidth = e.currentTarget.value}>
@@ -35,6 +39,7 @@
             {#if !objectWidths.some((x) => x.value === choice.objectWidth)}<option value={choice.objectWidth}>{choice.objectWidth}</option>{/if}
         </select></label>
     </section>
+    {/if}
     <section><button class="all" onclick={openAll}>Effects, parts, all settings</button></section>
 </SidePanel>
 
@@ -42,6 +47,7 @@
     import { tick } from 'svelte';
     import { objectWidths } from '$core/store/state/app.svelte';
     import type { Choice, Row } from '$core/store/types';
+    import { isPicture } from '$lib/store/editor/free';
     import { choiceName } from '$lib/store/editor/labels';
     import { putPrice } from '$lib/store/editor/objects';
     import { toggle } from '$lib/store/editor/stamps';

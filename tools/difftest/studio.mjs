@@ -250,7 +250,7 @@ async function startOfGame(base) {
     await its.getByRole('button', { name: 'Back into the row' }).waitFor();
     await its.getByRole('button', { name: 'Close' }).click();
     const [was, start] = [await loose(), await card('Rogue').boundingBox()];
-    await pull(start.x + 12, start.y + 12, 80, 50);
+    await pull(start.x + 60, start.y + 8, 80, 50);
     const [now, end] = [await loose(), await card('Rogue').boundingBox()];
     assert.ok(now.x > was.x + 2 && now.y > was.y + 1, 'the card has moved');
     assert.ok(Math.abs(end.x - start.x - 80) < 12 && Math.abs(end.y - start.y - 50) < 12, 'it is where it was dropped');

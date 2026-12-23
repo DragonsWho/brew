@@ -31,7 +31,7 @@
                     {:else}<button onclick={() => letLoose(row, row.objects)}>All cards free</button>{/if}
                 {/if}
             </div>
-            <small>A picture may stick out, lie over cards, come with a choice. A click on its pencil has the rest.</small>
+            <small>A picture may stick out, lie over cards, come with a choice: its pencil has the rest.</small>
         </section>
     {/if}
     <section>

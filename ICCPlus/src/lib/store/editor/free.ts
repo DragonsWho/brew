@@ -37,6 +37,8 @@ export type Free = {
     phone?: (typeof PHONES)[number];
 };
 export const freeOf = (choice: Choice) => choice.editorFree as Free | undefined;
+/** Nothing but a picture to look at. */
+export const isPicture = (choice: Choice) => !!freeOf(choice)?.isBare && !!choice.isNotSelectable && !choice.title && !choice.text;
 
 const n = (value: number) => +value.toFixed(3);
 const OWN_FORM = /^\s*(-?[\d.]+%?\s+-?[\d.]+%?\s*(,\s*|$)){3,60}$/;
@@ -79,13 +81,14 @@ export function freeCss(rows: Row[]): string {
         if (height) phone.push(`${field} { min-height: 0 }`);
         for (const { choice, free } of loose) {
             const card = `${page} .choice-${CSS.escape(choice.id)}`, box = `${field} > :has(> div > .choice-${CSS.escape(choice.id)})`, around = `${page} div:has(> .choice-${CSS.escape(choice.id)})`;
-            const { move = 'none', blend = 'normal', phone: small = free.isBare ? 'hide' : 'list' } = free, isPicture = free.isBare && choice.isNotSelectable;
+            const { move = 'none', blend = 'normal', phone: small = free.isBare ? 'hide' : 'list' } = free, isSeenOnly = free.isBare && choice.isNotSelectable;
             out.push(`${box} { position: absolute; left: ${n(free.x)}cqw; top: ${n(free.y)}cqw; width: ${n(free.w)}cqw !important; max-width: none !important; z-index: ${free.layer ?? 1}; --turn: ${n(free.turn ?? 0)}deg; rotate: var(--turn); font-size: max(8px, ${n(free.text)}cqw)`
-                + `${free.opacity !== undefined && free.opacity < 100 ? `; opacity: ${free.opacity / 100}` : ''}${blend !== 'normal' ? `; mix-blend-mode: ${blend}` : ''}${isPicture ? '; pointer-events: var(--through, none)' : ''} }`);
+                + `${free.opacity !== undefined && free.opacity < 100 ? `; opacity: ${free.opacity / 100}` : ''}${blend !== 'normal' ? `; mix-blend-mode: ${blend}` : ''}${isSeenOnly ? '; pointer-events: var(--through, none)' : ''} }`);
             if (free.isBare) {
                 out.push(`${around}::before, ${around}::after { display: none }`);
                 out.push(`${card} { background: none !important; border: 0 !important; box-shadow: none !important; margin: 0 !important; padding: 0 !important; clip-path: none; overflow: visible !important; filter: none !important }`);
                 out.push(`${card} img { width: 100% !important; margin: 0 !important; border: 0 !important }`);
+                if (isPicture(choice)) out.push(`${card} .in-place { display: none }`); // the editor's hint "Choice title"
                 // With a requirement it comes and goes with what the player takes.
                 if (choice.requireds.length) out.push(`${around} { transition: opacity .5s; opacity: 1 !important; filter: none !important }`, `${around}:has(> .choice-disabled) { opacity: var(--waits, 0) !important }`);
             }

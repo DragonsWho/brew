@@ -9,11 +9,11 @@
             <button onclick={() => set({ layer: Math.max(...layers) + 1 })}>To the front</button>
             <button onclick={() => set({ layer: Math.min(...layers) - 1 })}>To the back</button>
         </div>
-        <label class="line"><input class="check" type="checkbox" checked={!!free.isBare} onchange={(e) => set({ isBare: e.currentTarget.checked })} /> No frame, no background</label>
+        {#if !isPicture(choice)}<label class="line"><input class="check" type="checkbox" checked={!!free.isBare} onchange={(e) => set({ isBare: e.currentTarget.checked })} /> No frame, no background</label>{/if}
         {#if free.isBare && choice.requireds.length}<small>It appears when its requirement is met.</small>{:else if free.isBare}<small>With a requirement it appears only when that is met.</small>{/if}
         <details>
             <summary>Form, motion, blending</summary>
-            <label class="line"><span>Text</span><input type="range" min="5" max="50" value={size} oninput={(e) => set({ text: e.currentTarget.valueAsNumber * unit() })} /><output>{Math.round(size)}</output></label>
+            {#if !isPicture(choice)}<label class="line"><span>Text</span><input type="range" min="5" max="50" value={size} oninput={(e) => set({ text: e.currentTarget.valueAsNumber * unit() })} /><output>{Math.round(size)}</output></label>{/if}
             <label class="line"><span>Form</span><select value={isOwn ? 'own' : free.form ?? ''} onchange={(e) => set({ form: e.currentTarget.value === 'own' ? '0 0, 100 0, 100 100, 0 100' : e.currentTarget.value || undefined })}>
                 <option value="">As it is</option>{#each Object.keys(FORMS) as form (form)}<option value={form}>{form[0].toUpperCase() + form.slice(1)}</option>{/each}<option value="own">By points…</option></select></label>
             {#if isOwn}<textarea rows="2" aria-label="Points of the form" title="Percent from the left and from the top, point by point" value={free.form} onchange={(e) => { if (isForm(e.currentTarget.value)) set({ form: e.currentTarget.value }); else e.currentTarget.value = free.form!; }}></textarea>{/if}
@@ -27,14 +27,14 @@
             <label class="line"><span>Blends</span><select value={free.blend ?? 'normal'} onchange={(e) => set({ blend: e.currentTarget.value as Free['blend'] })}>{@render options(BLENDS)}</select></label>
             <label class="line"><span>On phones</span><select value={free.phone ?? (free.isBare ? 'hide' : 'list')} onchange={(e) => set({ phone: e.currentTarget.value as Free['phone'] })}><option value="list">Among the others</option><option value="same">The same place</option><option value="hide">Hidden</option></select></label>
         </details>
-        <button class="all" onclick={() => putBack(row, [choice])}>Back into the row</button>
+        {#if !isPicture(choice)}<button class="all" onclick={() => putBack(row, [choice])}>Back into the row</button>{/if}
     {/if}
 </section>
 {#snippet options(list: readonly string[])}{#each list as name (name)}<option value={name}>{name[0].toUpperCase() + name.slice(1)}</option>{/each}{/snippet}
 
 <script lang="ts">
     import type { Choice, Row } from '$core/store/types';
-    import { BLENDS, FORMS, freeOf, isForm, motionTask, MOVES, readMotion, type Free } from '$lib/store/editor/free';
+    import { BLENDS, FORMS, freeOf, isForm, isPicture, motionTask, MOVES, readMotion, type Free } from '$lib/store/editor/free';
     import { rememberPlace } from '$lib/store/editor/paint.svelte';
     import { fieldOf, fitHeight, letLoose, putBack } from './loose.svelte';
 
@@ -65,7 +65,7 @@
     .check { width:18px !important; height:18px !important; accent-color:var(--action); }
     output { width:28px; text-align:right; }
     select { flex:1; min-width:0; padding:0 8px; }
-    textarea { width:100%; margin-top:6px; padding:6px 8px; border:0; border-radius:8px; background:var(--input); color:inherit; font:12px/1.4 ui-monospace, monospace; }
+    textarea { box-sizing:border-box; width:100%; margin-top:6px; padding:6px 8px; border:0; border-radius:8px; background:var(--input); color:inherit; font:12px/1.4 ui-monospace, monospace; }
     .wish { flex:1; min-width:0; padding:0 8px; }
     .line .wish + button { flex:none; padding:0 10px; }
     .all { margin-top:9px; }
