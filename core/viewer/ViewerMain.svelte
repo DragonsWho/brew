@@ -1,5 +1,6 @@
 <div bind:clientWidth={width} bind:this={thisDiv} class="ab-0{app.styling.isBackgroundOverlay ? ' bg-overlay' : ''}" style={pageStyle()}>
     <div class="fadeOverlay" style={fadeStyle()}></div>
+    {#if isAlive(app.scene)}<SceneLayers scene={app.scene!} isPage /><SceneLayers scene={app.scene!} isPage front />{/if}
     {@render menuBar?.(thisDiv, topPointBar)}
     <Drawer bind:open={menuOpen} style="top: 0;" variant="modal">
         <Content class="navigation-drawer">

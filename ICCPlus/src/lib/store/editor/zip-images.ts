@@ -42,6 +42,7 @@ export function imagesToZip(zip: JSZip, project: App, { folder = 'images/', only
         const r = `${prefix}${i + 1}`;
         moveStyle(row.styling, ROW, `${r}_`);
         move(row, 'image', r);
+        row.scene?.layers.forEach((layer, k) => move(layer, 'image', `${r}L${k + 1}`));
         row.objects?.forEach((choice, j) => {
             const c = `${r}C${j + 1}`;
             moveStyle(choice.styling, CHOICE, `${c}_`);
@@ -56,6 +57,7 @@ export function imagesToZip(zip: JSZip, project: App, { folder = 'images/', only
 
     if (!onlyViewer) {
         moveStyle(project.styling, PAGE);
+        project.scene?.layers.forEach((layer, k) => move(layer, 'image', `L${k + 1}`));
         moveRows(project.rows, 'R');
         moveRows(project.backpack, 'BR');
         project.rowDesignGroups?.forEach((group, i) => moveStyle(group.styling, ROW, `RD${i + 1}_`));

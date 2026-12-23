@@ -26,6 +26,7 @@ export function canLighten(src: string) {
 export function pictures(project: any): Job[] {
     const jobs: Job[] = [];
     const take = (node: any, key: string, width: number) => { if (typeof node?.[key] === 'string' && canLighten(node[key])) jobs.push({ node, key, src: node[key], width }); };
+    const layers = (scene: any) => { for (const layer of scene?.layers ?? []) take(layer, 'image', layer.isCover ? PAGE : widthFor((layer.w ?? 100) / 100)); };
     const backdrops = (styling: any, card: number) => {
         // A pattern is laid at its own size.
         const isPattern = Object.keys(styling ?? {}).some((key) => /^is\w*BackgroundRepeat$/.test(key) && styling[key]);
@@ -33,9 +34,11 @@ export function pictures(project: any): Job[] {
         for (const key of ['objectBackgroundImage', 'addonBackgroundImage']) take(styling, key, isPattern ? Infinity : card);
     };
     backdrops(project.styling, PAGE);
+    layers(project.scene);
     for (const group of [...project.rowDesignGroups ?? [], ...project.objectDesignGroups ?? []]) backdrops(group.styling, PAGE);
     for (const row of [...project.rows ?? [], ...project.backpack ?? []]) {
         take(row, 'image', PAGE);
+        layers(row.scene);
         const own = (choice: any) => widthFor(widthToNum((row.overrideWidth ? '' : choice.objectWidth) || row.objectWidth));
         backdrops(row.styling, widthFor(widthToNum(row.objectWidth)));
         for (const choice of row.objects ?? []) {

@@ -1,3 +1,4 @@
+import type { Scene } from './layout/scene';
 export type filterStyling = {
     selFilterBlurIsOn?: boolean,
     selFilterBlur?: number,
@@ -723,6 +724,8 @@ export type Choice = {
     linkedObjects?: string[]
 } & ChoiceFunc;
 export type Row = {
+    /** Pictures in layers and weather behind the row (layout/scene.ts). */
+    scene?: Scene,
     /** Editor only: how high the row is when its cards are let loose, percent of its width. */
     editorFree?: { height?: number, isFixed?: boolean },
     [key: string]: any,
@@ -1072,6 +1075,8 @@ export type App = {
     /** Names the game among the drafts of its author. */
     editorGameId?: string,
     /** Editor only: the frames and effects of the game (skin.ts); what the player sees of them is in customCSS. */
+    /** The same behind the whole page. */
+    scene?: Scene,
     editorSkin?: object,
     /** Editor only: how the palette of the game was made (palette.ts). */
     editorPalette?: { main: string, turns: number[], mood: string, isDark: boolean, strength: number, order: number, kept: Record<string, string> },
