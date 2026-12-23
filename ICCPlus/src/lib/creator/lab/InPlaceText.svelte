@@ -195,6 +195,8 @@
     .in-place { border-radius:4px; min-height:1em; outline:1px solid transparent; outline-offset:-1px; transition:outline-color .12s, background-color .15s, box-shadow .15s; }
     .in-place:hover { outline-color:#8886; }
     .in-place[contenteditable=true] { cursor:text; }
+    /* Marked words keep their color: that of the browser would hide the one being chosen. */
+    .in-place[contenteditable=true]::selection, .in-place[contenteditable=true] :global(*)::selection { color:currentColor; background:#4a90d959; }
     /* A sheet to write on, lighter than the page. It grows by a shadow: padding would move the text. */
     .in-place:focus { --sheet:#ffffffa8; background:var(--sheet); border-radius:5px; box-shadow:0 0 0 6px var(--sheet), 0 3px 14px 6px #0002; outline:1px solid color-mix(in srgb, currentColor 30%, transparent); outline-offset:6px; }
     :global([data-card]:has(.in-place:focus)) { overflow:visible !important; }
