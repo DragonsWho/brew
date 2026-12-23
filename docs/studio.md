@@ -194,3 +194,6 @@ The test uses a fresh browser context and a generated example. It needs no catal
     fields, every viewer plays it. All 6173 pairs made by hand in 239 of 1065 real games are read; three and more prices without such an order
     (`not A, not B | A | B`) stay separate prices, because with both cards taken they charge twice. The condition is picked in RuleEditor on a
     draft (`PRICE_RULE`), written when it closes.
+48. **When it is taken (flag `deeds`).** `store/editor/deeds.ts` + `lab/Deeds.svelte` in the panel of a card: the eight functions games use, each
+    a phrase over the same fields as the forms; what the card does besides is named and opens all settings. `lab/PickCards.svelte` picks the
+    cards on the page. A new function goes into `DEEDS` with every field its form clears.

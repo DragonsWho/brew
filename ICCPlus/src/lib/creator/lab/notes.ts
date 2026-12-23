@@ -268,6 +268,13 @@ export const NOTES: LabNote[] = [
         why: 'Three games in ten do this with two prices and opposite requirements on each, set one by one; the ready discount feature is used by one in eleven. The file still holds plain prices with requirements, so every viewer plays them.',
     },
     {
+        id: 'deeds',
+        group: 'Choice card',
+        title: 'When it is taken',
+        what: 'Pencil on a card → "+ Something happens": takes or drops other cards (clicked on the page), allows more in a row, asks for a word or changes one, scrolls, changes the background, clears all. Each is one line that can be read. The rare ones are named and open all settings.',
+        why: 'A hundred switches on four tabs, with ids typed by hand. Of 361 000 cards in real games 94 % use none of them, and most of the rest use exactly one.',
+    },
+    {
         id: 'loose-cards',
         group: 'Cards',
         title: 'Cards and pictures anywhere',

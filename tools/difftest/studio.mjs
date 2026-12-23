@@ -189,6 +189,22 @@ async function startOfGame(base) {
     await demo.getByRole('button', { name: 'Delete this case' }).click();
     await demo.keyboard.press('Escape');
     assert.deepEqual(await amounts(), plainPrice);
+    // What a card does when it is taken: cards clicked on the page, the panel comes back.
+    const doing = demo.locator('.side-panel'), act = (name) => doing.getByRole('button', { name, exact: true }).click();
+    await demo.locator('[data-card=two-prices]').hover();
+    await demo.locator('[data-card-tools=two-prices]').getByRole('button', { name: 'Edit card' }).click();
+    await act('+ Something happens');
+    await act('Take other cards');
+    await demo.locator('[data-card=gives]').click({ position: { x: 20, y: 60 } });
+    await demo.getByRole('dialog', { name: 'Choose cards' }).getByRole('button', { name: 'Done' }).click();
+    await act('+ Something happens');
+    await act('Allow more in a row');
+    await doing.getByLabel('+ Row').selectOption({ label: 'Only one' });
+    const does2 = await item('two-prices');
+    assert.deepEqual([does2.activateThisChoice, does2.idOfAllowChoice.length, does2.numbAddToAllowChoice], ['gives', 1, 1]);
+    for (const _ of [1, 2]) await doing.getByRole('button', { name: 'Remove this' }).first().click();
+    assert.equal((await item('two-prices')).activateOtherChoice, undefined);
+    await demo.keyboard.press('Escape');
     // A text is a step of undo like all else; copied words keep their conditions; the cursor gets out behind a condition.
     const its1 = (await item('gives')).text;
     await words('Gives').dblclick();
@@ -322,7 +338,7 @@ async function startOfGame(base) {
     assert.deepEqual((await cardOf()).slice(0, 2), [false, true]);
     await its.getByRole('button', { name: 'Once' }).click();
     assert.deepEqual((await cardOf()).slice(0, 2), [false, false]);
-    await its.getByRole('button', { name: /^Effects, parts/ }).click();
+    await its.getByRole('button', { name: 'All settings' }).click();
     const drawer = demo.getByRole('complementary', { name: 'All settings of the card' });
     await drawer.getByText('Functions:').waitFor();
     await card('Rogue').waitFor();

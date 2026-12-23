@@ -39,7 +39,7 @@ const SECTIONS: Section[] = [
         { title: 'Enough coins', text: 'At least 12.', rules: 'Coins >= 12' },
         { title: 'Opens a row', text: 'Take it and look below.' }] },
     { title: 'A row that waits', text: 'The key on the row: it is not there until “Opens a row” is taken.', rules: '"Opens a row"' },
-    { title: 'Effects', text: 'The pencil on a card, then All settings, Functions: what happens when it is taken.', cards: [
+    { title: 'Effects', text: 'The pencil on a card, “When it is taken”.', cards: [
         { title: 'Takes another', text: '“Costs” comes along.', effect: (id) => ({ activateOtherChoice: true, activateThisChoice: id('Costs') }) },
         { title: 'Lets go', text: '“Costs” is dropped.', effect: (id) => ({ deactivateOtherChoice: true, deactivateThisChoice: id('Costs') }) },
         { title: 'One more', text: '“Only one” allows two.', effect: (id) => ({ addToAllowChoice: true, idOfAllowChoice: [id('Only one')], numbAddToAllowChoice: 1 }) },

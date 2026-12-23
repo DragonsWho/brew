@@ -72,6 +72,7 @@
     {#if bCreatorMode && !preview && lab('quick-prices')}<PriceEditor />{/if}
     {#if barEdit}<PointEditor />{/if}
     {#if floating && rowEdit.open}{#key rowEdit.open}<RowPanel {...rowEdit.open} onclose={() => rowEdit.open = undefined} />{/key}{/if}
+    {#if floating && cardPick.open}<PickCards choice={cardPick.open.choice} key={cardPick.open.key} done={() => { const { row, choice, at } = cardPick.open!; cardEdit.open = { row, choice, at }; cardPick.open = undefined; }} />{/if}
     {#if floating && cardEdit.open}{#key cardEdit.open}<CardPanel {...cardEdit.open} onclose={() => cardEdit.open = undefined} />{/key}{/if}
     {#if floating && !paint.on && !rule.data && !preview && lab('loose-cards')}<LooseCards />{/if}
     {#if floating && !paint.on && form.open}<FormDrawer {...form.open} onclose={() => form.open = undefined} />{/if}
@@ -276,6 +277,7 @@
     import { showPlacement } from './lab/placement-motion';
     import { lab } from './lab/flags.svelte';
     import InsertTools from './lab/InsertTools.svelte';
+    import PickCards from './lab/PickCards.svelte';
     import PriceEditor from './lab/PriceEditor.svelte';
     import PointEditor from './lab/PointEditor.svelte';
     import RuleEditor from './lab/RuleEditor.svelte';
@@ -314,7 +316,7 @@
     import SaveWindow from './lab/SaveWindow.svelte';
     import { watchAccount } from '$lib/store/editor/account.svelte';
     import { watchDrafts } from '$lib/store/editor/drafts.svelte';
-    import { cardEdit, form, rowEdit } from './lab/price.svelte';
+    import { cardEdit, cardPick, form, rowEdit } from './lab/price.svelte';
     import { SvelteSet } from 'svelte/reactivity';
 
     const folded = new SvelteSet<Row>();

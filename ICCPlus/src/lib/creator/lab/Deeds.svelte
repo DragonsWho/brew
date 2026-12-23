@@ -1,0 +1,92 @@
+<!-- "When it is taken": what a card does, as phrases. The cards it takes or drops are clicked on the page (PickCards.svelte). -->
+<section>
+    <h4>When it is taken</h4>
+    {#if choice.isActive && (deeds.length || isAdding)}<small>It is taken now: click the card first, then change this.</small>{/if}
+    <fieldset disabled={choice.isActive}>
+    {#each deeds as kind (kind)}
+        <div class="deed">
+            <div class="what">
+                {#if kind === 'takes' || kind === 'drops'}
+                    {@const key = kind === 'takes' ? 'activateThisChoice' : 'deactivateThisChoice'}
+                    <span>{kind === 'takes' ? 'Takes' : 'Drops'}</span>
+                    {#if kind === 'takes' && choice.isActivateRandom}<input type="number" min="1" aria-label="How many at random" bind:value={choice.numActivateRandom} /><span>at random of</span>{/if}
+                    {#each cardsOf(choice, key) as card (card.id)}
+                        <span class="chip">{card.name}{#if card.isMany}&nbsp;×<input type="number" min="1" aria-label="How many times" value={card.uses ?? 1} oninput={(e) => { const n = Math.trunc(e.currentTarget.valueAsNumber); if (n > 0) setUses(choice, key, card.id, n); }} />{/if}<button aria-label="Remove {card.name}" onclick={() => toggleCard(choice, key, card.id)}>×</button></span>
+                    {/each}
+                    <button class="pick" onclick={() => pickFor(key)}>{choice[key] ? '+' : 'Choose cards'}</button>
+                    {#if kind === 'takes' && cardsOf(choice, key).length > 1}<label><input type="checkbox" checked={!!choice.isActivateRandom} onchange={(e) => { if (e.currentTarget.checked) Object.assign(choice, { isActivateRandom: true, numActivateRandom: 1 }); else { delete choice.isActivateRandom; delete choice.numActivateRandom; } }} /> at random</label>{/if}
+                {:else if kind === 'more'}
+                    <span>Allows</span><input type="number" aria-label="How many more" bind:value={choice.numbAddToAllowChoice} /><span>more in</span>
+                    {#each choice.idOfAllowChoice ?? [] as id (id)}<span class="chip">{rowTitle(id)}<button aria-label="Remove {rowTitle(id)}" onclick={() => choice.idOfAllowChoice = choice.idOfAllowChoice!.filter((one) => one !== id)}>×</button></span>{/each}
+                    {@render rows('+ Row', '', (id) => { if (!choice.idOfAllowChoice?.includes(id)) choice.idOfAllowChoice = [...choice.idOfAllowChoice ?? [], id]; })}
+                {:else if kind === 'ask'}
+                    <span>Asks</span><input class="wide" placeholder="Your name?" aria-label="Question" bind:value={choice.wordPromptText} /><span>for the word</span>{@render words()}
+                {:else if kind === 'word'}
+                    <span>Turns</span>{@render words()}<span>into</span><input class="wide" aria-label="New word" bind:value={choice.wordChangeSelect} />
+                {:else if kind === 'scroll'}
+                    <span>Scrolls to</span>
+                    {#if choice.scrollToObject}<span class="chip">{plainText(choiceMap.get(choice.scrollObjectId ?? '')?.choice.title ?? '') || choice.scrollObjectId}</span>
+                    {:else}{@render rows('Choose a row', choice.scrollRowId ?? '', (id) => choice.scrollRowId = id)}{/if}
+                {:else if kind === 'back'}
+                    <span>Background</span>
+                    <input type="color" aria-label="Color" value={(choice.changedBgColorCode ?? '#223355').slice(0, 7)} onchange={(e) => { choice.changedBgColorCode = e.currentTarget.value; delete choice.changeBgImage; delete choice.bgImage; }} />
+                    <button class="pick" onclick={() => { choice.changeBgImage = true; pickImage(choice, 'bgImage'); }}>{#if choice.changeBgImage && choice.bgImage}<img src={choice.bgImage} alt="" />{:else}Picture{/if}</button>
+                {:else}<span>Clears all choices</span>{/if}
+            </div>
+            <button class="off" aria-label="Remove this" title="Remove" onclick={() => dropDeed(choice, kind)}>×</button>
+        </div>
+    {/each}
+    {#each othersOf(choice) as text (text)}<button class="deed other" onclick={openAll}>{text[0].toUpperCase() + text.slice(1)}<span>…</span></button>{/each}
+    {#if isAdding}
+        <div class="all-of-them">{#each canAdd(choice) as { kind, name } (kind)}<button onclick={() => { isAdding = false; addDeed(choice, kind); if (kind === 'takes') pickFor('activateThisChoice'); else if (kind === 'drops') pickFor('deactivateThisChoice'); }}>{name}</button>{/each}</div>
+    {:else}<button class="add" onclick={() => isAdding = true}>+ Something happens</button>{/if}
+    </fieldset>
+</section>
+{#snippet rows(label: string, value: string, onpick: (id: string) => void)}
+    <select aria-label={label} {value} onchange={(e) => { onpick(e.currentTarget.value); if (!value) e.currentTarget.value = ''; }}>
+        <option value="" hidden>{label}</option>
+        {#each app.rows as row (row.id)}<option value={row.id}>{rowName(row)}</option>{/each}
+    </select>
+{/snippet}
+{#snippet words()}
+    <select aria-label="Word" title="Write it in any text: the player reads the word that stands for it" value={choice.idOfTheTextfieldWord} onchange={(e) => choice.idOfTheTextfieldWord = e.currentTarget.value === '+' ? addWord().id : e.currentTarget.value}>
+        {#each app.words as word (word.id)}<option value={word.id}>{word.id}</option>{/each}
+        <option value="+">+ New word</option>
+    </select>
+{/snippet}
+
+<script lang="ts">
+    import { app, choiceMap } from '$core/store/state/app.svelte';
+    import { plainText } from '$core/store/text/html';
+    import type { Choice } from '$core/store/types';
+    import { addDeed, canAdd, cardsOf, deedsOf, dropDeed, othersOf, setUses, toggleCard, type CardList } from '$lib/store/editor/deeds';
+    import { rowName } from '$lib/store/editor/labels';
+    import { addWord } from '$lib/store/editor/lists';
+    import { pickImage } from '$lib/store/editor/ui-misc';
+
+    let { choice, openAll, pickFor }: { choice: Choice; openAll: () => void; pickFor: (key: CardList) => void } = $props();
+    const deeds = $derived(deedsOf(choice));
+    let isAdding = $state(false);
+    const rowTitle = (id: string) => { const row = app.rows.find((one) => one.id === id); return row ? rowName(row) : id; };
+</script>
+
+<style>
+    fieldset { margin:0; padding:0; border:0; min-width:0; }
+    .deed { display:flex; align-items:flex-start; gap:4px; margin-bottom:5px; padding:4px 4px 4px 10px; border-radius:8px; background:var(--input); }
+    .what { flex:1; min-width:0; display:flex; flex-wrap:wrap; align-items:center; gap:4px 6px; }
+    .what > span { line-height:26px; }
+    .what :is(input, select, button) { height:26px !important; padding:0 6px; border-radius:6px !important; background:#85889430 !important; }
+    .what select { max-width:170px; }
+    input[type=number] { width:44px; text-align:center; }
+    input[type=color] { width:40px; padding:2px !important; }
+    input[type=checkbox] { height:auto !important; }
+    .wide { flex:1 1 110px; min-width:0; }
+    .chip { display:inline-flex; align-items:center; gap:3px; max-width:100%; padding-left:9px; border-radius:13px; background:var(--action); color:#fff; }
+    .chip button { padding:0 8px 0 3px; background:transparent !important; color:inherit !important; }
+    .chip input { width:32px; height:20px !important; padding:0; background:#fff3 !important; color:inherit; }
+    .pick img { height:20px; vertical-align:middle; border-radius:3px; }
+    .off { width:28px; height:26px !important; background:transparent !important; opacity:.7; }
+    .other { width:100%; height:auto !important; padding:6px 10px !important; justify-content:space-between; text-align:left; }
+    .add { width:100%; background:transparent !important; box-shadow:inset 0 0 0 1px #8886; }
+    .all-of-them { display:grid; grid-template-columns:1fr 1fr; gap:5px; }
+</style>

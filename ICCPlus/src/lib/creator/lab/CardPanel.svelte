@@ -32,6 +32,7 @@
         <button class="item add" onclick={needs}>{choice.requireds.length ? 'Change' : '+ Requirement'}</button>
     </section>
     {#if !isPicture(choice)}
+    {#if lab('deeds')}<Deeds {choice} {openAll} {pickFor} />{/if}
     {#if lab('living-text')}
     <section>
         <h4>Dialogue</h4>
@@ -46,7 +47,7 @@
         </select></label>
     </section>
     {/if}
-    <section><button class="all" onclick={openAll}>Effects, parts, all settings</button></section>
+    <section><button class="all" onclick={openAll}>{lab('deeds') ? 'All settings' : 'Effects, parts, all settings'}</button></section>
 </SidePanel>
 
 <script lang="ts">
@@ -58,10 +59,12 @@
     import { putPrice } from '$lib/store/editor/objects';
     import { toggle } from '$lib/store/editor/stamps';
     import { pickImage } from '$lib/store/editor/ui-misc';
+    import type { CardList } from '$lib/store/editor/deeds';
+    import Deeds from './Deeds.svelte';
     import PicturePlace from './PicturePlace.svelte';
     import { lab } from './flags.svelte';
     import LoosePanel from './LoosePanel.svelte';
-    import { isSimple, openForm, price } from './price.svelte';
+    import { cardPick, isSimple, openForm, price } from './price.svelte';
     import { reqSentence } from './req-sentence';
     import { rule } from './rule.svelte';
     import { talk } from './writing.svelte';
@@ -85,6 +88,11 @@
         const it = choice;
         onclose();
         rule.data = it;
+    }
+    function pickFor(key: CardList) {
+        const open = { row, choice, at };
+        onclose();
+        cardPick.open = { ...open, key };
     }
     function openAll() {
         const [at, it] = [row, choice];
