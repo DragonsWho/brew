@@ -15,7 +15,7 @@ export function endEditingWithClick() {
 
 export function cardClick(e: MouseEvent, select: () => void) {
     const target = e.target as Element;
-    if (endsEditing || target.closest('[contenteditable=true], .price.open p') || (!isTouch() && target.closest('.in-place:empty'))) return;
+    if (endsEditing || target.closest('[contenteditable=true], .offered, .price.open p') || (!isTouch() && target.closest('.in-place:empty'))) return;
     if (!target.closest('.in-place, .price p') && !(lab('picture-frame') && target.closest('img'))) return select();
 
     if (e.detail === 1) {

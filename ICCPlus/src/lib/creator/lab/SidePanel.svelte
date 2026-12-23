@@ -39,7 +39,7 @@
     });
     function outside(e: PointerEvent) {
         const to = e.target as Element;
-        if (node.contains(to) || at.contains(to) && !side || to.closest('.price-editor, .mdc-dialog, .card-tools, .scrim')) return;
+        if (node.contains(to) || at.contains(to) && !side || to.closest('.price-editor, .mdc-dialog, .card-tools, .scrim, .offered')) return;
         endEditingWithClick();
         onclose();
     }

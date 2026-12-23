@@ -1,10 +1,10 @@
 <!-- The title or the text of a card or a row, written where the player reads it. -->
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <!-- svelte-ignore a11y_click_events_have_key_events -->
-<span bind:this={node} class="in-place-text" class:in-place={canEdit} class:tight={canEdit && !hasBlocks} class:light-text={isLight} class:ghost={isGhost && isOn} contenteditable={isWriting} role={isWriting ? 'textbox' : undefined}
+<span bind:this={node} class="in-place-text" class:in-place={canEdit} class:tight={canEdit && !hasBlocks} class:light-text={isLight} class:ghost={(isGhost || isOffered) && isOn} class:offered={isOffered} contenteditable={isWriting} role={isWriting ? 'textbox' : undefined}
     aria-label="{kind} {prop === 'title' ? 'title' : 'text'}" data-hint="{'objects' in item ? 'Row' : 'Choice'} {prop === 'title' ? 'title' : 'text'}"
     title={!isOn || isWriting ? undefined : canEdit ? 'Double-click to write' : 'This text has HTML of its own: open the card for editing'}
-    onclick={() => { if (canEdit && !item[prop] && !isTouch()) start(); }} ondblclick={start} oninput={write} onblur={(e) => { if (!inTools(e.relatedTarget)) finish(); }} onkeydown={key} onpaste={paste} oncopy={copy} oncut={copy}></span>
+    onclick={() => { if (canEdit && !item[prop] && (isOffered || !isTouch())) { start(); if (isOffered) cardEdit.open = rowEdit.open = undefined; } }} ondblclick={start} oninput={write} onblur={(e) => { if (!inTools(e.relatedTarget)) finish(); }} onkeydown={key} onpaste={paste} oncopy={copy} oncut={copy}></span>
 <svelte:window onpointerdowncapture={isWriting ? outside : undefined} />
 
 <script lang="ts">
@@ -18,6 +18,7 @@
     import { lab } from './flags.svelte';
     import { endEditingWithClick } from './card-click';
     import { isTouch } from './phone.svelte';
+    import { cardEdit, rowEdit } from './price.svelte';
     import { rule } from './rule.svelte';
     import { complain, writing } from './writing.svelte';
 
@@ -28,6 +29,8 @@
     const isBlank = $derived(lab('new-page') && app.editorReadableIds && isOn && !item[prop]);
     let isGhost = $state(false);
     $effect(() => { if (isBlank) isGhost = true; });
+    // Without a mouse: while the settings of the card or the row are open. One tap there closes them and writes.
+    const isOffered = $derived(isTouch() && !item[prop] && (cardEdit.open?.choice === item || rowEdit.open?.row === item));
     let node: HTMLElement;
     let isWriting = $state(false);
     let isLight = $state(false);

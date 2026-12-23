@@ -99,6 +99,20 @@ export async function onPhone(browser, base) {
     await page.keyboard.press('Escape');
     assert.equal(await isTaken(), false);
 
+    // An empty title of an older game shows its place while the settings are open, and one tap there writes.
+    await page.evaluate(() => { window.debugApp.editorReadableIds = false; window.debugApp.rows[0].objects[0].title = ''; });
+    const faint = title.and(page.locator('.ghost'));
+    assert.equal(await faint.count(), 0);
+    await tools.getByRole('button', { name: 'Edit card' }).tap();
+    await isSheet(panel);
+    await faint.tap();
+    await page.locator('[data-card] [contenteditable=true]').waitFor();
+    await page.keyboard.type('Named');
+    await page.waitForTimeout(400); // the wait for a second tap is over
+    await page.keyboard.press('Escape');
+    assert.deepEqual(await page.evaluate(() => { const { title, isActive } = window.debugApp.rows[0].objects[0]; return [title, !!isActive]; }), ['Named', false]);
+    assert.equal(await panel.count(), 0);
+
     // Both kinds of points are whole on the bar.
     const bar = await page.locator('.pointbar-center--creator').evaluate((el) => [el.scrollWidth, el.clientWidth]);
     assert.ok(bar[0] <= bar[1], `the points are cut: ${bar}`);
