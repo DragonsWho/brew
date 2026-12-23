@@ -1,7 +1,7 @@
 // The colors of a skin as one row: each that is used, and changing one everywhere at once.
 import type { Skin } from './skin';
 
-const KEYS = new Set(['color', 'second', 'edgeColor', 'colors']);
+const KEYS = new Set(['color', 'second', 'third', 'edgeColor', 'colors']);
 function walk(node: unknown, visit: (color: string) => string) {
     if (!node || typeof node !== 'object') return;
     for (const [key, value] of Object.entries(node)) {

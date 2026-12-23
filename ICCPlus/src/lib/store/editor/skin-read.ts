@@ -92,7 +92,7 @@ function readKind(p: any, what: string): Piece {
         case 'pattern': return { kind: 'pattern', art: art(p.art, BLOCKS), size: amount(p.size, 6, 200, 26), gap: amount(p.gap, 0, 100, 12), color: tint(p.color, 'line'), opacity: amount(p.opacity, 1, 100, 10) };
         case 'line': {
             const named = [p.sides ?? []].flat().slice(0, 9).map((x: unknown) => oneOf(x, SIDES, `${what}, sides`)!), sides = SIDES.filter((side) => named.includes(side)), x = amount(p.x, -40, 40, 0), y = amount(p.y, -40, 40, 0);
-            return { kind: 'line', style: oneOf(p.style, STYLES, `${what}, style`) ?? 'solid', at: amount(p.at, -20, 40, 2), width: amount(p.width, .5, 40, 2), color: tint(p.color, 'line'), ...(p.art ? { art: art(p.art) } : {}), ...(p.second ? { second: tint(p.second, 'card') } : {}), ...(sides.length ? { sides } : {}), ...(x ? { x } : {}), ...(y ? { y } : {}) };
+            return { kind: 'line', style: oneOf(p.style, STYLES, `${what}, style`) ?? 'solid', at: amount(p.at, -20, 40, 2), width: amount(p.width, .5, 40, 2), color: tint(p.color, 'line'), ...(p.art ? { art: art(p.art) } : {}), ...(p.second ? { second: tint(p.second, 'card') } : {}), ...(p.third ? { third: tint(p.third, 'second') } : {}), ...(sides.length ? { sides } : {}), ...(x ? { x } : {}), ...(y ? { y } : {}) };
         }
         default: throw new Error(`${what}: it has no kind.`);
     }

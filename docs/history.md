@@ -36,10 +36,17 @@ the state reached and does not end redo.
 (`/D#1`), open panels, the clipboard, the volume. `tree.ts` reads the author's value where play has written over it. Checked on 1018 real
 games, 25 random clicks each: 2 of them made a step (saved in the middle of a play, the click put a value right).
 
-**After an undo** lookup maps, group lists and numbers follow (`index()`). If the difference can matter to the game being played, what is taken is
-let go before and taken again after, by the functions that open a draft; so points are right and cards stay taken unless the rules no
-longer allow it. With texts, pictures and looks nothing is touched. In 28 of those 1018 games points came out a little different, as they
-do when such a draft is opened: play that depends on the order of clicks is not in a build code.
+**After an undo** lookup maps, group lists and numbers follow (`index()`). The game being played goes on (`kept-play.ts`), by the first of these
+that fits:
+1. Nothing taken has to do with the edit (`matters`: texts and looks never; else whether a taken card, or an id, group, point or row its
+   fields name, was changed): play is not touched.
+2. It was not played on since the step: each step keeps what play had written into the project before and after it (`Play`), and that is put
+   back as it was. A card deleted while it was taken comes back taken.
+3. Else what is taken is taken anew by the functions that open a draft, once before the edit goes and once after; only the difference between
+   the two counts (`onlyEdit`), the rest stays as the clicks have left it.
+
+A build code holds what is taken, not in which order, so taking it anew alone changed something in every ninth real game.
+`node tools/engine/undo.mjs` checks this on all of `.difftest/logic`: 25 clicks, then seven kinds of edits, each undone, done and undone.
 
 Not caught: the word typed by a player in a card that asks for one and the value of a random price as a field (play writes there too);
 edits inside a copied row; anything outside the project (theme, folded rows).

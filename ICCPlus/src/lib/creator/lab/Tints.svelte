@@ -3,7 +3,7 @@
     {#each value as color, n (n)}
         <button class="chip" style:background={seen(color)} aria-label="{label}: {color}" title={color} aria-expanded={picking === n} onclick={() => picking = picking === n ? -1 : n}></button>
     {/each}
-    {#if several && value.length < 7}<button class="chip" aria-label="One more color" onclick={() => { picking = value.length; onpick([...value, value.at(-1) ?? first]); }}>+</button>{/if}
+    {#if several && value.length < most}<button class="chip" aria-label="One more color" onclick={() => { picking = value.length; onpick([...value, value.at(-1) ?? first]); }}>+</button>{/if}
 </div></div>
 {#if value[picking] !== undefined}
     {@const color = value[picking]}
@@ -21,7 +21,7 @@
     import { linesOf, paintSvg, type Skin } from '$lib/store/editor/skin';
     import ColorPick from './ColorPick.svelte';
 
-    let { label, value, several = false, least = 1, isPlain = false, first = '#ff5fa8', onpick }: { label: string; value: string[]; several?: boolean; least?: number; /** Only colors, none that follows the palette. */ isPlain?: boolean; first?: string; onpick: (colors: string[]) => void } = $props();
+    let { label, value, several = false, least = 1, most = 7, isPlain = false, first = '#ff5fa8', onpick }: { label: string; value: string[]; several?: boolean; least?: number; most?: number; /** Only colors, none that follows the palette. */ isPlain?: boolean; first?: string; onpick: (colors: string[]) => void } = $props();
     let picking = $state(-1);
     const palette = $derived(readPalette(app.styling)), lines = $derived(linesOf(palette, (app.editorSkin as Skin | undefined)?.lines)), hues = $derived(huesOf(recipe()));
     const seen = (color: string) => (color.startsWith('#') ? color : paintSvg(tint(color), palette, lines));

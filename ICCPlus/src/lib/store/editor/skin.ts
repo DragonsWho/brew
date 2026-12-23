@@ -165,7 +165,10 @@ export function skinCss(skin: Skin, p: Colors, { card = '.choice', margin = 0, m
         // Cards that take turns often share their lines: each drawing stands there once.
         const each = [...new Set(drawn.flat().flatMap((one) => (one ? [one.svg] : [])))], plain = each.map((svg) => image(svg, 'usual'));
         const vars = (state: keyof typeof STATE) => each.flatMap((svg, n) => { const url = image(svg, state); return state !== 'usual' && url === plain[n] ? [] : [`--l${n}: ${url}`]; }).join('; ');
-        const take = (s: number, z: number) => { const one = drawn[s][z]; return `--lines: ${one ? `var(--l${each.indexOf(one.svg)})` : 'none'}; --out: ${Math.max(one?.out ?? 0, frame ? at : 0)}px`; };
+        // What hangs below a card keeps off the row under it, however large the card is drawn.
+        const below = sets.map((set) => sizes.map((size) => Math.max(0, ...part(set, size).map((piece) => (piece.kind === 'line' && /drips|icicles/.test(piece.style) && sidesOf(piece).includes('bottom') ? piece.width - piece.at + (piece.y ?? 0) : 0))))), isHanging = below.flat().some((n) => n > 0);
+        if (isHanging) rule(box(), 'margin-bottom: max(0px, calc(var(--below) * var(--k) + 5px - 2 * var(--m)))');
+        const take = (s: number, z: number) => { const one = drawn[s][z]; return `--lines: ${one ? `var(--l${each.indexOf(one.svg)})` : 'none'}; --out: ${Math.max(one?.out ?? 0, frame ? at : 0)}px${isHanging ? `; --below: ${below[s][z]}px` : ''}`; };
         rule(box(), [vars('usual'), take(0, 0)].filter(Boolean).join('; '));
         sizes.forEach((size, z) => sized(size, [...(z ? [`${box(OF[size])} { ${take(0, z)} }`] : []), ...(sets.length > 1 ? turns.map((n) => `${inTurn(n, OF[size])} { ${take(n % sets.length, z)} }`) : [])]));
         for (const state of ['hover', 'taken', 'locked'] as const) {

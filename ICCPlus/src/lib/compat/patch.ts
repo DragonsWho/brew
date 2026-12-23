@@ -8,10 +8,23 @@
 
 // Runtime state the engine keeps on project objects: never an edit.
 export const PLAY = new Set(['isActive', 'activated', 'activatedFrom', 'forcedActivated', 'cancelForcedActivated', 'multipleUseVariable',
-    'selectedThisManyTimesProp', 'numMultipleTimesMinus', 'currentChoices', 'isActiveMul', 'isActiveMulMinus', 'setValue', 'mulValue',
-    'appliedDisChoices', 'discountIsOn', 'discountScore', 'appliedDiscount', 'discounts', 'discountShow', 'discountTextA', 'discountTextB',
+    'selectedThisManyTimesProp', 'currentChoices', 'isActiveMul', 'isActiveMulMinus', 'setValue', 'mulValue',
+    'appliedDisChoices', 'discountIsOn', 'discountScore', 'appliedDiscount', 'discounts', 'discountTextA', 'discountTextB',
     'templateStack', 'defaultTemplate', 'widthStack', 'defaultWidth', 'defaultImage', 'activatedRandom', 'activatedRandomMul',
     'numDiscountChoices', 'isEditModeOn', 'isSimpleEditMode', 'version', 'index']);
+
+// Fields whose name alone does not tell: what a discount leaves on a price is the author's own on a card; and more that play leaves on a card.
+const OF_SCORE = new Set(['discountShow', 'tmpDiscount', 'tmpDisScore', 'dupTextA', 'dupTextB', 'discountedFrom', 'discountScoreCal', 'notStackableDiscount', 'discountBeforeText', 'discountAfterText', 'isChangeDiscount',
+    'hideDisValue', 'hideDisIcon', 'discountNum', 'replaceText']);
+const OF_CHOICE = new Set(['multiplyPointtypeIsOnCheck', 'dividePointtypeIsOnCheck', 'setPointtypeIsOnCheck', 'startingSumAtMultiply', 'startingSumAtDivide', 'startingSumAtSet', 'selectDelayTimer', 'deselectDelayTimer']);
+const isScore = (o: object): boolean => 'idx' in o;
+export const PLAYED = { score: new Set([...PLAY, ...OF_SCORE]), choice: new Set([...PLAY, ...OF_CHOICE]) };
+/** Is this field of this object (a price, or anything else) only play's? */
+export const isPlayed = (o: object, key: string) => PLAYED[isScore(o) ? 'score' : 'choice'].has(key);
+/** Play writes here too, over what the author has set: a rolled price, uses a forcing card has added, the word of the player. */
+const isOverwritten = (o: any, key: string) => key === 'value' && isScore(o) && (o.isRandom || o.useExpression) || key === 'numMultipleTimesPluss' && o.forcedActivated || key === 'wordChangeSelect' && o.customTextfieldIsOn && o.isActive;
+/** Of the project itself: how many cards taken now show the backpack button, all addons. */
+const OF_PROJECT = ['btnBackpackIsOn', 'showAllAddons'];
 
 // Fields play changes that also have a stored start value: [changed in play, start value, only while this is set].
 const RESET: [string, string, string?][] = [['startingSum', 'initValue'], ['numMultipleTimesMinus', 'initMultipleTimesMinus'],
@@ -22,7 +35,7 @@ const RESET: [string, string, string?][] = [['startingSum', 'initValue'], ['numM
 export const STYLE: [string, string, string][] = [['bgColorStack', 'defaultBgColor', 'backgroundColor'], ['bgImageStack', 'defaultBgImage', 'backgroundImage'],
     ['barBgColorStack', 'defaultBarBgColor', 'barBackgroundColor'], ['barTextColorStack', 'defaultBarTextColor', 'barTextColor'],
     ['barIconColorStack', 'defaultBarIconColor', 'barIconColor']];
-for (const [stack, start] of STYLE) PLAY.add(stack).add(start);
+for (const [stack, start] of STYLE) for (const set of [PLAY, PLAYED.choice]) set.add(stack).add(start);
 
 /** Puts the start values back (in place), as cleanActivated does on the live project. */
 export function resetPlay<T>(root: T): T {
@@ -50,8 +63,8 @@ export function same(a: any, b: any): boolean {
     if (a === b) return true;
     if (Array.isArray(a) && Array.isArray(b)) return a.length === b.length && a.every((x, i) => same(x, b[i]));
     if (!isObj(a) || !isObj(b)) return false;
-    for (const k of Object.keys(a)) if (!PLAY.has(k) && !same(a[k], b[k])) return false;
-    for (const k of Object.keys(b)) if (!PLAY.has(k) && !(k in a) && b[k] !== undefined) return false;
+    for (const k of Object.keys(a)) if (!isPlayed(a, k) && !isOverwritten(b, k) && !same(a[k], b[k])) return false;
+    for (const k of Object.keys(b)) if (!isPlayed(b, k) && !(k in a) && b[k] !== undefined) return false;
     return true;
 }
 
@@ -104,7 +117,7 @@ function patch(raw: any, base: any, cur: any, moved: Origins): any {
     if (isObj(cur) && isObj(base) && isObj(raw)) {
         const out: Obj = { ...raw };
         for (const k of new Set([...Object.keys(base), ...Object.keys(cur)])) {
-            if (PLAY.has(k) || same(base[k], cur[k])) continue;
+            if (isPlayed(cur, k) || k in base && isOverwritten(cur, k) || same(base[k], cur[k])) continue;
             if (cur[k] === undefined) delete out[k];
             else out[k] = k in raw && base[k] !== undefined ? patch(raw[k], base[k], cur[k], moved) : cur[k];
         }
@@ -130,6 +143,7 @@ function origins(raw: any, base: any): { moved: Origins; renamed: Map<string, st
 /** The project to write for the game's own engine. raw is not changed; base and cur are (play state reset). */
 export function patchProject(raw: any, base: any, cur: any): any {
     resetPlay(base); resetPlay(cur);
+    for (const key of OF_PROJECT) for (const p of [base, cur]) delete p[key];
     const { moved, renamed } = origins(raw, base);
     const out = structuredClone(patch(raw, base, cur, moved));
     if (renamed.size) {

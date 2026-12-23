@@ -189,8 +189,10 @@ The test uses a fresh browser context and a generated example. It needs no catal
     - `lab/presets.json`: frames made after descriptions of catalog games, with palette and fonts (`Preset`). A frame that stands out
       over its card moves the cards apart to 10 px.
     - Third round. Lines are drawn in `lines.ts`: rope, stripe, zigzag, wave, barbed wire, drips and icicles are shapes bent around the
-      corner (`Weave`, `fit`), a corner holds whole periods; what leans runs around the card, the rest meets in the middle of a side. No
-      `<pattern>` for them. `sides`, `x` / `y` of a line; shapes fold, tab, arch have corners that differ (`cornerPath(…, corner)`), the
+      corner (`Weave`, `fit`), a corner holds whole periods and so does a side (`fitted`): the SVG
+      is a picture that knows its own size, so `@media` in it chooses among some twenty numbers of periods and the row stretches a little to
+      fit; one `<pattern>` is the whole side, so no tiles meet. Needs a `calc()` width on a `<rect>` (Chrome, Firefox, Safari; an inner `<svg>`
+      does not take one). `third`: every other stripe. What hangs below a card pushes the row under it away (`--below`). `sides`, `x` / `y` of a line; shapes fold, tab, arch have corners that differ (`cornerPath(…, corner)`), the
       clip of the card uses the same paths. `on` may be a list. A drawing several versions share stands once in the CSS.
     - `rowTitle` in a palette: titles of the rows apart from those of the cards. `roomFor`: how far apart the cards of a frame stand.
     - A row of "Made of" under the mouse is lit up on the page (`lightUp`, a second style element, nothing is saved); a click on a

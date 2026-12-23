@@ -171,3 +171,30 @@ it('the ready frames can be read and keep off the text', () => {
         expect([name, JSON.stringify([pieces, variants]).match(/text:[^"]*\p{Emoji_Presentation}/u)]).toEqual([name, null]);
     }
 });
+
+it.each(['wave', 'zigzag', 'rope', 'stripe', 'barbed', 'drips', 'icicles'] as const)('%s: whole periods on a side of any length, hardly stretched', (style) => {
+    for (const shape of SHAPES) {
+        const { svg } = linesSvg([{ kind: 'line', style, at: 2, width: 12, color: 'line' }], { shape, size: 16 })!;
+        const sides = [...svg.matchAll(/<rect class="([^"]+)"[^>]*style="(width|height):calc\((50|100)% - (-?[\d.]+)px\)/g)];
+        expect(sides.length, shape).toBe(/drips|icicles/.test(style) ? 1 : shape === 'ticket' ? 6 : 4);
+        for (const [, name, axis, share, less] of sides) {
+            const rules = [...svg.matchAll(new RegExp(`(?:min-${axis}:([\\d.]+)px\\)\\{)?\\.${name}\\{fill:url\\(#([^)]+)\\)`, 'g'))].map(([, from, id]) => ({ from: Number(from ?? 0), id }));
+            for (let long = 260; long < 1600; long += 37) {
+                const { id } = rules.filter(({ from }) => from <= long).at(-1)!, box = new RegExp(`id="${id}"[^>]*viewBox="([^"]+)"`).exec(svg)![1].split(' ').map(Number);
+                const stretch = (long * Number(share) / 100 - Number(less)) / box[axis === 'width' ? 2 : 3];
+                expect(stretch, `${shape} ${long}`).toBeGreaterThan(.7);
+                expect(stretch, `${shape} ${long}`).toBeLessThan(1.45);
+            }
+        }
+    }
+});
+
+it('stripes of two colors in turn; what hangs below a card has room there', () => {
+    const { pieces } = readSkin({ pieces: [{ kind: 'line', style: 'stripe', color: '#d3483c', second: '#ffffff', third: '#2f5fa3' }] });
+    expect(pieces![0]).toMatchObject({ third: '#2f5fa3' });
+    const css = skinCss({ name: 'x', pieces }, PALETTE);
+    for (const color of ['d3483c', '2f5fa3', 'ffffff']) expect(css).toContain(`%23${color}`);
+    expect(css).not.toContain('--below');
+    expect(skinCss({ name: 'x', pieces: [{ kind: 'line', style: 'drips', at: 2, width: 22, color: 'line', sides: ['bottom'] }] }, PALETTE)).toMatch(/margin-bottom[^}]*--below[\s\S]*--below: 20px/);
+    expect(skinCss({ name: 'x', pieces: [{ kind: 'line', style: 'drips', at: 2, width: 22, color: 'line' }] }, PALETTE)).not.toContain('--below');
+});

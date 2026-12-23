@@ -74,6 +74,30 @@ describe('compatibility save', () => {
   it('old {id} lists keep their shape', () => {
     expect(edit((p) => { p.rows[0].groups.push('g2'); }).rows[0].groups).toEqual([{ id: 'g1' }, { id: 'g2' }]);
   });
+  it('names play and the author share: the author\'s are kept, play\'s left out', () => {
+    const more = { discountShow: false, discountBeforeText: 'Now', numMultipleTimesMinus: 0, initMultipleTimesMinus: 0, numMultipleTimesPluss: 3, showAllAddons: true };
+    const r: any = raw(); Object.assign(r.rows[0].objects[0], more);
+    const load = () => { const p = loaded(); Object.assign(p.rows[0].objects[0], more); return p; };
+    const save = (fn: (c: any, p: any) => void) => { const c = load(); fn(c.rows[0].objects[0], c); return patch(r, load(), c); };
+    expect(save((c) => { Object.assign(c, { discountShow: true, discountBeforeText: 'Sale', showAllAddons: false }); }).rows[0].objects[0]).toEqual({ ...r.rows[0].objects[0], discountShow: true, discountBeforeText: 'Sale', showAllAddons: false });
+    expect(save((c) => { delete c.discountShow; }).rows[0].objects[0]).not.toHaveProperty('discountShow');
+    expect(save((c) => { c.numMultipleTimesMinus = c.initMultipleTimesMinus = 2; }).rows[0].objects[0]).toMatchObject({ numMultipleTimesMinus: 2, initMultipleTimesMinus: 2 });
+    // A play-through: a discount on a price, uses added by another card, a card that shows all addons.
+    expect(save((c, p) => {
+      Object.assign(c, { numMultipleTimesMinus: 1, numMultipleTimesPluss: 2, forcedActivated: true, isActive: true, startingSumAtSet: [{ value: 1, calcVal: 2 }] });
+      Object.assign(c.scores[0], { discountIsOn: true, discountShow: true, discountBeforeText: 'Sale', discountedFrom: ['b'], tmpDisScore: 2, discountNum: 1, isChangeDiscount: true });
+      Object.assign(p, { showAllAddons: 1, btnBackpackIsOn: 1 });
+    })).toEqual(r);
+  });
+  it('a rolled price is not an edit, new limits are', () => {
+    const dice = { isRandom: true, minValue: 1, maxValue: 6, value: 1 };
+    const r: any = raw(); Object.assign(r.rows[0].objects[0].scores[0], dice);
+    const load = () => { const p = loaded(); Object.assign(p.rows[0].objects[0].scores[0], dice); return p; };
+    const c = load(); Object.assign(c.rows[0].objects[0].scores[0], { value: 5, setValue: true });
+    expect(patch(r, load(), c)).toEqual(r);
+    c.rows[0].objects[0].scores[0].maxValue = 20;
+    expect(patch(r, load(), c).rows[0].objects[0].scores[0]).toEqual({ idx: 's1', ...dice, maxValue: 20 });
+  });
   it('same() ignores play state', () => {
     expect(same({ id: 1, isActive: true }, { id: 1 })).toBe(true);
     expect(same({ id: 1, x: undefined }, { id: 1 })).toBe(true);

@@ -174,7 +174,7 @@ export const dropPrice = (obj: Priced, score: Score) => {
 export function putPrice(obj: Priced, pointId: string | undefined, value: number) {
     const score = addPrice(obj, pointId, 0);
     if (obj.isActive) {
-        if (isCounted(obj)) score.isActiveMul = Array(obj.multipleUseVariable).fill(true);
+        if (isCounted(obj)) score.isActiveMul = Array(Math.max(0, obj.multipleUseVariable)).fill(true);
         else score.isActive = true;
     }
     repriceScore(obj, score, value);

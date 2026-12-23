@@ -2,7 +2,7 @@
 // the same object as in the state before. So a state costs a few KB, two states are compared by looking only at what differs, and
 // pictures are never copied (history.svelte.ts keeps the states, docs/history.md).
 import { beforePlay } from '$core/store/engine/play-state';
-import { PLAY, STYLE } from '$lib/compat/patch';
+import { isPlayed, PLAY, STYLE } from '$lib/compat/patch';
 
 export type Tree = any;
 type Obj = Record<string, any>;
@@ -10,11 +10,6 @@ type Obj = Record<string, any>;
 // Play and the editor's own doings on app itself. The same name on a card may be the author's (showAllAddons).
 const NOT_THE_GAME = new Set(['tmpRow', 'tmpChoice', 'tmpRequired', 'tmpScore', 'tmpAddon', 'tmpGroup', 'tmpDesignGroup', 'curVolume', 'isMute',
     'showMusicPlayer', 'fadeTransitionColor', 'fadeTransitionTime', 'fadeTransitionIsOn', 'isEditModeOnAll', 'btnBackpackIsOn', 'showAllAddons', 'mdObjects', 'printThis', 'importedChoicesIsOpen', 'editorGameId', 'cafeicc']);
-/** More of play than compat needs to know: on a choice, and what discounts leave on a price (the same names on a choice are the author's). */
-const OF_CHOICE = new Set(['multiplyPointtypeIsOnCheck', 'dividePointtypeIsOnCheck', 'setPointtypeIsOnCheck', 'startingSumAtMultiply', 'startingSumAtDivide', 'startingSumAtSet', 'selectDelayTimer', 'deselectDelayTimer']);
-const OF_SCORE = new Set(['tmpDiscount', 'tmpDisScore', 'dupTextA', 'dupTextB', 'discountedFrom', 'discountScoreCal', 'notStackableDiscount', 'discountBeforeText', 'discountAfterText', 'isChangeDiscount',
-    'hideDisValue', 'hideDisIcon', 'discountNum', 'replaceText']);
-const isPlayed = (o: Obj, key: string) => 'idx' in o ? PLAY.has(key) || OF_SCORE.has(key) : OF_CHOICE.has(key) || PLAY.has(key) && key !== 'discountShow';
 /** What a card or a row that comes back has of play: nothing. Kept in the tree, or it would come back without these fields. */
 const AT_REST: Obj = { isActive: false, multipleUseVariable: 0, selectedThisManyTimesProp: 0, currentChoices: 0, isEditModeOn: false, isRequirementOpen: false, index: 0 };
 
@@ -28,7 +23,7 @@ function valueOf(o: Obj, key: string, was: Obj | undefined) {
     const value = o[key], known = was && key in was;
     switch (key) {
         case 'startingSum': return o.initValue ?? value;
-        case 'numMultipleTimesMinus': return was && !known && value === o.initMultipleTimesMinus ? undefined : o.initMultipleTimesMinus ?? value; // "Clear selections" makes it
+        case 'numMultipleTimesMinus': return !o.isSelectableMultiple && value === o.initMultipleTimesMinus ? undefined : o.initMultipleTimesMinus ?? value; // "Clear selections" makes it on any card
         case 'numMultipleTimesPluss': return o.forcedActivated && known ? was[key] : value;
         case 'template': return o.defaultTemplate ?? value;
         case 'objectWidth': case 'addonWidth': return o.defaultWidth ?? value;
