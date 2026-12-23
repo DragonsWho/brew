@@ -128,7 +128,8 @@
     import { joinSteps, mark, paintOver, wearSkin, type Values } from '$lib/store/editor/paint.svelte';
     import { huesOf, paletteStyle, readPalette, recipe } from '$lib/store/editor/palette';
     import { useFonts } from '$lib/store/editor/fonts';
-    import { COLORS, tint, type Piece } from '$lib/store/editor/pieces';
+    import { reachOf, sidesOf } from '$lib/store/editor/lines';
+    import { COLORS, isOn, tint, type Piece } from '$lib/store/editor/pieces';
     import { colorsOf, recolor } from '$lib/store/editor/recolor';
     import { HOVERS, linesOf, LOCKEDS, paintSvg, PICTURES, SHAPES, skinCss, TAKENS, usesAmount, type Lines, type Skin } from '$lib/store/editor/skin';
     import { readCss, readSvg } from '$lib/store/editor/skin-read';
@@ -146,7 +147,7 @@
     let picking = $state<keyof Lines>();
     let errors = $state<Record<string, string>>({});
 
-    const ICON: Record<(typeof SHAPES)[number], string> = { round: 'M3 21V10Q3 3 10 3H27', cut: 'M3 21V11L11 3H27', step: 'M3 21V13H8V8H13V3H27', scoop: 'M3 21V12Q12 12 12 3H27', ticket: 'M3 21V17A5 5 0 0 0 3 7V3H27' };
+    const ICON: Record<(typeof SHAPES)[number], string> = { round: 'M3 21V10Q3 3 10 3H27', cut: 'M3 21V11L11 3H27', step: 'M3 21V13H8V8H13V3H27', scoop: 'M3 21V12Q12 12 12 3H27', ticket: 'M3 21V17A5 5 0 0 0 3 7V3H27', fold: 'M3 21V3H19L27 11V21ZM19 3V11H27', tab: 'M3 21V3H12L15 8H27V21Z', arch: 'M3 21V14Q3 3 15 3Q27 3 27 14V21Z' };
     const LINES: [keyof Lines, string][] = [['usual', 'Usual'], ['second', 'Second'], ['hover', 'Mouse'], ['taken', 'Taken'], ['locked', 'Locked']];
     const SOURCES: [string, string][] = [['frame.svg', 'Frame'], ['frame.taken', 'Frame of a taken card, if it differs'], ['head.svg', 'Frame of the headings'], ['ornaments.0.svg', 'Ornament 1'], ['ornaments.1.svg', 'Ornament 2'], ['ornaments.2.svg', 'Ornament 3'],
         ['texture.svg', 'Pattern on the cards'], ['divider.svg', 'Under the titles'], ['bar.svg', 'Edge of the points bar'], ['css', 'CSS for cards (.choice), rows (.row-header) and .pointBar']];
@@ -186,9 +187,9 @@
     /** Half of what the two cards beside each other put over their edges, 10 px at least where anything does. */
     function roomFor(frame: Skin): number {
         const outs = [frame.pieces, ...frame.variants ?? []].flat().flatMap((piece) => {
-            if (piece?.kind === 'line') return [-piece.at + piece.width / 2];
+            if (piece?.kind === 'line') return [sidesOf(piece).some((side) => side === 'left' || side === 'right') ? reachOf(piece) - piece.at : 0];
             if (piece?.kind === 'sprinkle') return [piece.size / 2];
-            return piece?.kind === 'sticker' && !piece.on && piece.at.some((at) => /left|right/.test(at)) ? [piece.size / 2 - (piece.x ?? 0)] : [];
+            return piece?.kind === 'sticker' && isOn(piece, 'usual') && piece.at.some((at) => /left|right/.test(at)) ? [piece.size / 2 - (piece.x ?? 0)] : [];
         }), out = Math.max(frame.frame?.out ?? 0, ...outs, ...(frame.ornaments ?? []).map((one) => (/left|right/.test(one.at) ? one.size / 2 - (one.x ?? 0) : 0)));
         return out > 1 ? Math.round(Math.min(18, Math.max(10, out * .75))) : 0;
     }
@@ -258,10 +259,10 @@
     .room { display:block; padding:15px 18px; }
     .sample { box-sizing:border-box; display:grid; place-items:center; width:100%; height:62px; font:500 13px/1.15 system-ui; text-align:center; overflow-wrap:normal; }
     h4 { margin:18px 0 6px; font:600 14px system-ui; }
-    .shapes { display:flex; gap:6px; margin-bottom:6px; }
-    .shapes button { flex:1; height:34px; border:0; border-radius:7px; background:var(--input); color:inherit; }
+    .shapes { display:flex; gap:4px; margin-bottom:6px; }
+    .shapes button { flex:1; min-width:0; height:34px; padding:2px; border:0; border-radius:7px; background:var(--input); color:inherit; }
     .shapes [aria-pressed=true] { background:var(--action); color:#fff; }
-    svg { width:30px; height:24px; fill:none; stroke:currentColor; stroke-width:2; }
+    svg { width:100%; max-width:30px; height:24px; fill:none; stroke:currentColor; stroke-width:2; }
     .line { display:grid; grid-template-columns:112px 1fr; align-items:center; gap:8px; padding:4px 0; }
     .amount { display:flex; align-items:center; gap:6px; }
     input { flex:1; min-width:0; accent-color:var(--action); }

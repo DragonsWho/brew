@@ -1,6 +1,6 @@
 // Reads a skin that somebody else wrote – an AI, a file – and lets through only what a skin may hold. An SVG here is only ever shown as
 // a picture, where a browser runs no scripts and loads nothing; it is still cleaned, so that nothing else ends up in the project.
-import { BLOCKS, COLORS, DANCES, SIZES, STRIPS, STYLES, type Piece, type Strip } from './pieces';
+import { BLOCKS, COLORS, DANCES, SIDES, SIZES, STRIPS, STYLES, type Piece, type Strip } from './pieces';
 import { ARTS } from './stickers';
 import { HOVERS, LOCKEDS, PICTURES, PLACES, SHAPES, TAKENS, WHENS, type Frame, type Skin } from './skin';
 
@@ -67,8 +67,8 @@ const oneOf = <T extends string>(value: unknown, list: readonly T[], what: strin
 
 /** Pieces of a frame (pieces.ts). */
 function readPiece(p: any, i: number): Piece {
-    const what = `piece ${i + 1}`, on = oneOf(p?.on, SIZES, `${what}, on`);
-    return { ...readKind(p, what), ...(on ? { on } : {}) };
+    const what = `piece ${i + 1}`, all = [p?.on ?? []].flat().slice(0, 9).map((x: unknown) => oneOf(x, SIZES, `${what}, on`)!), on = SIZES.filter((size) => all.includes(size));
+    return { ...readKind(p, what), ...(on.length === 1 ? { on: on[0] } : on.length === 2 ? { on } : {}) };
 }
 const tintOf = (value: unknown, what: string, usual: string) => (isColor(value) ? value : oneOf(value, COLORS, `${what}, color`) ?? usual);
 const OWN_PICTURE = /^data:image\/(png|webp|jpeg);base64,[\w+/=]+$/;
@@ -90,7 +90,10 @@ function readKind(p: any, what: string): Piece {
         }
         case 'sprinkle': return { kind: 'sprinkle', arts: [p.arts ?? 'sparkle'].flat().slice(0, 8).map((x: unknown) => art(x)), colors: [p.colors ?? 'line'].flat().slice(0, 8).map((x: unknown) => tint(x, 'line')), count: amount(p.count, 1, 24, 10), size: amount(p.size, 5, 60, 16), seed: Math.round(amount(p.seed, 1, 9999, 1)), ...stuck() };
         case 'pattern': return { kind: 'pattern', art: art(p.art, BLOCKS), size: amount(p.size, 6, 200, 26), gap: amount(p.gap, 0, 100, 12), color: tint(p.color, 'line'), opacity: amount(p.opacity, 1, 100, 10) };
-        case 'line': return { kind: 'line', style: oneOf(p.style, STYLES, `${what}, style`) ?? 'solid', at: amount(p.at, -20, 40, 2), width: amount(p.width, .5, 24, 2), color: tint(p.color, 'line'), ...(p.art ? { art: art(p.art) } : {}) };
+        case 'line': {
+            const named = [p.sides ?? []].flat().slice(0, 9).map((x: unknown) => oneOf(x, SIDES, `${what}, sides`)!), sides = SIDES.filter((side) => named.includes(side)), x = amount(p.x, -40, 40, 0), y = amount(p.y, -40, 40, 0);
+            return { kind: 'line', style: oneOf(p.style, STYLES, `${what}, style`) ?? 'solid', at: amount(p.at, -20, 40, 2), width: amount(p.width, .5, 40, 2), color: tint(p.color, 'line'), ...(p.art ? { art: art(p.art) } : {}), ...(p.second ? { second: tint(p.second, 'card') } : {}), ...(sides.length ? { sides } : {}), ...(x ? { x } : {}), ...(y ? { y } : {}) };
+        }
         default: throw new Error(`${what}: it has no kind.`);
     }
 }

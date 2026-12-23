@@ -3,7 +3,7 @@
     {#each pieces as piece, i (i)}
         <li class:open={open === i}>
             <div class="head">
-                <button class="name" aria-expanded={open === i} onclick={() => open = open === i ? -1 : i}><img alt="" src={picture(piece)} />{nameOf(piece)}{#if piece.on}<small>{piece.on}</small>{/if}</button>
+                <button class="name" aria-expanded={open === i} onclick={() => open = open === i ? -1 : i}><img alt="" src={picture(piece)} />{nameOf(piece)}{#if piece.on}<small>{[piece.on].flat().join(', ')}</small>{/if}</button>
                 <button class="small" aria-label="Lower" title="Lower" disabled={!i} onclick={() => move(i, -1)}>↑</button>
                 <button class="small" aria-label="Higher" title="Higher" disabled={i === pieces.length - 1} onclick={() => move(i, 1)}>↓</button>
                 <button class="small" aria-label="One more like it" title="One more like it" onclick={() => { put(pieces.toSpliced(i + 1, 0, structuredClone($state.snapshot(piece)) as Piece)); open = i + 1; }}>⧉</button>
@@ -12,11 +12,22 @@
             {#if open === i}
                 <div class="knobs">
                     {#if piece.kind === 'line'}
-                        {@render choice('Kind', piece.style, STYLES, (style) => set(i, { style, ...(style === 'beads' ? { width: Math.max(8, piece.width) } : {}) }))}
+                        {@render choice('Kind', piece.style, STYLES, (style) => set(i, { style, width: Math.max(LEAST[style] ?? 0, Math.min(MOST[style] ?? 40, piece.width)), ...(isHanging(style) ? { sides: undefined } : {}), second: style === 'stripe' ? piece.second ?? 'card' : undefined }), { barbed: 'Barbed wire' })}
                         {#if piece.style === 'beads'}<ArtPick value={piece.art ?? 'heart'} onpick={(art) => set(i, { art })} />{/if}
-                        {@render slider(i, 'Width', piece.width, .5, 20, (width) => ({ width }), .5)}
+                        {@render slider(i, 'Width', piece.width, .5, 40, (width) => ({ width }), .5)}
                         {@render slider(i, 'Inwards', piece.at, -16, 30, (at) => ({ at }))}
                         {#if piece.style !== 'beads' || !isPainted(piece.art)}<Tints label="Color" value={[piece.color]} onpick={([color]) => set(i, { color })} />{/if}
+                        {#if piece.style === 'stripe'}<Tints label="Between" value={[piece.second ?? 'card']} onpick={([second]) => set(i, { second })} />{/if}
+                        <div class="line"><span>Sides</span><div class="places" role="group" aria-label="Sides">
+                            {#each GRID as place, n (n)}
+                                {@const side = SIDES.find((x) => x === place)}
+                                {#if side && !(isHanging(piece.style) && /left|right/.test(side))}<button aria-label={side} title={side} aria-pressed={sidesOf(piece).includes(side)} onclick={() => turnSide(i, piece, side)}></button>{:else}<i></i>{/if}
+                            {/each}
+                        </div></div>
+                        {#if !isHanging(piece.style)}
+                            {@render slider(i, 'Shift ↔', piece.x ?? 0, -20, 20, (x) => ({ x: x || undefined }))}
+                            {@render slider(i, 'Shift ↕', piece.y ?? 0, -20, 20, (y) => ({ y: y || undefined }))}
+                        {/if}
                     {:else if piece.kind === 'sticker'}
                         <ArtPick value={piece.art} onpick={(art) => set(i, { art })} />
                         <div class="line"><span>Where</span><div class="places" role="group" aria-label="Where">
@@ -45,7 +56,7 @@
                         {@render slider(i, 'Strength', piece.opacity, 1, 100, (opacity) => ({ opacity }))}
                         <Tints label="Color" value={[piece.color]} onpick={([color]) => set(i, { color })} />
                     {/if}
-                    {#if piece.kind !== 'pattern'}{@render choice('On cards', piece.on ?? 'all', ['all', ...SIZES], (on) => set(i, { on: on === 'all' ? undefined : on }), { all: 'All', usual: 'Usual size', small: 'Small, a title alone', large: 'Large, wide' })}{/if}
+                    {#if piece.kind !== 'pattern'}<div class="line"><span>On cards</span><div class="sizes" role="group" aria-label="On cards">{#each SIZES as size (size)}<button aria-pressed={isOn(piece, size)} title={{ usual: 'Usual ones', small: 'Small ones: a title alone', large: 'Large ones, a whole row' }[size]} onclick={() => turnSize(i, piece, size)}>{size[0].toUpperCase() + size.slice(1)}</button>{/each}</div></div>{/if}
                 </div>
             {/if}
         </li>
@@ -73,7 +84,8 @@
 <script lang="ts">
     import { app } from '$core/store/state/app.svelte';
     import { readPalette } from '$lib/store/editor/palette';
-    import { BLOCKS, DANCES, isOwnPicture, SIZES, stickerSvg, STYLES, tint, type Piece, type Sprinkle, type Sticker } from '$lib/store/editor/pieces';
+    import { linesSvg, sidesOf } from '$lib/store/editor/lines';
+    import { BLOCKS, DANCES, isOn, isOwnPicture, SIDES, SIZES, stickerSvg, STYLES, tint, type Line, type Piece, type Sprinkle, type Sticker } from '$lib/store/editor/pieces';
     import { linesOf, paintSvg, PLACES, WHENS, type Skin } from '$lib/store/editor/skin';
     import { ARTS } from '$lib/store/editor/stickers';
     import ArtPick from './ArtPick.svelte';
@@ -89,6 +101,18 @@
         ['Sprinkle', () => ({ kind: 'sprinkle', arts: ['sparkle', 'star'], colors: ['line', 'glow'], count: 12, size: 16, seed: 1 })],
         ['Pattern', () => ({ kind: 'pattern', art: 'dots', size: 26, gap: 12, color: 'line', opacity: 12 })],
     ];
+    /** A pattern needs some width to be seen, a plain line soon has too much. */
+    const LEAST: Partial<Record<Line['style'], number>> = { beads: 8, double: 5, rope: 7, stripe: 7, zigzag: 6, wave: 6, barbed: 12, drips: 18, icicles: 18 }, MOST: Partial<Record<Line['style'], number>> = { solid: 8, dashes: 6, dots: 6, pencil: 4 };
+    const isHanging = (style: string) => style === 'drips' || style === 'icicles';
+    /** The last one stays on. */
+    function turnSide(i: number, piece: Line, side: (typeof SIDES)[number]) {
+        const now = sidesOf(piece), next = SIDES.filter((x) => (x === side) !== now.includes(x));
+        if (next.length) set(i, { sides: next.length === (isHanging(piece.style) ? 0 : 4) ? undefined : next });
+    }
+    function turnSize(i: number, piece: Piece, size: (typeof SIZES)[number]) {
+        const next = SIZES.filter((x) => (x === size) !== isOn(piece, x));
+        if (next.length) set(i, { on: next.length === 3 ? undefined : next.length === 1 ? next[0] : next });
+    }
     const put = (next: Piece[], key?: string) => onchange($state.snapshot(next) as Piece[], key);
     const set = (i: number, part: object, key?: string) => put(pieces.with(i, { ...pieces[i], ...part } as Piece), key && 'piece ' + key);
     function move(i: number, by: number) {
@@ -102,7 +126,11 @@
     const box = (content: string) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 44 44">${content}</svg>`;
     function picture(piece: Piece) {
         if (piece.kind === 'line' && piece.style === 'beads') return isOwnPicture(piece.art ?? '') ? piece.art! : asImage(stickerSvg(piece.art ?? 'heart', seen(piece.color)));
-        if (piece.kind === 'line') return asImage(box(`<path d="M2 38V14Q2 2 14 2H38" fill="none" stroke="${seen(piece.color)}" ${{ solid: 'stroke-width="5"', pencil: 'stroke-width="3"', dashes: 'stroke-width="5" stroke-dasharray="9 6"', dots: 'stroke-width="5" stroke-dasharray=".1 8" stroke-linecap="round"', lace: 'stroke-width="8" stroke-dasharray=".1 6" stroke-linecap="round"', beads: '' }[piece.style]}/>`));
+        if (piece.kind === 'line') {
+            // The line itself, on a card as small as the picture.
+            const width = ({ solid: 3, dashes: 3, dots: 3, pencil: 1.5, double: 6, lace: 4, drips: 20, icicles: 20, barbed: 12 } as Record<string, number>)[piece.style] ?? 8, drawn = linesSvg([{ ...piece, color: seen(piece.color), second: piece.second && seen(piece.second), x: 0, y: 0, width, at: isHanging(piece.style) ? 2 : width / 2 }], { shape: 'round', size: 6 });
+            return asImage(drawn!.svg.replace('width="100%" height="100%"', 'width="44" height="44"'));
+        }
         if (piece.kind === 'pattern' && !(piece.art in ARTS) && !piece.art.startsWith('text:') && !isOwnPicture(piece.art)) return asImage(box(`<path d="M0 0H20V20H0ZM20 20H40V40H20Z" fill="${seen(piece.color)}" opacity=".6"/>`));
         const [art, color] = piece.kind === 'sprinkle' ? [piece.arts[0], piece.colors[0]] : [piece.art, piece.color];
         return isOwnPicture(art) ? art : asImage(stickerSvg(art, seen(color)));
@@ -111,7 +139,7 @@
     const isPainted = (art = '') => isOwnPicture(art) || art.startsWith('text:') && /\p{Emoji_Presentation}|\uFE0F/u.test(art);
     const nameOf = (piece: Piece) => {
         const art = (name: string) => (name.startsWith('text:') ? name.slice(5) : isOwnPicture(name) ? 'Own picture' : name[0].toUpperCase() + name.slice(1));
-        if (piece.kind === 'line') return { solid: 'Line', dashes: 'Dashes', dots: 'Dots', lace: 'Lace', beads: 'Row of ' + art(piece.art ?? 'heart').toLowerCase() + 's', pencil: 'Pencil line' }[piece.style];
+        if (piece.kind === 'line') return ({ solid: 'Line', beads: 'Row of ' + art(piece.art ?? 'heart').toLowerCase() + 's', pencil: 'Pencil line', double: 'Double line', barbed: 'Barbed wire' } as Record<string, string>)[piece.style] ?? art(piece.style);
         if (piece.kind === 'sprinkle') return 'Sprinkle';
         return piece.kind === 'pattern' ? 'Pattern: ' + piece.art.replace(/^text:|^data:.*/, '') : art(piece.art);
     };
@@ -138,6 +166,9 @@
     .places { display:grid; grid-template-columns:repeat(3, 26px); gap:4px; }
     .places button { height:20px; background:var(--input); }
     .places [aria-pressed=true] { background:var(--action); }
+    .sizes { display:flex; gap:4px; }
+    .sizes button { flex:1; height:28px; background:var(--input); font-size:13px; }
+    .sizes [aria-pressed=true] { background:var(--action); color:#fff; }
     .check { display:flex; align-items:center; gap:8px; padding:5px 0; }
     .add { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:8px; }
     .add button { height:34px; background:var(--input); }
