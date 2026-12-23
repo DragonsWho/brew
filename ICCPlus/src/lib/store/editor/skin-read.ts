@@ -1,5 +1,7 @@
 // Reads a skin that somebody else wrote – an AI, a file – and lets through only what a skin may hold. An SVG here is only ever shown as
 // a picture, where a browser runs no scripts and loads nothing; it is still cleaned, so that nothing else ends up in the project.
+import { BLOCKS, COLORS, DANCES, STYLES, type Piece } from './pieces';
+import { ARTS } from './stickers';
 import { HOVERS, LOCKEDS, PICTURES, PLACES, SHAPES, TAKENS, WHENS, type Frame, type Skin } from './skin';
 
 const MOST_SVG = 40_000, MOST_CSS = 12_000;
@@ -63,6 +65,27 @@ const oneOf = <T extends string>(value: unknown, list: readonly T[], what: strin
     return value as T;
 };
 
+/** Pieces of a frame (pieces.ts). */
+function readPiece(p: any, i: number): Piece {
+    const what = `piece ${i + 1}`;
+    const tint = (value: unknown, usual: string) => (isColor(value) ? value : oneOf(value, COLORS, `${what}, color`) ?? usual);
+    const art = (value: unknown, more: readonly string[] = []): string => {
+        if (typeof value === 'string' && (/^text:[^<>&]{1,12}$/u.test(value) || /^data:image\/(png|webp|jpeg);base64,[\w+/=]+$/.test(value) && value.length < 120_000)) return value;
+        return oneOf(value, [...Object.keys(ARTS), ...more], `${what}, art`) ?? 'heart';
+    };
+    const stuck = () => ({ edge: amount(p.edge, 0, 8, 0), ...(p.edgeColor ? { edgeColor: tint(p.edgeColor, 'card') } : {}), when: oneOf(p.when, WHENS, `${what}, when`) ?? 'always' as const, dance: oneOf(p.dance, DANCES, `${what}, dance`) ?? 'none' as const });
+    switch (oneOf(p?.kind, ['line', 'sticker', 'sprinkle', 'pattern'] as const, `${what}, kind`)) {
+        case 'sticker': {
+            const at = [p.at ?? 'top'].flat().slice(0, 8).map((x: unknown) => oneOf(x, PLACES, `${what}, at`)!);
+            return { kind: 'sticker', art: art(p.art), at, size: amount(p.size, 5, 160, 28), x: amount(p.x, -120, 120, 0), y: amount(p.y, -120, 120, 0), turn: amount(p.turn, -180, 180, 0), color: tint(p.color, 'line'), ...(p.isSame ? { isSame: true } : {}), ...stuck() };
+        }
+        case 'sprinkle': return { kind: 'sprinkle', arts: [p.arts ?? 'sparkle'].flat().slice(0, 8).map((x: unknown) => art(x)), colors: [p.colors ?? 'line'].flat().slice(0, 8).map((x: unknown) => tint(x, 'line')), count: amount(p.count, 1, 24, 10), size: amount(p.size, 5, 60, 16), seed: Math.round(amount(p.seed, 1, 9999, 1)), ...stuck() };
+        case 'pattern': return { kind: 'pattern', art: art(p.art, BLOCKS), size: amount(p.size, 6, 200, 26), gap: amount(p.gap, 0, 100, 12), color: tint(p.color, 'line'), opacity: amount(p.opacity, 1, 100, 10) };
+        case 'line': return { kind: 'line', style: oneOf(p.style, STYLES, `${what}, style`) ?? 'solid', at: amount(p.at, -20, 40, 2), width: amount(p.width, .5, 24, 2), color: tint(p.color, 'line'), ...(p.art ? { art: art(p.art) } : {}) };
+        default: throw new Error(`${what}: it has no kind.`);
+    }
+}
+
 export function readSkin(data: any): Skin {
     if (typeof data !== 'object' || !data) throw new Error('There is no skin in this text.');
     const skin: Skin = { name: typeof data.name === 'string' && data.name.trim() ? data.name.trim().slice(0, 40) : 'My frames' };
@@ -73,6 +96,7 @@ export function readSkin(data: any): Skin {
         return frame;
     };
     if (data.corner) skin.corner = { shape: oneOf(data.corner.shape, SHAPES, 'corner.shape') ?? 'round', size: amount(data.corner.size, 0, 60, 12) };
+    if (Array.isArray(data.pieces)) skin.pieces = data.pieces.slice(0, 16).map(readPiece);
     if (data.frame) skin.frame = readFrame(data.frame, 'frame');
     if (data.head) skin.head = readFrame(data.head, 'head');
     if (data.inside !== undefined) skin.inside = amount(data.inside, 0, 40, 6);

@@ -166,6 +166,10 @@ The test uses a fresh browser context and a generated example. It needs no catal
     two marks at the head of `customCSS`; the author's own CSS below stays. Any ICC Plus 2 viewer shows it. The border is 1 px and only the
     image is wide, or low cards would grow. Colors in the SVG are names in braces, so one drawing serves all states and palettes.
     What comes from outside goes through `readSvg` / `readCss`: no scripts, links, `fixed`, selectors outside the game.
+    Built of pieces (`pieces.ts`, `stickers.ts`, `lab/Pieces.svelte`): lines that follow the shape of the card, stickers, a sprinkle, a
+    pattern. The ready ones are such sets too. `assemble` makes a frame, ornaments and a texture of them; a drawing from outside stands beside.
+    Samples in the panel must not have the class `choice`, or the skin of the game is drawn on them. Moving stickers move only on the card
+    under the mouse and on taken ones.
 43. Ask your AI (`store/editor/agent.ts`, `lab/AskAgent.svelte`, `LookSheet.svelte`): a text to copy, an answer to paste, a picture of cards in
     every state to show back, "what should it change". The AI turns settings, never code. Slips it cannot see are found here: weak contrast,
     lines of a frame that break at a corner (`brokenSeams`). Checked with an outside model: first answer usable, second round mended its corners.

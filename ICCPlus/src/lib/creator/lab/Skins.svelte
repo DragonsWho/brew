@@ -2,9 +2,10 @@
 <svelte:element this={'style'}>{tiles}</svelte:element>
 <div class="skins">
     <button class="tile none" aria-pressed={!skin} onclick={() => wearSkin(undefined)}>None</button>
+    <button class="tile none" aria-pressed={skin?.name === EMPTY.name} onclick={() => wearSkin(structuredClone(EMPTY))}>+ Build your own</button>
     {#each SKINS as one, i (one.name)}
         <button class="tile" aria-label={one.name} aria-pressed={skin?.name === one.name} style:background={app.styling.backgroundColor} onclick={() => wearSkin(structuredClone(one))}>
-            <span class="room"><div class="d-flex"><span class="choice choice-enabled skin-tile-{i}" class:choice-selected={skin?.name === one.name} style:background-color={skin?.name === one.name ? palette.taken : palette.card} style:color={palette.title} style:font-family={app.styling.objectTitle}>{one.name}</span></div></span>
+            <span class="room"><div class="d-flex"><span class="sample choice-enabled skin-tile-{i}" class:choice-selected={skin?.name === one.name} style:background-color={skin?.name === one.name ? palette.taken : palette.card} style:color={palette.title} style:font-family={app.styling.objectTitle}>{one.name}</span></div></span>
         </button>
     {/each}
 </div>
@@ -17,13 +18,17 @@
         {/each}
     </div>
     {#if skin.corner}{@render slider('Corners', skin.corner.size, 0, 60, (size) => ({ corner: { ...skin.corner!, size } }))}{/if}
+    {#if skin.frame && skin.corner}<p class="note">This frame is a drawing: a shape cuts only the card under it. Lines you add follow the shape.</p>{/if}
     {#if skin.frame}
         {@render slider('Frame', skin.frame.width, 6, 120, (width) => ({ frame: { ...skin.frame!, width } }))}
         {@render slider('Stands out', skin.frame.out ?? 0, 0, 40, (out) => ({ frame: { ...skin.frame!, out } }))}
     {/if}
     {@render slider('Inside', skin.inside ?? 0, 0, 40, (inside) => ({ inside }))}
 
-    <h4>Lines</h4>
+    <h4>Made of</h4>
+    <Pieces {skin} onchange={(pieces, key) => change({ pieces }, key)} />
+
+    <h4>Line colors</h4>
     <div class="chips">
         {#each LINES as [name, label] (name)}
             <span><button class="chip" style:background={lines[name]} aria-label={label} aria-expanded={picking === name} onclick={() => picking = picking === name ? undefined : name}></button>{label}</span>
@@ -45,7 +50,7 @@
     {@render list('Form', skin.picture?.shape ?? 'none', PICTURES, (shape) => ({ picture: { amount: 20, ...skin.picture, shape } }))}
     {#if usesAmount(skin.picture?.shape)}{@render slider('How much', skin.picture?.amount ?? 20, 0, 60, (amount) => ({ picture: { ...skin.picture!, amount } }))}{/if}
 
-    <h4>Mix the parts</h4>
+    <h4>Around the cards</h4>
     {#each PARTS as [part, label] (part)}
         <label class="line"><span>{label}</span>
             <select value={partFrom(part)} onchange={(e) => takePart(part, e.currentTarget.value)}>
@@ -82,7 +87,8 @@
     import { HOVERS, linesOf, LOCKEDS, PICTURES, SHAPES, skinCss, TAKENS, usesAmount, type Lines, type Skin } from '$lib/store/editor/skin';
     import { readCss, readSvg } from '$lib/store/editor/skin-read';
     import ColorPick from './ColorPick.svelte';
-    import { SKINS } from './skins';
+    import Pieces from './Pieces.svelte';
+    import { EMPTY, SKINS } from './skins';
 
     const skin = $derived(app.editorSkin as Skin | undefined);
     const palette = $derived(readPalette(app.styling)), lines = $derived(linesOf(palette, skin?.lines)), hues = $derived(huesOf(recipe()));
@@ -92,7 +98,7 @@
 
     const ICON: Record<(typeof SHAPES)[number], string> = { round: 'M3 21V10Q3 3 10 3H27', cut: 'M3 21V11L11 3H27', step: 'M3 21V13H8V8H13V3H27', scoop: 'M3 21V12Q12 12 12 3H27', ticket: 'M3 21V17A5 5 0 0 0 3 7V3H27' };
     const LINES: [keyof Lines, string][] = [['usual', 'Usual'], ['second', 'Second'], ['hover', 'Mouse'], ['taken', 'Taken'], ['locked', 'Locked']];
-    const PARTS = [['frame', 'Frame'], ['ornaments', 'Ornaments'], ['divider', 'Under titles'], ['bar', 'Points bar']] as const;
+    const PARTS = [['divider', 'Under titles'], ['bar', 'Points bar']] as const;
     type Part = (typeof PARTS)[number][0];
     const OWN = '*';
     const SOURCES: [string, string][] = [['frame.svg', 'Frame'], ['frame.taken', 'Frame of a taken card, if it differs'], ['head.svg', 'Frame of the headings'], ['ornaments.0.svg', 'Ornament 1'], ['ornaments.1.svg', 'Ornament 2'], ['ornaments.2.svg', 'Ornament 3'],
@@ -104,7 +110,7 @@
     function takePart(part: Part, name: string) {
         if (name === OWN) return;
         const next = { ...$state.snapshot(skin!) } as Skin, from = SKINS.find((one) => one.name === name);
-        if (from) Object.assign(next, { [part]: structuredClone(from[part]) }, part === 'frame' ? { corner: structuredClone(from.corner), inside: from.inside } : {});
+        if (from) Object.assign(next, { [part]: structuredClone(from[part]) });
         else delete next[part];
         wearSkin(next);
     }
@@ -126,7 +132,7 @@
     .tile[aria-pressed=true] { outline:3px solid var(--action); outline-offset:2px; }
     .none { border:2px dashed #6d717c; box-shadow:none; background:none; color:inherit; font:500 15px system-ui; }
     .room { display:block; padding:15px 18px; }
-    .choice { box-sizing:border-box; display:grid; place-items:center; width:100%; height:62px; font-size:16px; }
+    .sample { box-sizing:border-box; display:grid; place-items:center; width:100%; height:62px; font-size:16px; }
     h4 { margin:18px 0 6px; font:600 14px system-ui; }
     .shapes { display:flex; gap:6px; margin-bottom:6px; }
     .shapes button { flex:1; height:34px; border:0; border-radius:7px; background:var(--input); color:inherit; }
@@ -140,6 +146,7 @@
     .chips { display:grid; grid-template-columns:repeat(5, 1fr); gap:8px; margin-bottom:8px; text-align:center; font-size:12px; }
     .chip { display:block; width:100%; height:30px; border:0; border-radius:8px; box-shadow:inset 0 0 0 1px #8889, 0 1px 3px #0003; }
     .chip[aria-expanded=true] { box-shadow:0 0 0 2px var(--panel), 0 0 0 4px var(--action); }
+    .note { margin:4px 0; font-size:12.5px; opacity:.8; }
     .link { border:0; background:none; color:inherit; font-size:13px; text-decoration:underline; }
     details { margin-top:18px; }
     summary { cursor:pointer; font-weight:600; }

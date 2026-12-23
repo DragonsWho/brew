@@ -3,6 +3,7 @@
 import { expect, it } from 'vitest';
 import { SKINS } from '$lib/creator/lab/skins';
 import { isMoving, paintSvg, skinCss, withSkin, type Skin } from '$lib/store/editor/skin';
+import { assemble } from '$lib/store/editor/pieces';
 import { readSkin, readSvg } from '$lib/store/editor/skin-read';
 
 const PALETTE = { page: '#0e1424', card: '#18213a', title: '#e9c66b', text: '#c6ccdc', accent: '#e9c66b', border: '#5c4e2a', taken: '#3a3014', bar: '#0a0f1c' };
@@ -13,7 +14,7 @@ it.each(SKINS.map((skin) => [skin.name, skin] as const))('%s is whole and small'
     expect(css.split('{').length).toBe(css.split('}').length);
     expect(css).not.toMatch(/\{(line2?|glow|card|page|accent)\}/); // every color is filled in
     expect(css).not.toMatch(/undefined|NaN|https?:(?!\/\/www\.w3\.org)/);
-    expect(css.length).toBeLessThan(16_000);
+    expect(css.length).toBeLessThan(45_000);
     expect(readSkin(structuredClone(skin)).name).toBe(skin.name); // what we make ourselves passes the door for strangers
 });
 
@@ -60,4 +61,30 @@ it('says in words what is wrong', () => {
 it('numbers stay within reason, unknown fields stay out', () => {
     const skin = readSkin({ name: 'A', frame: { svg: box(''), width: 9999, out: -5 }, effects: { glow: 'much' }, script: 'x', lines: { usual: 'red', taken: '#ff0000' } }) as any;
     expect([skin.frame.width, skin.frame.out, skin.effects.glow, skin.script, skin.lines]).toEqual([120, 0, 10, undefined, { taken: '#ff0000' }]);
+});
+
+it('lines of a built frame follow the shape of the card', () => {
+    const built = (shape: string, size = 20) => assemble({ name: 'x', corner: { shape: shape as 'cut', size }, pieces: [{ kind: 'line', style: 'solid', at: 4, width: 2, color: 'line' }] });
+    const svgs = ['round', 'cut', 'step', 'scoop', 'ticket'].map((shape) => built(shape).frame!.svg);
+    expect(new Set(svgs).size).toBe(5);
+    expect(built('cut', 40).frame!.width).toBeGreaterThan(built('cut', 10).frame!.width);
+    expect(assemble({ name: 'x', pieces: [] })).toEqual({ name: 'x', pieces: [] });
+});
+
+it('a sticker is mirrored to its corners, the later piece lies on top, a sprinkle is the same each time', () => {
+    const skin = (pieces: Skin['pieces']): Skin => ({ name: 'x', pieces });
+    const four = assemble(skin([{ kind: 'sticker', art: 'bolt', at: ['top left', 'top right'], size: 20, color: '#ff0000' }])).ornaments!;
+    expect(new Set(four.map((o) => o.svg)).size).toBe(2);
+    const two = assemble(skin([{ kind: 'sticker', art: 'heart', at: ['top'], size: 20, color: '#ff0000' }, { kind: 'sticker', art: 'star', at: ['top'], size: 20, color: '#00ff00' }])).ornaments!;
+    expect(two[0].svg).toContain('#00ff00');
+    const sprinkle = () => assemble(skin([{ kind: 'sprinkle', arts: ['star'], colors: ['line'], count: 9, size: 12, seed: 3 }])).ornaments;
+    expect(sprinkle()).toHaveLength(9);
+    expect(sprinkle()).toEqual(sprinkle());
+});
+
+it('pieces from outside pass the same door', () => {
+    const { pieces } = readSkin({ pieces: [{ kind: 'sticker', art: 'text:💖', at: 'top', size: 9999, color: '#ff0000', onload: 'x' }, { kind: 'line' }] });
+    expect(pieces).toEqual([{ kind: 'sticker', art: 'text:💖', at: ['top'], size: 160, x: 0, y: 0, turn: 0, color: '#ff0000', edge: 0, when: 'always', dance: 'none' }, { kind: 'line', style: 'solid', at: 2, width: 2, color: 'line' }]);
+    expect(() => readSkin({ pieces: [{ kind: 'sticker', art: 'https://a.b/c.png' }] })).toThrow('piece 1, art');
+    expect(() => readSkin({ pieces: [{ kind: 'sticker', art: 'text:<svg>' }] })).toThrow('piece 1, art');
 });

@@ -760,6 +760,17 @@ try {
         await brush.getByText('Text on a card almost cannot be read').waitFor();
         while (await brush.getByRole('button', { name: 'Fix' }).count()) await brush.getByRole('button', { name: 'Fix' }).first().click();
         assert.equal(await styling('objectBgColor'), '#2e7d32');
+        await brush.getByRole('button', { name: /^Frames and effects/ }).click();
+        await brush.getByRole('button', { name: '+ Build your own' }).click();
+        await brush.getByRole('button', { name: '+ Sticker' }).click();
+        await brush.getByRole('button', { name: 'moon', exact: true }).click();
+        const frameNow = () => card(0).evaluate((el) => { const { borderImageSource } = getComputedStyle(el.parentElement, '::after'); return borderImageSource; }), round = await frameNow();
+        await brush.getByRole('button', { name: 'step', exact: true }).click();
+        assert.notEqual(await frameNow(), round, 'the frame follows the shape');
+        assert.deepEqual(await page.evaluate(() => window.debugApp.editorSkin.pieces.map((x) => x.art ?? x.kind)), ['line', 'moon']);
+        assert.equal(await brush.getByRole('button', { name: 'Stitched' }).locator('.sample').evaluate((el) => getComputedStyle(el.parentElement, '::before').content), 'none', 'the frames of the game do not leak into the samples');
+        await brush.getByRole('button', { name: 'None', exact: true }).click();
+        await brush.getByRole('button', { name: 'Back to the palette' }).click();
         await brush.getByRole('button', { name: 'Ask your AI' }).click();
         await brush.getByLabel('Paste its answer here').fill('nothing');
         await brush.getByRole('alert').waitFor();

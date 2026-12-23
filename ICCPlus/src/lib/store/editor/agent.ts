@@ -3,6 +3,8 @@
 import { app } from '$core/store/state/app.svelte';
 import { plainText } from '$core/store/text/html';
 import { ROLES, problems, readPalette, type Palette } from './palette';
+import { BLOCKS, COLORS, DANCES, STYLES } from './pieces';
+import { ARTS } from './stickers';
 import { HOVERS, LOCKEDS, PICTURES, PLACES, SHAPES, TAKENS, WHENS, type Skin } from './skin';
 import { brokenSeams, readSkin } from './skin-read';
 
@@ -13,9 +15,14 @@ const FORM = `- palette: colors as #rrggbb. page = background, card = a card, ti
 - corners: how round plain cards are, 0 to 40 px. Not needed with skin.corner.
 - skin: what is drawn around the cards. Every part may be left out:
   corner {shape: ${SHAPES.join(' | ')}, size: px}. The card itself is cut to this shape.
+  pieces: up to 16 ready parts, the later ones on top; the author can turn each by hand, so prefer them to a drawing where they are enough. Colors: ${COLORS.join(' | ')} (follow the palette and the state of the card) or #rrggbb.
+    {kind: 'line', style: ${STYLES.join(' | ')}, at: px inwards from the edge, width, color}: follows the shape of the card.
+    {kind: 'sticker', art, at: [${PLACES.join(' | ')}], size, x, y: px inwards, turn, color, edge: px, edgeColor, when, dance: ${DANCES.join(' | ')}}. art: ${Object.keys(ARTS).join(', ')}, or text:★ with any sign or emoji.
+    {kind: 'sprinkle', arts: [], colors: [], count: 1 to 24, size, edge, edgeColor, seed, dance}: many small ones along the edge.
+    {kind: 'pattern', art: a drawing or ${BLOCKS.join(' | ')}, size, gap, color, opacity: percent}: on the card, faint.
   frame {svg, width, out, isRepeated, taken, locked}. svg is a square viewBox="0 0 300 300", used in nine parts: the four corners of 100 x 100 keep their form and are shown "width" px large (24 to 60 looks good), the strips between them STRETCH to any length. So put everything with a form into the corners; between them (100 to 200) draw only straight lines along the side, at the same distance from the edge as in the corners, so that they meet. The middle stays empty: the text is there. out = px the frame stands out of the card, for spikes and leaves. isRepeated: true repeats the strips instead, for dashes and beads. taken and locked are other SVGs for such cards; usually not needed, because {line} changes its color by itself.
   inside: px of room between the edge and the text, 4 to 20. Raise it if the frame lies on the words.
-  ornaments: up to 8 of {svg, at: ${PLACES.join(' | ')}, size: px, x, y: px from there to the right and down, when: ${WHENS.join(' | ')}}. Small pictures ON the edge: a gem, a seal, a skull. viewBox="0 0 40 40".
+  ornaments: up to 8 of {svg, at: ${PLACES.join(' | ')}, size: px, x, y: px from there inwards (from the middle of a side: to the right and down), when: ${WHENS.join(' | ')}}. Small pictures ON the edge: a gem, a seal, a skull. viewBox="0 0 40 40".
   texture {svg, size: px}: a seamless tile on the cards, very faint.
   picture {shape: ${PICTURES.join(' | ')}, amount: 0 to 60}: the form of the pictures in cards.
   effects {hover: ${HOVERS.join(' | ')}, taken: ${TAKENS.join(' | ')}, locked: ${LOCKEDS.join(' | ')}, glow: px}.
