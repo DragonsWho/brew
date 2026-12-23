@@ -975,10 +975,10 @@ try {
     const lastCard = page.locator('[data-place-choice="4"]');
     await lastCard.waitFor();
     await tool('Insert choice').click();
-    await lastCard.evaluate(el => el.scrollIntoView({ block: 'start' }));
+    await lastCard.evaluate(el => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
     await page.getByRole('button', { name: 'Before choice 5 in row 1' }).waitFor();
     await page.keyboard.press('Escape');
-    await row.evaluate(el => el.scrollIntoView({ block: 'start' }));
+    await row.evaluate(el => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
     await tool('Clipboard').click();
     await tool('Apply copied requirements').dragTo(first, { targetPosition: { x: 90, y: 25 } });
     await page.locator('.aim').waitFor({ state: 'detached' });
@@ -1029,7 +1029,7 @@ try {
     await page.keyboard.press('Escape');
     await page.mouse.up();
     await page.locator('.veil').waitFor({state:'detached'});
-    await row.evaluate(el => el.scrollIntoView({block:'start'}));
+    await row.evaluate(el => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
     const saveRows = async () => {
         const download = page.waitForEvent('download');
         await menu.hover();
@@ -1046,21 +1046,21 @@ try {
     assert.equal(reordered[1].objects[0].id, placed[1].objects[1].id);
     // An active card can move within its row without changing selection counters.
     await handles.nth(1).click();
-    await row.evaluate(el => el.scrollIntoView({ block: 'start' }));
+    await row.evaluate(el => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
     assert.equal(await page.getByRole('button', { name: /Move to empty row/ }).count(), 0);
     await page.keyboard.press('Escape');
     await handles.first().click();
-    await row.evaluate(el => el.scrollIntoView({ block: 'start' }));
+    await row.evaluate(el => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
     await page.getByRole('button', { name: /Move to empty row/ }).click();
     const transferred = await saveRows();
     assert.deepEqual(transferred[0].objects[0], reordered[1].objects[0]);
     assert.deepEqual(transferred[1].objects.map(o => o.index), [0, 1, 2, 3]);
     assert.equal(transferred[1].objects[0].id, placed[1].objects[0].id);
     await row.locator('.move-choice').first().click();
-    await original.locator('[data-place-choice="0"]').evaluate(el => el.scrollIntoView({block:'start'}));
+    await original.locator('[data-place-choice="0"]').evaluate(el => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
     await page.getByRole('button', { name: 'After choice 1 in row 2' }).click();
     await row.locator('[data-place-choice]').waitFor({ state:'detached' });
-    await row.evaluate(el => el.scrollIntoView({ block: 'start' }));
+    await row.evaluate(el => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
     await tool('Insert choice').click();
     const empty = page.getByRole('button', { name: 'Add first choice in row 1' });
     await empty.waitFor();
@@ -1075,7 +1075,7 @@ try {
     await row.locator('[data-place-choice="1"]').waitFor();
     await page.setViewportSize({ width: 390, height: 844 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await newCard.evaluate(el => el.scrollIntoView({ block: 'start' }));
+    await newCard.evaluate(el => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
     await tool('Insert choice').click();
     const topSlot = page.getByRole('button', { name: 'Before choice 1 in row 1' });
     await topSlot.hover();
@@ -1101,7 +1101,7 @@ try {
     assert.equal(withMiddle[2].id, placed[1].id);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
     await page.setViewportSize({ width: 1440, height: 900 });
-    await row.evaluate(el => el.scrollIntoView({ block: 'start' }));
+    await row.evaluate(el => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
     await row.getByRole('button', {name: 'Collapse row'}).click();
     await original.getByRole('button', {name: 'Collapse row'}).click();
     await row.locator('.move-row').click();
