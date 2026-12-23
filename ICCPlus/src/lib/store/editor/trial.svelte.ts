@@ -2,7 +2,7 @@
 import { app } from '$core/store/state/app.svelte';
 import { authorProject, findings, play, unsurePoints, type Finding, type Stats } from '$lib/analysis';
 import { checkGame, type Problem } from './check-game';
-import { history } from './history.svelte';
+import { closeStep, history } from './history.svelte';
 
 class Trial {
     stats = $state.raw<Stats>();
@@ -36,6 +36,7 @@ class Trial {
     decide(id: string, isBudget: boolean) {
         const point = app.pointTypes.find((one) => one.id === id);
         if (point) point.editorIsBudget = isBudget;
+        closeStep(true); // or the answer itself makes the plays look old
         this.unsure = this.unsure.filter((one) => one !== id);
         if (!this.unsure.length) void this.run();
     }
