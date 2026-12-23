@@ -394,6 +394,8 @@ export type Requireds = {
     customText?: string,
     /** The editor writes customText itself (store/editor/requirements.ts, groupWords). */
     editorText?: boolean,
+    /** Written by the editor for a group of which one card can be taken. */
+    editorGroup?: string,
     cmpType?: number,
     selTargets?: string[],
 };
@@ -863,6 +865,8 @@ export type PointType = {
     /** Editor only: rarely used, waits in the pocket of the point bar. */
     editorHidden?: boolean,
     /** Editor only: prices hidden from the player wait in the pocket of the card. */
+    /** The player never sees it: something the game remembers (editor: deeds.ts). */
+    editorMemory?: boolean,
     editorHiddenOnCards?: boolean
 };
 export type Variable = {
@@ -877,6 +881,8 @@ export type Group = {
     elements: string[],
     rowElements: string[],
     designGroups?: string[],
+    /** The player can take one card of it (editor: only-one.ts). */
+    editorOnlyOne?: boolean,
 };
 export type CommonImage = {
     [key: string]: any,

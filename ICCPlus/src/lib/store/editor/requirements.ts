@@ -2,7 +2,7 @@
 // 95 % of the rows, choices and prices with requirements in real games are nothing but these (146 games, 36 380 lists).
 // Everything else keeps its own form (EditRequired.svelte) and is shown as a sentence.
 
-import { app, choiceMap } from '$core/store/state/app.svelte';
+import { app, choiceMap, groupMap } from '$core/store/state/app.svelte';
 import { NUMBER } from '$core/store/constants';
 import { getReqText } from '$core/store/text/labels';
 import type { Addon, Choice, GlobalRequirement, Requireds, Row, Score } from '$core/store/types';
@@ -140,6 +140,10 @@ function sentence(req: Requireds, isInner = false): string {
 const isEnglish = () => app.defaultBeforeReq === STOCK.before && app.defaultAfterReq === STOCK.after && app.defaultOrReq === 'of';
 function groupWords(req: Requireds): Partial<Requireds> {
     if (req.type !== 'or' || !isEnglish()) return {};
+    if (req.editorGroup) {
+        const { length } = req.orRequireds ?? [];
+        return { customTextIsOn: true, editorText: true, customText: length > 4 ? `Only one of “${groupMap.get(req.editorGroup)?.name}”` : `Incompatible with: ${joined(req.orRequireds!.map((x) => sentence(x, true)), 'and')}` };
+    }
     return { customTextIsOn: true, editorText: true, customText: `${STOCK.before} ${sentence(req)}` };
 }
 export function nameGroups(list?: Requireds[]) {

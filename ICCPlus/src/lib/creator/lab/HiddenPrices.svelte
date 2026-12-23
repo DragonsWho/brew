@@ -18,11 +18,12 @@
 <script lang="ts">
     import { plainText } from '$core/store/text/html';
     import type { Choice } from '$core/store/types';
+    import { isMemory } from '$lib/store/editor/deeds';
     import InPlaceScore from './InPlaceScore.svelte';
     import { inPocket, price } from './price.svelte';
 
     let { choice }: { choice: Choice } = $props();
-    const pocket = $derived(choice.scores.filter(inPocket));
+    const pocket = $derived(choice.scores.filter((score) => inPocket(score) && !isMemory(score)));
     let line: HTMLElement;
     let spot = $state('');
 

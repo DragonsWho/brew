@@ -8,6 +8,7 @@
     import { paint } from './paint.svelte';
     import { price, putInPocket, stampOn } from './price.svelte';
     import { pasteRow } from '$lib/store/editor/rows';
+    import { onlyOneKey, setOnlyOne, syncOnlyOnes } from '$lib/store/editor/only-one';
     import { addGroup, canStamp, has, nameOf, toggle, type Stamp } from '$lib/store/editor/stamps';
     import { reqSentence } from './req-sentence';
 
@@ -30,6 +31,7 @@
     const dragged = $derived(mode === 'pocket' ? hiddenText : mode === 'stamp' && stamp ? nameOf(stamp) : mode === 'price' ? (pointTypeMap.get(pointId ?? '') ?? app.pointTypes[0])?.name || 'Points' : '');
     let marks = $state(false); // the list of what can be put on cards is open
     let newGroup = $state('');
+    $effect(() => { void onlyOneKey(); untrack(syncOnlyOnes); });
     let target = $state<Target>();
     let pointer: { x: number; y: number } | undefined;
 
@@ -279,7 +281,12 @@
             {@render chip({ kind: 'many' }, 'many', 'more than once')}
             {@render chip({ kind: 'info' }, 'info', 'cannot be taken')}
             <strong>Groups</strong>
-            {#each app.groups as group (group.id)}{@render chip({ kind: 'group', id: group.id }, 'group:' + group.id, `${group.elements.length} ${group.elements.length === 1 ? 'card' : 'cards'}`)}{/each}
+            {#each app.groups as group (group.id)}
+                <div class="group">
+                    {@render chip({ kind: 'group', id: group.id }, 'group:' + group.id, `${group.elements.length} ${group.elements.length === 1 ? 'card' : 'cards'}`)}
+                    {#if lab('only-one')}<button class="one" aria-pressed={!!group.editorOnlyOne} aria-label="Only one of {group.name || group.id}" title="The player can take only one card of this group, wherever the cards stand" onclick={() => setOnlyOne(group.id, !group.editorOnlyOne)}>only one</button>{/if}
+                </div>
+            {/each}
             <form onsubmit={(e) => { e.preventDefault(); if (newGroup.trim()) pickStamp({ kind: 'group', id: addGroup(newGroup.trim()).id }); newGroup = ''; }}>
                 <input placeholder="New group…" aria-label="New group" bind:value={newGroup} />
             </form>
@@ -317,6 +324,10 @@
 <style>
     .marks strong { display:block; margin-top:10px; }
     .marks button { display:flex; justify-content:space-between; align-items:baseline; gap:10px; padding:7px 10px; margin-top:5px; }
+    .group { display:flex; gap:4px; }
+    .group > :global(button:first-child) { flex:1; min-width:0; }
+    .marks .one { flex:none; align-items:center; font-size:12px; opacity:.65; }
+    .marks .one[aria-pressed=true] { opacity:1; background:var(--action); color:#fff; }
     .marks em { font-size:12px; font-style:normal; opacity:.7; text-align:right; }
     .marks { max-height:70vh; overflow:auto; }
     .marks input { width:100%; height:34px; margin-top:5px; padding:0 10px; border:0; border-radius:6px; background:var(--input); color:inherit; font:inherit; }

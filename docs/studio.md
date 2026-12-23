@@ -205,3 +205,7 @@ The test uses a fresh browser context and a generated example. It needs no catal
 48. **When it is taken (flag `deeds`).** `store/editor/deeds.ts` + `lab/Deeds.svelte` in the panel of a card: the eight functions games use, each
     a phrase over the same fields as the forms; what the card does besides is named and opens all settings. `lab/PickCards.svelte` picks the
     cards on the page. A new function goes into `DEEDS` with every field its form clears.
+49. **Only one of these (flag `only-one`).** A group marked `editorOnlyOne`: each of its cards holds one requirement with `editorGroup`, "none of
+    the others". `only-one.ts` writes it again when the group changes (an effect in InsertTools); it never writes where nothing changed.
+50. **Memory.** "Remembers [met the witch]" is a point type with `editorMemory` that the player never sees, and a price of -1. `{if met the witch: …}`
+    asks for at least 1. The functions are in `deeds.ts`.

@@ -1,9 +1,10 @@
 // What happens when a card is taken, as a short list of phrases. The fields are those of the forms (creator/Object/Fn*.svelte);
 // the ten here are what games use, 94 % of 361 000 cards use none and most others a single one.
-import { app, choiceMap, groupMap } from '$core/store/state/app.svelte';
+import { app, choiceMap, groupMap, pointTypeMap } from '$core/store/state/app.svelte';
 import { plainText } from '$core/store/text/html';
-import type { Choice } from '$core/store/types';
+import type { Choice, Score } from '$core/store/types';
 import { addWord } from './lists';
+import { addPoint, dropPrice, putPrice } from './objects';
 
 interface Deed {
     /** In the list of what can be added. */
@@ -95,3 +96,16 @@ export function toggleCard(choice: Choice, key: CardList, id: string) {
     write(choice, key, left);
 }
 export const setUses = (choice: Choice, key: CardList, id: string, uses: number) => write(choice, key, cardsOf(choice, key).map((one) => (one.id === id ? { ...one, uses } : one)));
+
+// ---- memory: "has met the witch", "how often he lied". Points the player never sees, which a third of the games make by hand. ----
+export const memories = () => app.pointTypes.filter((point) => point.editorMemory);
+export const isMemory = (score: Score) => !!pointTypeMap.get(score.id)?.editorMemory;
+export const remembered = (choice: Choice) => (choice.scores ?? []).filter(isMemory);
+/** The card adds one to it each time it is taken; `name` may be a new one. */
+export function remember(choice: Choice, name: string) {
+    const known = memories().find((point) => point.name.toLowerCase() === name.toLowerCase());
+    if (known && remembered(choice).some(({ id }) => id === known.id)) return;
+    const point = known ?? Object.assign(addPoint(), { name, beforeText: `${name}: `, editorMemory: true, isNotShownPointBar: true, isNotShownObjects: true, editorHidden: true, editorHiddenOnCards: true });
+    putPrice(choice, point.id, -1);
+}
+export const forgetMemory = dropPrice;

@@ -36,9 +36,24 @@
             <button class="off" aria-label="Remove this" title="Remove" onclick={() => dropDeed(choice, kind)}>×</button>
         </div>
     {/each}
+    {#each remembered(choice) as score (score.idx)}
+        <div class="deed">
+            <div class="what">
+                <span>{score.value > 0 ? 'Forgets' : 'Remembers'}</span><span class="chip name">{pointTypeMap.get(score.id)?.name}</span>
+                {#if Math.abs(score.value) !== 1}<span>×{Math.abs(score.value)}</span>{/if}
+            </div>
+            <button class="off" aria-label="Remove this" title="Remove" onclick={() => forgetMemory(choice, score)}>×</button>
+        </div>
+    {/each}
     {#each othersOf(choice) as text (text)}<button class="deed other" onclick={openAll}>{text[0].toUpperCase() + text.slice(1)}<span>…</span></button>{/each}
     {#if isAdding}
-        <div class="all-of-them">{#each canAdd(choice) as { kind, name } (kind)}<button onclick={() => { isAdding = false; addDeed(choice, kind); if (kind === 'takes') pickFor('activateThisChoice'); else if (kind === 'drops') pickFor('deactivateThisChoice'); }}>{name}</button>{/each}</div>
+        <div class="all-of-them">{#each canAdd(choice) as { kind, name } (kind)}<button onclick={() => { isAdding = false; addDeed(choice, kind); if (kind === 'takes') pickFor('activateThisChoice'); else if (kind === 'drops') pickFor('deactivateThisChoice'); }}>{name}</button>{/each}<button onclick={() => { isAdding = false; isNaming = true; }}>Remember it</button></div>
+    {:else if isNaming}
+        <form class="deed" onsubmit={(e) => { e.preventDefault(); if (memory.trim()) remember(choice, memory.trim()); memory = ''; isNaming = false; }}>
+            <div class="what"><span>Remembers</span><input class="wide" list="memories" aria-label="What to remember" placeholder="met the witch" bind:value={memory} {@attach (input) => input.focus()} /><button>OK</button></div>
+            <button type="button" class="off" aria-label="Cancel" onclick={() => { isNaming = false; memory = ''; }}>×</button>
+            <datalist id="memories">{#each memories() as point (point.id)}<option value={point.name}></option>{/each}</datalist>
+        </form>
     {:else}<button class="add" onclick={() => isAdding = true}>+ Something happens</button>{/if}
     </fieldset>
 </section>
@@ -56,17 +71,17 @@
 {/snippet}
 
 <script lang="ts">
-    import { app, choiceMap } from '$core/store/state/app.svelte';
+    import { app, choiceMap, pointTypeMap } from '$core/store/state/app.svelte';
     import { plainText } from '$core/store/text/html';
     import type { Choice } from '$core/store/types';
-    import { addDeed, canAdd, cardsOf, deedsOf, dropDeed, othersOf, setUses, toggleCard, type CardList } from '$lib/store/editor/deeds';
+    import { addDeed, canAdd, cardsOf, deedsOf, dropDeed, forgetMemory, memories, othersOf, remember, remembered, setUses, toggleCard, type CardList } from '$lib/store/editor/deeds';
     import { rowName } from '$lib/store/editor/labels';
     import { addWord } from '$lib/store/editor/lists';
     import { pickImage } from '$lib/store/editor/ui-misc';
 
     let { choice, openAll, pickFor }: { choice: Choice; openAll: () => void; pickFor: (key: CardList) => void } = $props();
     const deeds = $derived(deedsOf(choice));
-    let isAdding = $state(false);
+    let isAdding = $state(false), isNaming = $state(false), memory = $state('');
     const rowTitle = (id: string) => { const row = app.rows.find((one) => one.id === id); return row ? rowName(row) : id; };
 </script>
 
@@ -82,6 +97,7 @@
     input[type=checkbox] { height:auto !important; }
     .wide { flex:1 1 110px; min-width:0; }
     .chip { display:inline-flex; align-items:center; gap:3px; max-width:100%; padding-left:9px; border-radius:13px; background:var(--action); color:#fff; }
+    .chip.name { padding-right:9px; }
     .chip button { padding:0 8px 0 3px; background:transparent !important; color:inherit !important; }
     .chip input { width:32px; height:20px !important; padding:0; background:#fff3 !important; color:inherit; }
     .pick img { height:20px; vertical-align:middle; border-radius:3px; }

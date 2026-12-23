@@ -20,7 +20,7 @@
     </section>
     <section>
         <h4>Prices</h4>
-        {#each choice.scores ?? [] as score (score)}
+        {#each (choice.scores ?? []).filter((score) => !lab('deeds') || !isMemory(score)) as score (score)}
             <button class="item" onclick={(e) => { if (isSimple(score)) price.open = { score, choice, at: e.currentTarget }; else openAll(); }}><span>{score.beforeText} <b>{isSimple(score) ? Math.abs(score.value) : '…'}</b> {score.afterText}</span>{#if score.requireds.length}<i class="mdi mdi-key"></i>{/if}</button>
         {/each}
         <button class="item add" onclick={newPrice}>+ Price</button>
@@ -59,7 +59,7 @@
     import { putPrice } from '$lib/store/editor/objects';
     import { toggle } from '$lib/store/editor/stamps';
     import { pickImage } from '$lib/store/editor/ui-misc';
-    import type { CardList } from '$lib/store/editor/deeds';
+    import { isMemory, type CardList } from '$lib/store/editor/deeds';
     import Deeds from './Deeds.svelte';
     import PicturePlace from './PicturePlace.svelte';
     import { lab } from './flags.svelte';

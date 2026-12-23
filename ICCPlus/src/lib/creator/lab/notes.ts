@@ -275,6 +275,13 @@ export const NOTES: LabNote[] = [
         why: 'A hundred switches on four tabs, with ids typed by hand. Of 361 000 cards in real games 94 % use none of them, and most of the rest use exactly one.',
     },
     {
+        id: 'only-one',
+        group: 'Choice card',
+        title: 'Only one of these, anywhere in the game',
+        what: 'Mark cards → a group → "only one": the player can take one card of the group, whatever rows they stand in. A card that joins or leaves the group takes its rule along.',
+        why: 'A third of the games write three and more "not with" on a card, both ways, for every pair.',
+    },
+    {
         id: 'loose-cards',
         group: 'Cards',
         title: 'Cards and pictures anywhere',

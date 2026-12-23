@@ -205,6 +205,35 @@ async function startOfGame(base) {
     for (const _ of [1, 2]) await doing.getByRole('button', { name: 'Remove this' }).first().click();
     assert.equal((await item('two-prices')).activateOtherChoice, undefined);
     await demo.keyboard.press('Escape');
+    // Memory in a phrase; a group of which one card can be taken, wherever its cards stand.
+    await demo.locator('[data-card=costs]').hover();
+    await demo.locator('[data-card-tools=costs]').getByRole('button', { name: 'Edit card' }).click();
+    await act('+ Something happens');
+    await act('Remember it');
+    await demo.keyboard.type('met the witch');
+    await demo.keyboard.press('Enter');
+    assert.equal(await demo.evaluate(() => window.debugApp.pointTypes.filter((x) => x.editorMemory).map((x) => x.name).join()), 'met the witch');
+    await doing.getByRole('button', { name: 'Remove this' }).click();
+    await demo.keyboard.press('Escape');
+    await demo.getByRole('button', { name: 'Mark cards' }).click();
+    await demo.getByLabel('New group').fill('Pair');
+    await demo.keyboard.press('Enter');
+    for (const id of ['gives', 'mage']) {
+        const it = demo.locator(`[data-card=${id}]`);
+        await it.scrollIntoViewIfNeeded();
+        const { x, y } = await it.boundingBox();
+        await demo.mouse.move(x + 20, y + 40);
+        await demo.mouse.click(x + 20, y + 40);
+    }
+    await demo.keyboard.press('Escape');
+    await demo.getByRole('button', { name: 'Mark cards' }).click();
+    await demo.getByRole('button', { name: 'Only one of Pair' }).click();
+    const bans = () => demo.evaluate(() => window.debugApp.rows.flatMap((x) => x.objects).flatMap((x) => x.requireds.filter((req) => req.editorGroup).map((req) => x.id + '-' + req.orRequireds.map((one) => one.reqId))));
+    assert.deepEqual(await bans(), ['gives-mage', 'mage-gives']);
+    if (process.env.SHOT) await demo.screenshot({ path: process.env.SHOT });
+    await demo.getByRole('button', { name: 'Only one of Pair' }).click();
+    assert.deepEqual(await bans(), []);
+    await demo.getByRole('button', { name: 'Mark cards' }).click();
     // A text is a step of undo like all else; copied words keep their conditions; the cursor gets out behind a condition.
     const its1 = (await item('gives')).text;
     await words('Gives').dblclick();

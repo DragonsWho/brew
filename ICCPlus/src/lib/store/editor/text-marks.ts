@@ -3,6 +3,7 @@
 //   {if Mage: You feel the magic. | You see only dust.}      {hint mana: What spells cost.}
 // Two signs in the middle of common writing ("Wow!! Really!!") are left alone: a mark stands before a word and closes after one.
 import type { Requireds, TextRule } from '$core/store/types';
+import { memories } from './deeds';
 import { RULE, ruleOf } from '$core/store/text/living';
 import { RuleError, readRules, suggest, writeRules } from './rule-text';
 import { allStyles, classOf, useStyle } from './text-styles';
@@ -19,6 +20,8 @@ export function readCondition(words: string): Requireds[] {
     try { return readRules(text); } catch (error) {
         const [, not = '', name] = /^(not\s+)?([^"]+)$/i.exec(text) ?? [];
         if (!name) throw error;
+        const memory = memories().find((point) => point.name.toLowerCase() === name.trim().toLowerCase());
+        if (memory) return readRules(`"${memory.name}" ${not ? '< 1' : '>= 1'}`);
         try { return readRules(`${not}"${name}"`); } catch { throw error; }
     }
 }
@@ -168,5 +171,6 @@ export function offers(before: string, after: string, isTalk = false): Offer[] {
     const [, what, rest] = /^(if|take)\s+(.*)$/i.exec(typed) ?? [];
     if (!what || /^(?:"[^"]*"|[^":])*:/.test(rest)) return [];
     const word = rest.split(/\b(?:not|and|or)\s+|[,(]\s*/i).at(-1)!;
-    return suggest(word).filter((one) => what === 'if' || one.kind === 'choice').map(({ text }) => ({ label: text.replace(/^"|"$/g, ''), insert: text + (what === 'take' ? '}' : after), cut: word.length }));
+    const known = what === 'if' ? memories().filter(({ name }) => name.toLowerCase().startsWith(word.toLowerCase())).slice(0, 4).map(({ name }) => ({ label: name, insert: name + after, cut: word.length })) : [];
+    return [...known, ...suggest(word).filter((one) => what === 'if' || one.kind === 'choice').map(({ text }) => ({ label: text.replace(/^"|"$/g, ''), insert: text + (what === 'take' ? '}' : after), cut: word.length })).filter(({ label }) => !known.some((one) => one.label === label))];
 }
