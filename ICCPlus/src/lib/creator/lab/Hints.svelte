@@ -1,6 +1,12 @@
 <!-- What is broken in the rules: found by reading them, nothing is guessed. Goes along with every change. -->
 <p class="lead">Cards nobody can take, sections nobody can see, effects that point nowhere. What players may like is not judged.</p>
 {#if !parts[0][1].length}<p>✓ No broken rules.</p>{/if}
+{#if away.length || told}
+    <h4>Pictures on other sites</h4>
+    <p class="lead">{told || `${away.length} ${away.length === 1 ? 'picture is' : 'pictures are'} only linked. When the other site loses one, the game loses it too.`}</p>
+    {#if away.length}<button class="get" disabled={isBusy} onclick={bring}>{isBusy ? `Copying… ${step}` : told ? 'Try again' : 'Copy them into the game'}</button>{/if}
+    {#each failed as { id, link } (link + id)}<div class="hint"><button onclick={() => id && go(id)}><b>{id && choiceMap.has(id) ? choiceName(choiceMap.get(id)!.choice as Choice) : id && rowMap.has(id) ? rowName(rowMap.get(id)!) : 'The page'}</b><small>{link}</small></button></div>{/each}
+{/if}
 {#each parts as [title, groups] (title)}
     {#if groups.length}<h4>{title}</h4>{/if}
     {#each groups as [text, list] (text)}
@@ -17,7 +23,10 @@
 <script lang="ts">
     import { app, choiceMap, rowMap } from '$core/store/state/app.svelte';
     import { checkGame, type Problem } from '$lib/store/editor/check-game';
-    import { history } from '$lib/store/editor/history.svelte';
+    import { awayPictures, bringHome } from '$lib/store/editor/bring-home';
+    import { choiceName, rowName } from '$lib/store/editor/labels';
+    import type { Choice } from '$core/store/types';
+    import { history, joinSteps, mark } from '$lib/store/editor/history.svelte';
     import { untrack } from 'svelte';
     import { showCard } from './rule.svelte';
 
@@ -25,7 +34,17 @@
     const problems = $derived((history.turn, untrack(checkGame)));
     // What was deleted or locked is often named by many: one line for all of them.
     const grouped = (list: Problem[]) => [...new Set(list.map(({ text }) => text))].map((text) => [text, list.filter((one) => one.text === text)] as const);
-    const parts = $derived([[BROKEN, ['never', 'gone']], ['Effects that point nowhere', ['lost']], ['Also', ['empty', 'away']]].map(([title, kinds]) => [title as string, grouped(problems.filter(({ kind }) => kinds.includes(kind)))] as const));
+    const parts = $derived([[BROKEN, ['never', 'gone']], ['Effects that point nowhere', ['lost']], ['Also', ['empty']]].map(([title, kinds]) => [title as string, grouped(problems.filter(({ kind }) => kinds.includes(kind)))] as const));
+    const away = $derived((history.turn, untrack(() => awayPictures(app))));
+    let isBusy = $state(false), step = $state(''), told = $state(''), failed = $state.raw<ReturnType<typeof awayPictures>>([]);
+    async function bring() {
+        isBusy = true;
+        const from = mark(), result = await bringHome(app, (done, all) => { step = `${done} of ${all}`; });
+        joinSteps(from);
+        failed = result.failed;
+        told = `${result.done} copied into the game${failed.length ? `. ${failed.length} could not be had: their sites do not let the editor read them, or they are gone. Copy such a picture there by hand, point at the card and press Ctrl+V` : ''}.`;
+        isBusy = false;
+    }
     function go(id: string) {
         if (choiceMap.has(id)) showCard(id);
         else if (rowMap.has(id)) document.getElementById('studio-row-' + app.rows.findIndex((row) => row.id === id))?.scrollIntoView({ block: 'start', behavior: 'smooth' });
@@ -33,6 +52,8 @@
 </script>
 
 <style>
+    .get { min-height:34px; margin-bottom:8px; padding:0 14px; background:var(--action); color:#fff; }
+    .get:disabled { opacity:.6; }
     h4 { margin:16px 0 6px; font:600 14px/1.4 system-ui; }
     .lead { margin:0 0 8px; font-size:13px; opacity:.8; }
     .hint { display:flex; align-items:center; gap:6px; border-top:1px solid #8883; }

@@ -1,6 +1,6 @@
 <!-- Pictures of rows and cards on the page: edges to drag, a file to drop, a button that opens the frame (PictureFrame.svelte). -->
 <svelte:window onpointermove={move} onpointerup={drop} onpointercancel={drop} onscrollcapture={scrolled} ondblclick={open}
-    ondragover={dragOver} ondragleave={(e) => { if (!e.relatedTarget) landing = undefined; }} ondropcapture={receive} />
+    ondragover={dragOver} ondragleave={(e) => { if (!e.relatedTarget) landing = undefined; }} ondropcapture={receive} onpastecapture={paste} />
 {#if frame}
     {#key frame}<PictureFrame {...frame} find={() => pictureOf(frame!.item)} onreplace={(file) => put(frame!, file)} onclose={() => frame = undefined} />{/key}
 {:else if found}
@@ -33,13 +33,14 @@
 <script lang="ts">
     import { tick, untrack } from 'svelte';
     import { app, choiceMap } from '$core/store/state/app.svelte';
+    import { snackbarVariables } from '$core/store/state/ui.svelte';
     import type { Choice, Row } from '$core/store/types';
     import { joinSteps, mark } from '$lib/store/editor/history.svelte';
     import { paintOver } from '$lib/store/editor/paint.svelte';
     import { bareHeading, isWholeRow, setPictureWidth, pictureWidth } from '$lib/store/editor/picture-size';
     import { lab } from './flags.svelte';
     import PictureFrame from './PictureFrame.svelte';
-    import { pictureAsk } from './price.svelte';
+    import { cardEdit, pictureAsk, rowEdit } from './price.svelte';
 
     type Found = { item: Row | Choice; row: Row; img?: HTMLImageElement; rect?: DOMRect; /** Which side of the texts it is on; 0: above or below them. */ side: number; head?: DOMRect };
     type Kind = 'head' | 'width' | 'height';
@@ -167,26 +168,41 @@
         if (!to || !file) return;
         await put(to, file);
     }
+    /** A copied picture: into the open frame, the card or the row whose window is open, else what is under the mouse. */
+    function paste(e: ClipboardEvent) {
+        const file = [...e.clipboardData?.files ?? []].find((x) => x.type.startsWith('image/'));
+        if (!file || !lab('picture-drop') || e.clipboardData?.getData('text/plain') || document.querySelector('.mdc-dialog--open')) return;
+        const { open } = cardEdit, el = document.elementFromPoint(pointer.x, pointer.y);
+        const card = el?.closest<HTMLElement>('[data-place-row] [data-card]'), home = card ? choiceMap.get(card.dataset.card!) : undefined;
+        const row = home?.row ?? app.rows[Number(el?.closest<HTMLElement>('[data-place-row]')?.dataset.placeRow ?? -1)];
+        const to = frame ?? (open ? { item: open.choice, row: open.row } : rowEdit.open ? { item: rowEdit.open.row, row: rowEdit.open.row } : row && !row.isEditModeOn ? { item: home?.choice as Choice | undefined ?? row, row } : undefined);
+        e.preventDefault();
+        e.stopPropagation();
+        if (!to) {
+            snackbarVariables.labelText = 'Point at a card, then Ctrl+V: the picture goes there.';
+            snackbarVariables.isOpen = true;
+            return;
+        }
+        cardEdit.open = rowEdit.open = undefined;
+        void put(to, file);
+    }
     function pictureOf(item: Row | Choice) {
         const place = isRow(item) ? `[data-place-row="${app.rows.indexOf(item)}"] .row-header` : `[data-card="${CSS.escape(item.id)}"]`;
         return [...document.querySelectorAll<HTMLImageElement>(place + ' img')].find((x) => x.src === item.image || x.getAttribute('src') === item.image);
     }
     /** The file becomes the picture; with the frame open it takes the place of the one in it. */
-    async function put(to: { item: Row | Choice; row: Row }, file: File | string) {
-        const isLink = typeof file === 'string';
-        const image = isLink ? file : await new Promise<string>((done) => {
+    async function put(to: { item: Row | Choice; row: Row }, file: File) {
+        const image = await new Promise<string>((done) => {
             const reader = new FileReader();
             reader.onload = () => done(reader.result as string);
             reader.readAsDataURL(file);
         });
         const from = frame?.from ?? { step: mark() };
         to.item.image = image;
-        if (isLink) (to.item as { imageLink?: string }).imageLink = file;
-        else delete (to.item as { imageLink?: string }).imageLink;
+        delete (to.item as { imageLink?: string }).imageLink;
         if (!frame && isRow(to.item) && to.item.title === '' && app.editorReadableIds) bareHeading(to.item);
         joinSteps(from.step);
-        // What is on another site stays there: mostly it may not be cut.
-        if (!lab('picture-frame') || isLink || file.type === 'image/gif') return frame = undefined;
+        if (!lab('picture-frame') || file.type === 'image/gif') return frame = undefined;
         await tick();
         const img = pictureOf(to.item);
         await img?.decode().catch(() => {});

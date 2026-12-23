@@ -67,7 +67,7 @@
 </script>
 
 <style>
-    .tools { position:absolute; z-index:2; display:flex; align-items:center; height:28px; padding:0 3px; border-radius:15px; color:var(--ink); background:var(--panel); box-shadow:0 0 0 1px #8885, 0 1px 6px #0005; opacity:.42; transition:opacity .15s, translate .15s; }
+    .tools { position:absolute; z-index:4; display:flex; align-items:center; height:28px; padding:0 3px; border-radius:15px; color:var(--ink); background:var(--panel); box-shadow:0 0 0 1px #8885, 0 1px 6px #0005; opacity:.42; transition:opacity .15s, translate .15s; }
     .tools :global(button) { display:grid; place-items:center; height:24px; min-width:24px; padding:0 3px; border:0; border-radius:12px; background:transparent; color:inherit; opacity:1; }
     .tools :global(button:hover) { background:#85889450; }
     .tools :global(button svg) { width:17px; height:17px; }

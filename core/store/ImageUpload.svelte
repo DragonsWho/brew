@@ -9,7 +9,7 @@
     </Title>
     <Content>
         <div class="container">
-            {#if canHaveURL}
+            {#if canHaveURL && (appHooks.profile !== 'editor' || isLinked)}
                 <div class="mb-4 text-left">
                     <FormField>
                         <Switch bind:checked={imgIsUrl} color="secondary" class="switch-scale" />
@@ -139,6 +139,7 @@
     import type { CommonImage } from './types';
     import 'cropperjs/dist/cropper.min.css';
 	import { app, choiceMap, rowMap } from './state/app.svelte';
+	import { appHooks } from './state/app-hooks';
 	import { getDataURL, isDataURL } from './format/schema';
     import { onMount } from 'svelte';
     
@@ -157,6 +158,9 @@
     let imageElement = $state<HTMLImageElement>();
     let compressed = $state('');
     let imgIsUrl = $state(false);
+    // The editor makes no new links to pictures on other sites; one that is there can be looked at and taken off.
+    // svelte-ignore state_referenced_locally
+    const isLinked = !!image && !isDataURL(image);
     let lastJob = 0;
 
     const sizeInKb = (image: string) => image ? Math.round((getDataURL(image).length * (3 / 4) - 2) / 1024) : 0;

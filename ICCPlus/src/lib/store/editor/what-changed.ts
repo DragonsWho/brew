@@ -7,7 +7,7 @@ type Change = { kind: Kind; row?: Tree; card?: Tree };
 
 const CARD: [RegExp, string][] = [
     [/^(title|text|titleText|textRules|debugTitle)$/, 'text'], [/^talk$/, 'dialogue'], [/^image/, 'picture'], [/^scores$/, 'price'], [/^requireds$/, 'requirement'],
-    [/^addons$/, 'parts'], [/^editorFree$/, 'place'], [/^(styling|isPrivateStyling|private\w+|template|objectWidth|\w*esignGroups|\w*IsOn)$/, 'look'],
+    [/^addons$/, 'parts'], [/^editor(Free|Lift)$/, 'place'], [/^(styling|isPrivateStyling|private\w+|template|objectWidth|\w*esignGroups|\w*IsOn)$/, 'look'],
 ];
 const GAME: [RegExp, string][] = [
     [/^(styling|editorPalette|editorSkin|editorMySkins|customCSS|textStyles|googleFonts|customFonts|\w*DesignGroups)$/, 'look of the game'], [/^pointTypes$/, 'points'], [/^groups$/, 'groups'],

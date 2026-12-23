@@ -733,6 +733,8 @@ export type Row = {
     textRules?: TextRule[],
     /** Editor only: how high the row is when its cards are let loose, percent of its width. */
     editorFree?: { height?: number, isFixed?: boolean },
+    /** Editor only: over which rows it lies, where cards let loose overlap those of others (free.ts). */
+    editorLift?: number,
     [key: string]: any,
     id: string,
     index: number,

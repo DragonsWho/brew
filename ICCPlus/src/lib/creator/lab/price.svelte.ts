@@ -54,6 +54,6 @@ export function closeGone() {
     if (pointEdit.open && !app.pointTypes.includes(pointEdit.open.point)) pointEdit.open = undefined;
 }
 /** A picture for a row or a card, or the one it has into the frame (PictureTools.svelte). */
-export const pictureAsk = $state<{ now?: { item: Row | Choice; row: Row; what?: File | string } }>({});
+export const pictureAsk = $state<{ now?: { item: Row | Choice; row: Row; what?: File } }>({});
 /** Asks the toolbar to put this on the cards that are clicked (InsertTools.svelte). */
 export const stampOn = $state<{ ask: Stamp | undefined }>({ ask: undefined });

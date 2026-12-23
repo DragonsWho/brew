@@ -1,30 +1,27 @@
-<!-- The picture of a row or a card in its window: a file goes straight into the frame on the page (PictureTools.svelte), a link stays a link. -->
+<!-- The picture of a row or a card in its window: a file, or a copied picture with Ctrl+V, goes into the frame on the page (PictureTools.svelte).
+     No links: a game must not hang on other sites. -->
 <div class="line picture-line">
     {#if item.image}
         <button class="picture" style:flex="1.5" style:margin="0" title="Fit it in its frame" onclick={() => send()}><img src={item.image} alt="" />Fit</button>
-        <button onclick={() => file.click()}>Replace</button>
-        <button aria-pressed={isLink} onclick={() => isLink = !isLink}>Link…</button>
+        <button title={HOW} onclick={() => file.click()}>Replace</button>
         <button style:flex="0 0 34px" title="Remove the picture" aria-label="Remove the picture" onclick={remove}>×</button>
     {:else}
-        <button style:flex="2.4" onclick={() => file.click()}>Add a picture</button>
-        <button aria-pressed={isLink} onclick={() => isLink = !isLink}>Link…</button>
+        <button title={HOW} onclick={() => file.click()}>Add a picture</button>
     {/if}
 </div>
+{#if !item.image && !isTouch()}<small>Or copy one anywhere and press Ctrl+V.</small>{/if}
 <input type="file" accept="image/*" hidden bind:this={file} onchange={() => { if (file.files?.[0]) send(file.files[0]); }} />
-{#if isLink}
-    <form onsubmit={(e) => { e.preventDefault(); if (link.trim()) send(link.trim()); }}><input {@attach (el) => el.focus()} aria-label="Link to the picture" placeholder="https://…" bind:value={link} /><button>Use</button></form>
-{/if}
 
 <script lang="ts">
     import type { Choice, Row } from '$core/store/types';
+    import { isTouch } from './phone.svelte';
     import { pictureAsk } from './price.svelte';
 
     let { item, row, onclose }: { item: Row | Choice; row: Row; onclose: () => void } = $props();
+    const HOW = 'A file from your computer. A copied picture: Ctrl+V';
     let file: HTMLInputElement;
-    // svelte-ignore state_referenced_locally
-    let isLink = $state(false), link = $state((item as { imageLink?: string }).imageLink ?? '');
     /** Nothing: the picture that is there. */
-    function send(what?: File | string) {
+    function send(what?: File) {
         const ask = { item, row, what };
         onclose();
         pictureAsk.now = ask;
@@ -37,7 +34,4 @@
 
 <style>
     .picture-line { margin-bottom:6px; }
-    form { display:flex; gap:5px; margin-bottom:6px; }
-    form input { flex:1; min-width:0; padding:0 10px; }
-    form button { padding:0 14px; }
 </style>

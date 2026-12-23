@@ -69,15 +69,22 @@ const KEYFRAMES: Record<string, string> = {
 };
 const TIMES: Record<string, string> = { float: '5s ease-in-out', sway: '6s ease-in-out', breathe: '4s ease-in-out', spin: '40s linear' };
 
+/** Rows with loose cards lie over the others unless told otherwise. */
+export const liftOf = (row: Row) => row.editorLift ?? (row.objects.some((choice) => freeOf(choice)) ? 1 : 0);
 export function freeCss(rows: Row[]): string {
     const out: string[] = [], phone: string[] = [], moves = new Set<string>();
     for (const row of rows) {
         const loose = row.objects.flatMap((choice) => { const free = freeOf(choice); return free ? [{ choice, free }] : []; });
         const height = row.editorFree?.height;
-        if (!loose.length) continue;
         const page = `.row-bg-${CSS.escape(row.id)}`, field = `${page} > .row:not(.row-header)`;
+        // Over others: a click on its empty places goes to what is under it.
+        if (row.editorLift) out.push(`${page}, ${page} > .row { pointer-events: none }`, `${page} > .row > * { pointer-events: auto }`);
+        if (!loose.length) {
+            if (row.editorLift) out.push(`${page} { position: relative; z-index: ${row.editorLift} }`);
+            continue;
+        }
         // The row is lifted: what leaves it would lie under the background of the next one.
-        out.push(`${page} { container-type: inline-size; position: relative; z-index: 1 }`, `${field} { position: relative${height ? `; min-height: ${n(height)}cqw` : ''} }`);
+        out.push(`${page} { container-type: inline-size; position: relative; z-index: ${liftOf(row)} }`, `${field} { position: relative${height ? `; min-height: ${n(height)}cqw` : ''} }`);
         if (height) phone.push(`${field} { min-height: 0 }`);
         for (const { choice, free } of loose) {
             const card = `${page} .choice-${CSS.escape(choice.id)}`, box = `${field} > :has(> div > .choice-${CSS.escape(choice.id)})`, around = `${page} div:has(> .choice-${CSS.escape(choice.id)})`;

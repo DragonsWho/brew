@@ -77,7 +77,7 @@ export const NOTES: LabNote[] = [
     },
     {
         id: 'picture-drop', group: 'Look', title: 'Pictures: drop a file on the page',
-        what: 'Drag a picture from a folder onto a card or a heading. If most pictures of the row have one shape, the new one gets it.',
+        what: 'Drag a picture from a folder onto a card or a heading, or copy one anywhere, point at the card and press Ctrl+V. If most pictures of the row have one shape, the new one gets it.',
         why: 'A picture took four steps: edit, change image, choose the file, close.',
     },
     {
