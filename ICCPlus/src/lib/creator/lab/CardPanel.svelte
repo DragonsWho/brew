@@ -32,6 +32,12 @@
         <button class="item add" onclick={needs}>{choice.requireds.length ? 'Change' : '+ Requirement'}</button>
     </section>
     {#if !isPicture(choice)}
+    {#if lab('living-text')}
+    <section>
+        <h4>Dialogue</h4>
+        <button class="item add" onclick={() => { const it = choice; onclose(); talk.open = it; }}>{choice.talk ? 'Change' : '+ Dialogue in this card'}</button>
+    </section>
+    {/if}
     {#if lab('loose-cards')}<LoosePanel {row} {choice} />{/if}
     <section>
         <label class="line width">Width <select value={choice.objectWidth} onchange={(e) => choice.objectWidth = e.currentTarget.value}>
@@ -58,6 +64,7 @@
     import { isSimple, openForm, price } from './price.svelte';
     import { reqSentence } from './req-sentence';
     import { rule } from './rule.svelte';
+    import { talk } from './writing.svelte';
     import SidePanel from './SidePanel.svelte';
 
     let { row, choice, at, onclose }: { row: Row; choice: Choice; at: HTMLElement; onclose: () => void } = $props();

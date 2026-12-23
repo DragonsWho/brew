@@ -1,9 +1,9 @@
 <!-- A conversation in a card (engine/talk.ts): what was said stays, what can be said now stands below it. -->
 <div class="talk">
-    {#if now.start.text}<p>{@html show(now.start.text)}</p>{/if}
+    {#if now.start.text}<div class="talk-reply">{@html show(now.start.text)}</div>{/if}
     {#each now.said as line (line.n)}
-        <p class="talk-you">{@html show(line.say)}</p>
-        {#if line.text}<p class="talk-reply">{@html show(line.text)}</p>{/if}
+        <div class="talk-you">{@html show(line.say)}</div>
+        {#if line.text}<div class="talk-reply">{@html show(line.text)}</div>{/if}
     {/each}
     {#if now.answers.length}
         <div class="talk-answers">
@@ -27,7 +27,7 @@
 
 <style>
     .talk { width:100%; padding:4px 10px 10px; text-align:left; }
-    p { margin:0 0 8px; white-space:pre-line; }
+    .talk-you, .talk-reply { margin:0 0 8px; white-space:pre-line; }
     .talk-you { width:fit-content; max-width:88%; margin-left:auto; padding:4px 11px; border-radius:12px 12px 2px 12px; background:color-mix(in srgb, currentColor 14%, transparent); }
     .talk-answers { display:flex; flex-direction:column; align-items:flex-start; gap:6px; margin-top:4px; }
     button { padding:5px 12px; border:1px solid color-mix(in srgb, currentColor 45%, transparent); border-radius:9px; background:none; color:inherit; font:inherit; text-align:left; cursor:pointer; }

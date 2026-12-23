@@ -145,6 +145,43 @@ async function startOfGame(base) {
     await demo.keyboard.press('Escape');
     assert.deepEqual(await classes(), ['Warrior', 'Bard', 'Mage', 'Rogue', '']);
 
+    // Living text: typed and by mouse. What the player does not see now stands faintly.
+    const words = (title) => card(title).locator('p > .in-place-text').first(), item = (id) => demo.evaluate((id) => window.debugApp.rows.flatMap((row) => row.objects).find((x) => x.id === id), id);
+    await words('Costs').dblclick();
+    await demo.keyboard.press('Control+a');
+    await demo.keyboard.type('{if Mage: **Magic** | Dust}, {hint mana: the breath}, !!run!!');
+    await demo.keyboard.press('Escape');
+    assert.equal((await item('costs')).text, '<span data-if="if-1"><b>Magic</b></span><span data-not="if-1">Dust</span>, <span data-tip="the breath">mana</span>, <span class="t-shout">run</span>');
+    assert.deepEqual(await words('Costs').locator('.is-away').allTextContents(), ['Magic']);
+    await take('Mage');
+    assert.deepEqual(await words('Costs').locator('.is-away').allTextContents(), ['Dust']);
+    await take('Mage');
+    await words('Costs').locator('[data-tip]').hover();
+    await demo.getByRole('tooltip').getByText('the breath').waitFor();
+    await words('Gives').dblclick();
+    await demo.keyboard.press('Control+a');
+    await demo.getByRole('button', { name: 'Show if…' }).click();
+    await take('Rogue');
+    await demo.getByRole('dialog', { name: 'Requirements' }).getByRole('button', { name: 'Done' }).click();
+    assert.equal((await item('gives')).textRules[0].requireds[0].reqId, 'rogue');
+    // A dialogue in one card: written as text, played at once, takes a card and gives it back.
+    await card('Mage').hover();
+    await demo.locator('[data-card-tools=mage]').getByRole('button', { name: 'Edit card' }).click();
+    await demo.getByRole('button', { name: '+ Dialogue in this card' }).click();
+    const sheet = demo.getByRole('dialog', { name: 'Dialogue' });
+    await demo.keyboard.type('Yes?\n> Teach me\nWhat for?\n> To help {take Costs}\nTake it.');
+    await sheet.getByRole('button', { name: '+ Answer', exact: true }).click();
+    await demo.keyboard.type('{if Rogue} Never mind');
+    await sheet.getByRole('button', { name: 'Done' }).click();
+    assert.equal((await item('mage')).talk, 'Yes?\n> Teach me\n  What for?\n  > To help {take do-1}\n    Take it.\n  > {if if-1} Never mind');
+    const answers = () => card('Mage').locator('.talk-answers button').allTextContents();
+    await card('Mage').getByRole('button', { name: 'Teach me' }).click();
+    assert.deepEqual(await answers(), ['To help']);
+    await card('Mage').getByRole('button', { name: 'To help' }).click();
+    assert.ok((await taken()).includes('costs'));
+    await card('Mage').getByRole('button', { name: 'Start over' }).click();
+    assert.deepEqual([(await taken()).includes('costs'), await answers()], [false, ['Teach me']]);
+
     // The panels on the page: a card is moved by its grip, copied, deleted; a row has a note, folds into its bar and back.
     const names = (row) => demo.evaluate((at) => window.debugApp.rows[at].objects.map((x) => x.title), row);
     assert.equal(await demo.locator('.studio-row-head').count(), 0, 'no bars: every row is open and shown');

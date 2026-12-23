@@ -254,6 +254,13 @@ export const NOTES: LabNote[] = [
         why: 'The old window was 90 empty slots and five buttons that say what kind of file comes out, not what it is for. Auto save was off, and games weigh tens of megabytes because pictures go in as they are.',
     },
     {
+        id: 'living-text',
+        group: 'Cards',
+        title: 'Words with looks, conditions and hints; a dialogue in one card',
+        what: 'Mark words while writing on the page: bold, color, a named style, "Show if…", a hint. All of it can be typed: **bold**, !!shout!!, {if Card: words | other words}, {hint word: explanation}. A card can hold a whole dialogue, written as one text.',
+        why: 'A text for each case took a card or an addon for each: one game in seven has cards with three and more texts by condition, and a dialogue was spread over dozens of cards with requirements.',
+    },
+    {
         id: 'loose-cards',
         group: 'Cards',
         title: 'Cards and pictures anywhere',

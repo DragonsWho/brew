@@ -79,6 +79,7 @@
     {#if paint.on && bCreatorMode && !preview}<Paint />
     {:else if bCreatorMode && !preview && !rule.data && (lab('picture-edges') || lab('picture-frame') || lab('picture-drop'))}<PictureTools />{/if}
     {#if why.open && bCreatorMode && !preview && !rule.data && !paint.on}{#key why.open}<WhyClosed {...why.open} />{/key}{/if}
+    {#if bCreatorMode && !preview && lab('living-text')}<TextTools />{#if talk.open}{#key talk.open}<TalkSheet choice={talk.open} />{/key}{/if}{/if}
     {#if rule.data && bCreatorMode && !preview}{#key rule.data}<RuleEditor data={rule.data} />{/key}{/if}
     <div class="s-main" class:studio-main={studio || preview} class:studio-focus={studio && focus && !preview} style={mainStyle}>
         {#if app.showMusicPlayer}
@@ -279,6 +280,9 @@
     import PointEditor from './lab/PointEditor.svelte';
     import RuleEditor from './lab/RuleEditor.svelte';
     import { rule, takeOver, why } from './lab/rule.svelte';
+    import TalkSheet from './lab/TalkSheet.svelte';
+    import TextTools from './lab/TextTools.svelte';
+    import { talk, watchRules } from './lab/writing.svelte';
     import WhyClosed from './lab/WhyClosed.svelte';
     import Paint from './lab/Paint.svelte';
     import LooseCards from './lab/LooseCards.svelte';
@@ -380,6 +384,7 @@
 
     const studio = $derived(lab('studio') && !useAltMenu.value);
     const saveWindow = $derived(studio && lab('save-window'));
+    watchRules();
     // Frames, effects and loose cards reach the player as CSS of the game; games without them are left alone.
     $effect(() => {
         if (!bCreatorMode) return;

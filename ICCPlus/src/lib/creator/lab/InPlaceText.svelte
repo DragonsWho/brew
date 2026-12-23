@@ -4,7 +4,7 @@
 <span bind:this={node} class="in-place-text" class:in-place={canEdit} class:tight={canEdit && !hasBlocks} class:light-text={isLight} class:ghost={isGhost && isOn} contenteditable={isWriting} role={isWriting ? 'textbox' : undefined}
     aria-label="{kind} {prop === 'title' ? 'title' : 'text'}" data-hint="{'objects' in item ? 'Row' : 'Choice'} {prop === 'title' ? 'title' : 'text'}"
     title={!isOn || isWriting ? undefined : canEdit ? 'Double-click to write' : 'This text has HTML of its own: open the card for editing'}
-    onclick={() => { if (canEdit && !item[prop]) start(); }} ondblclick={start} oninput={write} onblur={finish} onkeydown={key} onpaste={paste}></span>
+    onclick={() => { if (canEdit && !item[prop]) start(); }} ondblclick={start} oninput={write} onblur={(e) => { if (!inTools(e.relatedTarget)) finish(); }} onkeydown={key} onpaste={paste}></span>
 <svelte:window onpointerdowncapture={isWriting ? outside : undefined} />
 
 <script lang="ts">
@@ -13,8 +13,12 @@
     import { clean } from '$core/store/text/html';
     import { replaceText } from '$core/store/text/words';
     import { tick } from 'svelte';
+    import { isShown, RULE } from '$core/store/text/living';
+    import { readMarks, tidyRules } from '$lib/store/editor/text-marks';
     import { lab } from './flags.svelte';
     import { endEditingWithClick } from './card-click';
+    import { rule } from './rule.svelte';
+    import { complain, writing } from './writing.svelte';
 
     let { item, prop, isOn }: { item: Choice | Row; prop: 'title' | 'text' | 'titleText'; isOn: boolean } = $props();
     const kind = $derived('objects' in item ? 'Heading' : 'Choice');
@@ -41,9 +45,13 @@
     }
 
     $effect(() => {
-        const html = clean(replaceText(item[prop]));
-        if (!isWriting && node.innerHTML !== asParsed(html)) node.innerHTML = html;
+        const html = clean(replaceText(item[prop])), rules = item.textRules;
+        if (isWriting) return;
+        if (node.innerHTML !== asParsed(html)) node.innerHTML = html;
+        // The player does not see these words now; the author sees them faintly.
+        for (const el of node.querySelectorAll(RULE)) if (!isShown(el, rules)) el.classList.add('is-away');
     });
+    const inTools = (at: EventTarget | null) => !!(at as Element | null)?.closest?.('.text-tools');
 
     // Sent by the title of the same card (Enter).
     $effect(() => {
@@ -63,7 +71,9 @@
         endsOpen = /(<br\s*\/?>|\n)$/i.test(item[prop]);
         const hasWords = replaceText(item[prop]) !== item[prop];
         if (hasWords) node.innerHTML = clean(item[prop]); // words show what they stand for: write with their ids
+        for (const el of node.querySelectorAll('.is-away')) { el.classList.remove('is-away'); if (!el.className) el.removeAttribute('class'); }
         written = node.innerHTML;
+        writing.now = { node, item, prop, write, finish };
         node.focus({ preventScroll: true });
         const at = e && !hasWords ? document.caretRangeFromPoint?.(e.clientX, e.clientY) : null;
         if (at && node.contains(at.startContainer)) getSelection()?.collapse(at.startContainer, at.startOffset);
@@ -74,9 +84,10 @@
         }
     }
     function outside(e: PointerEvent) {
-        if (node.contains(e.target as Node)) return;
+        if (node.contains(e.target as Node) || inTools(e.target)) return;
         endEditingWithClick();
         node.blur();
+        finish(); // the focus may be in the tools
     }
     function write() {
         if (node.innerHTML === written) return;
@@ -90,7 +101,12 @@
     function finish() {
         if (!isWriting) return;
         write();
+        const { html, errors } = lab('living-text') ? readMarks(item[prop] ?? '', item) : { html: item[prop], errors: [] };
+        if (html !== item[prop]) item[prop] = html;
+        if (!rule.data) tidyRules(item);
+        complain(errors);
         isWriting = false;
+        writing.now = undefined;
     }
     function key(e: KeyboardEvent) {
         if (e.isComposing) return;
@@ -136,4 +152,7 @@
     .ghost.in-place:empty:not(:focus) { height:auto; min-height:1.2em; }
     .ghost.in-place:empty:not(:focus)::before { content:attr(data-hint); position:static; display:block; transform:none; padding:0; background:none; color:inherit; font:inherit; opacity:.38 !important; pointer-events:auto; cursor:text; }
     :global(:is([data-card], .row-header):hover) .in-place:empty::before { opacity:.9; pointer-events:auto; }
+    :global(.is-away) { margin-inline:.3em; opacity:.38; text-decoration:underline dotted; }
+    .in-place[contenteditable=true] :global(:is([data-if], [data-not])) { border-radius:3px; background:#4a90d92e; box-shadow:0 0 0 1px #4a90d980; }
+    .in-place[contenteditable=true] :global([data-not]) { background:#d98a4a2e; box-shadow:0 0 0 1px #d98a4a80; }
 </style>

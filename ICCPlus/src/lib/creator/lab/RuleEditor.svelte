@@ -5,7 +5,7 @@
 
 <div bind:this={node} class="rule-editor" role="dialog" aria-label="Requirements">
     <header>
-        <span><b>{name}</b> {isShared(data) ? 'holds when' : isScore(data) ? 'counts when' : isTakeable(data) ? 'can be taken when' : isRow(data) ? 'is shown when' : 'is available when'}</span>
+        <span><b>{name}</b> {isTextRule(data) ? 'are there when' : isShared(data) ? 'holds when' : isScore(data) ? 'counts when' : isTakeable(data) ? 'can be taken when' : isRow(data) ? 'is shown when' : 'is available when'}</span>
         <button class="done" onclick={close}>Done</button>
     </header>
     {#if isScore(data) && owner?.isActive}
@@ -144,6 +144,7 @@
     import RuleText from './RuleText.svelte';
     import { openForm } from './price.svelte';
     import { rule, showCard } from './rule.svelte';
+    import { isTextRule } from './writing.svelte';
 
     const OPERATORS = [['2', 'at least'], ['4', 'at most'], ['3', 'exactly'], ['1', 'more than'], ['5', 'less than'], ['6', 'not']];
     let { data }: { data: Target } = $props();
@@ -153,7 +154,7 @@
     const rules = $derived(sortRules(data.requireds));
     const sharedOnes = $derived((app.globalRequirements ?? []).filter((it) => it !== data && it.requireds.length));
     const owner = $derived(isScore(data) ? [...choiceMap.values()].find(({ choice }) => choice.scores?.includes(data))?.choice : undefined);
-    const name = $derived(isShared(data) ? data.name || 'This requirement' : isScore(data) ? `The price of ${plainText(owner?.title ?? '') || 'this choice'}` : plainText(data.title) || (isRow(data) ? 'This row' : 'This choice'));
+    const name = $derived(isTextRule(data) ? 'These words' : isShared(data) ? data.name || 'This requirement' : isScore(data) ? `The price of ${plainText(owner?.title ?? '') || 'this choice'}` : plainText(data.title) || (isRow(data) ? 'This row' : 'This choice'));
     // svelte-ignore state_referenced_locally
     let slot = $state<Slot>(rules.any.length && !rules.needs.length ? rules.any[0] : rules.not.length && !rules.needs.length ? 'not' : 'needs');
 
