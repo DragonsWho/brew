@@ -1,10 +1,10 @@
 <!-- The picture of a row or a card in its window: a file goes straight into the frame on the page (PictureTools.svelte), a link stays a link. -->
 <div class="line picture-line">
     {#if item.image}
-        <button class="picture" title="Fit it in its frame" onclick={() => send()}><img src={item.image} alt="" />Fit</button>
-        <button onclick={() => file.click()}>Another…</button>
+        <button class="picture" style:flex="1.5" style:margin="0" title="Fit it in its frame" onclick={() => send()}><img src={item.image} alt="" />Fit</button>
+        <button onclick={() => file.click()}>Replace</button>
         <button aria-pressed={isLink} onclick={() => isLink = !isLink}>Link…</button>
-        <button class="off" title="Remove the picture" aria-label="Remove the picture" onclick={remove}>×</button>
+        <button style:flex="0 0 34px" title="Remove the picture" aria-label="Remove the picture" onclick={remove}>×</button>
     {:else}
         <button style:flex="2.4" onclick={() => file.click()}>Add a picture</button>
         <button aria-pressed={isLink} onclick={() => isLink = !isLink}>Link…</button>
@@ -37,8 +37,6 @@
 
 <style>
     .picture-line { margin-bottom:6px; }
-    .picture-line .picture { margin:0; flex:1.6; }
-    .picture-line .off { flex:none; width:34px; }
     form { display:flex; gap:5px; margin-bottom:6px; }
     form input { flex:1; min-width:0; padding:0 10px; }
     form button { padding:0 14px; }
