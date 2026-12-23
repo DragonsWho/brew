@@ -66,17 +66,17 @@ async function startOfGame(base) {
     await card('Costs').waitFor();
     const height = await demo.evaluate(() => document.documentElement.scrollHeight);
     assert.ok(height < 1150, `the cheat sheet is ${height} px long`);
-    // A row of an older game without a title: its tools stand above those of its cards, not among them.
+    // A row of an older game without a title: its tools do not lie on those of its cards, also when these are open.
     const bars = await demo.evaluate(async () => {
         const app = window.debugApp, row = app.rows[1], was = [app.editorReadableIds, row.title, row.titleText];
         [app.editorReadableIds, row.title, row.titleText] = [false, '', ''];
         await new Promise((done) => setTimeout(done, 300));
-        const section = document.querySelector('[data-place-row="1"]'), end = section.querySelector('.row-tools').getBoundingClientRect().bottom;
-        const tops = [...section.querySelectorAll('.card-tools')].map((el) => el.getBoundingClientRect().top);
+        const section = document.querySelector('[data-place-row="1"]'), own = section.querySelector('.row-tools').getBoundingClientRect();
+        const hit = [...section.querySelectorAll('.card-tools')].map((el) => el.getBoundingClientRect()).filter((it) => it.top < own.bottom && it.bottom > own.top && it.right > own.left && it.right - 124 < own.left + 112).length;
         [app.editorReadableIds, row.title, row.titleText] = was;
-        return { end, top: Math.min(...tops) };
+        return { hit, cards: section.querySelectorAll('.card-tools').length };
     });
-    assert.ok(bars.end <= bars.top, `tools of a row over those of a card: ${JSON.stringify(bars)}`);
+    assert.deepEqual(bars, { hit: 0, cards: 3 }, 'tools of a row over those of a card');
     const taken = () => demo.evaluate(() => window.debugApp.rows.flatMap((row) => row.objects.filter((x) => x.isActive).map((x) => x.id)));
     const sums = () => demo.evaluate(() => window.debugApp.pointTypes.map((x) => x.startingSum));
     const does = async (titles, ids, points) => {

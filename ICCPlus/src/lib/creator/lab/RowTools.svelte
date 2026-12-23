@@ -1,5 +1,5 @@
 <!-- The tools of a row, on its upper border: the page stays as in the game. At rest the grip, the key if the row waits for something, the note. -->
-<div bind:this={node} class="tools row-tools" class:has={row.requireds.length || row.editorNote} class:is-open={rowEdit.open?.row === row} role="toolbar" aria-label="Tools of the row" style:left={at.x + 'px'} style:top={at.y + 'px'}>
+<div bind:this={node} class="tools row-tools" class:high={isHigh} class:among={isAmong} class:has={row.requireds.length || row.editorNote} class:is-open={rowEdit.open?.row === row} role="toolbar" aria-label="Tools of the row" style:left={at.x + 'px'} style:top={at.y + 'px'}>
     <MoveHandle kind="row" {number} />
     {#if lab('rules') && row.requireds.length}<RuleKey data={row} inBar />{/if}
     <span class="near">
@@ -26,6 +26,7 @@
     import { cloneRow, deleteRow, rowContext } from '$lib/store/editor/rows';
     import { lab } from './flags.svelte';
     import MoveHandle from './MoveHandle.svelte';
+    import { isNarrow } from './phone.svelte';
     import { showPlacement } from './placement-motion';
     import { rowEdit } from './price.svelte';
     import { tick } from 'svelte';
@@ -34,6 +35,8 @@
     let { row, number, isClosed, onfold }: { row: Row; number: number; isClosed: boolean; onfold: () => void } = $props();
     let node: HTMLElement;
     let at = $state({ x: 10, y: 4 });
+    let isHigh = $state(false), isAmong = $state(false); // the tools of the cards on the same border
+    const OPEN = 112, CARD = 124; // how wide they get under the mouse
     let isWriting = $state(false);
     const write = () => { isWriting = true; };
     function copy() {
@@ -53,8 +56,15 @@
             const half = isGhost ? size * 2.1 : 52;
             const right = !isEmpty ? it.right : style.textAlign === 'left' ? it.left + half * 2 : it.left + it.width / 2 + half;
             const x = right - box.left + 14, isRoom = x < box.width - 270;
-            // An open row has them on its border: over a title or the tools of the cards they would be in the way.
-            at = { x: isRoom ? x : Math.max(8, box.width - 270), y: isClosed ? Math.max(3, it.top - box.top + it.height / 2 - 14) : -14 };
+            // An open row has them on its border: over a title they would be in the way. Without a title the tools of its cards are there too, at
+            // the right end of each: left of those, or above them when the cards are too narrow.
+            const edge = isRoom ? x : Math.max(8, box.width - 270);
+            const cards = isClosed ? [] : [...section.querySelectorAll('.card-tools')].map((el) => el.getBoundingClientRect()).filter((it) => it.height && it.top - box.top < 17);
+            const inWay = (at: number) => cards.some((it) => at < it.right - box.left + 4 && at + OPEN > it.right - box.left - CARD);
+            const free = inWay(edge) ? cards.map((it) => it.right - box.left - CARD - OPEN).filter((at) => at >= 4 && at < edge && !inWay(at)).at(-1) : edge;
+            isAmong = cards.length > 0;
+            isHigh = free === undefined && !isNarrow();
+            at = { x: free ?? edge, y: isClosed ? Math.max(3, it.top - box.top + it.height / 2 - 14) : isHigh ? cards[0].top - box.top - 31 : -14 };
         }
         void tick().then(() => {
             title = section.querySelector<HTMLElement>('.fold-title, .row-header h2 > .in-place-text');
@@ -78,6 +88,7 @@
     .tools:is(:hover, :focus-within) { z-index:6; opacity:1; }
     /* The border of the first row is the end of the page: some room above it, in the editor only. */
     :global([data-place-row="0"]:has(> .row-tools)) { margin-top:20px; }
+    :global([data-place-row="0"]:has(> .row-tools.high)) { margin-top:48px; }
     .has { opacity:.6; }
     :global([data-place-row]:hover) > .tools { opacity:.8; }
     @media (hover:hover) { :global([data-place-row]:hover) > .tools .near { max-width:110px; opacity:1; } }
@@ -95,7 +106,7 @@
         .tools:not(.is-open) .near > :global(:is(.rule-key, .forms)) { display:none; }
         .near, .is-open .more { max-width:none; opacity:1; }
     }
-    @media (max-width:650px) { .tools { left:auto !important; right:8px; } .tools:not(.is-open) .note span { display:none; } }
+    @media (max-width:650px) { .tools { left:auto !important; right:8px; } .tools.among { left:12px !important; right:auto; } .tools:not(.is-open) .note span { display:none; } }
     @media (max-width:700px) { .note span { max-width:110px; } }
     @media (prefers-reduced-motion:reduce) { .tools, .more, .near { transition:none; } }
 </style>
