@@ -56,7 +56,7 @@ function changes(a: Tree, b: Tree): Change[] {
     return out;
 }
 
-const FIRST = ['deleted', 'added', 'moved', 'id', 'text', 'dialogue', 'picture', 'price', 'requirement', 'parts', 'place', 'look', 'settings'];
+const FIRST = ['deleted', 'added', 'moved', 'id', 'points', 'words', 'variables', 'shared requirements', 'text', 'dialogue', 'picture', 'price', 'requirement', 'parts', 'place', 'look', 'settings'];
 const orderOf = ({ kind, card }: Change) => { const at = FIRST.indexOf(kind); return (at < 0 ? 20 : at) + (card ? 0 : .5); };
 const short = (text: string) => text.length > 30 ? text.slice(0, 28).trimEnd() + '…' : text;
 /** “Mage” deleted; text of “Mage”; price of 5 cards; points. `most`: how many of such parts. */

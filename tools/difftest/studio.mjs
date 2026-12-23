@@ -601,7 +601,7 @@ async function undoing(base) {
 /** Two devices and one account: a draft goes there with lighter pictures and opens on the other one, a newer state is never written
  *  over, and what a closed page did not send is sent by the next one. The server here is a stand-in; the real one has its own tests. */
 async function accounts(base) {
-    const site = 'http://account.test', games = new Map(), pics = new Map(), errors = [];
+    const site = 'http://account.test', games = new Map(), pics = new Map(), errors = [], docs = new Map();
     let isDown = false;
     const answer = async (route) => {
         const request = route.request(), path = new URL(request.url()).pathname.replace('/api/custom/cyoa-projects', ''), headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
@@ -620,7 +620,7 @@ async function accounts(base) {
             tell({ type: 'cyoa-publish-ready' });
         </script>` });
         const game = path.split('/game/')[1];
-        if (path === '') return json({ name: 'Ann', projects: [...games].map(([id, { doc, ...rest }]) => ({ game: id, ...rest })) });
+        if (path === '') return json({ name: 'Ann', history: true, projects: [...games].map(([id, { doc, ...rest }]) => ({ game: id, ...rest })) });
         if (path === '/pics/missing') return json({ missing: request.postDataJSON().hashes.filter((hash) => !pics.has(hash)) });
         if (path === '/pics/put') {
             for (const file of (await form()).getAll('pic')) pics.set(file.name, Buffer.from(await file.arrayBuffer()));
@@ -631,10 +631,12 @@ async function accounts(base) {
             size.writeUInt32BE(pics.get(hash).length);
             return [Buffer.from(hash), size, pics.get(hash)];
         })) });
-        if (request.method() === 'GET') return route.fulfill({ headers, body: games.get(game).doc });
+        if (request.method() === 'GET') return route.fulfill({ headers, body: docs.get(`${game} ${new URL(request.url()).searchParams.get('rev')}`) });
         const data = await form(), meta = JSON.parse(data.get('meta')), rev = games.get(game)?.rev ?? 0;
         if (meta.base !== rev) return json({ code: 'newer', rev }, 409);
-        games.set(game, { doc: Buffer.from(await data.get('project').arrayBuffer()), rev: rev + 1, time: Date.now(), bytes: 1000, rows: meta.rows, cards: meta.cards, colors: meta.colors, name: meta.name, older: [] });
+        const { what: whatWas, time: timeWas, older = [] } = games.get(game) ?? {}, doc = Buffer.from(await data.get('project').arrayBuffer());
+        docs.set(`${game} ${rev + 1}`, doc);
+        games.set(game, { doc, what: meta.what, rev: rev + 1, time: Date.now(), bytes: 1000, rows: meta.rows, cards: meta.cards, colors: meta.colors, name: meta.name, older: rev ? [...older, { rev, time: timeWas - 864e5, what: whatWas }] : [] });
         return json({ rev: rev + 1, time: Date.now(), bytes: 1000 });
     };
     const device = async () => {
@@ -715,6 +717,17 @@ async function accounts(base) {
     isDown = false;
     await b.go();
     await inAccount(['Fourth', 'Third']);
+    // An earlier state that only the account has, by what was done then; it opens as a game of its own.
+    await b.start(/Open project/);
+    await b.open();
+    await b.keep('Fifth');
+    await inAccount(['Fifth', 'Third']);
+    await b.drawer.getByText('Versions of this game').click();
+    await b.drawer.locator('.versions li', { hasText: 'text of row “Second”' }).last().getByRole('button', { name: 'Open' }).click();
+    await b.drawer.waitFor({ state: 'detached' });
+    assert.equal(await b.title(), 'Second');
+    await b.keep('Sixth');
+    await inAccount(['Fifth', 'Third', 'Sixth']);
     assert.deepEqual(errors, []);
     await Promise.all([a.page.context().close(), b.page.context().close()]);
 }

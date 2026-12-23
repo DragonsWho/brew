@@ -106,10 +106,19 @@ export async function keepVersion(game: string, project: any, compat: unknown, t
     try {
         const tree = treeNow(), was = last?.game === game ? last.tree : treeAtStart();
         if (last?.game === game && tree && tree === last.tree) return; // only played
-        const what = tree && was && tree !== was ? tell(was, tree, 2) : '';
+        const what = tree && was ? tree === was ? 'as it was opened' : tell(was, tree, 2) : '';
         await put(game, project, compat, { time, what }, tree);
         last = { game, tree };
     } catch (error) { console.warn('versions:', error); }
+}
+/** For the account, which keeps the last state of an hour: what has changed since the hour before. */
+let hour: { game: string; at: number; from: Tree; last: Tree } | undefined;
+export function toldThisHour(game: string, time: number): string {
+    const tree = treeNow(), at = Math.floor(time / HOUR);
+    if (hour?.game !== game) hour = { game, at, from: treeAtStart(), last: tree };
+    else if (hour.at !== at) hour = { game, at, from: hour.last, last: tree };
+    hour.last = tree;
+    return tree && hour.from && tree !== hour.from ? tell(hour.from, tree, 2) : '';
 }
 type Content = { project: Blob; compat?: unknown };
 /** A state from before there were versions. */

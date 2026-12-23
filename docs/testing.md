@@ -51,6 +51,8 @@ By hand:
   and what is shown then. Part of `--ui`.
 - **List dialogs** in the UI walk (`creator.mjs … --lists` runs only them): clone, rename, move, delete, create in every
   list behind Features and Design, then the exports are compared.
+- **Undo** (`tools/unit/history.test.ts`): random edits through the editor's functions, all undone and done again, with and without a game
+  being played; the state is compared each time and the lookup maps are checked. `studio.mjs` does the same by hand.
 - A suite that failed on one game runs it again alone; a different second result counts as `flaky`, not as `DIFF`.
 - Pages are waited for (`quiet()`: no dialog moving, no DOM change for 100 ms), never slept on.
 - Known fixes: the UI walk accepts exactly the differences our fixes make (`exportDiff` in `creator.mjs`), nothing else.

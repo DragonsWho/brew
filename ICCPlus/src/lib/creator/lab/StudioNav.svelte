@@ -93,7 +93,8 @@
     small { font-size:12px; opacity:.75; }
     .top { display:flex; margin:0 0 12px; }
     .brand { flex:1; font-weight:700; font-size:16px; width:auto; white-space:nowrap; color:var(--accent); }
-    .back { flex:none; justify-content:center; width:36px; padding:0; }
+    .top .brand { padding-right:0; }
+    .back { flex:none; justify-content:center; width:30px; padding:0; }
     .back:disabled { opacity:.35; background:none; }
     h3 { margin:17px 12px 6px; font:650 11px system-ui; letter-spacing:1.3px; text-transform:uppercase; opacity:.8; }
     .outline { overflow:auto; min-height:42px; }

@@ -315,7 +315,7 @@
     import { watchAccount } from '$lib/store/editor/account.svelte';
     import { forgetSteps, watchHistory } from '$lib/store/editor/history.svelte';
     import { watchDrafts } from '$lib/store/editor/drafts.svelte';
-    import { cardEdit, form, rowEdit } from './lab/price.svelte';
+    import { cardEdit, closeGone, form, rowEdit } from './lab/price.svelte';
     import { SvelteSet } from 'svelte/reactivity';
 
     const folded = new SvelteSet<Row>();
@@ -387,6 +387,7 @@
     const studio = $derived(lab('studio') && !useAltMenu.value);
     const saveWindow = $derived(studio && lab('save-window'));
     watchRules();
+    $effect(closeGone);
     // Frames, effects and loose cards reach the player as CSS of the game; games without them are left alone.
     $effect(() => {
         if (!bCreatorMode) return;
