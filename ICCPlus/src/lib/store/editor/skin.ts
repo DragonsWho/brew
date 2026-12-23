@@ -3,9 +3,10 @@
 // A card is cut to a shape (clip-path); what lies on its edge is drawn on the element around it, ::after = frame, ::before = ornaments.
 import { hexFrom, lchOf, readable } from './color';
 import type { Palette } from './palette';
-import { linesSvg, ornamentsOf, stripSvg, textureOf, type Line, type Piece, type SIZES, type Strip } from './pieces';
+import { cornerPath, linesSvg, reachOf, shoulder, sidesOf } from './lines';
+import { isOn, ornamentsOf, ROOM, stripSvg, textureOf, type Line, type Piece, type SIZES, type Strip } from './pieces';
 
-export const SHAPES = ['round', 'cut', 'step', 'scoop', 'ticket'] as const;
+export const SHAPES = ['round', 'cut', 'step', 'scoop', 'ticket', 'fold', 'tab', 'arch'] as const;
 export const HOVERS = ['none', 'lift', 'grow', 'glow'] as const;
 export const TAKENS = ['none', 'glow', 'pulse', 'shine'] as const;
 export const LOCKEDS = ['none', 'dim', 'grey'] as const;
@@ -78,6 +79,11 @@ const k = (n: number) => `calc(${+n.toFixed(2)}px * var(--k))`;
 /** The outline of a card: a polygon in px from its corners, so its size does not matter. */
 function outline({ shape, size }: NonNullable<Skin['corner']>) {
     if (shape === 'round') return `inset(0 round ${k(size)})`;
+    if (shape === 'fold' || shape === 'tab' || shape === 'arch') {
+        // Corners that differ: the path of a line on the very edge.
+        const from = (n: number, isFar: boolean) => (isFar ? n ? `calc(100% - ${k(n)})` : '100%' : n ? k(n) : '0');
+        return `polygon(${[0, 1, 2, 3].flatMap((n) => { const path = cornerPath({ shape, size }, 0, n); return (n % 2 ? path.toReversed() : path).map(([x, y]) => `${from(x, n === 1 || n === 2)} ${from(y, n > 1)}`); }).join(', ')})`;
+    }
     // One corner as steps from the side to the top, in parts of the size; the other three mirror it.
     const steps: Record<string, [number, number][]> = {
         cut: [[0, 1], [1, 0]], step: [[0, 1], [.5, 1], [.5, .5], [1, .5], [1, 0]],
@@ -103,6 +109,21 @@ const PICTURE: Record<string, (amount: number) => string> = {
 };
 export const usesAmount = (shape?: string) => ['fade', 'slant', 'cut'].includes(shape ?? '');
 
+/** All but one piece hardly seen. */
+export function lightUp(skin: Skin, version: number, piece: number): Skin {
+    const sets = [skin.pieces ?? [], ...skin.variants ?? []].map((set, s) => set.map((one, i) => (s === version && i === piece ? one : { ...one, isFaint: true })));
+    return { ...skin, pieces: sets[0], ...(skin.variants ? { variants: sets.slice(1) } : {}) };
+}
+/** The room a card needs around it, or what stands out of two neighbors meets. 10 px at least where anything does. */
+export function roomFor(skin: Skin): number {
+    const isBeside = (at: string) => /left|right/.test(at), out = Math.max(skin.frame?.out ?? 0, ...(skin.ornaments ?? []).map((one) => (isBeside(one.at) ? one.size / 2 - (one.x ?? 0) : 0)), ...[skin.pieces ?? [], ...skin.variants ?? []].flat().map((piece) => {
+        if (!isOn(piece, 'usual') || piece.kind === 'pattern') return 0;
+        if (piece.kind === 'line') return sidesOf(piece).some(isBeside) ? reachOf(piece) - piece.at : /drips|icicles/.test(piece.style) ? reachOf(piece) / 2 : 0;
+        return Math.max(0, ...ornamentsOf(piece).map((one) => (isBeside(one.at) ? one.size / ROOM / 2 + (piece.edge ?? 0) - (one.x ?? 0) : 0)));
+    }));
+    return out > 1 ? Math.round(Math.min(18, Math.max(10, out + 1))) : 0;
+}
+
 /** Where the skin goes: by default to every card. `margin`: the room ICC leaves around a card, inside the element the frame lies on. */
 export type Where = { card?: string; margin?: number; margins?: Record<string, number>; isPart?: boolean };
 
@@ -118,31 +139,33 @@ export function skinCss(skin: Skin, p: Colors, { card = '.choice', margin = 0, m
     const { frame, effects = {}, picture, corner = skin.pieces?.length ? { shape: 'round' as const, size: 0 } : undefined } = skin, glow = effects.glow ?? 10;
     const sets = [skin.pieces ?? [], ...(isPart ? [] : skin.variants ?? [])], every = sets.flat();
     const pattern = every.find((piece) => piece.kind === 'pattern'), texture = pattern ? textureOf(pattern) : skin.texture;
-    const own = skin.ornaments ?? [], hasLines = every.some((piece) => piece.kind === 'line'), hasStickers = !!own.length || every.some((piece) => piece.kind === 'sticker' || piece.kind === 'sprinkle');
+    const own = skin.ornaments ?? [], hasLines = every.some((piece) => piece.kind === 'line') || corner?.shape === 'fold' && corner.size > 0, hasStickers = !!own.length || every.some((piece) => piece.kind === 'sticker' || piece.kind === 'sprinkle');
 
     rule(box(), `--k: 1; --m: ${margin}px; position: relative; isolation: isolate`);
     for (const [name, n] of Object.entries(margins)) if (n !== margin) rule(box('.' + name), `--m: ${n}px`);
-    rule(card, [corner && `clip-path: ${outline(corner)}; border-radius: 0 !important`, (frame || hasLines) && 'border-color: transparent !important; box-shadow: none !important', skin.inside !== undefined && `padding: ${k(skin.inside)} !important`,
+    rule(card, [corner && `clip-path: ${outline(corner)}; border-radius: 0 !important`, (frame || hasLines) && 'border-color: transparent !important; box-shadow: none !important', skin.inside !== undefined && `padding: ${k(skin.inside)} !important`, corner && shoulder(corner) > 0 && `padding-top: ${k(shoulder(corner) + (skin.inside ?? 0))} !important`,
         texture && `background-image: ${svgUrl(paintSvg(still(texture.svg), p, lines))} !important; background-size: ${texture.size}px !important; background-repeat: repeat !important`].filter(Boolean).join('; '));
 
     // The cards of a row take turns by their number: seven places in the turn, so that no two neighbors and no two rows look alike.
     const isVaried = !isPart && (sets.length > 1 || skin.isVaried), turns = isVaried ? [0, 1, 2, 3, 4, 5, 6] : [0];
     const inTurn = (n: number, state = '') => `:nth-child(7n + ${n + 1}) > ${box(state)}`;
-    const sizes = (['usual', ...(isPart ? [] : ['small', 'large'])] as (typeof SIZES)[number][]).filter((size) => size === 'usual' || every.some((piece) => piece.on === size || piece.on === 'usual'));
+    const sizes = (['usual', ...(isPart ? [] : ['small', 'large'])] as (typeof SIZES)[number][]).filter((size) => size === 'usual' || every.some((piece) => isOn(piece, size) !== isOn(piece, 'usual')));
     const OF: Record<string, string> = { usual: '', small: '.choice-small', large: ':not(.choice-small)' };
-    const part = (set: Piece[], size: string) => set.filter((piece) => !piece.on || piece.on === size);
+    const part = (set: Piece[], size: (typeof SIZES)[number]) => set.filter((piece) => isOn(piece, size));
     /** Rules for the cards of one size; the wide ones know themselves by their room. */
     const sized = (size: string, rules: string[]) => { if (rules.length) out.push(size === 'large' ? `@container brew (min-width: ${LARGE}px) {\n${rules.join('\n')}\n}` : rules.join('\n')); };
 
     if (frame || hasLines) {
         // One layer for all: it is laid out at its own size and scaled as a whole, smaller on phones and larger on wide cards.
-        const drawn = sets.map((set) => sizes.map((size) => linesSvg(part(set, size).filter((piece): piece is Line => piece.kind === 'line'), corner ?? { shape: 'round', size: 0 }, frame?.out)));
+        const drawn = sets.map((set) => sizes.map((size) => linesSvg(part(set, size).filter((piece): piece is Line & Piece => piece.kind === 'line'), corner ?? { shape: 'round', size: 0 }, frame?.out)));
         const at = frame?.out ?? 0;
         // A drawing of its own is not scaled with the layer, or its nine parts come apart by a hair; only its width is.
         const by = frame ? '1' : 'var(--k)';
         rule(`${box()}::after`, `content: ""; position: absolute; z-index: 1; box-sizing: border-box; left: calc(var(--m) - var(--out) * ${by}); top: calc(var(--m) - var(--out) * ${by}); width: calc((100% - 2 * var(--m)) / ${by} + 2 * var(--out)); height: calc((100% - 2 * var(--m)) / ${by} + 2 * var(--out)); ${frame ? '' : 'transform: scale(var(--k)); transform-origin: 0 0; '}border: 1px solid transparent; background: var(--lines, none) border-box 0 0 / 100% 100% no-repeat; ${frame ? `border-image: ${image(still(frame.svg), 'usual')} 33.333% / ${k(frame.width)} ${frame.isRepeated ? 'round' : 'stretch'}; border-image-width: round(${k(frame.width)}, 1px)` : ''}; pointer-events: none`);
-        const vars = (state: keyof typeof STATE) => drawn.flatMap((bySize, s) => bySize.flatMap((one, z) => { const url = one && image(one.svg, state); return !one || state !== 'usual' && url === image(one.svg, 'usual') ? [] : [`--l${s}${z}: ${url}`]; })).join('; ');
-        const take = (s: number, z: number) => { const one = drawn[s][z]; return `--lines: ${one ? `var(--l${s}${z})` : 'none'}; --out: ${Math.max(one?.out ?? 0, frame ? at : 0)}px`; };
+        // Cards that take turns often share their lines: each drawing stands there once.
+        const each = [...new Set(drawn.flat().flatMap((one) => (one ? [one.svg] : [])))], plain = each.map((svg) => image(svg, 'usual'));
+        const vars = (state: keyof typeof STATE) => each.flatMap((svg, n) => { const url = image(svg, state); return state !== 'usual' && url === plain[n] ? [] : [`--l${n}: ${url}`]; }).join('; ');
+        const take = (s: number, z: number) => { const one = drawn[s][z]; return `--lines: ${one ? `var(--l${each.indexOf(one.svg)})` : 'none'}; --out: ${Math.max(one?.out ?? 0, frame ? at : 0)}px`; };
         rule(box(), [vars('usual'), take(0, 0)].filter(Boolean).join('; '));
         sizes.forEach((size, z) => sized(size, [...(z ? [`${box(OF[size])} { ${take(0, z)} }`] : []), ...(sets.length > 1 ? turns.map((n) => `${inTurn(n, OF[size])} { ${take(n % sets.length, z)} }`) : [])]));
         for (const state of ['hover', 'taken', 'locked'] as const) {
@@ -156,11 +179,11 @@ export function skinCss(skin: Skin, p: Colors, { card = '.choice', margin = 0, m
 
     if (hasStickers) {
         // Later pieces lie on top; CSS lays the first there. Every drawing stands once a state, as a variable.
-        const lay = (s: number, size: string, twist: number) => [...own, ...part(sets[s], size).flatMap((piece) => (piece.kind === 'sticker' || piece.kind === 'sprinkle' ? ornamentsOf(piece, skin.isVaried ? twist : 0) : []))].reverse();
+        const lay = (s: number, size: (typeof SIZES)[number], twist: number) => [...own, ...part(sets[s], size).flatMap((piece) => (piece.kind === 'sticker' || piece.kind === 'sprinkle' ? ornamentsOf(piece, skin.isVaried ? twist : 0) : []))].reverse();
         const laid = sizes.map((size) => ({ size, lists: turns.map((n) => lay(n % sets.length, size, n)) })), all = laid.flatMap(({ lists }) => lists.flat());
-        const reach = Math.ceil(Math.max(20, ...all.map((o) => o.size / 2 + Math.max(Math.abs(o.x ?? 0), Math.abs(o.y ?? 0)) * (o.along === undefined ? 1 : 0))));
+        const reach = Math.ceil(Math.max(20, ...all.map((o) => o.size / 2 + Math.max(Math.abs(o.x ?? 0), Math.abs(o.y ?? 0) + (corner ? shoulder(corner) : 0)) * (o.along === undefined ? 1 : 0))));
         const place = (o: Ornament) => {
-            const [v, h] = [/top|bottom/.exec(o.at)?.[0], /left|right/.exec(o.at)?.[0]], x = o.x ?? 0, y = o.y ?? 0, edge = reach - o.size / 2, middle = `calc(${+(o.along ?? 50).toFixed(1)}% + `;
+            const [v, h] = [/top|bottom/.exec(o.at)?.[0], /left|right/.exec(o.at)?.[0]], x = o.x ?? 0, y = (o.y ?? 0) + (v === 'top' && h !== 'left' && corner ? shoulder(corner) : 0), edge = reach - o.size / 2, middle = `calc(${+(o.along ?? 50).toFixed(1)}% + `;
             return `${h ? `${h} ${k(edge + x)}` : `left ${middle}${k(x)})`} ${v ? `${v} ${k(edge + y)}` : `top ${middle}${k(y)})`} / ${k(o.size)} ${k(o.size)} no-repeat`;
         };
         const drawings = [...new Set(all.map((o) => o.svg))], usual = drawings.map((svg) => image(still(svg), 'usual'));
@@ -211,7 +234,7 @@ export function skinCss(skin: Skin, p: Colors, { card = '.choice', margin = 0, m
             rule('.row-header:has(h2)', `--k: 1; position: relative; overflow: visible !important; border-color: transparent !important`);
             rule('.row-header:has(h2)::after', `content: ""; position: absolute; inset: ${k(-(skin.head.out ?? 0))}; padding: 0; width: auto; max-width: none; border: 1px solid transparent; border-image: ${image(still(skin.head.svg), 'usual')} 33.333% / ${width} ${skin.head.isRepeated ? 'round' : 'stretch'}; pointer-events: none`);
         }
-        const strip = (one: Strip) => `background: ${image(still(stripSvg(one)), 'usual')} center / 100% 100% no-repeat`, { title, between, bar } = skin.strips ?? {};
+        const strip = (one: Strip) => `background: ${svgUrl(paintSvg(still(stripSvg(one)), { ...p, title: p.rowTitle ?? p.title }, lines))} center / 100% 100% no-repeat`, { title, between, bar } = skin.strips ?? {};
         if (title) rule('.row-header h2::after', `content: ""; display: block; width: ${title.width}%; height: ${title.size}px; margin: 6px auto; ${strip(title)}`);
         else if (skin.divider) rule('.row-header h2::after', `content: ""; display: block; max-width: 90%; width: ${skin.divider.width}px; height: ${skin.divider.height}px; margin: 4px auto 6px; background: ${image(still(skin.divider.svg), 'usual')} center / contain no-repeat`);
         if (between) rule('.row-bg:has(.choice)::after', `content: ""; display: block; width: ${between.width}%; height: ${between.size}px; margin: 14px auto 18px; ${strip(between)}`);

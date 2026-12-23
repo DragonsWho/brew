@@ -883,6 +883,17 @@ try {
         await brush.getByRole('button', { name: 'Color line', exact: true }).click();
         await brush.getByRole('button', { name: 'glow', exact: true }).click();
         assert.deepEqual(await page.evaluate(() => { const { pieces, variants } = window.debugApp.editorSkin; return [pieces[0].color, variants[0][0].color]; }), ['glow', 'glow']);
+        // A piece pointed at in the list is lit up on the page and nothing is saved; a click on a line of a card opens it in the list.
+        const kept = () => page.evaluate(() => window.debugApp.customCSS), wasKept = await kept(), wasFrame = await frameNow();
+        await brush.locator('li .head').nth(1).hover();
+        await page.waitForTimeout(100);
+        assert.notEqual(await frameNow(), wasFrame);
+        assert.equal(await kept(), wasKept);
+        await brush.getByRole('button', { name: 'Version 1' }).or(brush.locator('.tabs button').first()).first().click();
+        const framed = await card(1).boundingBox();
+        await page.mouse.click(framed.x + framed.width / 2, framed.y + framed.height - 2);
+        assert.equal(await brush.locator('.tabs [aria-pressed=true]').textContent(), '2', 'the version of that card');
+        assert.equal(await brush.locator('li.open').count(), 1);
         await brush.getByText('Around the cards').click();
         await brush.getByRole('checkbox', { name: 'Between the rows' }).check();
         assert.match(await page.locator('.row-bg').first().evaluate((el) => getComputedStyle(el, '::after').backgroundImage), /svg/);

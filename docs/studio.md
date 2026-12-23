@@ -186,8 +186,16 @@ The test uses a fresh browser context and a generated example. It needs no catal
     - `strips`: under the titles, between the rows, on the points bar. Again one SVG in percents (`stripSvg`).
     - "Colors" lists each color of a skin; changing one changes it everywhere (`recolor.ts`). `ArtPick.svelte` has a sign or emoji and
       "Upload your own" for beads, stickers, sprinkles, patterns and strips alike.
-    - `lab/presets.json`: 26 frames made after descriptions of catalog games, with palette and fonts (`Preset`). A frame that stands out
+    - `lab/presets.json`: frames made after descriptions of catalog games, with palette and fonts (`Preset`). A frame that stands out
       over its card moves the cards apart to 10 px.
+    - Third round. Lines are drawn in `lines.ts`: rope, stripe, zigzag, wave, barbed wire, drips and icicles are shapes bent around the
+      corner (`Weave`, `fit`), a corner holds whole periods; what leans runs around the card, the rest meets in the middle of a side. No
+      `<pattern>` for them. `sides`, `x` / `y` of a line; shapes fold, tab, arch have corners that differ (`cornerPath(…, corner)`), the
+      clip of the card uses the same paths. `on` may be a list. A drawing several versions share stands once in the CSS.
+    - `rowTitle` in a palette: titles of the rows apart from those of the cards. `roomFor`: how far apart the cards of a frame stand.
+    - A row of "Made of" under the mouse is lit up on the page (`lightUp`, a second style element, nothing is saved); a click on a
+      sticker or a line on the page opens its row (`piece-at.ts`, by geometry; `made-of.svelte.ts`).
+    - Presets: 36. Text contrast and stickers over the text are checked in `skin.test.ts`; drawings instead of emoji, which differ by system.
 46. Living text (`docs/text.md`): marked words get a bar (`lab/TextTools.svelte`), the same can be typed; a dialogue is one text of one card.
 47. **Another price when… (flag `price-cases`).** `store/editor/price-cases.ts` reads and writes "5, but 3 with the Elf" as plain prices of one
     point type whose requirements exclude each other: the common one says "not" to every case, a case says "not" to the cases before it. No new

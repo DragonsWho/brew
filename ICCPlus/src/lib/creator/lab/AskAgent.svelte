@@ -82,7 +82,7 @@
         if (!answer.trim()) return;
         try {
             const { palette, fonts, corners, skin, without = [] } = readLook(answer), before = mark();
-            const known = [...textFonts], next = { ...readPalette(app.styling), ...palette };
+            const known = [...textFonts], next = { ...readPalette(app.styling), ...(palette.title ? { rowTitle: undefined } : {}), ...palette };
             const values: Values = Object.keys(palette).length ? paletteStyle(next, app.styling) : {};
             useFonts([fonts.title, fonts.text].filter((name) => name && !known.includes(name)) as string[]);
             if (fonts.title) Object.assign(values, { rowTitle: fonts.title, objectTitle: fonts.title, addonTitle: fonts.title });

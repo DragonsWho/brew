@@ -3,24 +3,24 @@
 import { app } from '$core/store/state/app.svelte';
 import { plainText } from '$core/store/text/html';
 import { ROLES, problems, readPalette, type Palette } from './palette';
-import { BLOCKS, COLORS, DANCES, SIZES, STRIPS, STYLES } from './pieces';
+import { BLOCKS, COLORS, DANCES, SIDES, SIZES, STRIPS, STYLES } from './pieces';
 import { ARTS } from './stickers';
 import { HOVERS, LOCKEDS, PICTURES, PLACES, SHAPES, TAKENS, WHENS, type Skin } from './skin';
 import { brokenSeams, readSkin } from './skin-read';
 
 export type LookAnswer = { palette: Partial<Palette>; fonts: { title?: string; text?: string }; corners?: number; /** Only the parts the answer names; null takes a part off. */ skin?: Partial<Skin>; without?: string[] };
 
-const FORM = `- palette: colors as #rrggbb. page = background, card = a card, title and text = the words on a card, accent = prices, border = quiet lines, taken = a card the player has taken, bar = the bar with points.
+const FORM = `- palette: colors as #rrggbb. page = background, card = a card, title and text = the words on a card, accent = prices, border = quiet lines, taken = a card the player has taken, bar = the bar with points. rowTitle = titles of the rows, which stand on the page: only where title cannot be read there, as with light cards on a dark page.
 - fonts: names from Google Fonts, one for titles, one for long texts.
 - corners: how round plain cards are, 0 to 40 px. Not needed with skin.corner.
 - skin: what is drawn around the cards. Every part may be left out:
-  corner {shape: ${SHAPES.join(' | ')}, size: px}. The card itself is cut to this shape.
+  corner {shape: ${SHAPES.join(' | ')}, size: px}. The card itself is cut to this shape. fold: a corner of the paper turned over; tab: a folder with its tab (size: its height); arch: a vault above.
   pieces: up to 16 ready parts, the later ones on top; the author can turn each by hand, so prefer them to a drawing where they are enough. Colors: ${COLORS.join(' | ')} (follow the palette and the state of the card) or #rrggbb.
-    {kind: 'line', style: ${STYLES.join(' | ')}, at: px inwards from the edge, width, color}: follows the shape of the card.
+    {kind: 'line', style: ${STYLES.join(' | ')}, at: px inwards from the edge, width, color, second: color between stripes, sides: [${SIDES.join(' | ')}], x, y}: follows the shape of the card. Without sides it goes all around; drips and icicles hang from the top (sides: ['bottom'] lets them hang below the card, like blood), width is the length of the longest, 14 to 30. rope, stripe, zigzag, wave need a width of 7 to 14, barbed 12 to 20. x, y move it: sides ['right', 'bottom'] at half its width, moved by its width, is a hard comic shadow.
     {kind: 'sticker', art, at: [${PLACES.join(' | ')}], size, x, y: px inwards, turn, color, edge: px, edgeColor, when, dance: ${DANCES.join(' | ')}}. art: ${Object.keys(ARTS).join(', ')}, or text:★ with any sign or emoji.
     {kind: 'sprinkle', arts: [], colors: [], count: 1 to 24, size, edge, edgeColor, seed, dance}: many small ones along the edge.
     {kind: 'pattern', art: a drawing or ${BLOCKS.join(' | ')}, size, gap, color, opacity: percent}: on the card, faint.
-    Any piece may say on: ${SIZES.join(' | ')}: small are cards with a title alone ("Next"), large are wide ones, a whole row for a story: give them more detail (they are drawn 1.3 to 1.5 times larger) and small ones less. Without it a piece is on all.
+    Any piece may say on: ${SIZES.join(' | ')}, or a list of them: small are cards with a title alone ("Next"), large are wide ones, a whole row for a story: give them more detail (they are drawn 1.3 to 1.5 times larger) and small ones less. Without it a piece is on all.
   variants: up to 9 more lists of pieces. The cards of a row take turns, so the same drawing does not stand there six times: keep the lines, move and change the stickers.
   isVaried: true lets the stickers lie differently from card to card by itself. tilt: 0 to 8, degrees the cards lean, each its own way.
   fills: up to 7 colors for the cards that are taken, in turns.
@@ -92,7 +92,7 @@ export function readLook(answer: string): LookAnswer {
     const data = parse(answer);
     const palette: Partial<Palette> = {}, fonts: LookAnswer['fonts'] = {};
     for (const [role, color] of Object.entries(data.palette ?? {})) {
-        if (!(ROLES as readonly string[]).includes(role)) continue;
+        if (role !== 'rowTitle' && !(ROLES as readonly string[]).includes(role)) continue;
         const hex = String(color).trim().toLowerCase(), long = /^#[0-9a-f]{3}$/.test(hex) ? '#' + [...hex.slice(1)].map((c) => c + c).join('') : hex;
         if (!/^#[0-9a-f]{6}$/.test(long)) throw new Error(`${role}: "${String(color).slice(0, 30)}" is not a color like #a1b2c3.`);
         palette[role as keyof Palette] = long;

@@ -99,7 +99,7 @@
     function keep(colors: Partial<Palette>) {
         const next = $state.snapshot(how), kept = { ...next.kept, ...colors };
         // Before anything was made here the colors of the game are the author's: only this one changes, and what stands on it.
-        wearPalette(withKept(isMade ? makePalette(next) : now, kept), { ...next, kept });
+        wearPalette(withKept(isMade ? makePalette(next) : colors.title ? { ...now, rowTitle: undefined } : now, kept), { ...next, kept });
     }
 
     const angle = (e: PointerEvent) => {

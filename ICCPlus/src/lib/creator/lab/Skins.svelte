@@ -1,8 +1,10 @@
 <!-- Frames and effects of the cards: ready ones, and everything they are made of. Every knob is a field of the skin (store/editor/skin.ts). -->
 <svelte:element this={'style'}>{tiles}</svelte:element>
+<!-- The piece pointed at in the list, alone on the page; the game keeps its own CSS. -->
+<svelte:element this={'style'}>{lit}</svelte:element>
 <div class="first">
     <button aria-pressed={!skin} onclick={() => { keepMine(); wearSkin(undefined); }}>None</button>
-    <button aria-pressed={skin?.name === EMPTY.name} onclick={() => { if (skin?.name === EMPTY.name) return; keepMine(); version = 0; wearSkin(structuredClone(EMPTY)); }}>+ Build your own</button>
+    <button aria-pressed={skin?.name === EMPTY.name} onclick={() => { if (skin?.name === EMPTY.name) return; keepMine(); showPiece(0, -1); wearSkin(structuredClone(EMPTY)); }}>+ Build your own</button>
 </div>
 <details bind:open={isListed}>
     <summary>Ready frames{#if skin}<small>{skin.name}</small>{/if}</summary>
@@ -48,7 +50,7 @@
 
     <h4>Made of</h4>
     <div class="tabs" role="group" aria-label="Versions">
-        {#each sets as _, n (n)}<button aria-pressed={at === n} title="Version {n + 1}" onclick={() => version = n}>{n + 1}</button>{/each}
+        {#each sets as _, n (n)}<button aria-pressed={at === n} title="Version {n + 1}" onclick={() => showPiece(n, -1)}>{n + 1}</button>{/each}
         {#if sets.length < 10}<button title="One more version: the cards of a row take turns" aria-label="One more version" onclick={addVersion}>+</button>{/if}
         {#if sets.length > 1}<button class="off" onclick={dropVersion}>Take this version off</button>{:else}<small>Add a version, and the cards of a row take turns</small>{/if}
     </div>
@@ -130,8 +132,10 @@
     import { useFonts } from '$lib/store/editor/fonts';
     import { COLORS, tint, type Piece } from '$lib/store/editor/pieces';
     import { colorsOf, recolor } from '$lib/store/editor/recolor';
-    import { HOVERS, linesOf, LOCKEDS, paintSvg, PICTURES, SHAPES, skinCss, TAKENS, usesAmount, type Lines, type Skin } from '$lib/store/editor/skin';
+    import { HOVERS, lightUp, linesOf, LOCKEDS, paintSvg, PICTURES, roomFor, SHAPES, skinCss, TAKENS, usesAmount, type Lines, type Skin } from '$lib/store/editor/skin';
     import { readCss, readSvg } from '$lib/store/editor/skin-read';
+    import { skinOnPage } from '$lib/store/editor/game-css';
+    import { madeOf, showPiece } from './made-of.svelte';
     import ColorPick from './ColorPick.svelte';
     import Pieces from './Pieces.svelte';
     import { shrink } from './shrink';
@@ -146,7 +150,7 @@
     let picking = $state<keyof Lines>();
     let errors = $state<Record<string, string>>({});
 
-    const ICON: Record<(typeof SHAPES)[number], string> = { round: 'M3 21V10Q3 3 10 3H27', cut: 'M3 21V11L11 3H27', step: 'M3 21V13H8V8H13V3H27', scoop: 'M3 21V12Q12 12 12 3H27', ticket: 'M3 21V17A5 5 0 0 0 3 7V3H27' };
+    const ICON: Record<(typeof SHAPES)[number], string> = { round: 'M3 21V10Q3 3 10 3H27', cut: 'M3 21V11L11 3H27', step: 'M3 21V13H8V8H13V3H27', scoop: 'M3 21V12Q12 12 12 3H27', ticket: 'M3 21V17A5 5 0 0 0 3 7V3H27', fold: 'M3 21V3H19L27 11V21ZM19 3V11H27', tab: 'M3 21V3H12L15 8H27V21Z', arch: 'M3 21V14Q3 3 15 3Q27 3 27 14V21Z' };
     const LINES: [keyof Lines, string][] = [['usual', 'Usual'], ['second', 'Second'], ['hover', 'Mouse'], ['taken', 'Taken'], ['locked', 'Locked']];
     const SOURCES: [string, string][] = [['frame.svg', 'Frame'], ['frame.taken', 'Frame of a taken card, if it differs'], ['head.svg', 'Frame of the headings'], ['ornaments.0.svg', 'Ornament 1'], ['ornaments.1.svg', 'Ornament 2'], ['ornaments.2.svg', 'Ornament 3'],
         ['texture.svg', 'Pattern on the cards'], ['divider.svg', 'Under the titles'], ['bar.svg', 'Edge of the points bar'], ['css', 'CSS for cards (.choice), rows (.row-header) and .pointBar']];
@@ -154,8 +158,10 @@
     let isListed = $derived(view.isListed), group = $derived(view.group), withColors = $derived(view.withColors);
     $effect(() => { Object.assign(view, { isListed, group, withColors }); });
     const colors = $derived(skin ? colorsOf($state.snapshot(skin) as Skin) : []), sets = $derived([skin?.pieces ?? [], ...skin?.variants ?? []]), fills = $derived(skin?.fills ?? []);
-    let version = $state(0), swapping = $state('');
-    const at = $derived(Math.min(version, sets.length - 1));
+    let swapping = $state('');
+    const at = $derived(Math.min(madeOf.version, sets.length - 1));
+    const lit = $derived(skin && sets[at][madeOf.seen] ? skinOnPage(lightUp($state.snapshot(skin) as Skin, at, madeOf.seen)) : '');
+    $effect(() => () => showPiece(0, -1));
     const seen = (color: string) => (color.startsWith('#') ? color : paintSvg(tint(color), palette, lines));
 
     function change(part: Partial<Skin>, key?: string) {
@@ -175,23 +181,14 @@
     }
     function addVersion() {
         change({ variants: [...$state.snapshot(skin!.variants ?? []) as Piece[][], $state.snapshot(sets[at]) as Piece[]] });
-        version = sets.length - 1;
+        showPiece(sets.length - 1, -1);
     }
     function dropVersion() {
         const [first, ...rest] = ($state.snapshot(sets) as Piece[][]).toSpliced(at, 1);
         change({ pieces: first, variants: rest.length ? rest : undefined });
-        version = Math.max(0, at - 1);
+        showPiece(Math.max(0, at - 1), -1);
     }
     const putFills = (next: string[]) => change({ fills: next.length ? next : undefined });
-    /** Half of what the two cards beside each other put over their edges, 10 px at least where anything does. */
-    function roomFor(frame: Skin): number {
-        const outs = [frame.pieces, ...frame.variants ?? []].flat().flatMap((piece) => {
-            if (piece?.kind === 'line') return [-piece.at + piece.width / 2];
-            if (piece?.kind === 'sprinkle') return [piece.size / 2];
-            return piece?.kind === 'sticker' && !piece.on && piece.at.some((at) => /left|right/.test(at)) ? [piece.size / 2 - (piece.x ?? 0)] : [];
-        }), out = Math.max(frame.frame?.out ?? 0, ...outs, ...(frame.ornaments ?? []).map((one) => (/left|right/.test(one.at) ? one.size / 2 - (one.x ?? 0) : 0)));
-        return out > 1 ? Math.round(Math.min(18, Math.max(10, out * .75))) : 0;
-    }
     /** A frame the author has changed is kept before another takes its place. */
     function keepMine() {
         if (!skin || skin.name === EMPTY.name && !skin.variants && skin.pieces?.length === EMPTY.pieces?.length) return;
@@ -205,12 +202,12 @@
     function wear({ group: _, palette: own, fonts, ...frame }: Preset) {
         keepMine();
         const before = mark(), needed = roomFor(frame as Skin);
-        version = 0;
+        showPiece(0, -1);
         swapping = '';
         // What stands out over the edge needs room, or the cards of a row grow into one.
         if (Number(app.styling.objectMargin) < needed) paintOver('all', {}, { objectMargin: needed });
         if (withColors && (own || fonts)) {
-            const values: Values = own ? paletteStyle({ ...palette, ...own }, app.styling) : {};
+            const values: Values = own ? paletteStyle({ ...palette, rowTitle: undefined, ...own }, app.styling) : {};
             useFonts([fonts?.title, fonts?.text].filter(Boolean) as string[]);
             if (fonts?.title) Object.assign(values, { rowTitle: fonts.title, objectTitle: fonts.title, addonTitle: fonts.title });
             if (fonts?.text) Object.assign(values, { rowText: fonts.text, objectText: fonts.text, addonText: fonts.text, scoreText: fonts.text, barTextFont: fonts.text });
@@ -258,10 +255,10 @@
     .room { display:block; padding:15px 18px; }
     .sample { box-sizing:border-box; display:grid; place-items:center; width:100%; height:62px; font:500 13px/1.15 system-ui; text-align:center; overflow-wrap:normal; }
     h4 { margin:18px 0 6px; font:600 14px system-ui; }
-    .shapes { display:flex; gap:6px; margin-bottom:6px; }
-    .shapes button { flex:1; height:34px; border:0; border-radius:7px; background:var(--input); color:inherit; }
+    .shapes { display:flex; gap:4px; margin-bottom:6px; }
+    .shapes button { flex:1; min-width:0; height:34px; padding:2px; border:0; border-radius:7px; background:var(--input); color:inherit; }
     .shapes [aria-pressed=true] { background:var(--action); color:#fff; }
-    svg { width:30px; height:24px; fill:none; stroke:currentColor; stroke-width:2; }
+    svg { width:100%; max-width:30px; height:24px; fill:none; stroke:currentColor; stroke-width:2; }
     .line { display:grid; grid-template-columns:112px 1fr; align-items:center; gap:8px; padding:4px 0; }
     .amount { display:flex; align-items:center; gap:6px; }
     input { flex:1; min-width:0; accent-color:var(--action); }
