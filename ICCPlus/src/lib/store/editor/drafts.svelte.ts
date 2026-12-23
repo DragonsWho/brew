@@ -52,6 +52,14 @@ function colorsOf() {
     return [page, card, readable(String(s.objectTitleColor), [card])];
 }
 
+export function ago(time: number, now = Date.now()) {
+    const minutes = Math.floor((Math.max(now, time) - time) / 60000);
+    if (minutes < 1) return 'just now';
+    if (minutes < 60) return `${minutes} min ago`;
+    if (minutes < 60 * 24) return `${Math.floor(minutes / 60)} h ago`;
+    return new Date(time).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
 export const DEMO = 'demo';
 /** A game with its own engine is known by its address: its file gets nothing it did not have. */
 export const gameId = () => compatSource.value ? `at ${compatSource.value.base}` : app.editorGameId ?? '';

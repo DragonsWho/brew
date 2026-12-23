@@ -5,7 +5,7 @@ import { app } from '$core/store/state/app.svelte';
 import { readProject } from '$core/store/format/read';
 import { initializeApp } from '$core/store/format/load';
 import { compatSource } from '$lib/compat/session.svelte';
-import { draftHooks, drafts, forgetDraft, gameId, keepDraft, newVisit, readDraft, readDrafts, type Draft } from './drafts.svelte';
+import { draftHooks, drafts, forgetDraft, gameId, keepDraft, newVisit, readDraft, readDrafts, type Draft, openDraft } from './drafts.svelte';
 import { lighten } from './lighten';
 import { toldThisHour } from './versions';
 import { pack, unpack, unzip, zip, type Packed } from './pack';
@@ -265,6 +265,11 @@ export async function openFromAccount(id: string, rev = inAccount(id)?.rev ?? 0,
         account.step = '';
     }
 }
+/** The games of this browser and of the account, the last touched first. */
+export const allGames = (): Draft[] => [...drafts.list, ...account.list.filter(({ id }) => !drafts.list.some((draft) => draft.id === id))]
+    .map((draft) => { const there = inAccount(draft.id); return there && isNewer(there) && there.time > draft.time ? there : draft; }).sort((a, b) => b.time - a.time);
+/** The newer of the two states. */
+export const openGame = (id: string) => { const there = inAccount(id); return there && isNewer(there) ? openFromAccount(id) : openDraft(id); };
 /** The open game goes on as a game of its own; the account keeps the newer state of the other one. */
 export async function keepAsCopy() {
     const old = gameId();

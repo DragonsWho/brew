@@ -237,7 +237,9 @@ The test uses a fresh browser context and a generated example. It needs no catal
     opens a sheet; every window beside a card is a sheet at the bottom, above the keyboard (`--under`). By touch: pencil and grip are always
     there, the rest comes with the settings (what slides out on hover eats the first tap); a text opens by a double tap, its tools by "Aa". What is empty in an older
     game shows its place while the settings are open (`.offered`); one tap there closes them and writes.
-    Buttons beside a text need `keepFocus`: Safari takes the focus from the text otherwise. After a reload the home page offers the last draft.
+    Buttons beside a text need `keepFocus`: Safari takes the focus from the text otherwise. The home page offers the last game and four
+    more, of this browser and of the account (`allGames`). On Android a long press is the right click (`RightClick.svelte`), not on a handle: that one is about to be dragged.
+    Safari has no such event. An old dialog that leaves the page while open keeps its lock on the body: `lab.css` lets the page scroll again.
 54. In new games the cards of a line that is not full stand in the middle (`defaultRowJustify`, the "Choices Justify" of a row). Older games stay as they are.
 55. One color picker everywhere in the Studio (`ColorPick.svelte`): fitting hues, hatched where a text could not be read. Words, text styles and
     "Change the background" of a card have it too. The dialogs of ICC Plus 2 still have the old one (`ColorPicker` with `ChromeVariant`; it knows transparency, ours does not).

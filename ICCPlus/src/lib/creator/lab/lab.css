@@ -92,6 +92,8 @@ body.lab-studio .mdc-dialog .mdc-button { text-transform:none; letter-spacing:no
 body.lab-studio .mdc-dialog .mdc-button--raised:not(:disabled) { background:var(--action); color:#f3f3f5; box-shadow:none; }
 body.lab-studio .mdc-dialog .mdc-dialog__surface { border-radius:14px; }
 
+/* A dialog that is taken off the page while it is open leaves its lock on the body, and the page would not scroll any more. */
+body.mdc-dialog-scroll-lock:not(:has(.mdc-dialog--open, .mdc-dialog--opening)) { overflow:visible; }
 body.lab-studio .studio-home { position:fixed; inset:0; overflow:auto; }
 body.lab-studio:has(.studio-home) .lab-panel:not(.lab-panel--open) { bottom:14px; }
 .studio-focus .studio-basic, .studio-focus .toolbar, .studio-focus .pointBar { display:none !important; }

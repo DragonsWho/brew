@@ -1,4 +1,4 @@
-<!-- The right click on the page: the settings of the card or the row under it; on the empty page a small menu. What is being written keeps the
+<!-- The right click on the page, on Android a long press: the settings of the card or the row under it; on the empty page a small menu. What is being written keeps the
      menu of the browser (spelling), and so does everything with Shift. -->
 <svelte:window oncontextmenu={open} onpointerdowncapture={(e) => { if (menu && !(e.target as Element).closest('.page-menu')) menu = undefined; }} onkeydown={(e) => { if (e.key === 'Escape') menu = undefined; }} onscrollcapture={() => menu = undefined} />
 {#if menu}
@@ -23,7 +23,8 @@
 
     function open(e: MouseEvent) {
         const hit = e.target as Element, to = looseUnder(hit, e.clientX, e.clientY) ?? hit;
-        if (e.shiftKey || isTouch() || to.closest('.pointBar, .music-player, [contenteditable=true], input, textarea, select')) return;
+        // A finger that rests on a handle is about to drag it.
+        if (e.shiftKey || isTouch() && to.closest('button') || to.closest('.pointBar, .music-player, [contenteditable=true], input, textarea, select')) return;
         const isPage = to.contains(canvas);
         if (!isPage && !canvas.contains(to)) return;
         const section = to.closest<HTMLElement>('[data-place-row]'), under = section && app.rows[Number(section.dataset.placeRow)];

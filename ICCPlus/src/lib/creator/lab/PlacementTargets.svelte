@@ -142,6 +142,15 @@
                     const box = fullHeight ? new DOMRect(area.left, top, area.width, base-top) : vertical
                         ? new DOMRect(area.left, left ? middle : top, area.width, left ? base - middle : middle - top)
                         : new DOMRect(from, top, to - from, base - top);
+                    // One card under another: the end of that line and the beginning of this one are the same gap.
+                    const above = next.at(-1);
+                    if (vertical && !left && above?.vertical && above.row === row && above.index === index && above.before && !above.after) {
+                        above.y = (above.before.getBoundingClientRect().bottom + first.top) / 2 - above.box.top;
+                        above.box.height = box.bottom - above.box.top;
+                        above.after = right!.el;
+                        above.label = `Between ${index} and ${index + 1}`;
+                        continue;
+                    }
                     const seam = left && right ? (left.rect.right + right.rect.left) / 2 : left ? left.rect.right : first.left;
                     const pad = Math.min(84, box.width / 2);
                     const x = vertical ? box.width / 2 : Math.max(pad, Math.min(box.width - pad, seam - box.left));

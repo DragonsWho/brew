@@ -5,23 +5,30 @@
     import Looks from './Looks.svelte';
     import type { Look } from './looks';
     import { toggleTheme } from '$core/store/styling/styling';
-    import { account, isNewer, openFromAccount } from '$lib/store/editor/account.svelte';
-    import { beginAnew, drafts, openDraft } from '$lib/store/editor/drafts.svelte';
+    import { account, allGames, connect, hasAccounts, openGame } from '$lib/store/editor/account.svelte';
+    import { ago, beginAnew, gameId, gameName, keepOpenGame } from '$lib/store/editor/drafts.svelte';
 
     const { start, load }: { start: (example: boolean, look?: Look) => void; load: () => void } = $props();
     let isChoosing = $state(false);
     const resume = $derived(app.rows.length > 0);
     // After a reload (a phone does it by itself) nothing is open: the last game is one tap away.
-    const last = $derived(resume || !lab('save-window') ? undefined : drafts.list[0]);
+    const games = $derived(lab('save-window') ? allGames().filter(({ id }) => !resume || id !== gameId()) : []);
+    const last = $derived(resume ? undefined : games[0]);
+    const others = $derived(resume ? games : games.slice(1));
+    const SHOWN = 4;
     let isLoading = $state(false);
     let error = $state('');
     async function goOn() {
         if (resume) return start(false);
-        const there = account.list.find(({ id }) => id === last!.id);
+        await open(last!.id);
+    }
+    /** The open game is kept first. */
+    async function open(id: string) {
         isLoading = true;
         error = '';
         try {
-            await (there && isNewer(there) ? openFromAccount(there.id) : openDraft(last!.id));
+            if (!await keepOpenGame()) throw new Error('There is no room to keep the open game. Save it as a file first.');
+            await openGame(id);
             start(false);
         } catch (e) { error = (e as Error).message; }
         isLoading = false;
@@ -62,9 +69,21 @@
                 {#if resume || last}
                     <button disabled={isLoading} onclick={goOn}>
                         <i class="mdi mdi-pencil"></i>
-                        <span>Continue editing<small class="name">{last ? last.name : 'Return to your current story'}</small></span>
+                        <span>Continue editing<small class="name">{last ? last.name : gameName()}</small></span>
                         <i class="mdi mdi-chevron-right"></i>
                     </button>
+                {/if}
+                {#if others.length || hasAccounts && !account.isOn}
+                    <div class="others" role="group" aria-label="Other projects">
+                        {#each others.slice(0, SHOWN) as game (game.id)}
+                            <button disabled={isLoading} title="Open “{game.name}”" onclick={() => open(game.id)}>
+                                <span class="look" style:background={game.colors[0]} style:color={game.colors[2]}><span style:background={game.colors[1]}>Aa</span></span>
+                                <b>{game.name}</b><time>{ago(game.time)}</time>
+                            </button>
+                        {/each}
+                        {#if others.length > SHOWN}<button class="link" onclick={load}>All {games.length + (resume ? 1 : 0)} projects</button>{/if}
+                        {#if hasAccounts && !account.isOn}<button class="link" onclick={connect}>From your other devices: connect your cyoa.cafe account</button>{/if}
+                    </div>
                 {/if}
                 <button onclick={() => lab('new-page') ? isChoosing = true : void begin()}>
                     <i class="mdi mdi-plus"></i>
@@ -148,6 +167,14 @@
     .actions i { font-size:24px; }
     .actions i:last-child { margin-left:auto; color:var(--muted); font-size:19px; }
     small { display:block; margin-top:4px; font:400 14px/1.4 system-ui; color:var(--muted); }
+    .others { display:grid; gap:6px; }
+    .others button { min-width:0; padding:7px 14px 7px 8px; gap:12px; font-size:15px; font-weight:500; box-shadow:none; }
+    .others b { flex:1; min-width:0; overflow:hidden; font-weight:600; text-overflow:ellipsis; white-space:nowrap; }
+    time { flex:none; font-size:13px; font-weight:400; color:var(--muted); }
+    .others .link { padding:5px 8px; background:transparent; border-color:transparent; font-size:14px; text-decoration:underline; }
+    .look, .look span { display:grid; place-items:center; }
+    .look { flex:none; width:44px; height:34px; border-radius:7px; box-shadow:inset 0 0 0 1px #8886; font:600 12px system-ui; }
+    .look span { width:29px; height:21px; border-radius:4px; }
     .demo { width:44%; display:grid; grid-template-rows:1fr auto; overflow:hidden; padding:0; gap:0; }
     .demo svg { width:100%; height:100%; min-height:142px; }
     .demo span { padding:14px 19px 17px; }
