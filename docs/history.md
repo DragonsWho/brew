@@ -61,26 +61,21 @@ kept first. A game with its own engine is known by its address and is opened in 
 draft "/before" is turned into a version once.
 
 ## Versions in the account
-The server has the gzipped project of the last saves already, with pictures by hash, and drops the pictures no version names. What was
-missing is only which saves stay. **Proposal: `docs/history-server.patch`** (against `cyoa_projects.go` and its test in the site repo; built
-and tested in a copy). **No change of the schema**, no new route, no cron:
-- `cpThin` at each save: the current one, and the last ones of the last 3 hours, 3 days and 3 weeks that have any: at most 10, which is
-  `maxSelect` of `files` today. Counted by what is there, not by age: a game left for a year keeps its history.
-- `cpLighten`: earlier versions with the pictures only they have weigh at most 40 MB a game; the oldest go.
-- A save may carry `what`, a few words, stored in the JSON field `versions` and given back in the list; the list says `"history": true`.
+The server (`cyoa_projects.go` in the site repo) has the gzipped project of the last saves, with pictures by hash, and drops the pictures
+no version names. No field of the schema was added, no route, no cron:
+- `cpThin` at each save: at most 10 versions, which is `maxSelect` of `files`: the current one, the last 3 saved by hand, then the last ones
+  of the last hours, days and weeks that have any, the nearest of each first. Counted by what is there, not by age: a game left for a
+  year keeps its history.
+- `cpLighten`: earlier versions with the pictures only they have weigh at most 40 MB a game; the oldest go, those saved by hand last.
+- A save carries `what`, a few words, and `mine`; both stand in the JSON field `versions` and come back in the list.
+- The list says `"history": true`. Then the editor saves to the account every 3 minutes instead of every minute: the minutes are in the
+  browser. A page that is left or hidden, and a save by hand, are sent at once. With an older server the editor works as before.
 
-The editor works without it. When the list says `history`, it sends `what` and saves to the account every 3 minutes instead of every
-minute: the minutes are in the browser. A page that is left or hidden sends at once.
+**Saved by hand**: Ctrl+S and "Keep now". Such a version is marked `isMine` / `mine` and has places of its own (30 in the browser, 3 in the
+account), so the clock does not push it out. Of those within ten minutes the last one counts.
 
-What it costs (gzipped projects of 1065 real games: half under 34 KB, 90 % under 152 KB, 99 % under 480 KB):
-
-| An author, 3 hours of work | now | with the patch |
-|---|---|---|
-| saves (each one file written, mostly one deleted, one row updated) | up to 180 | up to 60 |
-| sent, a game of 34 KB / 150 KB | 6 / 27 MB | 2 / 9 MB |
-| stored a game | 6 × 34 / 150 KB | 10 × 34 / 150 KB, 0.3 / 1.5 MB |
-| extra requests, extra queries | – | none |
+What it costs (gzipped projects of 1065 real games: half under 34 KB, 90 % under 152 KB, 99 % under 480 KB): an author's 3 hours of work
+are up to 60 saves instead of 180, 2–9 MB sent instead of 6–27 MB, 0.3–1.5 MB kept for a game without its pictures.
 
 Sending patches instead of whole projects would save perhaps nine tenths of the bytes sent, but the server would have to put chains
-together or refuse to thin them out; at these sizes it is not worth it. If a history finer than hours is wanted on every device, the
-way is that of the browser: rows by hash beside the pictures. That needs a new kind of file in `cyoa_project_pics`.
+together or refuse to thin them out; at these sizes it is not worth it.

@@ -23,3 +23,17 @@ it('all of the last hour, then one an hour, a day, a week', () => {
     expect(kept.some(({ isVisit }) => isVisit)).toBe(true);
     expect(kept.every(({ time }, i) => !i || time < kept[i - 1].time)).toBe(true);
 });
+
+it('saves by hand stay beside those of the clock; pressing it all the time is one save in ten minutes', () => {
+    const now = 1800000000000, start = now - 60 * DAY;
+    let kept: { time: number; isMine?: boolean }[] = [];
+    const save = (time: number, isMine = false) => { kept = thin([{ time, isMine }, ...kept], time); };
+    for (const minute of [0, 20, 40]) save(start + minute * MIN, true);
+    for (let time = start + HOUR; time < now; time += 10 * MIN) save(time);
+    expect(kept.filter(({ isMine }) => isMine)).toHaveLength(3);
+    for (let minute = 0; minute < 10; minute++) save(now + minute * MIN, true);
+    save(now + 3 * HOUR);
+    expect(kept.filter(({ isMine }) => isMine).map(({ time }) => time)).toEqual([now + 9 * MIN, ...[40, 20, 0].map((minute) => start + minute * MIN)]);
+    for (let i = 0; i < 200; i++) save(now + DAY + i * 20 * MIN, true);
+    expect(kept.length).toBeLessThan(80);
+});

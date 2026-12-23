@@ -11,23 +11,26 @@ import { filesIn, hashOf, takeOut, unpack, unzip, zip } from './pack';
 import type { Tree } from './tree';
 import { tell } from './what-changed';
 
-/** `head`: the project without its rows. `isVisit`: what the visit before this one left. */
-export type Version = { time: number; what: string; head: string; rows: string[]; pics: string[]; compat?: string; isVisit?: boolean };
+/** `head`: the project without its rows. `isVisit`: what the visit before this one left. `isMine`: saved by the author's hand. */
+export type Version = { time: number; what: string; head: string; rows: string[]; pics: string[]; compat?: string; isVisit?: boolean; isMine?: boolean };
 /** `sizes`: every part there is, with its weight. */
 type Kept = { versions: Version[]; sizes: Record<string, number> };
 
 const HOUR = 3600e3, DAY = 24 * HOUR;
 const HEAVIEST = 100e6; // a game, without what its newest version needs
-/** All of the last hour, then the last one of each hour, day and week. Newest first, like the list. */
-export function thin<V extends { time: number; isVisit?: boolean }>(versions: V[], now: number, weeks = 26): V[] {
-    const seen = new Set<string>();
+/** Saves by hand have places of their own; closer than this they count as one, Ctrl+S is a habit. */
+const MINE_STEP = HOUR / 6, MINE = 30;
+/** All of the last hour, then the last one of each hour, day and week, and the saves by hand. Newest first, like the list. */
+export function thin<V extends { time: number; isVisit?: boolean; isMine?: boolean }>(versions: V[], now: number, weeks = 26): V[] {
+    const seen = new Set<string>(), mine = new Set<number>();
     return versions.filter((version) => {
-        const age = now - version.time, [name, size] = age < DAY ? ['hour', HOUR] : age < 14 * DAY ? ['day', DAY] : ['week', 7 * DAY];
+        const { time } = version, age = now - time, [name, size] = age < DAY ? ['hour', HOUR] : age < 14 * DAY ? ['day', DAY] : ['week', 7 * DAY];
+        const step = Math.floor(time / MINE_STEP), isMine = !!version.isMine && mine.size < MINE && !mine.has(step);
+        if (isMine) mine.add(step);
         if (age < HOUR || version.isVisit) return true;
-        const place = `${name} ${Math.floor(version.time / size)}`;
-        if (age > weeks * 7 * DAY || seen.has(place)) return false;
+        const place = `${name} ${Math.floor(time / size)}`, isFirst = age <= weeks * 7 * DAY && !seen.has(place);
         seen.add(place);
-        return true;
+        return isFirst || isMine;
     });
 }
 const partsOf = ({ head, rows, pics, compat }: Version) => [head, ...rows, ...pics, ...(compat ? [compat] : [])];
@@ -57,7 +60,7 @@ export async function dropVersions(game: string) {
 
 let known: { game: string; hashes: Map<string, string> } | undefined; // the files of the open game, not read again with every save
 /** Changes `project`. */
-async function put(game: string, project: any, compat: unknown, about: Pick<Version, 'time' | 'what' | 'isVisit'>, tree?: Tree) {
+async function put(game: string, project: any, compat: unknown, about: Pick<Version, 'time' | 'what' | 'isVisit' | 'isMine'>, tree?: Tree) {
     const kept = await read(game), fresh = new Map<string, Blob>();
     const { files, hashes } = await takeOut(project, known?.game === game ? known.hashes : undefined);
     if (tree) {
@@ -75,7 +78,11 @@ async function put(game: string, project: any, compat: unknown, about: Pick<Vers
     for (const row of rows) version.rows.push(await part(JSON.stringify(row)));
     if (compat) version.compat = await part(JSON.stringify(compat));
     const last = kept.versions[0];
-    if (last && last.head === version.head && same(last.rows, version.rows)) return;
+    if (last && last.head === version.head && same(last.rows, version.rows)) {
+        if (!about.isMine || last.isMine) return;
+        last.isMine = true;
+        return void await write(await db(), 'lists', (to) => to.put(kept, game));
+    }
 
     for (const [hash, blob] of fresh) kept.sizes[hash] = blob.size;
     kept.versions = [version, ...kept.versions].sort((a, b) => b.time - a.time);
@@ -102,12 +109,12 @@ const same = (a: string[], b: string[]) => a.length === b.length && a.every((x, 
 
 let last: { game: string; tree: Tree } | undefined; // the last version of this visit
 /** With every save of the draft. `project` is changed. Never a reason for the save itself to fail. */
-export async function keepVersion(game: string, project: any, compat: unknown, time: number) {
+export async function keepVersion(game: string, project: any, compat: unknown, time: number, isMine = false) {
     try {
         const tree = treeNow(), was = last?.game === game ? last.tree : treeAtStart();
-        if (last?.game === game && tree && tree === last.tree) return; // only played
+        if (last?.game === game && tree && tree === last.tree && !isMine) return; // only played
         const what = tree && was ? tree === was ? 'as it was opened' : tell(was, tree, 2) : '';
-        await put(game, project, compat, { time, what }, tree);
+        await put(game, project, compat, { time, what, ...(isMine && { isMine }) }, tree);
         last = { game, tree };
     } catch (error) { console.warn('versions:', error); }
 }

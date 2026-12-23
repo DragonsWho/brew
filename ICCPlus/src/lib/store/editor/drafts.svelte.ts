@@ -78,7 +78,7 @@ export const keepDraft = (isAsked = false) => queue = queue.then(async () => {
         drafts.failed = false;
         await readDrafts();
         draftHooks.onKept?.(draft, project, isAsked);
-        await keepVersion(id, now, compat, time);
+        await keepVersion(id, now, compat, time, isAsked);
     } catch (error) {
         drafts.failed = true;
         console.error(error);

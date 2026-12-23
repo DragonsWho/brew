@@ -17,7 +17,7 @@ export const site = isLocal ? new URLSearchParams(location.search).get('site') ?
 /** The server gives keys only to the editor on its own subdomains. */
 export const hasAccounts = isLocal ? !!site : location.hostname.endsWith('.cyoa.cafe');
 
-export type AccountDraft = Draft & { rev: number; older: { rev: number; time: number; /** What changed since the one before it. */ what?: string }[] };
+export type AccountDraft = Draft & { rev: number; older: { rev: number; time: number; /** What changed since the one before it. */ what?: string; /** Saved by hand. */ mine?: boolean }[] };
 export const account = $state<{ name: string; isOn: boolean; list: AccountDraft[]; time: number; step: string; error: string; /** The account has a newer state of the open game. */ isBehind: boolean }>(
     { name: '', isOn: false, list: [], time: 0, step: '', error: '', isBehind: false });
 
@@ -132,9 +132,9 @@ async function sendAll() {
 
 /** A game with its own engine is known by its address and stays in the browser. */
 const canGo = (id: string) => /^[A-Za-z0-9-]{8,64}$/.test(id);
-type Turn = { draft: Draft; project: Blob; /** What has changed, for the list of versions. */ what?: string };
+type Turn = { draft: Draft; project: Blob; /** What has changed, for the list of versions. */ what?: string; isMine: boolean };
 const waiting = new Map<string, Turn>();
-const last = new Map<string, { time: number; doc: string }>();
+const last = new Map<string, { time: number; doc: string; isMine?: boolean }>();
 const MINUTE = 60000;
 /** The server keeps versions of hours, days and weeks (docs/history.md); those of minutes are in the browser. Then it need not hear of every minute. */
 let hasHistory = false;
@@ -143,7 +143,7 @@ let isSending = false, isOpening = false, timer = 0;
 /** The newest state of each game waits for its turn: a few minutes after the one before it, at once if asked. */
 function send(draft: Draft, project: Blob, isAsked = false, what = '') {
     if (!kept || !canGo(draft.id)) return;
-    waiting.set(draft.id, { draft, project, what });
+    waiting.set(draft.id, { draft, project, what, isMine: isAsked || !!waiting.get(draft.id)?.isMine });
     if (isAsked && last.has(draft.id)) last.get(draft.id)!.time = 0;
     void pump();
 }
@@ -164,14 +164,14 @@ async function pump() {
         if (error instanceof Refused && error.code === 'newer') await refresh();
         else if (error instanceof Refused && error.code === 'slow_down') {
             if (!waiting.has(next.draft.id)) waiting.set(next.draft.id, next);
-            last.set(next.draft.id, { time: Date.now() - gap() + 6000, doc: last.get(next.draft.id)?.doc ?? '' });
+            last.set(next.draft.id, { time: Date.now() - gap() + 6000, doc: last.get(next.draft.id)?.doc ?? '', isMine: last.get(next.draft.id)?.isMine });
             return;
         }
         else {
             console.warn('account:', error);
             account.error = explain(error);
         }
-        last.set(next.draft.id, { time: Date.now(), doc: last.get(next.draft.id)?.doc ?? '' });
+        last.set(next.draft.id, { time: Date.now(), doc: last.get(next.draft.id)?.doc ?? '', isMine: last.get(next.draft.id)?.isMine });
     } finally {
         isSending = false;
         account.step = '';
@@ -179,22 +179,23 @@ async function pump() {
     }
 }
 
-async function put({ draft, project: blob, what }: Turn) {
+async function put({ draft, project: blob, what, isMine }: Turn) {
     const { id } = draft;
     account.step = 'Saving…';
     const project = JSON.parse(await blob.text());
     // Heavy ones that could not be made lighter are refused by the server, with a word about it.
     await lighten(project, (n, all) => account.step = `Pictures: ${n} of ${all}`).catch((error) => console.warn(error));
     const packed = await pack(project);
-    if (packed.doc === last.get(id)?.doc) return setBase(id, kept?.bases[id]?.rev ?? 0, draft.time);
+    const before = last.get(id);
+    if (packed.doc === before?.doc && !(isMine && hasHistory && !before.isMine)) return setBase(id, kept?.bases[id]?.rev ?? 0, draft.time);
     account.step = 'Saving…';
     await sendFiles(packed);
     const form = new FormData();
-    form.set('meta', JSON.stringify({ base: kept?.bases[id]?.rev ?? 0, name: draft.name, rows: draft.rows, cards: draft.cards, colors: draft.colors, pics: [...packed.files.keys()], ...hasHistory && { what } }));
+    form.set('meta', JSON.stringify({ base: kept?.bases[id]?.rev ?? 0, name: draft.name, rows: draft.rows, cards: draft.cards, colors: draft.colors, pics: [...packed.files.keys()], ...hasHistory && { what, mine: isMine } }));
     form.set('project', await zip(packed.doc), 'project.gz');
     const { rev, time } = await (await ask(`/game/${id}`, { body: form })).json();
     setBase(id, rev, draft.time);
-    last.set(id, { time: Date.now(), doc: packed.doc });
+    last.set(id, { time: Date.now(), doc: packed.doc, isMine });
     if (id === gameId()) account.time = time;
     await refresh();
 }

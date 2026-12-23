@@ -49,8 +49,8 @@
             <details class="versions">
                 <summary>Versions of this game</summary>
                 <ul>
-                    {#each earlier as { time, what, isVisit, open: go } (time)}
-                        <li><span><b>{when(time)}</b><small>{isVisit ? 'Before this visit' : ''}{isVisit && what ? ' · ' : ''}{what}</small></span><button class="small" title={compatSource.value ? undefined : 'Opens as a copy'} onclick={() => open(go)}>Open</button></li>
+                    {#each earlier as { time, what, isVisit, isMine, open: go } (time)}
+                        <li class:mine={isMine}><span><b>{when(time)}</b><small>{[isMine && 'Saved by you', isVisit && 'Before this visit', what].filter(Boolean).join(' · ')}</small></span><button class="small" title={compatSource.value ? undefined : 'Opens as a copy'} onclick={() => open(go)}>Open</button></li>
                     {/each}
                 </ul>
             </details>
@@ -140,8 +140,8 @@
     const earlier = $derived.by(() => {
         if (isEmpty) return [];
         const id = gameId(), older = account.list.find((draft) => draft.id === id)?.older ?? [];
-        return [...versions.slice(1).map((version) => ({ time: version.time, what: version.what, isVisit: version.isVisit, open: async () => { newVisit(); await openVersion(id, version); if (!compatSource.value) account.isBehind = false; return true; } })),
-            ...older.filter(({ time }) => !versions.some((version) => Math.abs(version.time - time) < 90000)).map(({ rev, time, what }) => ({ time, what: what ?? '', isVisit: false, open: () => openFromAccount(id, rev, true) }))].sort((a, b) => b.time - a.time);
+        return [...versions.slice(1).map((version) => ({ time: version.time, what: version.what, isVisit: version.isVisit, isMine: version.isMine, open: async () => { newVisit(); await openVersion(id, version); if (!compatSource.value) account.isBehind = false; return true; } })),
+            ...older.filter(({ time }) => !versions.some((version) => Math.abs(version.time - time) < 90000)).map(({ rev, time, what, mine }) => ({ time, what: what ?? '', isVisit: false, isMine: mine, open: () => openFromAccount(id, rev, true) }))].sort((a, b) => b.time - a.time);
     });
     function when(time: number) {
         const date = new Date(time), clock = date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
@@ -235,4 +235,5 @@
     .more { margin-top:22px; }
     .versions ul { max-height:330px; overflow:auto; }
     .versions small { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .versions .mine { padding-left:10px; box-shadow:inset 3px 0 var(--action); }
 </style>

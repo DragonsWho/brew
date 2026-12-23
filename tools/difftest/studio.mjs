@@ -569,6 +569,7 @@ async function drafts(base) {
     await drawer.getByRole('button', { name: 'Keep now' }).click();
     await drawer.getByText('Versions of this game').click();
     await drawer.getByText('Before this visit').waitFor();
+    assert.match(await drawer.locator('.versions li', { hasText: 'Before this visit' }).textContent(), /Saved by you/);
     assert.deepEqual(await drawer.locator('li b').first().textContent(), 'Second');
 
     // A large picture on a card, and a card that needs itself.
@@ -706,9 +707,9 @@ async function accounts(base) {
         if (request.method() === 'GET') return route.fulfill({ headers, body: docs.get(`${game} ${new URL(request.url()).searchParams.get('rev')}`) });
         const data = await form(), meta = JSON.parse(data.get('meta')), rev = games.get(game)?.rev ?? 0;
         if (meta.base !== rev) return json({ code: 'newer', rev }, 409);
-        const { what: whatWas, time: timeWas, older = [] } = games.get(game) ?? {}, doc = Buffer.from(await data.get('project').arrayBuffer());
+        const { what: whatWas, mine: mineWas, time: timeWas, older = [] } = games.get(game) ?? {}, doc = Buffer.from(await data.get('project').arrayBuffer());
         docs.set(`${game} ${rev + 1}`, doc);
-        games.set(game, { doc, what: meta.what, rev: rev + 1, time: Date.now(), bytes: 1000, rows: meta.rows, cards: meta.cards, colors: meta.colors, name: meta.name, older: rev ? [...older, { rev, time: timeWas - 864e5, what: whatWas }] : [] });
+        games.set(game, { doc, what: meta.what, mine: meta.mine, rev: rev + 1, time: Date.now(), bytes: 1000, rows: meta.rows, cards: meta.cards, colors: meta.colors, name: meta.name, older: rev ? [...older, { rev, time: timeWas - 864e5, mine: mineWas, what: whatWas }] : [] });
         return json({ rev: rev + 1, time: Date.now(), bytes: 1000 });
     };
     const device = async () => {
@@ -795,6 +796,7 @@ async function accounts(base) {
     await b.keep('Fifth');
     await inAccount(['Fifth', 'Third']);
     await b.drawer.getByText('Versions of this game').click();
+    assert.match(await b.drawer.locator('.versions').textContent(), /Saved by you/);
     await b.drawer.locator('.versions li', { hasText: 'text of row “Second”' }).last().getByRole('button', { name: 'Open' }).click();
     await b.drawer.waitFor({ state: 'detached' });
     assert.equal(await b.title(), 'Second');
