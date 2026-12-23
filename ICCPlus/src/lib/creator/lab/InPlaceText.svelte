@@ -76,7 +76,12 @@
         writing.now = { node, item, prop, write, finish };
         node.focus({ preventScroll: true });
         const at = e && !hasWords ? document.caretRangeFromPoint?.(e.clientX, e.clientY) : null;
-        if (at && node.contains(at.startContainer)) getSelection()?.collapse(at.startContainer, at.startOffset);
+        if (at && node.contains(at.startContainer)) {
+            const selection = getSelection()!;
+            selection.collapse(at.startContainer, at.startOffset);
+            // A double click marks the word, like everywhere.
+            if (e!.detail === 2) { selection.modify('move', 'backward', 'word'); selection.modify('extend', 'forward', 'word'); while (/\s$/.test(selection.toString())) selection.modify('extend', 'backward', 'character'); }
+        }
         else {
             getSelection()?.selectAllChildren(node);
             // The text every new card or row comes with is only there to be replaced.
@@ -111,6 +116,15 @@
     function key(e: KeyboardEvent) {
         if (e.isComposing) return;
         if (e.key === 'Escape') node.blur();
+        else if (e.key === 'Tab') {
+            // On to the text, and from there to the next card.
+            const all = [...document.querySelectorAll<HTMLElement>('.in-place-text.in-place')], next = all[all.indexOf(node) + (e.shiftKey ? -1 : 1)];
+            if (!next) return;
+            e.preventDefault();
+            node.blur();
+            next.dispatchEvent(new Event('write'));
+            next.scrollIntoView({ block: 'nearest' });
+        }
         else if (e.key === 'Enter') {
             e.preventDefault();
             const text = node.closest('[data-card], .row-header')?.querySelector('[aria-label$=" text"].in-place');

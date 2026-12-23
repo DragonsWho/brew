@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { beforeEach, expect, it } from 'vitest';
 import { app, choiceMap } from '$core/store/state/app.svelte';
-import { readMarks, tidyRules, type WithTexts } from '$lib/store/editor/text-marks';
+import { offers, readMarks, tidyRules, writeMarks, type WithTexts } from '$lib/store/editor/text-marks';
 import { readTalkText, writeTalk } from '$lib/store/editor/talk-text';
 import { textCss } from '$lib/store/editor/text-styles';
 
@@ -54,4 +54,23 @@ it('a conversation is written with names and kept with ids', () => {
     expect(readTalkText('> {take Axe} x', item)).toMatchObject([{ line: 1 }]);
     readTalkText(' ', item);
     expect(item).toEqual({});
+});
+
+it.each(['{if "Mage": You feel **magic** | Dust}, !!run!! 5##now##', '{hint mana: The breath} *is* __here__', '> {if "Mage"} **Bow** {take "Sword"}', 'a &amp; b', '{if "Mage": a {if "Sword": b | c} d}'])('a line of a conversation keeps marks both ways: %s', (text) => {
+    const item: WithTexts = {};
+    expect(readTalkText(text, item)).toEqual([]);
+    expect(writeTalk(item)).toBe(text);
+    expect(item.talk).not.toContain('**');
+});
+it('a tag without a mark of its own stays', () => { expect(writeMarks('<i class="x">a</i> <b>b</b><br>', {})).toBe('<i class="x">a</i> **b**<br>'); });
+
+it('after a brace come the things that can stand there', () => {
+    const labels = (before: string, isTalk = false) => offers(before, ': ', isTalk).map(({ label }) => label);
+    expect(labels('x {')).toHaveLength(2);
+    expect(labels('x {', true)).toHaveLength(4);
+    expect(offers('{h', ': ')).toEqual([{ label: 'hint word: explanation', insert: 'int ', cut: 0 }]);
+    expect(offers('{if Ma', ': ')).toEqual([{ label: 'Mage', insert: '"Mage": ', cut: 2 }]);
+    expect(offers('{take key', ': ', true)).toMatchObject([{ label: 'The old key', insert: '"The old key"}', cut: 3 }]);
+    expect(labels('{if Mage: a')).toEqual([]);
+    expect(labels('{if Mage: a}')).toEqual([]);
 });

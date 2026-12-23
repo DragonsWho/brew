@@ -5,7 +5,8 @@
 
 <div bind:this={node} class="rule-editor" role="dialog" aria-label="Requirements">
     <header>
-        <span><b>{name}</b> {isTextRule(data) ? 'are there when' : isShared(data) ? 'holds when' : isScore(data) ? 'counts when' : isTakeable(data) ? 'can be taken when' : isRow(data) ? 'is shown when' : 'is available when'}</span>
+        <span><b>{name}</b> {isTextRule(data) ? talk.open ? 'is there when' : 'are there when' : isShared(data) ? 'holds when' : isScore(data) ? 'counts when' : isTakeable(data) ? 'can be taken when' : isRow(data) ? 'is shown when' : 'is available when'}</span>
+        {#if isTextRule(data) && !talk.open && data.requireds.length}<button class="else" onclick={() => addOtherwise((data as { id: string }).id)}>+ Otherwise</button>{/if}
         <button class="done" onclick={close}>Done</button>
     </header>
     {#if isScore(data) && owner?.isActive}
@@ -144,7 +145,7 @@
     import RuleText from './RuleText.svelte';
     import { openForm } from './price.svelte';
     import { rule, showCard } from './rule.svelte';
-    import { isTextRule } from './writing.svelte';
+    import { addOtherwise, isTextRule, talk } from './writing.svelte';
 
     const OPERATORS = [['2', 'at least'], ['4', 'at most'], ['3', 'exactly'], ['1', 'more than'], ['5', 'less than'], ['6', 'not']];
     let { data }: { data: Target } = $props();
@@ -154,7 +155,7 @@
     const rules = $derived(sortRules(data.requireds));
     const sharedOnes = $derived((app.globalRequirements ?? []).filter((it) => it !== data && it.requireds.length));
     const owner = $derived(isScore(data) ? [...choiceMap.values()].find(({ choice }) => choice.scores?.includes(data))?.choice : undefined);
-    const name = $derived(isTextRule(data) ? 'These words' : isShared(data) ? data.name || 'This requirement' : isScore(data) ? `The price of ${plainText(owner?.title ?? '') || 'this choice'}` : plainText(data.title) || (isRow(data) ? 'This row' : 'This choice'));
+    const name = $derived(isTextRule(data) ? talk.open ? 'This answer' : 'These words' : isShared(data) ? data.name || 'This requirement' : isScore(data) ? `The price of ${plainText(owner?.title ?? '') || 'this choice'}` : plainText(data.title) || (isRow(data) ? 'This row' : 'This choice'));
     // svelte-ignore state_referenced_locally
     let slot = $state<Slot>(rules.any.length && !rules.needs.length ? rules.any[0] : rules.not.length && !rules.needs.length ? 'not' : 'needs');
 
@@ -305,6 +306,7 @@
     header { display:flex; align-items:center; justify-content:space-between; font-size:16px; margin-bottom:6px; }
     button { border:0; border-radius:7px; background:transparent; color:inherit; font:inherit; padding:5px 9px; }
     button:hover { background:#85889438; }
+    .else { margin-left:auto; }
     .done { background:var(--action, #454955); color:#fff; padding:6px 16px; }
     .done:hover { background:var(--action, #454955); filter:brightness(1.15); }
     .line { display:flex; flex-wrap:wrap; align-items:center; gap:6px; padding:4px 6px; border-radius:9px; min-height:40px; }

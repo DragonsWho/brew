@@ -13,10 +13,11 @@
         <button class="done" onclick={close}>Done</button></header>
     <div class="page">
         <pre aria-hidden="true" bind:this={under}>{#each text.split('\n') as line, i (i)}<span class:answer={/^\s*>/.test(line)} class:wrong={errors.some((one) => one.line === i + 1)}>{#each line.split(/(\{[^}]*\})/) as bit, n (n)}{#if n % 2}<i>{bit}</i>{:else}{bit}{/if}{/each}{'\n'}</span>{/each}{' '}</pre>
-        <textarea bind:this={field} aria-label="Dialogue" spellcheck="false" bind:value={text} oninput={later} onkeydown={key} onscroll={() => under!.scrollTop = field!.scrollTop} onblur={take}
+        <textarea bind:this={field} aria-label="Dialogue" spellcheck="false" bind:value={text} oninput={later} onkeydown={key} onselectionchange={offer} onscroll={() => under!.scrollTop = field!.scrollTop} onblur={take}
             placeholder={EXAMPLE}></textarea>
     </div>
     {#if errors.length}<p class="error" role="alert">Line {errors[0].line}: {errors[0].error}</p>
+    {:else if offered.length}<p class="offers">{#each offered as one (one.label)}<button onpointerdown={(e) => e.preventDefault()} onclick={() => { const { selectionStart: at } = field!; write(at - one.cut, at, one.insert); }}>{one.label}</button>{/each}</p>
     {:else}<p class="help">A line with <code>&gt;</code> is an answer of the player; the reply stands below it, further to the right. Tab and Shift+Tab move a line.</p>{/if}
 </div>
 
@@ -28,7 +29,7 @@
     import { choiceName } from '$lib/store/editor/labels';
     import { nameFor } from '$lib/store/editor/rule-text';
     import { readTalkText, writeTalk } from '$lib/store/editor/talk-text';
-    import { newRule, sayCondition } from '$lib/store/editor/text-marks';
+    import { newRule, offers, sayCondition, type Offer } from '$lib/store/editor/text-marks';
     import { rule } from './rule.svelte';
     import { talk } from './writing.svelte';
 
@@ -51,6 +52,11 @@
     $effect(() => { void talks.get(choice.id); void choice.talk; void show(); });
     $effect(() => { untrack(() => { field?.focus(); field?.setSelectionRange(text.length, text.length); }); });
 
+    let offered = $state.raw<Offer[]>([]);
+    function offer() {
+        const { from, cursor, isAnswer } = lineAt();
+        offered = offers(text.slice(from, cursor), isAnswer ? '} ' : ': ', true);
+    }
     function take() {
         clearTimeout(waiting);
         waiting = undefined;
@@ -167,6 +173,7 @@
     pre i { font-style:normal; opacity:.75; background:#8883; border-radius:4px; }
     .wrong { background:#e5484d38; }
     p { margin:7px 2px 0; font-size:13px; }
+    .offers { display:flex; flex-wrap:wrap; gap:4px; }
     .help { opacity:.8; }
     code { background:none; color:inherit; font-weight:700; }
     .error { color:#b3261e; font-weight:600; }

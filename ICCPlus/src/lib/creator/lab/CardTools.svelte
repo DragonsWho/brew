@@ -13,8 +13,7 @@
 <script lang="ts">
     import { app } from '$core/store/state/app.svelte';
     import type { Choice, Row } from '$core/store/types';
-    import { insertChoice } from '$lib/store/editor/objects';
-    import { deleteChoice } from '$lib/store/editor/rows';
+    import { cloneChoice, deleteChoice } from '$lib/store/editor/rows';
     import { lab } from './flags.svelte';
     import MoveHandle from './MoveHandle.svelte';
     import { showPlacement } from './placement-motion';
@@ -23,7 +22,7 @@
 
     let { row, choice, number }: { row: Row; choice: Choice; number: number } = $props();
     function copy() {
-        insertChoice(row, choice, number);
+        cloneChoice(row, choice, number);
         showPlacement(app.rows.indexOf(row), number);
     }
 </script>

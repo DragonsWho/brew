@@ -13,7 +13,7 @@
     import { artOf, isOwnPicture } from '$lib/store/editor/pieces';
     import { ARTS } from '$lib/store/editor/stickers';
 
-    const GREY = '#9aa0b4', asImage = (inner: string) => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 44 44">${inner}</svg>`);
+    const GREY = '#c3c9dc', asImage = (inner: string) => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 44 44">${inner}</svg>`);
     const sheet = Object.fromEntries(Object.keys(ARTS).map((name) => [name, asImage(artOf(name, GREY))]));
     const signOf = (art: string) => asImage(artOf(art, GREY));
 </script>
@@ -33,7 +33,8 @@
 <style>
     .arts { display:grid; grid-template-columns:repeat(8, 1fr); gap:3px; max-height:172px; margin:4px 0; overflow:auto; }
     button { height:34px; padding:3px; border:0; border-radius:7px; background:var(--input); color:inherit; font:10px system-ui; overflow:hidden; }
-    button:hover { background:color-mix(in srgb, var(--input), currentColor 14%); }
+    .arts button { background:#2c2e38; color:#e6e8f0; }
+    button:hover { background:#454958; }
     img { width:100%; height:100%; object-fit:contain; }
     [aria-pressed=true], [aria-pressed=true]:hover { outline:2px solid var(--action); outline-offset:-1px; background:color-mix(in srgb, var(--action), transparent 70%); }
     .own { display:grid; grid-template-columns:1fr 1fr; gap:6px; padding:3px 0 5px; }

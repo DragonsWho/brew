@@ -16,7 +16,7 @@
                         {#if piece.style === 'beads'}<ArtPick value={piece.art ?? 'heart'} onpick={(art) => set(i, { art })} />{/if}
                         {@render slider(i, 'Width', piece.width, .5, 20, (width) => ({ width }), .5)}
                         {@render slider(i, 'Inwards', piece.at, -16, 30, (at) => ({ at }))}
-                        <Tints label="Color" value={[piece.color]} onpick={([color]) => set(i, { color })} />
+                        {#if piece.style !== 'beads' || !isPainted(piece.art)}<Tints label="Color" value={[piece.color]} onpick={([color]) => set(i, { color })} />{/if}
                     {:else if piece.kind === 'sticker'}
                         <ArtPick value={piece.art} onpick={(art) => set(i, { art })} />
                         <div class="line"><span>Where</span><div class="places" role="group" aria-label="Where">
@@ -28,7 +28,7 @@
                         {@render slider(i, 'Turn', piece.turn ?? 0, -180, 180, (turn) => ({ turn }))}
                         {@render slider(i, 'Inwards ↔', piece.x ?? 0, -60, 60, (x) => ({ x }))}
                         {@render slider(i, 'Inwards ↕', piece.y ?? 0, -60, 60, (y) => ({ y }))}
-                        {#if !isOwnPicture(piece.art)}<Tints label="Color" value={[piece.color]} onpick={([color]) => set(i, { color })} />{/if}
+                        {#if !isOwnPicture(piece.art)}{#if !isPainted(piece.art)}<Tints label="Color" value={[piece.color]} onpick={([color]) => set(i, { color })} />{/if}{/if}
                         {@render stuck(piece, i)}
                         <label class="check"><input type="checkbox" checked={!piece.isSame} onchange={(e) => set(i, { isSame: !e.currentTarget.checked })} /> Mirrored at the other side</label>
                     {:else if piece.kind === 'sprinkle'}
@@ -64,7 +64,7 @@
     <label class="line"><span>{label}</span><select {value} onchange={(e) => pick(e.currentTarget.value as T)}>{#each options as option (option)}<option value={option}>{names[option] ?? option[0].toUpperCase() + option.slice(1)}</option>{/each}</select></label>
 {/snippet}
 {#snippet stuck(piece: Sticker | Sprinkle, i: number)}
-    {@render slider(i, 'White edge', piece.edge ?? 0, 0, 6, (edge) => ({ edge, edgeColor: piece.edgeColor ?? '#ffffff' }), .5)}
+    {@render slider(i, 'Edge', piece.edge ?? 0, 0, 6, (edge) => ({ edge, edgeColor: piece.edgeColor ?? '#ffffff' }), .5)}
     {#if piece.edge}<Tints label="Edge color" value={[piece.edgeColor ?? 'card']} onpick={([edgeColor]) => set(i, { edgeColor })} />{/if}
     {@render choice('Seen', piece.when ?? 'always', WHENS, (when) => set(i, { when }))}
     {@render choice('Moves', piece.dance ?? 'none', DANCES, (dance) => set(i, { dance }))}
@@ -107,6 +107,8 @@
         const [art, color] = piece.kind === 'sprinkle' ? [piece.arts[0], piece.colors[0]] : [piece.art, piece.color];
         return isOwnPicture(art) ? art : asImage(stickerSvg(art, seen(color)));
     }
+    /** An emoji or a picture has colors of its own. */
+    const isPainted = (art = '') => isOwnPicture(art) || art.startsWith('text:') && /\p{Emoji_Presentation}|\uFE0F/u.test(art);
     const nameOf = (piece: Piece) => {
         const art = (name: string) => (name.startsWith('text:') ? name.slice(5) : isOwnPicture(name) ? 'Own picture' : name[0].toUpperCase() + name.slice(1));
         if (piece.kind === 'line') return { solid: 'Line', dashes: 'Dashes', dots: 'Dots', lace: 'Lace', beads: 'Row of ' + art(piece.art ?? 'heart').toLowerCase() + 's', pencil: 'Pencil line' }[piece.style];

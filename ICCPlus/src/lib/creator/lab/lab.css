@@ -58,6 +58,7 @@ body .s-main.studio-main { margin-left:0 !important; }
 .studio-main :is(.pointBar,.music-player) { max-width:100% !important; }
 .studio-return { position:fixed; left:0; top:50%; z-index:50; background:var(--panel); color:var(--ink); border:0; padding:10px; border-radius:0 8px 8px 0; font:500 14px system-ui; }
 .studio-focus .studio-insert, .studio-focus .toolbar--row, .studio-focus .studio-advanced,
+@media (max-width:700px) { .studio-return { width:30px; height:44px; padding:0; overflow:hidden; font-size:0; } .studio-return::before { content:'‹'; font-size:26px; } }
 body:has(.studio-focus, .studio-return) .lab-panel { display:none; }
 .studio-focus .tiptap-headmenu:not(:focus-within):not(:hover) { opacity:.35; }
 .studio-focus .mdc-card:has(.tiptap-wrapper) { margin-top:0 !important; }

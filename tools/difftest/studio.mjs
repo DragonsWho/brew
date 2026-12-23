@@ -164,6 +164,26 @@ async function startOfGame(base) {
     await take('Rogue');
     await demo.getByRole('dialog', { name: 'Requirements' }).getByRole('button', { name: 'Done' }).click();
     assert.equal((await item('gives')).textRules[0].requireds[0].reqId, 'rogue');
+    // The other case, from the same window; names are offered after the brace; Tab goes on to the next text.
+    await words('Gives').dblclick();
+    await demo.keyboard.press('Control+a');
+    await demo.getByRole('button', { name: 'Change', exact: true }).click();
+    await demo.getByRole('button', { name: '+ Otherwise' }).click();
+    await demo.keyboard.type('Nothing {if Mag');
+    await demo.getByRole('button', { name: 'Mage', exact: true }).click();
+    await demo.keyboard.type('at all}');
+    await demo.keyboard.press('Tab');
+    assert.match(await demo.evaluate(() => document.activeElement.getAttribute('aria-label')), /title/);
+    await demo.keyboard.press('Escape');
+    assert.match((await item('gives')).text, /<span data-not="if-1">Nothing <span data-if="if-2">at all<\/span><\/span>$/);
+    // A deleted card comes back with its id.
+    await card('Gives').hover();
+    const before = await demo.evaluate(() => window.debugApp.rows[0].objects.map((x) => x.id));
+    await demo.locator('[data-card-tools=gives]').hover();
+    await demo.locator('[data-card-tools=gives]').getByRole('button', { name: 'Delete card' }).click();
+    assert.equal(await card('Gives').count(), 0);
+    await demo.keyboard.press('Control+z');
+    assert.deepEqual(await demo.evaluate(() => window.debugApp.rows[0].objects.map((x) => x.id)), before);
     // A dialogue in one card: written as text, played at once, takes a card and gives it back.
     await card('Mage').hover();
     await demo.locator('[data-card-tools=mage]').getByRole('button', { name: 'Edit card' }).click();

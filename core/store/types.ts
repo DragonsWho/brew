@@ -1079,6 +1079,8 @@ export type App = {
     editorGameId?: string,
     /** Editor only: the frames and effects of the game (skin.ts); what the player sees of them is in customCSS. */
     editorSkin?: object,
+    /** Editor only: frames of the author that others have replaced. */
+    editorMySkins?: object[],
     /** Editor only: the author's text styles; the page gets them as CSS. */
     textStyles?: object[],
     /** Editor only: how the palette of the game was made (palette.ts). */

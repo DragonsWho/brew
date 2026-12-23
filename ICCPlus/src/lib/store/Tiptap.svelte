@@ -104,7 +104,7 @@
     import { TableKit } from '@tiptap/extension-table'
     import { BackgroundColor, Color, FontSize, LineHeight } from '@tiptap/extension-text-style';
     import type { Addon, Choice, Row } from '$core/store/types';
-    import { SanitizeExtensions, CustomParagraph, CustomImage, CustomHeading, CustomTextStyle, CustomBulletList, CustomOrderList, CustomListItem, CustomStrong, CustomItalic, CustomStrike, CustomUnderline, CustomCode, CustomDiv } from './SanitizeExtensions';
+    import { SanitizeExtensions, CustomParagraph, CustomImage, CustomHeading, CustomTextStyle, CustomBulletList, CustomOrderList, CustomListItem, CustomStrong, CustomItalic, CustomStrike, CustomUnderline, CustomCode, CustomDiv, LivingWords } from './SanitizeExtensions';
     import { convertBrToNewlines, convertNewlinesToBr } from './editor/rich-text';
     import { rgbToHex } from './editor/ui-misc';
 
@@ -189,6 +189,7 @@
                 TextAlign.configure({
                     types: ['paragraph'],
                 }),
+                LivingWords,
                 CustomTextStyle,
                 CustomBulletList,
                 CustomOrderList,

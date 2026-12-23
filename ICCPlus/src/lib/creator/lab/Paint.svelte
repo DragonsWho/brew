@@ -85,6 +85,7 @@
             {:else if others.length}
                 <p>{others.length === 1 ? 'One place has a look' : `${others.length} places have looks`} of their own and stay as they are. <button onclick={() => dropOwn(others, fields)}>Make them the same</button></p>
             {/if}
+            {#if framed}<button class="all" onclick={() => { at = undefined; room = 'frames'; }}>Frame: {(app.editorSkin as Skin).name}</button>{/if}
             <button class="all" onclick={() => dialog = part}>All settings</button>
         {:else}
             {#if app.rows.some((row) => row.isPrivateStyling || row.objects.some((choice) => choice.isPrivateStyling)) && canUndo()}
@@ -111,7 +112,6 @@
                 </div>
             {:else}
                 <Palette />
-                <p class="more">To change one thing, click it on the page.</p>
                 <div class="doors">
                     <button onclick={() => room = 'looks'}>Ready looks</button>
                     <button onclick={() => room = 'frames'}>Frames and effects</button>
@@ -161,6 +161,7 @@
     import { isPicture, LOOKS, styleOf, type Look } from './looks';
     import ColorPick from './ColorPick.svelte';
     import AskAgent from './AskAgent.svelte';
+    import type { Skin } from '$lib/store/editor/skin';
     import Skins from './Skins.svelte';
     import Palette from './Palette.svelte';
     import Looks, { LOOK } from './Looks.svelte';
@@ -201,7 +202,15 @@
     const range = (field: string, label: string, max: number, more: Partial<Control> = {}): Control => ({ kind: 'range', field, label, max, values: (n) => ({ [field]: n }), ...more });
     const corners = (prefix: string): Control => range(`${prefix}BorderRadiusTopLeft`, 'Corners', 50, { unit: 'px', values: (n) => ({ [`${prefix}BorderRadiusIsPixels`]: true, ...Object.fromEntries(['TopLeft', 'TopRight', 'BottomRight', 'BottomLeft'].map((corner) => [`${prefix}BorderRadius${corner}`, n])) }) });
     const border = (prefix: string): Control[] => [color(`${prefix}BorderColor`, 'Border', { on: `${prefix}BorderIsOn` }), ...(read(`${prefix}BorderIsOn`) ? [range(`${prefix}BorderWidth`, 'Width', 12, { min: 1, unit: 'px' })] : [])];
-    const controls = $derived.by((): Control[] => {
+    // With a frame on, its lines and corners stand where the border was: those knobs would do nothing one can see.
+    const framed = $derived(!!app.editorSkin && (part === 'card' || part === 'page'));
+    const controls = $derived.by(() => {
+        const skin = app.editorSkin as Skin | undefined;
+        if (!skin || part !== 'card') return every;
+        const isDrawn = !!skin.frame || !!skin.corner || [skin.pieces, ...skin.variants ?? []].flat().some((piece) => piece?.kind === 'line');
+        return every.filter(({ label }) => !(isDrawn && ['Border', 'Width', 'Corners', 'Shadow'].includes(label)) && !(look === 'sel' && label === 'Fill' && skin.fills?.length));
+    });
+    const every = $derived.by((): Control[] => {
         if (!part) return [];
         const text = TEXT[part];
         if (text) {

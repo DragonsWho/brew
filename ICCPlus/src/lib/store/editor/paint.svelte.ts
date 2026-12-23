@@ -91,8 +91,14 @@ export function dropOwn(items: Holder[], fields?: string[]) {
     }
 }
 
+/** Before something is removed or added on the page: `back` undoes it. One Ctrl+Z for all of it. */
+export function rememberEdit(back: () => void) {
+    remember([], []);
+    steps.at(-1)!.back = back;
+}
+
 type Before = { item?: Holder; values: Values };
-const steps = $state<{ list: Before[]; palette: typeof app.editorPalette; skin: typeof app.editorSkin; game: Styling; key?: string; at: number }[]>([]);
+const steps = $state<{ list: Before[]; palette: typeof app.editorPalette; skin: typeof app.editorSkin; game: Styling; key?: string; at: number; back?: () => void }[]>([]);
 const FLAGS = ['isPrivateStyling', 'styling', 'image', 'imageLink', 'template', 'editorFree', ...Object.keys(PARTS)];
 // Steps of a project that has been closed are not for this one.
 export const canUndo = () => steps.at(-1)?.game === app.styling;
@@ -127,7 +133,8 @@ export function joinSteps(step: ReturnType<typeof mark>) {
 }
 export function undo() {
     if (!canUndo()) return;
-    const { list, palette, skin } = steps.pop()!;
+    const { list, palette, skin, back } = steps.pop()!;
+    if (back) return back();
     if (palette) app.editorPalette = palette;
     else delete app.editorPalette;
     if (skin) app.editorSkin = skin;

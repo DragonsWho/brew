@@ -4,7 +4,7 @@
 // Two signs in the middle of common writing ("Wow!! Really!!") are left alone: a mark stands before a word and closes after one.
 import type { Requireds, TextRule } from '$core/store/types';
 import { RULE, ruleOf } from '$core/store/text/living';
-import { RuleError, readRules, writeRules } from './rule-text';
+import { RuleError, readRules, suggest, writeRules } from './rule-text';
 import { allStyles, classOf, useStyle } from './text-styles';
 
 export interface WithTexts { textRules?: TextRule[]; title?: string; text?: string; titleText?: string; talk?: string }
@@ -91,7 +91,7 @@ function braces(html: string, item: WithTexts, errors: string[]): string {
     for (const start of html.matchAll(/\{(if|hint)(?:\s|&nbsp;)+/gi)) {
         if (start.index < from) continue;
         const at = inside(html, start.index), what = start[1].toLowerCase();
-        if (!at || at.colon < 0) { errors.push(`{${what} …}: ${at ? 'a colon is missing after the ' + (what === 'if' ? 'condition' : 'word') : 'the closing } is missing'}`); continue; }
+        if (!at || at.colon < 0) { errors.push(at ? `Write it with a colon: {${what} ${html.slice(start.index + start[0].length, at.end).trim() || (what === 'if' ? 'Card' : 'word')}: ${what === 'if' ? 'the words' : 'what it means'}}` : `A } is missing after {${what}`); continue; }
         const head = html.slice(start.index + start[0].length, at.colon), body = html.slice(at.colon + 1, at.end);
         let next: string | undefined;
         if (what === 'hint') next = `<span data-tip="${encode(decode(body.replace(/<[^>]*>/g, '')).trim())}">${head.trim()}</span>`;
@@ -131,4 +131,41 @@ export function readMarks(html: string, item: WithTexts): { html: string; errors
     const errors: string[] = [];
     if (!/[{*!~|=_#]/.test(html) && !allStyles().some(({ mark }) => mark && html.includes(mark))) return { html, errors };
     return { html: marks(braces(html, item, errors)), errors };
+}
+
+/** The other way: tags as they would be typed. What has no mark keeps its tag. */
+export function writeMarks(html: string, item: WithTexts): string {
+    if (!html.includes('<')) return html;
+    const template = document.createElement('template');
+    template.innerHTML = html;
+    const list = allStyles();
+    const write = (at: Node): string => [...at.childNodes].map((node) => {
+        if (!(node instanceof Element)) return node.textContent ?? '';
+        const words = write(node), id = ruleOf(node), rule = item.textRules?.find((one) => one.id === id), said = rule && sayCondition(rule), n = list.findIndex((one) => node.className === classOf(one));
+        if (node.hasAttribute('data-if') && said) {
+            const next = node.nextSibling;
+            return `{if ${said}: ${words}${next instanceof Element && next.getAttribute('data-not') === id ? ` | ${write(next)}` : ''}}`;
+        }
+        if (node.hasAttribute('data-not') && said) return (node.previousSibling as Element | null)?.getAttribute?.('data-if') === id ? '' : `{if not (${said}): ${words}}`;
+        if (node.hasAttribute('data-tip')) return `{hint ${words}: ${node.getAttribute('data-tip')}}`;
+        if (n >= 0) return list[n].mark ? `${list[n].mark}${words}${list[n].mark}` : `${n + 1}##${words}##`;
+        const sign = { B: '**', STRONG: '**', I: '*', EM: '*', U: '__' }[node.tagName];
+        if (sign && !node.attributes.length) return sign + words + sign;
+        const shell = (node.cloneNode() as Element).outerHTML, end = `</${node.tagName.toLowerCase()}>`;
+        return shell.endsWith(end) ? shell.slice(0, -end.length) + words + end : shell;
+    }).join('');
+    return write(template.content);
+}
+
+export interface Offer { label: string; insert: string; /** So many letters before the cursor give way to it. */ cut: number }
+/** What may follow the brace being typed; `after` comes behind a name. */
+export function offers(before: string, after: string, isTalk = false): Offer[] {
+    const [, typed] = /\{([^{}]*)$/.exec(before) ?? [];
+    if (typed === undefined) return [];
+    if (/^\w*$/.test(typed)) return [['if ', 'if Card: words | other words'], ['hint ', 'hint word: explanation'], ...(isTalk ? [['take ', 'take Card'], ['back}', 'back']] : [])]
+        .filter(([insert]) => insert.startsWith(typed.toLowerCase())).map(([insert, label]) => ({ label, insert: insert.slice(typed.length), cut: 0 }));
+    const [, what, rest] = /^(if|take)\s+(.*)$/i.exec(typed) ?? [];
+    if (!what || /^(?:"[^"]*"|[^":])*:/.test(rest)) return [];
+    const word = rest.split(/\b(?:not|and|or)\s+|[,(]\s*/i).at(-1)!;
+    return suggest(word).filter((one) => what === 'if' || one.kind === 'choice').map(({ text }) => ({ label: text.replace(/^"|"$/g, ''), insert: text + (what === 'take' ? '}' : after), cut: word.length }));
 }

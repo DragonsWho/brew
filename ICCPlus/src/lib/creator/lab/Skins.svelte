@@ -1,15 +1,15 @@
 <!-- Frames and effects of the cards: ready ones, and everything they are made of. Every knob is a field of the skin (store/editor/skin.ts). -->
 <svelte:element this={'style'}>{tiles}</svelte:element>
 <div class="first">
-    <button aria-pressed={!skin} onclick={() => wearSkin(undefined)}>None</button>
-    <button aria-pressed={skin?.name === EMPTY.name} onclick={() => wearSkin(structuredClone(EMPTY))}>+ Build your own</button>
+    <button aria-pressed={!skin} onclick={() => { keepMine(); wearSkin(undefined); }}>None</button>
+    <button aria-pressed={skin?.name === EMPTY.name} onclick={() => { keepMine(); version = 0; wearSkin(structuredClone(EMPTY)); }}>+ Build your own</button>
 </div>
 <details bind:open={isListed}>
     <summary>Ready frames{#if skin}<small>{skin.name}</small>{/if}</summary>
-    <div class="groups" role="group" aria-label="Kind">{#each ['All', ...GROUPS] as name (name)}<button aria-pressed={group === name} onclick={() => group = name}>{name}</button>{/each}</div>
+    <div class="groups" role="group" aria-label="Kind">{#each ['All', ...(mine.length ? ['Mine'] : []), ...GROUPS] as name (name)}<button aria-pressed={group === name} onclick={() => group = name}>{name}</button>{/each}</div>
     <label class="check"><input type="checkbox" bind:checked={withColors} /> With their own colors and fonts</label>
     <div class="skins">
-        {#each SKINS as one, i (one.name)}
+        {#each all as one, i (one.name + i)}
             {#if group === 'All' || one.group === group}
                 {@const colors = withColors && one.palette ? { ...palette, ...one.palette } : palette}
                 <button class="tile" aria-label={one.name} aria-pressed={skin?.name === one.name} style:background={colors.page} onclick={() => wear(one)}>
@@ -59,12 +59,6 @@
         {@render slider('Between', Number(app.styling.objectMargin) || 0, 0, 40, (n) => { paintOver('all', {}, { objectMargin: n }); return undefined; })}
         {@render slider('Lean, °', skin.tilt ?? 0, 0, 6, (tilt) => ({ tilt: tilt || undefined }), .5)}
         <label class="check"><input type="checkbox" checked={!!skin.isVaried} onchange={(e) => change({ isVaried: e.currentTarget.checked || undefined })} /> Stickers lie differently from card to card</label>
-        <h5>Taken cards take turns</h5>
-        <Tints label="Colors" several least={0} isPlain value={fills.filter((fill) => fill.startsWith('#'))} onpick={(colors) => putFills([...colors, ...fills.filter((fill) => !fill.startsWith('#'))])} />
-        <div class="line"><span>Pictures</span><div class="tints">
-            {#each fills as fill, n (n)}{#if !fill.startsWith('#')}<button class="shot" title="Take it off" aria-label="Take the picture off" style:background-image="url({fill})" onclick={() => putFills(fills.toSpliced(n, 1))}></button>{/if}{/each}
-            {#if fills.length < 7}<label class="shot plus" title="Pictures from your computer">+<input type="file" accept="image/*" multiple onchange={async (e) => { const files = [...e.currentTarget.files ?? []].slice(0, 7 - fills.length); e.currentTarget.value = ''; putFills([...fills, ...await Promise.all(files.map((file) => shrink(file, 700)))]); }} /></label>{/if}
-        </div></div>
     </details>
 
     <details>
@@ -80,6 +74,12 @@
         {@render list('Taken', skin.effects?.taken ?? 'none', TAKENS, (taken) => ({ effects: { ...skin.effects, taken } }))}
         {@render list('Locked', skin.effects?.locked ?? 'none', LOCKEDS, (locked) => ({ effects: { ...skin.effects, locked } }))}
         {#if ['glow', 'pulse', 'shine'].includes(skin.effects?.taken ?? '') || skin.effects?.hover === 'glow'}{@render slider('Glow', skin.effects?.glow ?? 10, 0, 40, (glow) => ({ effects: { ...skin.effects, glow } }))}{/if}
+        <h5>Fill of taken cards, in turns</h5>
+        <Tints label="Colors" several least={0} isPlain value={fills.filter((fill) => fill.startsWith('#'))} onpick={(colors) => putFills([...colors, ...fills.filter((fill) => !fill.startsWith('#'))])} />
+        <div class="line"><span>Pictures</span><div class="tints">
+            {#each fills as fill, n (n)}{#if !fill.startsWith('#')}<button class="shot" title="Take it off" aria-label="Take the picture off" style:background-image="url({fill})" onclick={() => putFills(fills.toSpliced(n, 1))}></button>{/if}{/each}
+            {#if fills.length < 7}<label class="shot plus" title="Pictures from your computer">+<input type="file" accept="image/*" multiple onchange={async (e) => { const files = [...e.currentTarget.files ?? []].slice(0, 7 - fills.length); e.currentTarget.value = ''; putFills([...fills, ...await Promise.all(files.map((file) => shrink(file, 700)))]); }} /></label>{/if}
+        </div></div>
         <h5>Colors of the lines then</h5>
         <div class="chips">
             {#each LINES as [name, label] (name)}
@@ -141,7 +141,8 @@
 
     const skin = $derived(app.editorSkin as Skin | undefined);
     const palette = $derived(readPalette(app.styling)), lines = $derived(linesOf(palette, skin?.lines)), hues = $derived(huesOf(recipe()));
-    const tiles = $derived(SKINS.map((one, i) => skinCss(one, withColors && one.palette ? { ...palette, ...one.palette } : palette, { card: `.skin-tile-${i}`, isPart: true })).join('\n'));
+    const mine = $derived(((app.editorMySkins ?? []) as Omit<Preset, 'group'>[]).map((one) => ({ ...one, group: 'Mine' }) as unknown as Preset)), all = $derived([...mine, ...SKINS]);
+    const tiles = $derived(all.map((one, i) => skinCss(one, withColors && one.palette ? { ...palette, ...one.palette } : palette, { card: `.skin-tile-${i}`, isPart: true })).join('\n'));
     let picking = $state<keyof Lines>();
     let errors = $state<Record<string, string>>({});
 
@@ -183,7 +184,18 @@
     }
     const putFills = (next: string[]) => change({ fills: next.length ? next : undefined });
     const ROOMY = 10;
+    /** A frame the author has changed is kept before another takes its place. */
+    function keepMine() {
+        if (!skin || skin.name === EMPTY.name && !skin.variants && skin.pieces?.length === EMPTY.pieces?.length) return;
+        const now = JSON.stringify($state.snapshot(skin));
+        if (all.some(({ group: _, palette: _p, fonts: _f, ...one }) => JSON.stringify(one) === now)) return;
+        const kept = $state.snapshot(app.editorMySkins ?? []) as Omit<Preset, 'group'>[], name = skin.name.replace(/ \d+$/, '');
+        let n = 1;
+        while (kept.some((one) => one.name === `${name} ${n}`)) n++;
+        app.editorMySkins = [{ ...$state.snapshot(skin) as Skin, name: `${name} ${n}`, palette, fonts: { title: app.styling.objectTitle, text: app.styling.objectText } }, ...kept].slice(0, 12);
+    }
     function wear({ group: _, palette: own, fonts, ...frame }: Preset) {
+        keepMine();
         const before = mark(), stands = [frame.pieces, ...frame.variants ?? []].flat().some((piece) => piece?.kind === 'sticker' || piece?.kind === 'sprinkle' || piece?.kind === 'line' && piece.at < 0);
         version = 0;
         swapping = '';
@@ -213,7 +225,7 @@
 </script>
 
 <style>
-    .skins { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:8px; }
+    .skins { display:grid; grid-template-columns:1fr 1fr; gap:10px; max-height:302px; margin-top:8px; padding:3px; overflow-y:auto; }
     .tile { height:92px; padding:0; border:0; border-radius:10px; overflow:hidden; box-shadow:0 1px 4px #0004; }
     .tile[aria-pressed=true] { outline:3px solid var(--action); outline-offset:2px; }
     .first { display:grid; grid-template-columns:1fr 2fr; gap:8px; }
@@ -236,7 +248,7 @@
     .plus { font-size:18px !important; }
     .plus input { display:none; }
     .room { display:block; padding:15px 18px; }
-    .sample { box-sizing:border-box; display:grid; place-items:center; width:100%; height:62px; font:500 14px/1.2 system-ui; white-space:nowrap; }
+    .sample { box-sizing:border-box; display:grid; place-items:center; width:100%; height:62px; font:500 13px/1.15 system-ui; text-align:center; overflow-wrap:normal; }
     h4 { margin:18px 0 6px; font:600 14px system-ui; }
     .shapes { display:flex; gap:6px; margin-bottom:6px; }
     .shapes button { flex:1; height:34px; border:0; border-radius:7px; background:var(--input); color:inherit; }
@@ -246,7 +258,7 @@
     .amount { display:flex; align-items:center; gap:6px; }
     input { flex:1; min-width:0; accent-color:var(--action); }
     output { width:28px; text-align:right; }
-    select { width:100%; min-width:0; height:32px; padding:0 8px; border:0; border-radius:7px; background:var(--input); color:inherit; font:inherit; }
+    select { box-sizing:border-box; width:100%; min-width:0; height:32px; padding:0 8px; border:0; border-radius:7px; background:var(--input); color:inherit; font:inherit; }
     .chips { display:grid; grid-template-columns:repeat(5, 1fr); gap:8px; margin-bottom:8px; text-align:center; font-size:12px; }
     .chip { display:block; width:100%; height:30px; border:0; border-radius:8px; box-shadow:inset 0 0 0 1px #8889, 0 1px 3px #0003; }
     .chip[aria-expanded=true] { box-shadow:0 0 0 2px var(--panel), 0 0 0 4px var(--action); }

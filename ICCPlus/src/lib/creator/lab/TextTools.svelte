@@ -4,7 +4,9 @@
 <svelte:element this={'style'}>{allStyles().map((style) => styleCss(style, `.text-tools .look-${style.id}`)).join('\n')}</svelte:element>
 {#if now && at}
     <div bind:this={node} class="text-tools" role="toolbar" aria-label="Words" tabindex="-1" bind:clientWidth={width} bind:clientHeight={height} style:left="{left}px" style:top="{top}px" onkeydown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); open = ''; now?.node.focus(); } }}>
-        {#if part}
+        {#if offered.length}
+            <div class="offers">{#each offered as one (one.label)}<button onpointerdown={hold} onclick={() => complete(one)}>{one.label}</button>{/each}</div>
+        {:else if part}
             <div class="line">
                 <span class="when">{part.hasAttribute('data-not') ? 'Otherwise, not' : 'Only if'} <b>{rule && (sayCondition(rule) ?? rule.requireds.map(reqSentence).join(', ')) || 'nothing chosen yet'}</b></span>
                 <button onpointerdown={hold} onclick={change}>Change</button>
@@ -20,7 +22,7 @@
                     <button onpointerdown={hold} title="Underlined: __words__" aria-label="Underlined" onclick={() => run('underline')}><u>U</u></button>
                     <button onpointerdown={hold} aria-expanded={open === 'color'} onclick={() => toggle('color')}>Color</button>
                 {/if}
-                <button onpointerdown={hold} aria-expanded={open === 'style'} onclick={() => toggle('style')}>{styled ? styled.name : 'Style'}</button>
+                <button onpointerdown={hold} aria-expanded={open === 'style'} onclick={() => toggle('style')}>Style{styled ? `: ${styled.name}` : ''}</button>
                 {#if isMarked && !part}<button onpointerdown={hold} title="These words are there only with some card, points and so on. Typed: {'{if Card: words | other words}'}" onclick={onlyIf}>Show if…</button>{/if}
                 <button onpointerdown={hold} aria-expanded={open === 'hint'} title="An explanation under the mouse. Typed: {'{hint word: explanation}'}" onclick={() => toggle('hint')}>{tip ? 'Hint ✎' : 'Hint'}</button>
                 {#if isMarked}<button onpointerdown={hold} title="Common words again" onclick={plain}>Plain</button>{/if}
@@ -67,7 +69,7 @@
     import { RULE, ruleOf } from '$core/store/text/living';
     import { readPalette } from '$lib/store/editor/palette';
     import { textFonts } from '$lib/store/editor/state.svelte';
-    import { newRule, sayCondition } from '$lib/store/editor/text-marks';
+    import { newRule, offers, sayCondition, type Offer } from '$lib/store/editor/text-marks';
     import { allStyles, classOf, EFFECTS, newStyle, styleCss, styleOf, useStyle, type TextStyle } from '$lib/store/editor/text-styles';
     import { reqSentence } from './req-sentence';
     import { askWhen, writing } from './writing.svelte';
@@ -77,7 +79,7 @@
     let range: Range | undefined;
     let isMarked = $state(false), open = $state<'' | 'color' | 'style' | 'hint'>(''), hint = $state('');
     let part = $state.raw<Element>(), tip = $state.raw<Element>(), dressed = $state.raw<Element>();
-    let editing = $state<TextStyle>();
+    let editing = $state<TextStyle>(), offered = $state.raw<Offer[]>([]);
     const now = $derived(writing.now), rule = $derived(now?.item.textRules?.find((one) => one.id === ruleOf(part!)));
     const styled = $derived(dressed && styleOf(dressed));
     const palette = $derived(readPalette(app.styling));
@@ -104,7 +106,8 @@
         part = around(RULE);
         tip = around('[data-tip]');
         dressed = around('[class*="t-"]');
-        if (!isMarked && !part && !tip && !(dressed && styleOf(dressed))) { at = undefined; open = ''; editing = undefined; return; }
+        offered = range.collapsed && from.nodeType === 3 ? offers(from.textContent!.slice(0, range.startOffset), ': ') : [];
+        if (!offered.length && !isMarked && !part && !tip && !(dressed && styleOf(dressed))) { at = undefined; open = ''; editing = undefined; return; }
         const box = range.getBoundingClientRect();
         at = box.width || box.height ? box : (part ?? tip ?? dressed ?? now.node).getBoundingClientRect();
     }
@@ -125,6 +128,11 @@
         selection.addRange(range);
         now.write();
         look();
+    }
+    function complete({ insert, cut }: Offer) {
+        const selection = getSelection()!;
+        for (let i = 0; i < cut; i++) selection.modify('extend', 'backward', 'character');
+        document.execCommand('insertText', false, insert);
     }
     function run(command: string, value?: string) {
         back();
@@ -200,6 +208,8 @@
     button { min-width:30px; height:30px; padding:0 9px; border:0; border-radius:7px; background:none; color:inherit; font:inherit; white-space:nowrap; }
     button:hover { background:#85889438; }
     [aria-expanded=true], [aria-pressed=true] { background:#8586; }
+    .offers { display:grid; }
+    .offers button { text-align:left; }
     .when { flex:1; padding:3px 8px; min-width:120px; }
     .chip { width:26px; min-width:26px; height:26px; margin:2px; padding:0; border-radius:50%; box-shadow:inset 0 0 0 1px #8889; }
     .any { overflow:hidden; background:conic-gradient(red, yellow, lime, aqua, blue, magenta, red); cursor:pointer; }

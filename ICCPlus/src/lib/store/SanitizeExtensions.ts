@@ -125,6 +125,21 @@ export const SanitizeExtensions: Extension[] =
         : createGenericNode(tag)
     )
 
+/** Words with a condition or an explanation (docs/text.md). They hold other marks, a style of the same span too, and each other. */
+export const LivingWords = Mark.create({
+  name: 'livingWords',
+  priority: 1100,
+  inclusive: false,
+  excludes: '',
+  addAttributes: () => Object.fromEntries(['data-if', 'data-not', 'data-tip'].map((name) => [name, {
+    default: null,
+    parseHTML: (el: HTMLElement) => el.getAttribute(name),
+    renderHTML: (attrs: Record<string, any>) => (attrs[name] === null ? {} : { [name]: attrs[name] }),
+  }])),
+  parseHTML: () => ['data-if', 'data-not', 'data-tip'].map((name) => ({ tag: `span[${name}]`, consuming: false })),
+  renderHTML: ({ HTMLAttributes }) => ['span', HTMLAttributes, 0],
+})
+
 export const CustomParagraph = Paragraph.extend({
   parseHTML() {
     return [
