@@ -124,7 +124,7 @@ The test uses a fresh browser context and a generated example. It needs no catal
     `PictureButtons.svelte`: a file for a card or a row goes into the frame on the page, and so does a copied picture (Ctrl+V: the card or row whose
     window is open, else the one under the mouse). The old window for pictures is in All settings only. No links to other sites are made (the author's
     word); those of an opened game are copied into it from the tab Check (`store/editor/bring-home.ts`).
-    `layers.ts`: what a loose card overlaps, in any row, the lowest first; one step always passes one card. Rows lie as wholes (`editorLift`).
+    `layers.ts`: what a loose card overlaps (cards and headings, in any row), the lowest first; one step always passes one card. Rows lie as wholes (`editorLift`).
     `RightClick.svelte`: the right click on a card or a row opens the same window as its pencil, on the empty page a menu (new row, paste); with
     Shift, or where one writes, it is the menu of the browser.
     A click shows a waiting row to the author only (`open` of `core/viewer/AppRow`, never set by the viewer).

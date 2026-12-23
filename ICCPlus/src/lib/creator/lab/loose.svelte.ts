@@ -1,5 +1,6 @@
 // Letting cards loose on the page and putting them back: what the panel and the mouse share. The shape of the data is in free.ts.
 import { tick } from 'svelte';
+import { choiceMap } from '$core/store/state/app.svelte';
 import type { Choice, Row } from '$core/store/types';
 import { freeOf, type Free } from '$lib/store/editor/free';
 import { addChoice } from '$lib/store/editor/rows';
@@ -7,6 +8,11 @@ import { addChoice } from '$lib/store/editor/rows';
 export const cardOn = (choice: Choice) => document.querySelector<HTMLElement>(`[data-place-row] [data-card="${CSS.escape(choice.id)}"]`);
 /** What stands in the grid of the row for a card. */
 export const boxOf = (choice: Choice) => cardOn(choice)?.parentElement?.parentElement ?? undefined;
+/** A loose card that lies under the empty places of a heading or a row, where the mouse is. */
+export function looseUnder(el: Element, x: number, y: number) {
+    if (el.closest('[data-card], [data-card-tools], .in-place-text, .row-tools, button') || !el.closest('[data-place-row]')) return;
+    return document.elementsFromPoint(x, y).map((one) => one.closest<HTMLElement>('[data-place-row] [data-card]')).find((one) => one && freeOf(choiceMap.get(one.dataset.card!)?.choice as Choice)) ?? undefined;
+}
 /** The cards' part of a row, and one percent of its width in px. */
 export function fieldOf(row: Row) {
     const page = document.querySelector<HTMLElement>(`[data-place-row] .row-bg-${CSS.escape(row.id)}`);

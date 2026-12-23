@@ -1,8 +1,9 @@
 <!-- Cards let loose, under the mouse: drag to move, the corner sizes, the knob above turns. Edges and middles catch each other; Ctrl lets go. -->
-<svelte:window onpointerdowncapture={press} onpointermove={move} onpointerup={drop} onpointercancel={() => stop(true)} onclickcapture={swallow} onkeydowncapture={keys} onscrollcapture={() => { if (!drag) found = undefined; }} />
+<svelte:window onpointerdowncapture={press} onpointermove={move} onpointerup={drop} onpointercancel={() => stop(true)} onclickcapture={swallow} onkeydowncapture={keys} onscrollcapture={() => { if (!drag) found = opened(); }} />
 {#if found}
     {@const { x, y, width, height, turn } = found}
     <div class="around" style:left={x - width / 2 + 'px'} style:top={y - height / 2 + 'px'} style:width={width + 'px'} style:height={height + 'px'} style:rotate={turn + 'deg'}>
+        <button class="grab" aria-label="Move" title="Move" onpointerdown={(e) => begin(e, 'move')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></svg></button>
         <button class="turn" aria-label="Turn" title="Turn; Shift: by 15°" onpointerdown={(e) => begin(e, 'turn')}></button>
         <button class="side" aria-label="Width" title="Width" onpointerdown={(e) => begin(e, 'width')}></button>
         <button class="corner" aria-label="Size" title="Size, with its text" onpointerdown={(e) => begin(e, 'size')}></button>
@@ -18,7 +19,9 @@
     import type { Choice, Row } from '$core/store/types';
     import { freeOf, type Free } from '$lib/store/editor/free';
     import { dropStep } from '$lib/store/editor/history.svelte';
-    import { boxOf, fieldOf, fitHeight } from './loose.svelte';
+    import { tick } from 'svelte';
+    import { boxOf, fieldOf, fitHeight, looseUnder } from './loose.svelte';
+    import { cardEdit } from './price.svelte';
 
     type Kind = 'move' | 'turn' | 'width' | 'size' | 'floor';
     type Found = { row: Row; choice: Choice; x: number; y: number; width: number; height: number; turn: number };
@@ -29,6 +32,9 @@
     let drag: { kind: Kind; row: Row; choice?: Choice; from: Free; height: number; x: number; y: number; unit: number; isMoving: boolean; box?: Found; lines: { x: number[]; y: number[] } } | undefined;
     let wasDragged = false;
 
+    // The card whose window is open keeps its frame: it can be moved from under anything.
+    const opened = () => { const it = cardEdit.open; return it && freeOf(it.choice) ? measure(it.row, it.choice) : undefined; };
+    $effect(() => { if (cardEdit.open && !drag) void tick().then(() => { found = opened() ?? found; }); });
     function look(el: Element): Found | undefined {
         const id = el.closest<HTMLElement>('[data-place-row] [data-card]')?.dataset.card ?? el.closest<HTMLElement>('[data-card-tools]')?.dataset.cardTools;
         const home = id === undefined ? undefined : choiceMap.get(id), choice = home?.choice as Choice | undefined;
@@ -47,7 +53,7 @@
         if (e.button || !e.isPrimary || !(el instanceof Element) || el.closest('.around, .floor')) return;
         const isGrip = !!el.closest('.move-choice');
         if (!isGrip && el.closest('button, a, input, textarea, select, [contenteditable=true], .multi-choice')) return;
-        const at = look(el);
+        const at = look(looseUnder(el, e.clientX, e.clientY) ?? el);
         if (!at) return;
         if (isGrip) e.stopPropagation(); // else the card is carried to another place in the list
         start(e, 'move', at.row, at);
@@ -75,7 +81,7 @@
         if (!drag) {
             const el = e.target as Element;
             if (e.buttons || !(el instanceof Element) || el.closest('.around, .floor')) return;
-            found = look(el);
+            found = look(looseUnder(el, e.clientX, e.clientY) ?? el) ?? opened();
             showFloor(el);
             return;
         }
@@ -157,6 +163,7 @@
     .around { position:fixed; z-index:40; pointer-events:none; outline:1.5px dashed #2f8be6; outline-offset:2px; }
     button { position:absolute; padding:0; border:2px solid #fff; background:#2f8be6; box-shadow:0 1px 4px #0007; pointer-events:auto; touch-action:none; }
     button::after { content:''; position:absolute; inset:-9px; }
+    .grab { left:-13px; top:-13px; display:grid; place-items:center; width:26px; height:26px; border-radius:50%; cursor:grab; }
     .turn { left:calc(50% - 7px); top:-30px; width:14px; height:14px; border-radius:50%; cursor:grab; }
     .turn::before { content:''; position:absolute; left:4px; top:12px; width:1.5px; height:14px; background:#2f8be6; }
     .side { right:-8px; top:calc(50% - 13px); width:10px; height:26px; border-radius:6px; cursor:ew-resize; }

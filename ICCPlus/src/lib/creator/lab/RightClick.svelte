@@ -12,6 +12,7 @@
     import { app, choiceMap } from '$core/store/state/app.svelte';
     import type { Choice, Row } from '$core/store/types';
     import { pasteRow } from '$lib/store/editor/rows';
+    import { looseUnder } from './loose.svelte';
     import { isTouch } from './phone.svelte';
     import { showPlacement } from './placement-motion';
     import { cardEdit, rowEdit } from './price.svelte';
@@ -21,7 +22,7 @@
     let width = $state(0), height = $state(0);
 
     function open(e: MouseEvent) {
-        const to = e.target as Element;
+        const hit = e.target as Element, to = looseUnder(hit, e.clientX, e.clientY) ?? hit;
         if (e.shiftKey || isTouch() || to.closest('.pointBar, .music-player, [contenteditable=true], input, textarea, select')) return;
         const isPage = to.contains(canvas);
         if (!isPage && !canvas.contains(to)) return;
