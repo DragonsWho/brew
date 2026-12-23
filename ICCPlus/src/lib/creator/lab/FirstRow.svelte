@@ -22,7 +22,7 @@
                 <path fill="currentColor" d="M42 53C27 41 19 33 24 22Q29 13 42 22Q55 13 60 22C65 33 57 41 42 53M20 28Q9 20 1 25Q6 9 21 7Q14 14 24 17ZM64 28Q75 20 83 25Q78 9 63 7Q70 14 60 17ZM29 15Q22 11 27 1Q28 10 39 17ZM55 15Q62 11 57 1Q56 10 45 17Z"/>
             </svg>
             <div>
-                <h1>Cafe<span>ICC</span></h1>
+                <h1>CYOA <span>Brew</span></h1>
                 <p>Interactive CYOA Creator</p>
             </div>
         </header>
@@ -86,7 +86,7 @@
         </div>
         {/if}
         <footer>
-            <span>ICC+ {appVersion} · MeanDelay &amp; Wahaha303</span>
+            <span>Based on ICC+ {appVersion} · MeanDelay &amp; Wahaha303</span>
             <a href="https://github.com/dragonswho/cafeicc" target="_blank" rel="noreferrer">GitHub ↗</a>
         </footer>
     </section>
