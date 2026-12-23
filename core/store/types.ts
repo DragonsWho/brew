@@ -866,6 +866,8 @@ export type PointType = {
     editorHidden?: boolean,
     /** Editor only: prices hidden from the player wait in the pocket of the card. */
     /** The player never sees it: something the game remembers (editor: deeds.ts). */
+    /** The author's word for the automatic players: they keep these points above zero, or not. Play does not know of it. */
+    editorIsBudget?: boolean;
     editorMemory?: boolean,
     editorHiddenOnCards?: boolean
 };

@@ -37,7 +37,16 @@ export function moneyOf(project: Obj): Set<string> {
     for (const point of project.pointTypes ?? []) {
         const { cost, gain, isGiven } = uses.get(point.id) ?? { cost: 0, gain: 0, isGiven: false }, start = Number(point.initValue ?? point.startingSum) || 0;
         if (!cost) continue;
+        if (typeof point.editorIsBudget === 'boolean') { if (point.editorIsBudget) money.add(point.id); continue; }
         if (point.belowZeroNotAllowed || (start > 0 && cost >= gain / 2) || (start === 0 && isGiven && cost >= 5 && cost >= gain)) money.add(point.id);
     }
     return money;
+}
+
+/** Points only their author can tell about: they start at nothing, may fall below it, and enough cards cost some. */
+export function unsurePoints(project: Obj): string[] {
+    const costs = new Map<string, number>();
+    for (const { item } of itemsOf(project)) for (const score of item.scores ?? []) if (priceOf(score) > 0) costs.set(score.id, (costs.get(score.id) ?? 0) + 1);
+    return (project.pointTypes ?? []).filter((point: Obj) => !point.belowZeroNotAllowed && !point.editorMemory && typeof point.editorIsBudget !== 'boolean'
+        && !(Number(point.initValue ?? point.startingSum) > 0) && (costs.get(point.id) ?? 0) >= 5).map((point: Obj) => point.id);
 }

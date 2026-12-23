@@ -176,3 +176,13 @@ it('sections stand in the order of the page, whichever row a player saw first', 
     const rows = [row('a', [card('x'), card('y')], { allowedChoices: 1 }), row('sometimes', [card('s')], { requireds: [needs('x')] }), row('z', [card('w')])];
     expect((await statsFor(game(rows))).points[0].sections.map((one) => one.row)).toEqual(['a', 'sometimes', 'z']);
 });
+
+it('asks the author about points nobody can tell of, and takes the answer', async () => {
+    const { moneyOf, unsurePoints } = await import('$lib/analysis/money');
+    const cards = [...Array(6)].map((_, i) => ({ id: `c${i}`, scores: [{ id: 'p', value: 2 }] }));
+    const project = (more = {}) => ({ pointTypes: [{ id: 'p', startingSum: 0, ...more }], rows: [{ id: 'r', objects: cards }] });
+    expect([unsurePoints(project()), [...moneyOf(project())]]).toEqual([['p'], []]);
+    expect([unsurePoints(project({ editorIsBudget: true })), [...moneyOf(project({ editorIsBudget: true }))]]).toEqual([[], ['p']]);
+    expect([unsurePoints(project({ editorIsBudget: false })), [...moneyOf(project({ editorIsBudget: false }))]]).toEqual([[], []]);
+    expect(unsurePoints(project({ startingSum: 10 }))).toEqual([]);
+});

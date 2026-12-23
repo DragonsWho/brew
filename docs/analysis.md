@@ -18,7 +18,7 @@ play. `authorProject()` gives the open game at rest, as a copy. Types and their 
 ## The players (`player.ts`)
 Six kinds, top to bottom, then a second look at what has opened. Rows with 1–3 allowed cards are treated as a question nearly everybody
 answers. Row buttons and "deselect when requirements are not met" of a row are done here as `ViewRow` does them.
-`money.ts` decides which points are a budget. Many games do not hold points at zero: players then hold themselves. Points that start at 0 and
+`money.ts` decides which points are a budget. Where it cannot know, the panel asks the author once (`unsurePoints`, answer in `point.editorIsBudget`). Many games do not hold points at zero: players then hold themselves. Points that start at 0 and
 may go below are a budget only if the first row that names them gives some. "Needs at least 0 of these points" counts as a price, not a rule.
 Not played: conversations in a card (`talk`), rows that play copies, cards that clear everything (nobody restarts on purpose).
 
