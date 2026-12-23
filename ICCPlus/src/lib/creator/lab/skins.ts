@@ -1,4 +1,5 @@
 // Ready skins, built of the same pieces an author builds with (pieces.ts). Most have no colors of their own, so they go with any palette.
+import more from './presets.json';
 import type { Palette } from '$lib/store/editor/palette';
 import type { Skin } from '$lib/store/editor/skin';
 
@@ -14,7 +15,7 @@ export type Preset = Skin & { group: (typeof GROUPS)[number]; /** The colors and
 /** A plain card to build on. */
 export const EMPTY: Skin = { name: 'Your own', corner: { shape: 'round', size: 14 }, inside: 8, effects: { hover: 'lift', taken: 'glow', glow: 10 }, pieces: [{ kind: 'line', style: 'solid', at: 1, width: 2, color: 'line' }] };
 
-export const SKINS: Preset[] = [
+const OWN: Preset[] = [
     {
         group: 'Sci-fi', name: 'Steel', corner: { shape: 'cut', size: 14 }, inside: 6, effects: { hover: 'lift', taken: 'glow', glow: 12 },
         pieces: [
@@ -140,3 +141,6 @@ export const SKINS: Preset[] = [
         ],
     },
 ];
+
+/** Those of presets.json bring colors and fonts of their own. */
+export const SKINS: Preset[] = [...more as unknown as Preset[], ...OWN];

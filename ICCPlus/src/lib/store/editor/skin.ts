@@ -136,7 +136,7 @@ export function skinCss(skin: Skin, p: Colors, { card = '.choice', margin = 0, m
 
     if (frame || hasLines) {
         // One layer for all: it is laid out at its own size and scaled as a whole, smaller on phones and larger on wide cards.
-        const drawn = sets.map((set) => sizes.map((size) => linesSvg(part(set, size).filter((piece): piece is Line => piece.kind === 'line'), corner ?? { shape: 'round', size: 0 })));
+        const drawn = sets.map((set) => sizes.map((size) => linesSvg(part(set, size).filter((piece): piece is Line => piece.kind === 'line'), corner ?? { shape: 'round', size: 0 }, frame?.out)));
         const at = frame?.out ?? 0;
         rule(`${box()}::after`, `content: ""; position: absolute; z-index: 1; box-sizing: border-box; left: calc(var(--m) - var(--out) * var(--k)); top: calc(var(--m) - var(--out) * var(--k)); width: calc((100% - 2 * var(--m)) / var(--k) + 2 * var(--out)); height: calc((100% - 2 * var(--m)) / var(--k) + 2 * var(--out)); transform: scale(var(--k)); transform-origin: 0 0; border: 1px solid transparent; background: var(--lines, none) border-box 0 0 / 100% 100% no-repeat; ${frame ? `border-image: ${image(still(frame.svg), 'usual')} 33.333% / ${frame.width}px ${frame.isRepeated ? 'round' : 'stretch'}` : ''}; pointer-events: none`);
         const vars = (state: keyof typeof STATE) => drawn.flatMap((bySize, s) => bySize.flatMap((one, z) => { const url = one && image(one.svg, state); return !one || state !== 'usual' && url === image(one.svg, 'usual') ? [] : [`--l${s}${z}: ${url}`]; })).join('; ');

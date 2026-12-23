@@ -83,9 +83,9 @@ function beadStrips(i: number, wide: number, step: number, c: number) {
 }
 
 /** The lines of a frame. The picture is `out` px larger than the card at each side. */
-export function linesSvg(lines: Line[], corner: Corner): { svg: string; out: number } | undefined {
+export function linesSvg(lines: Line[], corner: Corner, least = 0): { svg: string; out: number } | undefined {
     if (!lines.length) return;
-    const out = Math.ceil(Math.max(0, ...lines.map((line) => reachOf(line) - line.at + 1)));
+    const out = Math.ceil(Math.max(least, ...lines.map((line) => reachOf(line) - line.at + 1)));
     const drawn = lines.map((line, i) => {
         const color = tint(line.color), a = line.at + out, path = cornerPath(corner, line.at).map(([x, y]): Point => [x + out, y + out]);
         const c = Math.ceil(path[0][1] + .01), side: Point[] = [[a, c], ...path, [c, a]], d = (points: Point[]) => `M${points.map((p) => `${f(p[0])} ${f(p[1])}`).join('L')}`;
@@ -132,10 +132,13 @@ export function linesSvg(lines: Line[], corner: Corner): { svg: string; out: num
     return { svg: `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">${drawn.join('')}</svg>`, out };
 }
 
+/** A sign that is not an emoji by itself (an anchor, a suit) stays one, and takes the color. */
+const sign = (text: string) => text.replace(/(?!\p{Emoji_Presentation}|[\d#*])\p{Emoji}(?!\uFE0F|\uFE0E)/gu, '$&\uFE0E');
+
 /** What is inside the SVG of a sticker. */
 export function artOf(name: string, color: Tint, edge = 0, edgeColor: Tint = 'card'): string {
     const main = tint(color), rim = tint(edgeColor);
-    if (name.startsWith('text:')) return `<text x="20" y="20" font-size="30" text-anchor="middle" dominant-baseline="central" fill="${main}"${edge ? ` stroke="${rim}" stroke-width="${f(edge * 2)}" stroke-linejoin="round" paint-order="stroke"` : ''}>${name.slice(5).replace(/[<>&"]/g, '')}</text>`;
+    if (name.startsWith('text:')) return `<text x="20" y="20" font-size="30" text-anchor="middle" dominant-baseline="central" fill="${main}"${edge ? ` stroke="${rim}" stroke-width="${f(edge * 2)}" stroke-linejoin="round" paint-order="stroke"` : ''}>${sign(name.slice(5).replace(/[<>&"]/g, ''))}</text>`;
     const art = ARTS[name] ?? ARTS.heart;
     const top = (art.top ?? '').replaceAll('{light}', lighter(color, .2)).replaceAll('{dark}', color === 'card' ? '{line}' : lighter(color, -.25));
     const body = art.isLine ? `<g fill="none" stroke="${main}" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round">${art.body}</g>` : `<g fill="${main}">${art.body}</g>`;
@@ -187,7 +190,9 @@ export function ornamentsOf(piece: Sticker | Sprinkle, twist = 0): Ornament[] {
     const { edge, edgeColor, when, dance, size } = piece;
     if (piece.kind === 'sticker') return piece.at.map((place) => {
         const at = mirrored(place, twist % 2 === 1, twist % 4 > 1);
-        const flip: [number, number] = piece.isSame ? [1, 1] : [at.includes('right') ? -1 : 1, at.includes('bottom') ? -1 : 1];
+        // Mirrored from side to side; upside down only what is made for a corner: a heart stands on its point everywhere.
+        const isUpright = ARTS[piece.art]?.group !== 'Corners' && !/leaf|fern/.test(piece.art);
+        const flip: [number, number] = piece.isSame ? [1, 1] : [at.includes('right') ? -1 : 1, at.includes('bottom') && !isUpright ? -1 : 1];
         // A sign or a picture is turned with its corner, but never written backwards.
         const isReadable = piece.art.startsWith('text:') || isOwnPicture(piece.art);
         const svg = stickerSvg(piece.art, piece.color, { edge, edgeColor, dance, size, flip: isReadable ? [1, 1] : flip, turn: (piece.turn ?? 0) * (isReadable ? flip[0] * flip[1] : 1) });

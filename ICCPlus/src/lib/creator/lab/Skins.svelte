@@ -13,7 +13,7 @@
             {#if group === 'All' || one.group === group}
                 {@const colors = withColors && one.palette ? { ...palette, ...one.palette } : palette}
                 <button class="tile" aria-label={one.name} aria-pressed={skin?.name === one.name} style:background={colors.page} onclick={() => wear(one)}>
-                    <span class="room"><div class="d-flex"><span class="sample choice-enabled skin-tile-{i}" style:background-color={colors.card} style:color={colors.title} style:font-family={withColors && one.fonts?.title || app.styling.objectTitle}>{one.name}</span></div></span>
+                    <span class="room"><div class="d-flex"><span class="sample choice-enabled skin-tile-{i}" style:background-color={colors.card} style:color={colors.title}>{one.name}</span></div></span>
                 </button>
             {/if}
         {/each}
@@ -121,7 +121,7 @@
 
 <script module lang="ts">
     // Kept while the author looks elsewhere in Design.
-    let view = $state({ isListed: true, group: 'All', withColors: false });
+    let view = $state({ isListed: true, group: 'All', withColors: true });
 </script>
 <script lang="ts">
     import { app } from '$core/store/state/app.svelte';
@@ -236,7 +236,7 @@
     .plus { font-size:18px !important; }
     .plus input { display:none; }
     .room { display:block; padding:15px 18px; }
-    .sample { box-sizing:border-box; display:grid; place-items:center; width:100%; height:62px; font-size:16px; }
+    .sample { box-sizing:border-box; display:grid; place-items:center; width:100%; height:62px; font:500 14px/1.2 system-ui; white-space:nowrap; }
     h4 { margin:18px 0 6px; font:600 14px system-ui; }
     .shapes { display:flex; gap:6px; margin-bottom:6px; }
     .shapes button { flex:1; height:34px; border:0; border-radius:7px; background:var(--input); color:inherit; }
