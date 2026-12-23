@@ -42,5 +42,7 @@ UI is being rebuilt and simplified (`docs/studio.md`, plan phase 5); what the pl
 - Format first: any `project.json` that loads today must load the same. Unknown fields are kept.
 - Moves before rewrites. A rewrite of logic needs difftest coverage of that logic first.
 - Do not fix upstream bugs silently: test + a line in `docs/known-issues.md`.
-- Code comments: English, short, for agents. No game data or third-party projects in git
+- Everything in git is in English: code, comments, docs, interface texts, commit messages, branch names. Other languages only as data the
+  code needs (test samples, detecting the script of a game).
+- Code comments: short, for agents. No game data or third-party projects in git
   (the corpus stays in `.difftest/`, which is ignored).
