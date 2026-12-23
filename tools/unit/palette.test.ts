@@ -35,6 +35,13 @@ it('the game holds the palette', () => {
     expect(readPalette(app.styling)).toEqual(p);
     expect(Object.keys(paletteStyle(p, app.styling)).filter((key) => !(key in makeDefaultApp().styling))).toEqual([]);
 });
+it('the titles of the rows may have a color of their own', () => {
+    const p = { ...makePalette({ main: '#c98a1b', turns: [], mood: 'Contrast', isDark: true, strength: 1, order: 0 }), rowTitle: '#ffcc66' };
+    Object.assign(app.styling, paletteStyle(p, app.styling));
+    expect([app.styling.rowTitleColor, app.styling.objectTitleColor]).toEqual(['#ffcc66', p.title]);
+    expect(readPalette(app.styling)).toEqual(p);
+    expect(contrast(paletteStyle({ ...p, page: '#ffeeaa' }, app.styling).rowTitleColor as string, '#ffeeaa')).toBeGreaterThan(4.4);
+});
 it('texts follow a color of the cards set by hand, unless they were set too', () => {
     const made = makePalette({ main: '#2f6fed', turns: [180], mood: 'Soft', isDark: false, strength: 1, order: 0 });
     for (const card of ['#000000', '#7a7a7a', '#2e7d32', '#ffe066']) {

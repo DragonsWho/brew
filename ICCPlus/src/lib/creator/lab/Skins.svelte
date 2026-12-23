@@ -211,7 +211,7 @@
         // What stands out over the edge needs room, or the cards of a row grow into one.
         if (Number(app.styling.objectMargin) < needed) paintOver('all', {}, { objectMargin: needed });
         if (withColors && (own || fonts)) {
-            const values: Values = own ? paletteStyle({ ...palette, ...own }, app.styling) : {};
+            const values: Values = own ? paletteStyle({ ...palette, rowTitle: undefined, ...own }, app.styling) : {};
             useFonts([fonts?.title, fonts?.text].filter(Boolean) as string[]);
             if (fonts?.title) Object.assign(values, { rowTitle: fonts.title, objectTitle: fonts.title, addonTitle: fonts.title });
             if (fonts?.text) Object.assign(values, { rowText: fonts.text, objectText: fonts.text, addonText: fonts.text, scoreText: fonts.text, barTextFont: fonts.text });

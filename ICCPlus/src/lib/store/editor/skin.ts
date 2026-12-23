@@ -217,7 +217,7 @@ export function skinCss(skin: Skin, p: Colors, { card = '.choice', margin = 0, m
             rule('.row-header:has(h2)', `--k: 1; position: relative; overflow: visible !important; border-color: transparent !important`);
             rule('.row-header:has(h2)::after', `content: ""; position: absolute; inset: ${k(-(skin.head.out ?? 0))}; padding: 0; width: auto; max-width: none; border: 1px solid transparent; border-image: ${image(still(skin.head.svg), 'usual')} 33.333% / ${width} ${skin.head.isRepeated ? 'round' : 'stretch'}; pointer-events: none`);
         }
-        const strip = (one: Strip) => `background: ${image(still(stripSvg(one)), 'usual')} center / 100% 100% no-repeat`, { title, between, bar } = skin.strips ?? {};
+        const strip = (one: Strip) => `background: ${svgUrl(paintSvg(still(stripSvg(one)), { ...p, title: p.rowTitle ?? p.title }, lines))} center / 100% 100% no-repeat`, { title, between, bar } = skin.strips ?? {};
         if (title) rule('.row-header h2::after', `content: ""; display: block; width: ${title.width}%; height: ${title.size}px; margin: 6px auto; ${strip(title)}`);
         else if (skin.divider) rule('.row-header h2::after', `content: ""; display: block; max-width: 90%; width: ${skin.divider.width}px; height: ${skin.divider.height}px; margin: 4px auto 6px; background: ${image(still(skin.divider.svg), 'usual')} center / contain no-repeat`);
         if (between) rule('.row-bg:has(.choice)::after', `content: ""; display: block; width: ${between.width}%; height: ${between.size}px; margin: 14px auto 18px; ${strip(between)}`);

@@ -8,7 +8,7 @@ import { paintOver } from './paint.svelte';
 
 export const ROLES = ['page', 'card', 'title', 'text', 'accent', 'border', 'taken', 'bar'] as const;
 export type Role = (typeof ROLES)[number];
-export type Palette = Record<Role, string>;
+export type Palette = Record<Role, string> & { /** The titles of the rows, where they are not those of the cards: light cards on a dark page. */ rowTitle?: string };
 export const ROLE_NAMES: Record<Role, string> = { page: 'Page', card: 'Cards', title: 'Titles', text: 'Text', accent: 'Prices', border: 'Borders', taken: 'Taken', bar: 'Bar' };
 /** What stands on a color, and what a color stands on. */
 export const ON: Partial<Record<Role, Role[]>> = { card: ['title', 'text', 'accent'] };
@@ -73,24 +73,27 @@ export const isDarkColor = (hex: string) => lchOf(hex)[0] < .6;
 export function readPalette(s: Styling): Palette {
     const hex = (color?: string) => hexOf(color)[0].toLowerCase();
     const page = hex(s.backgroundColor);
-    return {
+    const p: Palette = {
         page, card: s.objectBgColorIsOn ? hex(s.objectBgColor) : page, title: hex(s.objectTitleColor), text: hex(s.objectTextColor),
         accent: hex(s.scoreTextColor), border: hex(s.objectBorderColor), taken: hex(s.selFilterBgColor), bar: hex(s.barBackgroundColor),
     };
+    const own = s.rowTitleColor && hex(s.rowTitleColor);
+    return own && own !== readable(p.title, [headOf(p, s)], 5) ? { ...p, rowTitle: own } : p;
 }
+const mix = (a: string, b: string, share: number): string => {
+    const [x, y]: Lch[] = [lchOf(a), lchOf(b)];
+    return hexFrom([x[0] + (y[0] - x[0]) * share, x[1] + (y[1] - x[1]) * share, x[1] < .015 ? y[2] : x[2]]);
+};
+/** What the titles of the rows stand on. */
+const headOf = (p: Palette, s: Styling) => (s.rowBgColorIsOn ? isDarkColor(p.page) ? mix(p.card, p.accent, .25) : p.bar : p.page);
 
 /** All color fields of the project. Fonts, shapes, widths and the author's pictures stay. */
 export function paletteStyle(p: Palette, s: Styling): Record<string, unknown> {
-    const isDark = isDarkColor(p.page);
-    const mix = (a: string, b: string, share: number): string => {
-        const [x, y]: Lch[] = [lchOf(a), lchOf(b)];
-        return hexFrom([x[0] + (y[0] - x[0]) * share, x[1] + (y[1] - x[1]) * share, x[1] < .015 ? y[2] : x[2]]);
-    };
-    const head = s.rowBgColorIsOn ? isDark ? mix(p.card, p.accent, .25) : p.bar : p.page;
+    const head = headOf(p, s);
     const onTaken = readable(p.title, [p.taken], 5), textOnTaken = readable(p.text, [p.taken], 5), onBar = readable(isDarkColor(p.bar) ? '#f4f4f4' : p.text, [p.bar], 5);
     return {
         backgroundColor: p.page, ...(isPicture(s.backgroundImage) ? {} : { backgroundImage: '' }),
-        rowBgColor: head, rowGradientIsOn: false, rowBorderColor: p.border, rowTitleColor: readable(p.title, [head], 5), rowTextColor: readable(p.text, [head], 5),
+        rowBgColor: head, rowGradientIsOn: false, rowBorderColor: p.border, rowTitleColor: readable(p.rowTitle ?? p.title, [head], 5), rowTextColor: readable(p.text, [head], 5),
         objectBgColorIsOn: true, objectBgColor: p.card, objectGradientIsOn: false, objectBorderColor: p.border,
         objectTitleColor: p.title, objectTextColor: p.text, scoreTextColor: p.accent, addonTitleColor: p.title, addonTextColor: p.text,
         ...(s.addonBgColorIsOn ? { addonBgColor: mix(p.card, p.page, .5) } : {}), addonBorderColor: mix(p.card, p.border, .6), addonGradientIsOn: false,

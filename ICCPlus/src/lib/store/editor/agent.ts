@@ -10,7 +10,7 @@ import { brokenSeams, readSkin } from './skin-read';
 
 export type LookAnswer = { palette: Partial<Palette>; fonts: { title?: string; text?: string }; corners?: number; /** Only the parts the answer names; null takes a part off. */ skin?: Partial<Skin>; without?: string[] };
 
-const FORM = `- palette: colors as #rrggbb. page = background, card = a card, title and text = the words on a card, accent = prices, border = quiet lines, taken = a card the player has taken, bar = the bar with points.
+const FORM = `- palette: colors as #rrggbb. page = background, card = a card, title and text = the words on a card, accent = prices, border = quiet lines, taken = a card the player has taken, bar = the bar with points. rowTitle = titles of the rows, which stand on the page: only where title cannot be read there, as with light cards on a dark page.
 - fonts: names from Google Fonts, one for titles, one for long texts.
 - corners: how round plain cards are, 0 to 40 px. Not needed with skin.corner.
 - skin: what is drawn around the cards. Every part may be left out:
@@ -92,7 +92,7 @@ export function readLook(answer: string): LookAnswer {
     const data = parse(answer);
     const palette: Partial<Palette> = {}, fonts: LookAnswer['fonts'] = {};
     for (const [role, color] of Object.entries(data.palette ?? {})) {
-        if (!(ROLES as readonly string[]).includes(role)) continue;
+        if (role !== 'rowTitle' && !(ROLES as readonly string[]).includes(role)) continue;
         const hex = String(color).trim().toLowerCase(), long = /^#[0-9a-f]{3}$/.test(hex) ? '#' + [...hex.slice(1)].map((c) => c + c).join('') : hex;
         if (!/^#[0-9a-f]{6}$/.test(long)) throw new Error(`${role}: "${String(color).slice(0, 30)}" is not a color like #a1b2c3.`);
         palette[role as keyof Palette] = long;
