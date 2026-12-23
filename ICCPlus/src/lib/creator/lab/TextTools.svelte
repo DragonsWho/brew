@@ -6,7 +6,7 @@
     <div class="text-tools summon" role="presentation" onmousedown={keepFocus}><button aria-label="How the words look" onpointerdown={hold} onclick={summon}>Aa</button></div>
 {/if}
 {#if now && at && isPanel}
-    <div bind:this={node} class="text-tools" class:docked={isByFinger} role="toolbar" aria-label="Words" tabindex="-1" onmousedown={keepFocus} bind:clientWidth={width} bind:clientHeight={height} style:left="{left}px" style:top="{top}px" onkeydown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); open = ''; now?.node.focus(); } }}>
+    <div bind:this={node} class="text-tools" class:docked={isByFinger} class:looks={open === 'color' || open === 'style'} role="toolbar" aria-label="Words" tabindex="-1" onmousedown={keepFocus} bind:clientWidth={width} bind:clientHeight={height} style:left="{left}px" style:top="{top}px" onkeydown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); open = ''; now?.node.focus(); } }}>
         {#if offered.length}
             <div class="offers">{#each offered as one (one.label)}<button onpointerdown={hold} onclick={() => complete(one)}>{one.label}</button>{/each}</div>
         {:else if part}
@@ -245,6 +245,8 @@
 </script>
 
 <style>
+    /* The blue of a selection hides the color that is being chosen. */
+    :global(body:has(.text-tools.looks) .in-place::selection), :global(body:has(.text-tools.looks) .in-place *::selection) { color:currentColor; background:#80808038; }
     .text-tools { position:fixed; z-index:70; box-sizing:border-box; max-width:min(460px, calc(100vw - 16px)); padding:4px; border:1px solid #80838b66; border-radius:11px; background:var(--panel, #d5d6da); color:var(--ink, #202127); box-shadow:0 6px 24px #0007; font:14px/1.4 system-ui; text-align:left; }
     .summon { right:10px; bottom:calc(var(--under, 0px) + 10px); padding:0; border-radius:22px; }
     .summon button { width:44px; height:44px; font-weight:600; font-size:17px; }
