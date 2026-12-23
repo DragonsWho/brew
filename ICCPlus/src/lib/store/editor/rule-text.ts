@@ -11,7 +11,7 @@
 // What cannot be written stays as it is: `keep 1`. The engine knows nothing of this: the text is only another view of
 // the same requirements. Whatever is written the same as before keeps its object with all display settings.
 
-import { choiceMap, globalReqMap, groupMap, pointTypeMap, rowMap, variableMap, wordMap } from '$core/store/state/app.svelte';
+import { app, choiceMap, globalReqMap, groupMap, pointTypeMap, rowMap, variableMap, wordMap } from '$core/store/state/app.svelte';
 import { CHOICE, GROUP, NUMBER, POINT, ROW } from '$core/store/constants';
 import { plainText } from '$core/store/text/html';
 import type { MoreReq, Requireds } from '$core/store/types';
@@ -50,7 +50,12 @@ function lookUp() {
             else titles[kind].set(same(name), [id]);
         }
     }
-    const find = (kind: Kind, name: string) => ids[kind].has(name) ? [name] : titles[kind].get(same(neat(name))) ?? [];
+    const find = (kind: Kind, name: string) => {
+        const list = ids[kind].has(name) ? [name] : titles[kind].get(same(neat(name))) ?? [];
+        // A row of the backpack often has the name of a row on the page: that one is meant.
+        const onPage = kind === 'row' && list.length > 1 ? list.filter((id) => app.rows.some((row) => row.id === id)) : [];
+        return onPage.length === 1 ? onPage : list;
+    };
     return {
         find,
         write(kind: Kind, id: string) {

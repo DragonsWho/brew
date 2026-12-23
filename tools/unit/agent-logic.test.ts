@@ -49,7 +49,7 @@ it('reads changes and makes them', async () => {
     ], 'Fine.');
     expect(notes).toBe('Fine.');
     expect(changes.map(({ where, what, before, after, problem }) => [where, what, before, after, problem])).toEqual([
-        ['Long bow', 'Gold', 'costs 5', 'costs 7', undefined], ['Axe', 'Gold', '', 'costs 4', undefined], ['Axe', 'needs', 'not "Elf"', '"Orc"; Gold >= 2', undefined],
+        ['Long bow', 'price', 'costs 5 Gold', 'costs 7 Gold', undefined], ['Axe', 'price', '', 'costs 4 Gold', undefined], ['Axe', 'needs', 'not "Elf"', '"Orc"; Gold >= 2', undefined],
         ['Elf', 'title', 'Elf', 'Elf <3', undefined], ['Elf', 'text', 'About Elf & more', 'One\nTwo', undefined], ['Race', 'the player takes', 'at most 1', 'at most 2', undefined],
         ['Gold', 'at the start', '20', '25', undefined], ['Gear', 'new card', '', '“Net” – costs 1 Gold – needs not "Axe" – A net.', undefined],
     ]);

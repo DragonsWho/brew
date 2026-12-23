@@ -26,6 +26,7 @@
                 {/each}
             </ul>
             <button class="go wide" disabled={!chosen.size} onclick={make}>{made.size && !chosen.size ? '✓ Done – Ctrl+Z takes it back' : `Make ${chosen.size} ${chosen.size === 1 ? 'change' : 'changes'}`}</button>
+            {#if lost.length}<button class="wide" onclick={() => copy('lost', `The editor could not take these of your changes:\n${lost.map(({ where, what, after, problem }) => `- ${where} ${what} ${after}: ${problem}`).join('\n')}\nSend them again, corrected, as one JSON object of the same form.`)}>{copied === 'lost' ? '✓ Copied' : `Copy what failed for the AI (${lost.length})`}</button>{/if}
         {/if}
     </li>
 </ol>
@@ -43,6 +44,7 @@
     let wish = $state(WISHES[0][1]), from = $state(''), texts = $state<Shown['texts']>('short');
     let answer = $state(''), error = $state(''), notes = $state(''), copied = $state('');
     let changes = $state.raw<Change[]>([]);
+    const lost = $derived(changes.filter(({ problem }) => problem));
     const chosen = new SvelteSet<number>(), made = new SvelteSet<number>();
     const task = $derived(logicTask(wish, { rows: from ? app.rows.filter(({ id }) => id === from) : undefined, texts, notes: hints }));
     // About four letters make a token.
@@ -104,4 +106,5 @@
     .off { opacity:.7; }
     .see { align-self:flex-start; background:transparent; padding:0 9px; }
     .wide { width:100%; }
+    .wide + .wide { margin-top:6px; }
 </style>

@@ -177,17 +177,22 @@ export function readAnswer(answer: string): { notes: string; changes: Change[] }
             const choice = findCard(`${one.card}`);
             if (!choice) { lost('card', one.card); continue; }
             const at = { where: tidy(choice.title) || choice.id, id: choice.id };
+            const prices: { before: string; after: string; make: () => void }[] = [];
             for (const [name, value] of Object.entries(one.price && typeof one.price === 'object' ? one.price : {})) {
                 const point = findPoints(name), amount = value === null ? null : Number(value);
-                if (!point || amount !== null && !Number.isFinite(amount)) { add({ ...at, what: 'price', before: '', after: `${value} ${name}`, problem: point ? 'This is not a number' : 'There are no points of this name', make: () => {} }); continue; }
+                const fail = (problem: string) => add({ ...at, what: 'price', before: '', after: `${value} ${name}`, problem, make: () => {} });
+                if (!point) { fail('There are no points of this name'); continue; }
+                if (amount !== null && !Number.isFinite(amount)) { fail('This is not a number'); continue; }
                 const { score, problem } = priceOf(choice, point);
-                if (!score && !problem && amount === null || score && amount === score.value) continue;
-                add({ ...at, what: nameOf(point), before: score ? saysAmount(score.value) : '', after: amount === null ? 'no price' : saysAmount(amount), problem, make: () => {
+                if (problem) { fail(problem); continue; }
+                if ((score?.value ?? null) === amount) continue;
+                prices.push({ before: score ? `${saysAmount(score.value)} ${nameOf(point)}` : '', after: amount === null ? score && !prices.length && Object.keys(one.price).length === 1 ? 'free' : `no ${nameOf(point)}` : `${saysAmount(amount)} ${nameOf(point)}`, make: () => {
                     const now = priceOf(choice, point).score;
                     if (amount === null) { if (now) dropPrice(choice, now); } else if (now) repriceScore(choice, now, amount);
                     else putPrice(choice, point.id, amount);
                 } });
             }
+            if (prices.length) add({ ...at, what: 'price', before: prices.map(({ before }) => before).filter(Boolean).join(', '), after: prices.map(({ after }) => after).join(', '), make: () => prices.forEach(({ make }) => make()) });
             if (typeof one.needs === 'string') {
                 let problem: string | undefined, after = '';
                 try { after = say(needsFrom(one.needs, choice)); } catch (error) { problem = (error as Error).message; after = one.needs.replace(/\n/g, '; '); }

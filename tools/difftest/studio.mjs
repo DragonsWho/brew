@@ -213,7 +213,20 @@ async function startOfGame(base) {
     assert.equal(await mageTitle(), 'Archmage');
     await demo.keyboard.press('Control+z');
     await demo.waitForFunction((name) => window.debugApp.rows.flatMap((x) => x.objects).find((x) => x.id === 'mage').title === name, titleBefore);
+    // The editor plays the game itself: hints, numbers, a play of one kind of player on the page.
+    await aiPanel.getByRole('tab', { name: 'Hints' }).click();
+    await test.getByText(/^Played 300 times/).waitFor({ timeout: 30000 });
+    await aiPanel.getByRole('tab', { name: 'Numbers' }).click();
+    await test.getByLabel('Players').selectOption('spender');
+    await test.getByRole('button', { name: 'See a play' }).click();
+    await pill.waitFor({ state: 'detached' }); // the pill is away while the panel is open
+    assert.ok(await test.locator('tbody tr').count() > 3);
     await aiPanel.getByRole('tab', { name: 'Play', exact: true }).click();
+    await test.getByRole('button', { name: 'Clear', exact: true }).click();
+    await test.getByRole('button', { name: 'Play at random' }).click();
+    await test.getByRole('button', { name: 'Take the rest at random' }).waitFor({ timeout: 20000 });
+    await test.getByRole('button', { name: 'Clear', exact: true }).click();
+    await test.getByText('Nothing is taken').waitFor();
     await demo.getByRole('complementary', { name: 'Test and balance' }).getByRole('button', { name: 'Done' }).click();
     // Another price while some card is taken: chosen by a click, then the amount.
     const costs = demo.locator('[data-card=costs]'), amounts = async () => (await item('costs')).scores.map((one) => [one.value, one.requireds.map((req) => (req.required ? '' : 'not ') + req.reqId).join()]);

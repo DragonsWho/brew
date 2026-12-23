@@ -2,13 +2,17 @@
 <SideDrawer title="Test and balance" width={420} {onclose}>
     <div class="tabs" role="tablist">{#each TABS as [id, name] (id)}<button role="tab" aria-selected={view.tab === id} onclick={() => view.tab = id}>{name}</button>{/each}</div>
     <div class="test">
-    {#if view.tab === 'ai'}<AskLogic />
+    {#if view.tab === 'ai'}<AskLogic hints={trial.notes} />
+    {:else if view.tab === 'hints'}<Hints />
+    {:else if view.tab === 'numbers'}<Numbers />
     {:else}
         <div class="now">
             <span>{count ? `${count} taken` : 'Nothing is taken'}</span>
             {#if count}<button disabled={play.isBusy} onclick={clearPlay}>Clear</button>{:else if play.last}<button disabled={play.isBusy} onclick={bringBack}>Bring back</button>{/if}
             <button class="main" onclick={onpreview}>▶ {count ? 'Play from here' : 'Play'}</button>
         </div>
+
+        <button class="wide" disabled={play.isBusy || isFilling} title="A random player goes on from here to the end" onclick={fill}>{isFilling ? 'Playing…' : count ? 'Take the rest at random' : 'Play at random'}</button>
 
         <h4>Test builds</h4>
         {#each testBuilds() as build (build.id)}
@@ -51,12 +55,16 @@
 <script lang="ts">
     import { app } from '$core/store/state/app.svelte';
     import { rowName } from '$lib/store/editor/labels';
-    import { bringBack, clearPlay, countTaken, dropBuild, isPlayed, keepBuild, loadPlay, play, sections, stageTo, testBuilds, unknownIn, type TestBuild } from '$lib/store/editor/test-play.svelte';
+    import { bringBack, clearPlay, countTaken, dropBuild, isPlayed, keepBuild, loadPlay, play, sections, stageTo, testBuilds, unknownIn, whole, type TestBuild } from '$lib/store/editor/test-play.svelte';
     import AskLogic from './AskLogic.svelte';
+    import Hints from './Hints.svelte';
+    import Numbers from './Numbers.svelte';
+    import { trial } from '$lib/store/editor/trial.svelte';
+    import { authorProject, playOn } from '$lib/analysis';
     import SideDrawer from './SideDrawer.svelte';
 
     let { onclose, onpreview }: { onclose: () => void; onpreview: () => void } = $props();
-    const TABS = [['play', 'Play'], ['ai', 'Ask your AI']];
+    const TABS = [['play', 'Play'], ['hints', 'Hints'], ['numbers', 'Numbers'], ['ai', 'Ask your AI']];
     const count = $derived(countTaken()), list = $derived(sections());
     // Those the player looks at come first.
     const points = $derived(app.pointTypes.filter((point) => !point.editorMemory).toSorted((a, b) => Number(!!a.isNotShownPointBar) - Number(!!b.isNotShownPointBar)));
@@ -67,6 +75,13 @@
     function told(code: string) {
         const lost = unknownIn(code);
         note = lost ? `${lost} ${lost === 1 ? 'card of it is' : 'cards of it are'} not in this game any more.` : '';
+    }
+    let isFilling = $state(false);
+    async function fill() {
+        isFilling = true;
+        note = '';
+        try { await loadPlay(await playOn(authorProject(), whole())); } catch (e) { note = (e as Error).message; }
+        isFilling = false;
     }
     function load(build: TestBuild) {
         told(build.code);
@@ -87,7 +102,7 @@
 <style>
     .test { padding:2px 16px 24px; font:14px/1.4 system-ui; }
     .tabs { display:flex; gap:4px; margin:0 16px 14px; padding:3px; border-radius:10px; background:#85889430; }
-    .tabs button { flex:1; min-height:30px; background:transparent; }
+    .tabs button { flex:auto; min-height:30px; padding:0 8px; white-space:nowrap; background:transparent; }
     .tabs [aria-selected=true] { background:var(--input); font-weight:600; }
     h4 { display:flex; align-items:center; gap:8px; margin:20px 0 8px; font:600 14px/1.4 system-ui; }
     h4 span { opacity:.7; font-weight:400; }

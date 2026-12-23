@@ -21,9 +21,10 @@ const MOST = 200, HEAVIEST = 250e6; // steps; letters kept only for steps, pictu
 const LISTS = ['rows', 'backpack'] as const;
 
 let steps: Step[] = [], now = 0, start: Tree, ahead: Tree;
-/** For the buttons. */
-export const history = $state({ canUndo: false, canRedo: false });
-const show = () => { history.canUndo = now > 0; history.canRedo = now < steps.length - 1; };
+/** For the buttons. `turn` is another number after every step, undo and redo. */
+export const history = $state({ canUndo: false, canRedo: false, turn: 0 });
+let turns = 0;
+const show = () => { history.turn = ++turns; history.canUndo = now > 0; history.canRedo = now < steps.length - 1; };
 
 // What is watched. `node`: the last reading.
 type Watch = { node: any; look: () => void; stop: () => void };
