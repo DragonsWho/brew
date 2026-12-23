@@ -3,7 +3,7 @@
 {#if !hasBar}<button class="tab" aria-label="Menu" aria-expanded={shell.isMenu} onclick={() => shell.isMenu = !shell.isMenu}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>{/if}
 {#if shell.isMenu}
     <button class="behind" tabindex="-1" aria-label="Close the menu" onclick={() => shell.isMenu = false}></button>
-    <nav class="project-menu" aria-label="Project">
+    <nav class="project-menu" class:finding={isFinding} aria-label="Project">
         <header>
             <button class="home" onclick={() => { shell.isMenu = false; currentComponent.value = 'appMain'; }}>CYOA <span>Brew</span></button>
             {#if !hasBar}
@@ -16,7 +16,7 @@
             <button class="item" aria-pressed={panel === id} onclick={() => show(id)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={path}/></svg><span>{name}<small>{what}</small></span></button>
         {/each}
         <h3>Sections</h3>
-        <input type="search" placeholder="Find a section or a card…" aria-label="Find a section or a card" bind:value={query} />
+        <input type="search" placeholder="Find a section or a card…" aria-label="Find a section or a card" bind:value={query} onfocus={() => isFinding = isNarrow()} onblur={() => isFinding = !!query.trim() && isNarrow()} />
         <div class="list">
             {#if found}
                 {#each found.slice(0, 40) as hit, i (i)}<button onclick={() => go(hit.id)}><small>{hit.isRow ? '§' : ''}</small><span>{hit.name}{#if hit.where}<em>{hit.where}</em>{/if}</span></button>
@@ -49,11 +49,12 @@
     import { moveRow } from '$lib/store/editor/rows';
     import { clearPlay, countTaken } from '$lib/store/editor/test-play.svelte';
     import { isNext, labEnabled, labPanel } from './flags.svelte';
+    import { isNarrow } from './phone.svelte';
     import { showCard } from './rule.svelte';
     import { PANELS, shell, type Panel } from './shell.svelte';
 
     let { panel, show, onplay, onnew, hasBar }: { panel?: Panel; show: (panel: Panel) => void; onplay: () => void; onnew: () => void; hasBar: boolean } = $props();
-    let query = $state('');
+    let query = $state(''), isFinding = $state(false); // on a phone the list needs the room
     let from = $state<number>(), over = $state<number>();
     const taken = $derived(shell.isMenu ? countTaken() : 0);
     type Hit = { id: string; name: string; where?: string; isRow?: boolean };
@@ -79,7 +80,7 @@
     * { box-sizing:border-box; }
     .tab { position:fixed; z-index:50; left:0; top:calc(50% - 22px); display:grid; place-items:center; width:33px; height:44px; border:0; border-radius:0 9px 9px 0; color:var(--ink); background:var(--panel); box-shadow:1px 1px 6px #0003; }
     .behind { position:fixed; inset:0; z-index:64; border:0; background:#0003; }
-    nav { position:fixed; z-index:65; inset:0 auto 0 0; width:min(300px, 88vw); display:flex; flex-direction:column; padding:10px 10px 0; color:var(--ink); background:var(--panel); box-shadow:4px 0 18px #0003; font:500 14px/1.35 system-ui; overflow:auto; overscroll-behavior:contain; }
+    nav { position:fixed; z-index:65; inset:0 auto var(--under, 0px) 0; width:min(300px, 88vw); display:flex; flex-direction:column; padding:10px 10px 0; color:var(--ink); background:var(--panel); box-shadow:4px 0 18px #0003; font:500 14px/1.35 system-ui; overflow:auto; overscroll-behavior:contain; }
     nav button { border:0; border-radius:8px; background:transparent; color:inherit; font:inherit; }
     nav button:hover:not(:disabled) { background:#85889430; }
     svg { flex:none; width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
@@ -92,6 +93,7 @@
     .item[aria-pressed=true] { background:#85889448; }
     .play { background:var(--action) !important; color:#fff !important; margin-bottom:6px; }
     .item small { display:block; font-weight:400; font-size:12.5px; opacity:.75; }
+    .finding :is(.item, h3, footer) { display:none; }
     h3 { margin:14px 10px 6px; font:600 13px system-ui; opacity:.75; }
     input { flex:none; height:36px; margin:0 0 4px; padding:0 11px; border:0; border-radius:8px; background:var(--input); color:inherit; font:14px system-ui; }
     .list { flex:1 0 auto; }

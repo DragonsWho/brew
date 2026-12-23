@@ -8,6 +8,7 @@
 <script lang="ts">
     import type { Snippet } from 'svelte';
     import { endEditingWithClick } from './card-click';
+    import { lab } from './flags.svelte';
     import { isNarrow, showAbove } from './phone.svelte';
 
     type Tool = { name: 'Requirements' | 'Copy' | 'Delete'; act: () => void; isOn?: boolean };
@@ -23,16 +24,17 @@
     function place() {
         if (!at.isConnected) return onclose();
         const it = at.getBoundingClientRect(), { width, height } = node.getBoundingClientRect();
-        const fit = (n: number, size: number, room: number) => Math.max(GAP, Math.min(room - size - GAP, n));
+        const fit = (n: number, size: number, room: number, from = GAP) => Math.max(from, Math.min(room - size - GAP, n));
+        const top = lab('top-bar') ? 44 + GAP : GAP;
         if (by) {
             x = fit(it.left + by.x + 4, width, innerWidth - 60);
-            y = fit(it.top + by.y + 4, height, innerHeight - 56);
+            y = fit(it.top + by.y + 4, height, innerHeight - 56, top);
         } else if (side) {
             x = it.right + GAP + width < innerWidth - 60 ? it.right + GAP : it.left - GAP - width > 0 ? it.left - GAP - width : fit(it.right - width, width, innerWidth);
-            y = fit(it.top, height, innerHeight - 56);
+            y = fit(it.top, height, innerHeight - 56, top);
         } else {
             x = fit(it.left, width, innerWidth - 60);
-            y = it.bottom + GAP + height < innerHeight - 56 || it.top - GAP - height < 0 ? fit(it.bottom + GAP, height, innerHeight - 56) : it.top - GAP - height;
+            y = it.bottom + GAP + height < innerHeight - 56 || it.top - GAP - height < 0 ? fit(it.bottom + GAP, height, innerHeight - 56, top) : it.top - GAP - height;
         }
     }
     $effect(() => {
@@ -51,7 +53,7 @@
 </script>
 
 <style>
-    .side-panel { position:fixed; z-index:60; width:min(330px, calc(100vw - 20px)); max-height:calc(100vh - 76px); overflow:auto; padding:6px 14px 14px; border-radius:14px; color:var(--ink); background:var(--panel); border:1px solid #80838b66; box-shadow:0 8px 28px #0005; font:14px/1.4 system-ui; text-align:left; }
+    .side-panel { position:fixed; z-index:60; width:min(330px, calc(100vw - 20px)); max-height:calc(100vh - 76px - var(--bar, 0px)); overflow:auto; padding:6px 14px 14px; border-radius:14px; color:var(--ink); background:var(--panel); border:1px solid #80838b66; box-shadow:0 8px 28px #0005; font:14px/1.4 system-ui; text-align:left; }
     header { display:flex; align-items:center; gap:8px; margin-right:-6px; }
     b { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:600; font-size:15px; }
     header button { display:grid; place-items:center; width:32px; height:32px; border:0; border-radius:8px; background:transparent; color:inherit; }

@@ -8,7 +8,7 @@
             <details bind:open={isMore}>
                 <summary>Advanced</summary>
                 {#if isMore}
-                    <Fields of={app} fields={GAME_MORE} />
+                    <Fields of={app} fields={GAME_MORE} isFolded />
                     <details class="inner">
                         <summary>Ids</summary>
                         <p>Every row and card has an id: requirements, effects and saved builds find it by that.</p>
@@ -69,7 +69,10 @@
     input { width:100%; height:36px; margin-bottom:10px; padding:0 10px; border:0; border-radius:8px; background:var(--input); color:inherit; font:inherit; }
     summary { display:flex; align-items:center; min-height:44px; font-weight:600; cursor:pointer; }
     .settings > details { margin-top:14px; border-top:1px solid #8883; }
-    .settings > details > summary { opacity:.8; }
+    summary::before { content:''; width:7px; height:7px; margin:0 12px 0 2px; border:solid currentColor; border-width:0 2px 2px 0; transform:rotate(-45deg); opacity:.7; }
+    details[open] > summary::before { transform:rotate(45deg); }
+    summary { list-style:none; } summary::-webkit-details-marker { display:none; }
+    .settings > details > :global(:not(summary)) { margin-left:12px; }
     .inner { border-top:1px solid #8883; }
     p { margin:4px 0 8px; font-size:12.5px; opacity:.75; }
     .wide { width:100%; min-height:38px; margin-top:8px; border:0; border-radius:9px; background:#85889430; color:inherit; font:inherit; }

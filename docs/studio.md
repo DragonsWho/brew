@@ -15,7 +15,7 @@ experiment.
    the common filter is on. Switch between Original and Studio without reloading.
 4. Compare a long project using the outline and the full Row list. Alternate Menu keeps
    the existing top toolbar instead of the new sidebar.
-5. Move the pointer to the left edge or tap the tab. Focus mode reduces controls while you write. Preview game
+5. Move the pointer to the left edge or tap the tab. Preview game
    renders player rows without changing which rows are open for editing. Press Escape
    to return. Choices made during preview remain selected until cleared.
 6. Switch theme from home or the menu. Light uses a grey desk and cool grey headers.
@@ -38,7 +38,7 @@ experiment.
 12. The right palette replaces the permanent row insertion strips. Choose Insert row
     to reveal broad targets above, between and below rows. Click Insert choice to reveal wide insertion areas, or drag
     the tool to a card. An empty row in edit mode accepts the first choice anywhere.
-    Escape cancels. Focus mode and game preview hide the palette.
+    Escape cancels. Game preview hides the palette.
 13. Copy a requirement, open Clipboard and drag the entry to a card or row in edit mode.
     Clicking the entry and then the destination also works. Each paste makes an independent
     copy. The palette shares the existing clipboard, including its copied row slot.
@@ -243,3 +243,10 @@ The test uses a fresh browser context and a generated example. It needs no catal
 54. In new games the cards of a line that is not full stand in the middle (`defaultRowJustify`, the "Choices Justify" of a row). Older games stay as they are.
 55. One color picker everywhere in the Studio (`ColorPick.svelte`): fitting hues, hatched where a text could not be read. Words, text styles and
     "Change the background" of a card have it too. The dialogs of ICC Plus 2 still have the old one (`ColorPicker` with `ChromeVariant`; it knows transparency, ours does not).
+56. Proposals that are not decided yet: `?lab=next` (`flags.svelte.ts`: notes with `isNext`, off in the normal Studio, kept in `brew-lab-next`; `&next=a,b` switches some on
+    for a test). When one is taken, its flag goes and what it replaces is deleted.
+    - `shell.svelte.ts`: the frame. One menu (`ProjectMenu`), one bar (`TopBar`), one panel at a time (`PANELS`); `roomFor` moves the page aside, `--bar` is the height of the bar.
+    - `Fields.svelte` shows every settings table: `fields.ts` (cards, parts, prices, rows, points, the game) and `look-fields.ts` (what the design windows had). A new setting is a line there:
+      `on` / `clear` / `after` say what else changes in the project, `under` whose child it is, `when` if it makes sense now, `lock` that it waits while the card is taken.
+    - `AllSettings`, `SettingsPanel`, the drawer in `PointEditor` and "Every detail" in `Paint` are made of it.
+57. The keyboard of a phone (`phone.svelte.ts`): what is written on the page is kept between the bar and the tools over the keyboard (`keepInSight`), Enter in a lone field closes it.

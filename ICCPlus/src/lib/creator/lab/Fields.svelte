@@ -9,6 +9,7 @@
         </details>
     {/if}
 {/each}
+{#if wish && !groups.length}<p>Nothing with “{query.trim()}”.</p>{/if}
 
 {#snippet one(field: Field)}
     {@const value = of[field.key] ?? field.empty}
@@ -116,7 +117,9 @@
 
 <style>
     * { box-sizing:border-box; }
+    select { appearance:auto; }
     .fields { font:14px/1.4 system-ui; }
+    p { margin:14px 0; opacity:.75; }
     details { border-top:1px solid #8883; }
     summary { display:flex; align-items:center; gap:8px; min-height:42px; font-weight:600; cursor:pointer; list-style:none; }
     summary::-webkit-details-marker { display:none; }

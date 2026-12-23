@@ -11,6 +11,28 @@ export function keepFocus(e: MouseEvent) {
     if (isTouch() && !(e.target as Element).closest('input, select, textarea, label')) e.preventDefault();
 }
 
+/** What is written on the page stays between the bar on top and the tools over the keyboard, also when the text grows. */
+function keepInSight() {
+    const view = visualViewport!, field = document.activeElement;
+    if (!document.documentElement.classList.contains('typing') || !(field instanceof HTMLElement) || !field.isContentEditable) return;
+    const selection = getSelection(), caret = selection?.rangeCount ? selection.getRangeAt(0).getBoundingClientRect() : undefined;
+    const at = caret?.height ? caret : field.getBoundingClientRect(), docked = document.querySelector('.text-tools.docked')?.getBoundingClientRect().top ?? Infinity;
+    const from = view.offsetTop + (document.querySelector('.top-bar') ? 60 : 16), to = Math.min(view.offsetTop + view.height - 60, docked - 16);
+    const bottom = Math.min(at.bottom, at.top + 40);
+    if (bottom > to) scrollBy({ top: bottom - to + 60, behavior: 'instant' });
+    else if (at.top < from) scrollBy({ top: at.top - from - 20, behavior: 'instant' });
+}
+
+/** No strip with passwords and cards over the keyboard; its last key closes it, where nothing else is meant by Enter. */
+function plainField({ target }: FocusEvent) {
+    if (!(target instanceof HTMLInputElement) || ['checkbox', 'radio', 'range', 'file', 'color'].includes(target.type)) return;
+    if (!target.hasAttribute('autocomplete')) target.autocomplete = 'off';
+    if (!target.form && !target.enterKeyHint) target.enterKeyHint = 'done';
+}
+function closeWithEnter(e: KeyboardEvent) {
+    if (e.key === 'Enter' && !e.isComposing && !e.defaultPrevented && isTouch() && e.target instanceof HTMLInputElement && !e.target.form) e.target.blur();
+}
+
 /** `--under`: how much of the bottom of the page the keyboard covers; `--seen`: the height that is left. Nothing fixed is moved by the browser itself. */
 export function watchKeyboard() {
     const view = visualViewport, root = document.documentElement;
@@ -22,7 +44,9 @@ export function watchKeyboard() {
         const under = view.scale > 1.05 ? 0 : Math.max(0, Math.round(innerHeight - view.height - view.offsetTop));
         root.style.setProperty('--under', `${under}px`);
         root.style.setProperty('--seen', `${Math.round(view.height)}px`);
-        root.classList.toggle('typing', innerHeight - view.height > 150 && view.scale <= 1.05);
+        const was = root.classList.contains('typing'), isTyping = innerHeight - view.height > 150 && view.scale <= 1.05;
+        root.classList.toggle('typing', isTyping);
+        if (isTyping && !was) keepInSight();
     };
     // Safari moves the page once more after the keyboard is there, without an event of the view.
     let later: ReturnType<typeof setTimeout>[] = [];
@@ -37,6 +61,9 @@ export function watchKeyboard() {
     view.addEventListener('scroll', again, { signal });
     addEventListener('scroll', measure, { signal, passive: true });
     addEventListener('focusin', again, { signal });
+    addEventListener('focusin', plainField, { signal });
+    addEventListener('keydown', closeWithEnter, { signal });
+    document.addEventListener('selectionchange', () => requestAnimationFrame(keepInSight), { signal });
     return () => { stop.abort(); later.forEach(clearTimeout); };
 }
 

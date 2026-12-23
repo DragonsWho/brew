@@ -331,7 +331,7 @@ export const NOTES: LabNote[] = [
         why: 'An empty clipboard is a button that does nothing.',
     },
     {
-        id: 'tool-undo', isNext: true, group: '2. The toolbar', title: 'Undo in the toolbar',
+        id: 'tool-undo', isNext: true, startOff: true, group: '2. The toolbar', title: 'Undo in the toolbar',
         what: 'Undo and redo under the tools; on a phone in the sheet of the tools. Not with the bar on top: it has them.',
         why: 'The other place for undo, if there is no bar.',
     },

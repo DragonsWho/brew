@@ -89,7 +89,7 @@
     {#if lab('scroll-map') && studio && !preview && !paint.on && mainDiv}<ScrollMap canvas={mainDiv} />{/if}
     {#if paint.on && bCreatorMode && !preview}<Paint />
     {:else if bCreatorMode && !preview && !rule.data && (lab('picture-edges') || lab('picture-frame') || lab('picture-drop'))}<PictureTools />{/if}
-    {#if why.open && bCreatorMode && !preview && !rule.data && !paint.on}{#key why.open}<WhyClosed {...why.open} />{/key}{/if}
+    {#if why.open && !writing.now && bCreatorMode && !preview && !rule.data && !paint.on}{#key why.open}<WhyClosed {...why.open} />{/key}{/if}
     {#if bCreatorMode && !preview && lab('living-text')}<TextTools />{#if talk.open}{#key talk.open}<TalkSheet choice={talk.open} />{/key}{/if}{/if}
     {#if rule.data && bCreatorMode && !preview}{#key rule.data}<RuleEditor data={rule.data} />{/key}{/if}
     <div class="s-main" class:studio-main={studio || preview} style={mainStyle}>
@@ -300,7 +300,7 @@
     import { rule, takeOver, why } from './lab/rule.svelte';
     import TalkSheet from './lab/TalkSheet.svelte';
     import TextTools from './lab/TextTools.svelte';
-    import { talk, watchRules } from './lab/writing.svelte';
+    import { talk, watchRules, writing } from './lab/writing.svelte';
     import WhyClosed from './lab/WhyClosed.svelte';
     import Paint from './lab/Paint.svelte';
     import LooseCards from './lab/LooseCards.svelte';

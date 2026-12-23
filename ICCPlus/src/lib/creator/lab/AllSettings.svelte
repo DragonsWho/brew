@@ -139,6 +139,7 @@
 
 <style>
     * { box-sizing:border-box; }
+    select { appearance:auto; }
     .all { padding:0 16px 40px; font:14px/1.4 system-ui; }
     h4 { margin:16px 0 6px; font:600 14px system-ui; }
     small { font-size:12.5px; opacity:.72; }
