@@ -1,11 +1,12 @@
 <!-- Test and balance: the play on the page section by section, test builds (test-play.svelte.ts). -->
 <SideDrawer title="Test and balance" width={420} {onclose}>
-    <div class="tabs" role="tablist">{#each TABS as [id, name] (id)}<button role="tab" aria-selected={view.tab === id} onclick={() => view.tab = id}>{name}</button>{/each}</div>
+    <div class="tabs" role="tablist" bind:this={tabs}>{#each TABS as [id, name] (id)}<button role="tab" aria-selected={view.tab === id} onclick={() => view.tab = id}>{name}</button>{/each}</div>
     <div class="test">
     {#if view.tab === 'ai'}<AskLogic hints={trial.notes} />
     {:else if view.tab === 'hints'}<Hints />
-    {:else if view.tab === 'numbers'}<Numbers />
+    {:else if view.tab === 'players'}<Players onshow={() => view.tab = 'play'} />
     {:else}
+        <p class="lead first">Take cards on the page as a player would, or let the editor do it.</p>
         <div class="now">
             <span>{count ? `${count} taken` : 'Nothing is taken'}</span>
             {#if count}<button disabled={play.isBusy} onclick={clearPlay}>Clear</button>{:else if play.last}<button disabled={play.isBusy} onclick={bringBack}>Bring back</button>{/if}
@@ -15,6 +16,7 @@
         <button class="wide" disabled={play.isBusy || isFilling} title="A random player goes on from here to the end" onclick={fill}>{isFilling ? 'Playing…' : count ? 'Take the rest at random' : 'Play at random'}</button>
 
         <h4>Test builds</h4>
+        <p class="lead">Save what is taken now. Change your prices later, load it again and see whether it still works out.</p>
         {#each testBuilds() as build (build.id)}
             <div class="build" class:here={isPlayed(build)}>
                 <input aria-label="Name of the test build" value={build.name} onchange={(e) => { const name = e.currentTarget.value.trim(); if (name) build.name = name; else e.currentTarget.value = build.name; }} />
@@ -23,7 +25,7 @@
             </div>
         {/each}
         <div class="two">
-            <button disabled={!count || testBuilds().some(isPlayed)} onclick={() => keepBuild()}>+ Keep this play</button>
+            <button disabled={!count || testBuilds().some(isPlayed)} onclick={() => keepBuild()}>+ Save this build</button>
             <button aria-expanded={isPasting} onclick={() => isPasting = !isPasting}>From a player’s code…</button>
         </div>
         {#if isPasting}<textarea rows="3" aria-label="Build code" placeholder="A build code of a player" {@attach (field) => field.focus()} oninput={(e) => paste(e.currentTarget.value)}></textarea>{/if}
@@ -33,6 +35,7 @@
             {#if points.length > 1}<select aria-label="Points" bind:value={shown}>{#each points as point (point.id)}<option value={point.id}>{point.name || point.id}</option>{/each}</select>
             {:else if points.length}<span>{points[0].name}</span>{/if}
         </h4>
+        <p class="lead">What was taken in each section, and the points left after it. Click a section to go back to it and choose something else.</p>
         <ol>
             {#each list as { row, at, cards, left, isBehind } (row.id)}
                 <li class:behind={isBehind} class:here={row.id === play.stage}>
@@ -58,19 +61,21 @@
     import { bringBack, clearPlay, countTaken, dropBuild, isPlayed, keepBuild, loadPlay, play, sections, stageTo, testBuilds, unknownIn, whole, type TestBuild } from '$lib/store/editor/test-play.svelte';
     import AskLogic from './AskLogic.svelte';
     import Hints from './Hints.svelte';
-    import Numbers from './Numbers.svelte';
+    import Players from './Players.svelte';
     import { trial } from '$lib/store/editor/trial.svelte';
     import { authorProject, playOn } from '$lib/analysis';
     import SideDrawer from './SideDrawer.svelte';
 
     let { onclose, onpreview }: { onclose: () => void; onpreview: () => void } = $props();
-    const TABS = [['play', 'Play'], ['hints', 'Hints'], ['numbers', 'Numbers'], ['ai', 'Ask your AI']];
+    const TABS = [['play', 'Play'], ['hints', 'Hints'], ['players', 'Builds'], ['ai', 'Ask your AI']];
     const count = $derived(countTaken()), list = $derived(sections());
     // Those the player looks at come first.
     const points = $derived(app.pointTypes.filter((point) => !point.editorMemory).toSorted((a, b) => Number(!!a.isNotShownPointBar) - Number(!!b.isNotShownPointBar)));
     let shown = $derived(points[0]?.id ?? '');
     const point = $derived(points.find(({ id }) => id === shown)), most = $derived(point ? Math.max(0, point.initValue ?? 0, ...list.map(({ left }) => left[point.id])) : 0);
 
+    let tabs: HTMLElement | undefined;
+    $effect(() => { if (view.tab) tabs?.scrollIntoView({ block: 'end' }); }); // each tab from its beginning
     let isPasting = $state(false), note = $state('');
     function told(code: string) {
         const lost = unknownIn(code);
@@ -101,6 +106,8 @@
 
 <style>
     .test { padding:2px 16px 24px; font:14px/1.4 system-ui; }
+    .lead { margin:-4px 0 8px; font-size:13px; opacity:.8; }
+    .first { margin-top:0; }
     .tabs { display:flex; gap:4px; margin:0 16px 14px; padding:3px; border-radius:10px; background:#85889430; }
     .tabs button { flex:auto; min-height:30px; padding:0 8px; white-space:nowrap; background:transparent; }
     .tabs [aria-selected=true] { background:var(--input); font-weight:600; }

@@ -107,5 +107,8 @@ export function statsOf(tally: Tally, more: Pick<Stats, 'seed' | 'ms' | 'isCut'>
     });
     const rows = tally.rows.map((row): RowStats => ({ ...row, taken: spreadOf(row.taken), most: Math.max(0, ...row.taken.keys()) }));
     const runs = Object.values(tally.runs).reduce((sum, n) => sum + n, 0);
-    return { runs, styles: tally.runs, broken: tally.broken, cards, rows, points, examples, ...more };
+    // A long tail that few came to: a page nobody turned, or a story that branches. Its numbers are those of a few.
+    const last = rows.findLastIndex(({ there }) => there >= runs / 2), tail = rows.slice(last + 1);
+    const lost = last >= 0 && tail.length >= Math.max(4, rows.length / 5) ? { row: rows[last].id, n: Math.max(...tail.map(({ there }) => there)) } : undefined;
+    return { runs, styles: tally.runs, broken: tally.broken, ...(lost && { lost }), cards, rows, points, examples, ...more };
 }

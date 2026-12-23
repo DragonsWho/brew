@@ -8,7 +8,9 @@ g.CSS ??= { supports: () => false };
 g.innerWidth ??= 1280;
 g.localStorage ??= { getItem: () => null, setItem() {}, removeItem() {} };
 
-export type Order = { project: any; plays: { run: number; style: any }[]; seed: number; /** One play that goes on from here. */ from?: string };
+import type { Pick } from './types';
+
+export type Order = { project: any; plays: { run: number; style: any }[]; seed: number; /** One play that goes on from here. */ from?: string; /** Builds to take card by card instead. */ picks?: Pick[][] };
 
 self.onmessage = async ({ data }: MessageEvent<Order>) => {
     try {
@@ -18,6 +20,11 @@ self.onmessage = async ({ data }: MessageEvent<Order>) => {
         installClock();
         const game = await openGame(data.project);
         if (data.from !== undefined) return postMessage({ code: await game.playOn(data.from, data.plays[0].style, data.seed) });
+        if (data.picks) {
+            const followed = [];
+            for (const picks of data.picks) followed.push(await game.follow(picks));
+            return postMessage({ followed });
+        }
         let told = 0, given = performance.now();
         for (const [i, { run, style }] of data.plays.entries()) {
             await game.play(run, style, data.seed);

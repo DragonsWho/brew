@@ -3,6 +3,7 @@
 import { app, choiceMap, rowMap } from '$core/store/state/app.svelte';
 import { plainText } from '$core/store/text/html';
 import type { Choice, PointType, Row, Score } from '$core/store/types';
+import { isOnBar } from '$lib/analysis/money';
 import { cardsOf, deedsOf, isMemory, othersOf, remembered } from './deeds';
 import { rowName } from './labels';
 import { dropPrice, putPrice, repriceScore, canReprice } from './objects';
@@ -52,7 +53,7 @@ function written({ rows = app.rows, texts, notes = [] }: Shown): string {
     const lines: string[] = [], most = texts === 'full' ? Infinity : 140;
     const text = (html: string | undefined) => (texts === 'none' ? '' : cut(tidy(html), most));
     lines.push('## Points');
-    for (const point of app.pointTypes) lines.push(`- ${nameOf(point)}: starts with ${point.initValue ?? 0}${point.belowZeroNotAllowed ? ', cannot go below 0' : ''}${point.editorMemory ? ', a memory the player never sees' : point.isNotShownPointBar ? ', hidden from the player' : ''}`);
+    for (const point of app.pointTypes) lines.push(`- ${nameOf(point)}: starts with ${point.initValue ?? 0}${point.belowZeroNotAllowed ? ', cannot go below 0' : ''}${point.editorMemory ? ', a memory the player never sees' : !isOnBar(point) ? ', hidden from the player' : ''}`);
     if (app.words.length) lines.push('', '## Words the texts change', ...app.words.map(({ id, replaceText }) => `- ${id}${replaceText ? `, at first "${tidy(replaceText)}"` : ''}`));
     const shared = app.globalRequirements ?? [];
     if (shared.length) lines.push('', '## Shared requirements', ...shared.map(({ id, name, requireds }) => `- "${name || id}": ${say(requireds)}`));
@@ -115,7 +116,7 @@ export interface Change { where: string; id?: string; what: string; before: stri
 const text = (value: unknown, most = 20000) => (typeof value === 'string' ? value.slice(0, most) : undefined);
 const encode = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-function findCard(id: string): Choice | undefined {
+export function findCard(id: string): Choice | undefined {
     const known = choiceMap.get(id)?.choice as Choice | undefined;
     if (known) return known;
     const named = app.rows.flatMap((row) => row.objects).filter((choice) => tidy(choice.title).toLowerCase() === id.toLowerCase());
@@ -140,11 +141,14 @@ function needsFrom(value: string, choice?: Choice) {
     return value.trim() ? readRules(value, old, kept) : [];
 }
 
-export function readAnswer(answer: string): { notes: string; changes: Change[] } {
+/** The one JSON object of an answer, whatever stands around it. */
+export function jsonOf(answer: string): any {
     const from = answer.indexOf('{'), to = answer.lastIndexOf('}');
     if (from < 0 || to < from) throw new Error('There is no { … } in it. Ask for the JSON object alone.');
-    let data: any;
-    try { data = JSON.parse(answer.slice(from, to + 1)); } catch (error) { throw new Error(`The JSON is broken: ${(error as Error).message}`); }
+    try { return JSON.parse(answer.slice(from, to + 1)); } catch (error) { throw new Error(`The JSON is broken: ${(error as Error).message}`); }
+}
+export function readAnswer(answer: string): { notes: string; changes: Change[] } {
+    const data = jsonOf(answer);
     if (!Array.isArray(data.changes)) throw new Error('It has no list "changes".');
     const changes: Change[] = [];
     for (const one of data.changes.slice(0, 300)) {

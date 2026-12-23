@@ -53,5 +53,15 @@ it('names of what was deleted, empty cards, pictures of other sites', () => {
     card('c').requireds[0].reqId = 'nobody';
     card('d').title = '<p> </p>';
     card('e').image = 'https://example.com/a.png';
-    expect(found()).toEqual(['c: It names a card that was deleted', 'd: Empty', 'e: Its picture is on another site']);
+    expect(found()).toEqual(['c: Nobody can take it: it needs “nobody”, and there is no such card', 'd: Empty', 'e: Its picture is on another site']);
+});
+it('empty places and lost names in "any of these" are no harm while another one is there', () => {
+    ask('c', '"A" or "B"');
+    const [any] = card('c').requireds;
+    any.orRequireds[1].reqId = '';
+    expect(found()).toEqual([]);
+    any.orRequireds[0].reqId = 'nobody';
+    expect(found()).toEqual(['c: Nobody can take it: it needs “nobody”, and there is no such card']);
+    any.required = false;
+    expect(found()).toEqual([]);
 });

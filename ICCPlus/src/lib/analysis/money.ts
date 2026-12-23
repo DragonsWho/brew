@@ -1,6 +1,9 @@
 // Which point types are something to pay with.
 type Obj = Record<string, any>;
 
+/** On the point bar, from the start or once its card is taken ("Id Needed to Show"). */
+export const isOnBar = (point: Obj) => !point.isNotShownPointBar || !!point.activatedId;
+
 /** Every card and selectable addon that can be taken from its own row, with the row. */
 export function* itemsOf(project: Obj): Generator<{ item: Obj; row: Obj; parent?: Obj }> {
     for (const row of project.rows ?? []) {

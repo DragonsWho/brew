@@ -7,8 +7,7 @@
             <select aria-label="Which rows" bind:value={from}><option value="">The whole game</option>{#each app.rows as row (row.id)}<option value={row.id}>{rowName(row)}</option>{/each}</select>
             <select aria-label="Texts" bind:value={texts}><option value="full">with all texts</option><option value="short">texts cut short</option><option value="none">rules only</option></select>
         </div>
-        <div class="line"><button class="go" onclick={() => copy('task', task)}>{copied === 'task' ? '✓ Copied' : 'Copy for your AI'}</button><button onclick={save}>Save as .md</button></div>
-        <small>{size}</small>
+        <CopyTask {task} />
     </li>
     <li>
         <textarea rows="4" aria-label="Its answer" bind:value={answer} oninput={take} spellcheck="false" placeholder="Paste its answer here"></textarea>
@@ -35,9 +34,8 @@
     import { SvelteSet } from 'svelte/reactivity';
     import { app } from '$core/store/state/app.svelte';
     import { logicTask, readAnswer, WISHES, type Change, type Shown } from '$lib/store/editor/agent-logic';
-    import { gameName } from '$lib/store/editor/drafts.svelte';
     import { rowName } from '$lib/store/editor/labels';
-    import { saveFile } from '$core/store/util/save-file';
+    import CopyTask from './CopyTask.svelte';
     import { showCard } from './rule.svelte';
 
     let { hints = [] }: { /** What the editor has found by itself. */ hints?: string[] } = $props();
@@ -47,8 +45,6 @@
     const lost = $derived(changes.filter(({ problem }) => problem));
     const chosen = new SvelteSet<number>(), made = new SvelteSet<number>();
     const task = $derived(logicTask(wish, { rows: from ? app.rows.filter(({ id }) => id === from) : undefined, texts, notes: hints }));
-    // About four letters make a token.
-    const size = $derived(task.length < 24000 ? 'Fits any chat.' : task.length < 400000 ? `About ${Math.round(task.length / 4000)} thousand tokens: a long message, some free chats cut it.` : `About ${Math.round(task.length / 4000)} thousand tokens: too long for most chats. Take one row, or the rules only.`);
 
     async function copy(what: string, text: string) {
         try {
@@ -57,7 +53,6 @@
             setTimeout(() => copied = '', 2000);
         } catch { error = 'The browser does not allow copying: save it as a file.'; }
     }
-    const save = () => saveFile(task, `${gameName().replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'game'}.md`);
     function take() {
         error = notes = '';
         changes = [];

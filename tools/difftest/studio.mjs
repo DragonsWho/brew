@@ -202,7 +202,7 @@ async function startOfGame(base) {
     await pill.getByRole('button', { name: 'Bring back' }).click();
     await pill.getByRole('button', { name: '2 taken' }).click();
     assert.equal(await pointsNow(), full);
-    await test.getByRole('button', { name: '+ Keep this play' }).click();
+    await test.getByRole('button', { name: '+ Save this build' }).click();
     assert.equal(await test.getByLabel('Name of the test build').inputValue(), 'Gives, Mage');
     await test.locator('li button', { hasText: 'Prices' }).click();
     await test.getByText('1 taken').waitFor();
@@ -228,12 +228,15 @@ async function startOfGame(base) {
     // The editor plays the game itself: hints, numbers, a play of one kind of player on the page.
     await aiPanel.getByRole('tab', { name: 'Hints' }).click();
     await test.getByText(/^Played 300 times/).waitFor({ timeout: 30000 });
-    await aiPanel.getByRole('tab', { name: 'Numbers' }).click();
-    await test.getByLabel('Players').selectOption('spender');
-    await test.getByRole('button', { name: 'See a play' }).click();
+    // Players thought up by an AI: their cards are taken by the rules, what they could not have is told; the build is shown on the page.
+    await aiPanel.getByRole('tab', { name: 'Builds' }).click();
+    await test.getByLabel('Its builds').fill('```json\n{"builds":[{"name":"The mage","who":"Wants magic.","cards":["mage","gives","dragon"],"said":"Fine."}]}\n```');
+    await test.getByText('1 could not have all they wanted').waitFor({ timeout: 20000 });
+    await test.locator('summary', { hasText: 'The mage' }).click();
+    await test.getByText('No card of this game: dragon').waitFor();
+    await test.getByRole('button', { name: 'Show this build' }).click();
+    await test.getByText('2 taken').waitFor();
     await pill.waitFor({ state: 'detached' }); // the pill is away while the panel is open
-    assert.ok(await test.locator('tbody tr').count() > 3);
-    await aiPanel.getByRole('tab', { name: 'Play', exact: true }).click();
     await test.getByRole('button', { name: 'Clear', exact: true }).click();
     await test.getByRole('button', { name: 'Play at random' }).click();
     await test.getByRole('button', { name: 'Take the rest at random' }).waitFor({ timeout: 20000 });

@@ -21,25 +21,25 @@ function certain(list: Requireds[] | undefined, isNeeded: boolean, seen = new Se
         return [];
     });
 }
+/** Why it can never be met: what it names is not in the game. An empty place in "any of these" is no harm: old engines leave them there. */
 function gone(req: Requireds): string | undefined {
-    if (req.type === 'id' && !req.required) return; // it is not taken: always true
-    const lost = (ids: string[] | undefined, map: { has(id: string): boolean }) => ids?.some((id) => id && !map.has(id));
+    const missing = (id: string | undefined, what: string) => id ? `it needs “${id}”, and there is no such ${what}` : `it has a requirement that names no ${what}`;
+    const lost = (ids: string[] | undefined, map: { has(id: string): boolean }) => ids?.find((id) => id && !map.has(id));
     switch (req.type) {
         case 'id':
-        case 'choice': return !choiceMap.has(idOf(req)) && !variableMap.has(idOf(req)) ? 'a card' : undefined;
+        case 'choice': return (req.type === 'choice' || req.required) && !choiceMap.has(idOf(req)) && !variableMap.has(idOf(req)) ? missing(idOf(req), 'card') : undefined;
+        case 'or': {
+            const dead = (req.orRequireds ?? []).map(gone).filter((why) => why !== undefined);
+            return req.required && dead.length && req.orRequireds!.length - dead.length < Number(req.orNum ?? 1) ? dead[0] : undefined;
+        }
         case 'points':
-        case 'pointCompare': return !pointTypeMap.has(req.reqId) ? 'points' : undefined;
-        case 'gid': return !globalReqMap.has(req.reqId) ? 'a shared requirement' : undefined;
-        case 'selFromRows': return lost(req.selRows, rowMap) ? 'a row' : undefined;
-        case 'selFromGroups': return lost(req.selGroups, groupMap) ? 'a group' : undefined;
+        case 'pointCompare': return !pointTypeMap.has(req.reqId) ? missing(req.reqId, 'points') : undefined;
+        case 'gid': return !globalReqMap.has(req.reqId) ? missing(req.reqId, 'shared requirement') : undefined;
+        case 'selFromRows': { const id = lost(req.selRows, rowMap); return id && missing(id, 'row'); }
+        case 'selFromGroups': { const id = lost(req.selGroups, groupMap); return id && missing(id, 'group'); }
     }
 }
-const deadIn = (list: Requireds[] | undefined): string | undefined => {
-    for (const req of list ?? []) {
-        const found = gone(req) ?? deadIn(req.requireds) ?? deadIn(req.type === 'or' ? req.orRequireds : []);
-        if (found) return found;
-    }
-};
+const deadIn = (list: Requireds[] | undefined) => (list ?? []).filter((req) => !req.requireds?.length).map(gone).find((why) => why !== undefined);
 
 export function checkGame(): Problem[] {
     const problems: Problem[] = [];
@@ -79,12 +79,16 @@ export function checkGame(): Problem[] {
 
     for (const row of app.rows) {
         const dead = deadIn(row.requireds);
-        if (dead) problems.push({ kind: 'gone', id: row.id, name: rowName(row), text: `Its requirement names ${dead} that was deleted` });
+        if (dead) problems.push({ kind: 'gone', id: row.id, name: rowName(row), text: `Players never see this section: ${dead}` });
     }
     for (const choice of cards) {
         const about = { id: choice.id, name: choiceName(choice) };
-        const dead = deadIn(choice.requireds) ?? (choice.scores ?? []).map((score) => deadIn(score.requireds) ?? (score.id && !pointTypeMap.has(score.id) ? 'points' : undefined)).find(Boolean);
-        if (dead) problems.push({ kind: 'gone', ...about, text: `It names ${dead} that was deleted` });
+        const dead = deadIn(choice.requireds);
+        if (dead) problems.push({ kind: 'gone', ...about, text: `Nobody can take it: ${dead}` });
+        for (const score of choice.scores ?? []) {
+            const why = deadIn(score.requireds) ?? (score.id && !pointTypeMap.has(score.id) ? `there are no points “${score.id}”` : undefined);
+            if (why) { problems.push({ kind: 'gone', ...about, text: `One of its prices never counts: ${why}` }); break; }
+        }
         const closed = never(choice);
         if (closed) problems.push({ kind: 'never', ...about, text: closed });
         if (!choice.isNotSelectable && !choice.image && !`${choice.title}${choice.text}`.replace(/<[^>]*>|&nbsp;|\s/g, '') && !choice.addons?.length) problems.push({ kind: 'empty', ...about, text: 'Empty' });

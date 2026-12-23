@@ -186,3 +186,32 @@ it('asks the author about points nobody can tell of, and takes the answer', asyn
     expect([unsurePoints(project({ editorIsBudget: false })), [...moneyOf(project({ editorIsBudget: false }))]]).toEqual([[], []]);
     expect(unsurePoints(project({ startingSum: 10 }))).toEqual([]);
 });
+
+it('turns the pages, and leaves the way around the game alone', async () => {
+    const page = (n: number) => row(`p${n}`, [card(`a${n}`, [score(2)]), card(`b${n}`, [score(-1)])], { requireds: n ? [needs(`next${n}`)] : [] });
+    const next = (n: number) => row(`n${n}`, [card(`next${n}`)], { requireds: [needs(`next${n}`, false), ...(n > 1 ? [needs(`next${n - 1}`)] : [])] });
+    const stats = await statsFor(game([page(0), next(1), page(1), next(2), page(2), row('end', [card('sandbox', [score(-1000)])], { requireds: [needs('next2')] })]));
+    expect(stats.rows.find(({ id }) => id === 'p2')!.there).toBe(60);
+    expect(cardOf(stats, 'sandbox')).toBeUndefined();
+    expect(stats.lost).toBeUndefined();
+    const branch = Array.from({ length: 5 }, (_, i) => row(`b${i}`, [card(`x${i}`)], { requireds: [needs('left')] }));
+    expect((await statsFor(game([row('fork', [card('left'), card('right'), card('middle')], { allowedChoices: 1 }), ...branch]))).lost).toMatchObject({ row: 'fork' });
+});
+
+it('takes a build that somebody has thought up, and tells what cannot be had', async () => {
+    const project = game([
+        row('race', [card('elf'), card('orc')], { allowedChoices: 1 }), row('n', [card('next')]),
+        row('shop', [card('bow', [score(8)]), card('axe', [score(3)], { requireds: [needs('orc')] }), card('ring', [score(9)]), card('potion', [score(1)], { isSelectableMultiple: true, isMultipleUseVariable: true, numMultipleTimesPluss: 5, numMultipleTimesMinus: 0, initMultipleTimesMinus: 0 })], { requireds: [needs('next')] }),
+        row('flaws', [card('blind', [score(-4)])], { requireds: [needs('next')] }),
+    ]);
+    const played = await openGame(lighten(project)), pick = (text: string) => text.split(' ').map((one) => ({ id: one.split('*')[0], uses: Number(one.split('*')[1] ?? 1) }));
+    // The order does not matter: the flaw pays for the ring.
+    const rich = await played.follow(pick('ring potion*3 elf blind'));
+    expect(rich).toMatchObject({ refused: [], left: { gold: 2 } });
+    expect(rich.taken.toSorted()).toEqual(['blind', 'elf', 'next', 'potion', 'ring']);
+    const poor = await played.follow(pick('elf orc bow ring axe dragon'));
+    expect(poor.refused).toEqual([{ id: 'orc', how: 'full' }, { id: 'ring', how: 'dear', point: 'gold', price: 9, left: 2 }, { id: 'axe', how: 'needs', by: ['+orc'] }, { id: 'dragon', how: 'gone' }]);
+    // Pages that close behind the player: all of a page is taken before the next one is opened.
+    const paged = await openGame(lighten(game([row('one', [card('a'), card('dear', [score(99)])], { requireds: [needs('next', false)] }), row('n', [card('next')]), row('two', [card('b')], { requireds: [needs('next')] })])));
+    expect(await paged.follow(pick('b dear a'))).toMatchObject({ refused: [{ id: 'dear', how: 'dear' }], taken: ['a', 'next', 'b'] });
+});

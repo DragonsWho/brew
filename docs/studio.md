@@ -218,7 +218,10 @@ The test uses a fresh browser context and a generated example. It needs no catal
       them follow `renameRefs`); `stageTo(row)` shows the play up to a row and keeps the part behind it, so one can change something there and go on.
       What a kept card has taken by itself stays with it. `sections()` counts the points left after each row from what the taken cards have paid, no replay.
     - *Hints* – `check-game.ts` (broken rules) and `lib/analysis` (six kinds of automatic players on the real engine, in workers; the open game has no part in it).
-    - *Numbers* – the same plays as tables. `store/editor/trial.svelte.ts` keeps the result; `history.turn` tells that the game has changed since.
+      `store/editor/trial.svelte.ts` keeps the result; `history.turn` tells that the game has changed since.
+    - *Builds* – `store/editor/players.svelte.ts`: a prompt for any AI chat to think up ten people and the cards they would take; the answer stays in the
+      project (`app.editorPlayers`). `follow()` of `lib/analysis` takes the cards by the rules on the real engine and tells what each could not have and why.
+      New prices are tried on the same people. (Tables of the random plays stood here before: who takes cards blindly says nothing about taste.)
     - *Ask your AI* – `store/editor/agent-logic.ts`: the game as a text, the answer as a list of `Change` with before, after and why. Nothing is changed before
       the author presses the button; all of it is one step of undo. A change that cannot be made says why, and that text can be copied back.
     Preview from the menu starts with nothing taken and gives back what was.

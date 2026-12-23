@@ -12,9 +12,9 @@ import { getSelectedObjectId } from '$core/store/text/labels';
 import type { AnyChoice } from '$core/store/engine/targets';
 import type { Requireds, Row } from '$core/store/types';
 import { clearTimers, finish } from './clock';
-import { moneyOf } from './money';
+import { itemsOf, moneyOf, priceOf } from './money';
 import { count, END, type CardTally, type PointTally, type RowTally, type Tally } from './tally';
-import type { Style } from './types';
+import type { Followed, Pick, Refused, Style } from './types';
 
 /** The same numbers for the same seed (mulberry32). */
 export function dice(seed: number) {
@@ -31,6 +31,7 @@ export const seedOf = (seed: number, run: number) => (Math.imul(seed ^ 0x9e3779b
 
 type Card = {
     id: string; item: AnyChoice; row: Row; parent?: AnyChoice; tally: CardTally; links: Set<string>;
+    /** How surely it is pressed because it opens a page: 1 for "Next". */ door: number;
     // Of this play.
     isSeen: boolean; isOpen: boolean; isDear: boolean; isGiven: boolean; by: string[]; clicks: number; dead: number;
 };
@@ -80,17 +81,17 @@ export async function openGame(project: any) {
         places = [];
         byId = new Map();
         const cardTallies = new Map(tally.cards.map((card) => [card.id, card])), rowTallies = new Map(tally.rows.map((row) => [row.id, row]));
-        const groups = new Map<string, string[]>();
+        const groups = new Map<string, string[]>(), cheats = cheatsOf(project);
         for (const group of app.groups) for (const id of group.elements) groups.set(id, [...groups.get(id) ?? [], group.id]);
         for (const row of app.rows) {
             if (!isPlace(row)) continue;
             const own: Card[] = [];
             const add = (item: AnyChoice, parent?: AnyChoice) => {
                 // One that clears the whole build is a button to begin anew, nothing a player takes on the way.
-                if (item.isNotSelectable || (item.cleanACtivatedOnSelect && !item.notDeselectedByClean)) return;
+                if (item.isNotSelectable || cheats.has(item.id) || (item.cleanACtivatedOnSelect && !item.notDeselectedByClean)) return;
                 const known = cardTallies.get(item.id) ?? { id: item.id, row: row.id, ...(parent && { parent: parent.id }), there: 0, open: 0, dear: 0, closed: 0, given: 0, taken: 0, clicks: 0, dead: 0, by: new Map(), short: new Map() };
                 if (isFirst) tally.cards.push(known);
-                own.push({ id: item.id, item, row, parent, tally: known, links: new Set(groups.get(item.id)), isSeen: false, isOpen: false, isDear: false, isGiven: false, by: [], clicks: 0, dead: 0 });
+                own.push({ id: item.id, item, row, parent, tally: known, links: new Set(groups.get(item.id)), door: 0, isSeen: false, isOpen: false, isDear: false, isGiven: false, by: [], clicks: 0, dead: 0 });
             };
             for (const card of row.objects) {
                 add(card);
@@ -107,6 +108,14 @@ export async function openGame(project: any) {
         for (const card of cards) for (const id of namedBy(card.item.requireds)) {
             card.links.add(id);
             byId.get(id)?.links.add(card.id);
+        }
+        // A free card a row waits for turns the page; a player reads on. Alone in its row it is a button: whatever waits for it, it is pressed.
+        const rowsWait = new Set(app.rows.flatMap((row) => [...namedBy(row.requireds)])), cardsWait = new Set(cards.flatMap(({ item }) => [...namedBy(item.requireds)]));
+        for (const place of places) for (const card of place.cards) {
+            if (card.parent || card.item.scores.some((score) => score.value || score.isRandom || score.useExpression)) continue;
+            const isAlone = place.cards.length === 1 && place.row.objects.length === 1;
+            if (isAlone && (rowsWait.has(card.id) || cardsWait.has(card.id) || card.item.isChangeVariables)) card.door = 1;
+            else if (rowsWait.has(card.id)) card.door = .9;
         }
         start = new Map(app.pointTypes.map((point) => [point.id, point.startingSum]));
         if (isFirst) tally.points = app.pointTypes.map((point): PointTally => ({ id: point.id, isMoney: money.has(point.id), start: point.startingSum, places: new Map(), gained: new Map(), spent: new Map(), short: 0, untouched: 0 }));
@@ -142,6 +151,42 @@ export async function openGame(project: any) {
             if (left < 0 && (pointTypeMap.get(price.point)!.belowZeroNotAllowed || (price.cost > 0 && money.has(price.point)))) return price;
         }
         if (item.scores.some((score) => score.useExpression || score.isRandom) && !checkPoints(item, true)) return prices[0];
+    }
+
+    /** "Deselect when the requirements are not met" of a row is done by the page, not by the engine (ViewRow). */
+    async function closeRows() {
+        for (const { row, cards } of places) {
+            if (!row.deselectChoices || !cards.some((card) => card.item.isActive) || checkRequirements(row.requireds)) continue;
+            const options = { linkedObjects: [], isOverImg: true, isOverDlg: true };
+            for (const { item } of cards) for (let i = item.isSelectableMultiple ? Math.abs(item.multipleUseVariable) : 1; i-- > 0 && item.isActive;) {
+                await act(() => item.isSelectableMultiple ? selectedOneLess(item, row, options) : deselectObject(item, row, options));
+            }
+        }
+    }
+    /** The button of a row: draws cards, rolls points or turns something on. As ViewRow does it. */
+    async function press(row: Row) {
+        if (!row.isButtonRow || (row.onlyIfNoChoices && row.currentChoices)) return;
+        if (row.btnPointAddon && row.buttonTypeRadio === 'sumaddon') {
+            const point = pointTypeMap.get(row.pointTypeRandom!);
+            const roll = Math.floor(Math.random() * ((row.randomMax || 0) - (row.randomMin || 0)) + (row.randomMin || 0));
+            if (!point || (point.belowZeroNotAllowed && point.startingSum + roll < 0)) return;
+            point.startingSum += roll;
+            activatedMap.set(row.id, { multiple: 0, isRowButton: true, rndPoint: point.id, pointNum: roll });
+        } else if (row.buttonRandom) {
+            for (let i = 0; i < Math.min(row.buttonRandomNumber ?? 0, 50); i++) {
+                const list = row.objects.filter((card) => checkRequirements(card.requireds) && (!card.isNotSelectable || row.allowActivateUnselectable) && !card.isActive);
+                let at = Math.random() * list.reduce((sum, card) => sum + (row.isWeightedRandom && card.randomWeight || 100), 0);
+                const drawn = list.find((card) => (at -= row.isWeightedRandom && card.randomWeight || 100) < 0);
+                if (!drawn) break;
+                await act(() => (drawn.isSelectableMultiple ? selectedOneMore : selectObject)(drawn, row, { linkedObjects: [] }));
+            }
+        } else {
+            const variable = variableMap.get(row.buttonId!);
+            if (!variable || activatedMap.has(variable.id)) return;
+            playSet('variables', variable, 'isTrue', true);
+            activatedMap.set(variable.id, { multiple: 0, isVariable: true });
+        }
+        await closeRows();
     }
 
     /** One play; `code`: what is taken when it begins. */
@@ -181,43 +226,6 @@ export async function openGame(project: any) {
             settle();
             return isTaken;
         }
-        /** "Deselect when the requirements are not met" of a row is done by the page, not by the engine (ViewRow). */
-        async function closeRows() {
-            for (const { row, cards } of places) {
-                if (!row.deselectChoices || !cards.some((card) => card.item.isActive) || checkRequirements(row.requireds)) continue;
-                const options = { linkedObjects: [], isOverImg: true, isOverDlg: true };
-                for (const { item } of cards) for (let i = item.isSelectableMultiple ? Math.abs(item.multipleUseVariable) : 1; i-- > 0 && item.isActive;) {
-                    await act(() => item.isSelectableMultiple ? selectedOneLess(item, row, options) : deselectObject(item, row, options));
-                }
-            }
-        }
-        /** The button of a row: draws cards, rolls points or turns something on. As ViewRow does it. */
-        async function press(row: Row) {
-            if (!row.isButtonRow || (row.onlyIfNoChoices && row.currentChoices)) return;
-            if (row.btnPointAddon && row.buttonTypeRadio === 'sumaddon') {
-                const point = pointTypeMap.get(row.pointTypeRandom!);
-                const roll = Math.floor(Math.random() * ((row.randomMax || 0) - (row.randomMin || 0)) + (row.randomMin || 0));
-                if (!point || (point.belowZeroNotAllowed && point.startingSum + roll < 0)) return;
-                point.startingSum += roll;
-                activatedMap.set(row.id, { multiple: 0, isRowButton: true, rndPoint: point.id, pointNum: roll });
-            } else if (row.buttonRandom) {
-                for (let i = 0; i < Math.min(row.buttonRandomNumber ?? 0, 50); i++) {
-                    const list = row.objects.filter((card) => checkRequirements(card.requireds) && (!card.isNotSelectable || row.allowActivateUnselectable) && !card.isActive);
-                    let at = Math.random() * list.reduce((sum, card) => sum + (row.isWeightedRandom && card.randomWeight || 100), 0);
-                    const drawn = list.find((card) => (at -= row.isWeightedRandom && card.randomWeight || 100) < 0);
-                    if (!drawn) break;
-                    await act(() => (drawn.isSelectableMultiple ? selectedOneMore : selectObject)(drawn, row, { linkedObjects: [] }));
-                }
-            } else {
-                const variable = variableMap.get(row.buttonId!);
-                if (!variable || activatedMap.has(variable.id)) return;
-                playSet('variables', variable, 'isTrue', true);
-                activatedMap.set(variable.id, { multiple: 0, isVariable: true });
-            }
-            await closeRows();
-            settle();
-        }
-
         /** Cards of the row the player could take now, with their prices. Notes what the others lack. */
         function offers(place: Place): { card: Card; prices: Price[] }[] {
             const { row } = place, list: { card: Card; prices: Price[] }[] = [];
@@ -280,7 +288,10 @@ export async function openGame(project: any) {
             const isFirst = !place.isReached;
             if (!onlyGifts) {
                 place.isReached = true;
-                if (isFirst) await press(row);
+                if (isFirst) {
+                    await press(row);
+                    settle();
+                }
             }
             const asked = new Set<Card>();
             // Cards that were open when the player was here before have been thought of already; who wants to spend looks again.
@@ -297,7 +308,7 @@ export async function openGame(project: any) {
                 asked.add(card);
                 // One of few is a question the author asks: nearly everybody answers it.
                 const isQuestion = row.allowedChoices > 0 && row.allowedChoices <= 3 && countsInRow(card.item) && !isGift(one.prices);
-                if (!chance(isQuestion ? (style === 'saver' && !isCheap(one.prices) ? .3 : .9) : wish(one))) continue;
+                if (!chance(Math.max(card.door, isQuestion ? (style === 'saver' && !isCheap(one.prices) ? .3 : .9) : wish(one)))) continue;
                 if (!await click(card)) continue;
                 if (!card.item.isSelectableMultiple) continue;
                 const most = card.item.isMultipleUseVariable ? Math.min(50, card.item.numMultipleTimesPluss ?? 1) : 5;
@@ -371,8 +382,82 @@ export async function openGame(project: any) {
         tally.plays.set(run, { style, seed, code: getSelectedObjectId(), size: cards.filter((card) => card.item.isActive).length });
     }
 
+    /** Takes the cards of a build one by one as a player could, whatever order they are named in; tells which of them cannot be had, and why. */
+    async function follow(picks: Pick[]): Promise<Followed> {
+        Math.random = dice(1);
+        const waiting = new Map(picks.map((pick) => [pick.id, pick])), refused = new Map<string, Refused>(), pressed = new Set<string>();
+        const use = async (item: AnyChoice, row: Row) => {
+            const before = item.multipleUseVariable, options = { linkedObjects: [] };
+            await act(() => item.isSelectableMultiple ? selectedOneMore(item, row, options) : selectObject(item, row, options));
+            const isTaken = item.isSelectableMultiple ? item.multipleUseVariable !== before : item.isActive;
+            if (isTaken) await closeRows();
+            return isTaken;
+        };
+        function wallOf(item: AnyChoice, row: Row): Omit<Refused, 'id'> | undefined {
+            if (!checkRequirements(row.requireds)) return { how: 'row', by: blame(row.requireds) };
+            if (item.isNotSelectable || row.isInfoRow) return { how: 'hand' };
+            const parent = item.parentId ? choiceMap.get(item.parentId)?.choice : undefined;
+            if (parent && !parent.isActive) return { how: 'needs', by: [`+${parent.id}`] };
+            if (!checkRequirements(item.requireds)) return { how: 'needs', by: blame(item.requireds) };
+            if (row.allowedChoices > 0 && row.currentChoices >= row.allowedChoices && countsInRow(item) && !item.isActive) return { how: 'full' };
+            const price = shortOf(item, pricesOf(item));
+            if (price) return { how: 'dear', point: price.point, price: round(price.cost), left: round(sumOf(price.point)) };
+        }
+        /** The next page or the button of a row, the first that is there. A page may close behind the player, so only when nothing is left to do on it. */
+        const goOn = async () => {
+            for (const { row, cards } of places) {
+                if (row.isButtonRow && !pressed.has(row.id) && checkRequirements(row.requireds)) {
+                    pressed.add(row.id);
+                    await press(row);
+                    return true;
+                }
+                const next = cards.find(({ id, item, door }) => door === 1 && !pressed.has(id) && !item.isActive && !wallOf(item, row));
+                if (!next) continue;
+                pressed.add(next.id);
+                await use(next.item, row);
+                return true;
+            }
+            return false;
+        };
+        for (let isMoving = true; isMoving;) {
+            isMoving = false;
+            for (const [id, { uses }] of waiting) {
+                const place = choiceMap.get(id);
+                if (!place) { refused.set(id, { id, how: 'gone' }); waiting.delete(id); continue; }
+                const { choice: item, row } = place, isDone = () => item.isSelectableMultiple ? item.multipleUseVariable >= uses : item.isActive;
+                while (!isDone()) {
+                    const wall = wallOf(item, row);
+                    // Its page is closed by now: what was wrong while it was open says more.
+                    if (wall) {
+                        const known = refused.get(id);
+                        if (!known || wall.how !== 'row' || (known.how === 'row' && wall.by!.length < known.by!.length)) refused.set(id, { id, ...wall });
+                        break;
+                    }
+                    if (!await use(item, row)) { refused.set(id, { id, how: 'dead' }); break; }
+                    isMoving = true;
+                }
+                if (isDone()) { waiting.delete(id); refused.delete(id); }
+            }
+            isMoving ||= await goOn();
+        }
+        // Another card has taken it away again.
+        for (const { id } of picks) if (!refused.has(id) && !choiceMap.get(id)!.choice.isActive) refused.set(id, { id, how: 'lost' });
+        return { code: getSelectedObjectId(), taken: [...activatedMap.keys()].filter((id) => choiceMap.has(id)), refused: picks.flatMap(({ id }) => refused.get(id) ?? []), left: Object.fromEntries(app.pointTypes.map((point) => [point.id, round(point.startingSum)])) };
+    }
+
     return {
         tally,
+        async follow(picks: Pick[]): Promise<Followed> {
+            try {
+                const done = await follow(picks);
+                await act(() => cleanActivated());
+                if (fingerprint() !== atRest) await load();
+                return done;
+            } catch {
+                await load();
+                return { code: '', taken: [], refused: picks.map(({ id }) => ({ id, how: 'dead' })), left: {} };
+            }
+        },
         /** The code of a play that goes on from `code`. */
         async playOn(code: string, style: Style, seed: number) {
             await play(0, style, seed, code);
@@ -391,6 +476,18 @@ export async function openGame(project: any) {
     };
 }
 const round = (value: number) => Math.round(value * 100) / 100;
+
+/** "Sandbox mode, +1000": gives five times what the next card gives and twice the start. A way around the game, not a card of it. */
+function cheatsOf(project: any): Set<string> {
+    const gifts = new Map<string, { id: string; value: number }[]>();
+    for (const { item } of itemsOf(project)) for (const score of item.scores ?? []) if (priceOf(score) < 0) gifts.set(score.id, [...gifts.get(score.id) ?? [], { id: item.id, value: -priceOf(score) }]);
+    const found = new Set<string>();
+    for (const [id, list] of gifts) {
+        const point = project.pointTypes?.find((one: any) => one.id === id), begin = Number(point?.initValue ?? point?.startingSum) || 0, [most, ...others] = list.sort((a, b) => b.value - a.value);
+        if (begin > 0 && others.length >= 3 && most.value >= others[0].value * 5 && most.value >= begin * 2) found.add(most.id);
+    }
+    return found;
+}
 
 /** What an unmet list of requirements lacks: "+id" is needed, "-id" is in the way. */
 function blame(list: Requireds[], depth = 0): string[] {

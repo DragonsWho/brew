@@ -8,7 +8,7 @@
 //   const prices = priceTable(project);              // needs no play
 export * from './types';
 export { authorProject } from './project';
-export { play, playOn } from './play';
+export { follow, play, playOn } from './play';
 export { findings } from './findings';
-export { unsurePoints } from './money';
+export { isOnBar, unsurePoints } from './money';
 export { priceTable, type PriceTable } from './prices';

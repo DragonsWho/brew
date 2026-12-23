@@ -1,7 +1,7 @@
 // What an author should look at, said from the plays (Stats) and from the project itself. A false alarm costs more than a silence:
 // each kind asks for much, and what a story does on purpose (hidden helpers, one variant shown of many) is left out.
 import { choiceName, rowName } from '$lib/store/editor/labels';
-import { itemsOf, priceOf } from './money';
+import { isOnBar, itemsOf, priceOf } from './money';
 import { median, priceTable } from './prices';
 import type { CardStats, Finding, PointStats, Stats } from './types';
 
@@ -21,7 +21,7 @@ export function findings(all: Stats, project: any): Finding[] {
     const played = new Map(stats.points.map((point) => [point.id, point]));
     const card = (id: string) => `“${short(choiceName(items.get(id) as any))}”`, row = (id: string) => `“${short(rowName(rows.get(id) as any))}”`;
     const pointName = (id: string) => (points.get(id)?.name || points.get(id)?.beforeText || points.get(id)?.afterText || 'points').replace(/<[^>]*>/g, '').replace(/[\s:]+$/, '').trim() || 'points';
-    const isTold = (id: string) => { const point = points.get(id); return !!point && !point.isNotShownPointBar && !!(point.name || point.beforeText || point.afterText); };
+    const isTold = (id: string) => { const point = points.get(id); return !!point && isOnBar(point) && !!(point.name || point.beforeText || point.afterText); };
     const list = (ids: string[], name: (id: string) => string) => ids.length < 4 ? ids.map(name).join(', ') : `${ids.slice(0, 3).map(name).join(', ')} and ${ids.length - 3} more`;
     const share = (n: number, of: number) => of ? n / of : 0;
     const prices = priceTable(project, stats);
@@ -52,7 +52,7 @@ export function findings(all: Stats, project: any): Finding[] {
     unreached();
     const loose: string[] = [], still: string[] = [];
     for (const point of stats.points) if (isTold(point.id)) money(point);
-    if (loose.length) out.push({ kind: 'no-floor', weight: 20, ids: loose, text: `The game lets players spend more ${list(loose, pointName)} than they have.`, why: 'Nothing holds these points at zero. Fine if your players are to count for themselves.' });
+    if (loose.length) out.push({ kind: 'no-floor', weight: 20, ids: loose, text: `${list(loose, (id) => `“${short(pointName(id))}”`)} can go below zero: a player may spend more than there is.`, why: 'If that is not meant, take away “Can go below zero” in the settings of the points.' });
     if (still.length) out.push({ kind: 'unused-points', weight: 30, ids: still, text: `${list(still, (id) => `“${short(pointName(id))}”`)} on the point bar never ${still.length > 1 ? 'change' : 'changes'}.`, why: 'No card gives or takes these points, and no rule asks for them.' });
     prices.cards.filter((one) => one.isOutlier && played.get(one.point)?.isMoney && isTold(one.point)).forEach(priceTag);
     freeCards();
@@ -176,7 +176,7 @@ export function findings(all: Stats, project: any): Finding[] {
             }
         }
         if (point.start > 0 && table.givers >= 4 && point.most >= point.start * 2 && !isToken(point.id)) out.push({
-            kind: 'free-lunch', weight: 32, ids: [point.id], text: `${gold}: cards that give some can bring ${number(point.most)} more to a player who begins with ${number(point.start)}.`, why: `${table.givers} cards give ${name}. Set the prices for those who take many of them and for those who take none.`,
+            kind: 'free-lunch', weight: 32, ids: [point.id], text: `Players begin with ${number(point.start)} ${gold}, and one of them got ${number(point.most)} more on the way.`, why: `${table.givers} cards give ${name}. Who takes many of them can pay for nearly everything, who takes none for little: look at your prices with both in mind.`,
         });
         if (point.start > 0 && !points.get(point.id)!.belowZeroNotAllowed && asking.length >= 2 && table.costs > point.start && !guarded.has(point.id)) loose.push(point.id);
     }

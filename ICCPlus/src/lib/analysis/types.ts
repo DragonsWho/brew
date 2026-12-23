@@ -117,6 +117,8 @@ export type Stats = {
     isCut: boolean;
     /** Plays the engine did not finish: they do not count. */
     broken: number;
+    /** The last section most players reached, when a large part of the game lies behind it, and how many went on. */
+    lost?: { row: string; n: number };
     cards: CardStats[];
     rows: RowStats[];
     points: PointStats[];
@@ -142,3 +144,11 @@ export type FindingKind =
     /** Two things a card needs are never taken together. */ | 'never-together'
     /** The only card without a price in its row. */ | 'free-card'
     /** A card that shuts much of the game. */ | 'closer';
+
+/** A card of a build that somebody has thought up, and how often. */
+export type Pick = { id: string; uses: number };
+/** `row`: its section is not shown; `hand`: cannot be clicked; `needs`: its rules (`by`: "+id" is lacking, "-id" is in the way); `full`: the row allows no more;
+ *  `dear`: costs `price`, `left` are there; `lost`: another card took it away again; `dead`: a click does nothing; `gone`: not in the game. */
+export type Refused = { id: string; how: 'row' | 'hand' | 'needs' | 'full' | 'dear' | 'lost' | 'dead' | 'gone'; by?: string[]; point?: string; price?: number; left?: number };
+/** `code`: a build code of what could be had; `left`: point type → what is left. */
+export type Followed = { code: string; taken: string[]; refused: Refused[]; left: Record<string, number> };

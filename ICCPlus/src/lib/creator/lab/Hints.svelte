@@ -1,5 +1,6 @@
 <!-- What the editor itself has to say of the game: broken rules first, then what the automatic players have run into. -->
 <TrialBar />
+{#if groups.length}<h4>Broken rules</h4>{/if}
 {#each groups as [text, list] (text)}
     {#if list.length < 4}
         {#each list as problem, i (i)}<div class="hint bad"><button onclick={() => showCard(problem.id)}><b>{problem.name}</b><small>{text}</small></button></div>{/each}
@@ -9,6 +10,7 @@
         </details>
     {/if}
 {/each}
+{#if trial.hints.length}<h4>What the players ran into</h4><p class="lead">Worth a look, not always a mistake: you may have meant it so.</p>{/if}
 {#each trial.hints.slice(0, isLong ? undefined : 12) as hint, i (i)}
     {@const example = hint.example === undefined ? undefined : trial.stats?.examples[hint.example]}
     <div class="hint">
@@ -36,6 +38,8 @@
 </script>
 
 <style>
+    h4 { margin:16px 0 6px; font:600 14px/1.4 system-ui; }
+    .lead { margin:-4px 0 8px; font-size:13px; opacity:.8; }
     .hint { display:flex; align-items:center; gap:6px; border-top:1px solid #8883; }
     button { border:0; border-radius:8px; background:transparent; color:inherit; font:inherit; }
     .hint > button:first-child { flex:1; min-width:0; padding:9px 6px; text-align:left; overflow-wrap:anywhere; }

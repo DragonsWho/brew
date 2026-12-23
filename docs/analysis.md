@@ -20,6 +20,11 @@ Six kinds, top to bottom, then a second look at what has opened. Rows with 1–3
 answers. Row buttons and "deselect when requirements are not met" of a row are done here as `ViewRow` does them.
 `money.ts` decides which points are a budget. Where it cannot know, the panel asks the author once (`unsurePoints`, answer in `point.editorIsBudget`). Many games do not hold points at zero: players then hold themselves. Points that start at 0 and
 may go below are a budget only if the first row that names them gives some. "Needs at least 0 of these points" counts as a price, not a rule.
+A free card that a row waits for turns the page ("Next"): alone in its row it is always pressed, else nearly always (`door`). A card that gives five
+times what the next one gives and twice the start is a sandbox mode: left alone (`cheatsOf`). `stats.lost`: most players did not come to a large
+last part; the panel says so, the hints about it rest on few plays.
+
+`follow(project, builds)` takes given builds instead: all that is wanted on a page first, then the next page, since pages may close behind the player.
 Not played: conversations in a card (`talk`), rows that play copies, cards that clear everything (nobody restarts on purpose).
 
 ## Hints (`findings.ts`)
