@@ -1,0 +1,110 @@
+<!-- Test and balance: the play on the page section by section, test builds (test-play.svelte.ts). -->
+<SideDrawer title="Test and balance" width={420} {onclose}>
+    <div class="test">
+        <div class="now">
+            <span>{count ? `${count} taken` : 'Nothing is taken'}</span>
+            {#if count}<button disabled={play.isBusy} onclick={clearPlay}>Clear</button>{:else if play.last}<button disabled={play.isBusy} onclick={bringBack}>Bring back</button>{/if}
+            <button class="main" onclick={onpreview}>▶ {count ? 'Play from here' : 'Play'}</button>
+        </div>
+
+        <h4>Test builds</h4>
+        {#each testBuilds() as build (build.id)}
+            <div class="build" class:here={isPlayed(build)}>
+                <input aria-label="Name of the test build" value={build.name} onchange={(e) => { const name = e.currentTarget.value.trim(); if (name) build.name = name; else e.currentTarget.value = build.name; }} />
+                <button disabled={play.isBusy} onclick={() => load(build)}>Load</button>
+                <button class="x" aria-label="Delete {build.name}" title="Delete" onclick={() => dropBuild(build.id)}>×</button>
+            </div>
+        {/each}
+        <div class="two">
+            <button disabled={!count || testBuilds().some(isPlayed)} onclick={() => keepBuild()}>+ Keep this play</button>
+            <button aria-expanded={isPasting} onclick={() => isPasting = !isPasting}>From a player’s code…</button>
+        </div>
+        {#if isPasting}<textarea rows="3" aria-label="Build code" placeholder="A build code of a player" {@attach (field) => field.focus()} oninput={(e) => paste(e.currentTarget.value)}></textarea>{/if}
+        {#if note}<p class="note">{note}</p>{/if}
+
+        <h4>Section by section
+            {#if points.length > 1}<select aria-label="Points" bind:value={shown}>{#each points as point (point.id)}<option value={point.id}>{point.name || point.id}</option>{/each}</select>
+            {:else if points.length}<span>{points[0].name}</span>{/if}
+        </h4>
+        <ol>
+            {#each list as { row, at, cards, left, isBehind } (row.id)}
+                <li class:behind={isBehind} class:here={row.id === play.stage}>
+                    <button disabled={play.isBusy || !count && !play.rest} title="Show the play as it is after this section" onclick={() => { void stageTo(row); show(at); }}>
+                        <span class="name">{rowName(row)}<small>{cards.length ? cards.join(', ') : isBehind ? 'not yet' : 'nothing taken'}</small></span>
+                        {#if point}<span class="left" class:minus={left[point.id] < 0}><i style:width="{most ? Math.max(0, left[point.id]) / most * 100 : 0}%"></i><b>{isBehind ? '' : left[point.id]}</b></span>{/if}
+                    </button>
+                </li>
+            {/each}
+        </ol>
+        {#if play.stage}<button class="wide" disabled={play.isBusy} onclick={() => stageTo()}>Go on to the end</button>{/if}
+    </div>
+</SideDrawer>
+
+<script lang="ts">
+    import { app } from '$core/store/state/app.svelte';
+    import { rowName } from '$lib/store/editor/labels';
+    import { bringBack, clearPlay, countTaken, dropBuild, isPlayed, keepBuild, loadPlay, play, sections, stageTo, testBuilds, unknownIn, type TestBuild } from '$lib/store/editor/test-play.svelte';
+    import SideDrawer from './SideDrawer.svelte';
+
+    let { onclose, onpreview }: { onclose: () => void; onpreview: () => void } = $props();
+    const count = $derived(countTaken()), list = $derived(sections());
+    // Those the player looks at come first.
+    const points = $derived(app.pointTypes.filter((point) => !point.editorMemory).toSorted((a, b) => Number(!!a.isNotShownPointBar) - Number(!!b.isNotShownPointBar)));
+    let shown = $derived(points[0]?.id ?? '');
+    const point = $derived(points.find(({ id }) => id === shown)), most = $derived(point ? Math.max(0, point.initValue ?? 0, ...list.map(({ left }) => left[point.id])) : 0);
+
+    let isPasting = $state(false), note = $state('');
+    function told(code: string) {
+        const lost = unknownIn(code);
+        note = lost ? `${lost} ${lost === 1 ? 'card of it is' : 'cards of it are'} not in this game any more.` : '';
+    }
+    function load(build: TestBuild) {
+        told(build.code);
+        void loadPlay(build.code);
+    }
+    async function paste(text: string) {
+        const code = text.trim();
+        if (!code) return;
+        if (unknownIn(code) === code.split(',').length) return void (note = 'This is not a build of this game.');
+        told(code);
+        await loadPlay(code);
+        keepBuild();
+        isPasting = false;
+    }
+    const show = (at: number) => document.getElementById('studio-row-' + at)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+</script>
+
+<style>
+    .test { padding:2px 16px 24px; font:14px/1.4 system-ui; }
+    h4 { display:flex; align-items:center; gap:8px; margin:20px 0 8px; font:600 14px/1.4 system-ui; }
+    h4 span { opacity:.7; font-weight:400; }
+    h4 select { height:28px; max-width:180px; margin-left:auto; }
+    button, select, input, textarea { border:0; border-radius:8px; background:var(--input); color:inherit; font:inherit; }
+    button { min-height:34px; padding:0 12px; }
+    button:hover:not(:disabled) { background:color-mix(in srgb, var(--input), currentColor 12%); }
+    button:disabled { opacity:.5; }
+    .now, .build, .two { display:flex; align-items:center; gap:6px; }
+    .now span { flex:1; font-weight:600; }
+    .main, .main:hover:not(:disabled) { background:var(--action); color:#fff; }
+    .build { margin-bottom:5px; }
+    .build input { flex:1; min-width:0; height:34px; padding:0 10px; background:transparent; }
+    .build input:hover, .build input:focus { background:var(--input); }
+    .build.here input { font-weight:600; box-shadow:inset 3px 0 var(--action); }
+    .x { padding:0 10px; background:transparent; }
+    .two button { flex:1; background:transparent; box-shadow:inset 0 0 0 1px #8886; }
+    textarea { width:100%; margin-top:6px; padding:8px 10px; resize:vertical; }
+    .note { margin:8px 0 0; }
+    ol { margin:0; padding:0; list-style:none; }
+    li button { display:flex; align-items:center; gap:10px; width:100%; padding:6px 10px; border-radius:0; background:transparent; border-top:1px solid #8883; text-align:left; }
+    li button:disabled { opacity:1; }
+    .behind { opacity:.5; }
+    li.here button { box-shadow:inset 3px 0 var(--action); }
+    .name { flex:1; min-width:0; }
+    .name, small { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    small { display:block; font-size:12.5px; opacity:.75; }
+    .left { position:relative; flex:none; width:96px; height:22px; border-radius:5px; background:#85889426; overflow:hidden; }
+    .left i { position:absolute; inset:0 auto 0 0; background:var(--accent); opacity:.4; transition:width .2s; }
+    .left b { position:relative; display:block; padding-right:7px; text-align:right; font-weight:600; line-height:22px; }
+    .minus b { color:#c62839; }
+    .wide { width:100%; margin-top:8px; }
+</style>

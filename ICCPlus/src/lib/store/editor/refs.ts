@@ -43,6 +43,7 @@ function renameField(node: any, key: string, map: Map<string, string> | undefine
 export function renameRefs(node: any, renamed: Renamed) {
     if (!node || typeof node !== 'object' || !Object.values(renamed).some((map) => map.size)) return;
     walk(node, renamed);
+    for (const build of node.editorBuilds ?? []) build.code = `${build.code ?? ''}`.split(',').map((entry: string) => entry.replace(/^[^/]+|(?<=\/(?:RND|AND)#)[^/:]+(?=\/|$)/g, (id) => renamed.choice?.get(id) ?? renamed.row?.get(id) ?? id)).join(',');
 }
 function walk(node: any, renamed: Renamed) {
     if (Array.isArray(node)) {

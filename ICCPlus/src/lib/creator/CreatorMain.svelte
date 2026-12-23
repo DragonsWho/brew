@@ -4,9 +4,9 @@
 <div bind:clientWidth={width} class="ab-0{app.styling.isBackgroundOverlay ? ' bg-overlay' : ''}" style={pageStyle()}>
     <div class="fadeOverlay" style={fadeStyle()}></div>
     {#if preview}
-        <button class="studio-return" onclick={() => preview = false}>Back to editor</button>
+        <button class="studio-return" onclick={endPreview}>Back to editor</button>
     {:else if studio}
-        <StudioNav onpreview={() => preview = true} bind:focus primary={upperMenuCompoenet} secondary={lowerMenuCompoenet} />
+        <StudioNav onpreview={() => startPreview(true)} ontest={lab('test-panel') ? () => currentDialog = 'test' : undefined} bind:focus primary={upperMenuCompoenet} secondary={lowerMenuCompoenet} />
         {#if floating && !focus && mainDiv && !paint.on}
             <InsertTools canvas={mainDiv} {insertRow} />
         {/if}
@@ -72,6 +72,10 @@
     {#if bCreatorMode && !preview && lab('quick-prices')}<PriceEditor />{/if}
     {#if barEdit}<PointEditor />{/if}
     {#if floating && rowEdit.open}{#key rowEdit.open}<RowPanel {...rowEdit.open} onclose={() => rowEdit.open = undefined} />{/key}{/if}
+    {#if floating && !paint.on && !form.open && lab('test-panel')}
+        {#if currentDialog === 'test'}<TestPanel onclose={() => currentDialog = 'none'} onpreview={() => { currentDialog = 'none'; startPreview(false); }} />
+        {:else}<PlayPill onopen={() => currentDialog = 'test'} />{/if}
+    {/if}
     {#if floating && cardPick.open}<PickCards choice={cardPick.open.choice} key={cardPick.open.key} done={() => { const { row, choice, at } = cardPick.open!; cardEdit.open = { row, choice, at }; cardPick.open = undefined; }} />{/if}
     {#if floating && cardEdit.open}{#key cardEdit.open}<CardPanel {...cardEdit.open} onclose={() => cardEdit.open = undefined} />{/key}{/if}
     {#if floating && !paint.on && !rule.data && !preview && lab('loose-cards')}<LooseCards />{/if}
@@ -277,6 +281,9 @@
     import { showPlacement } from './lab/placement-motion';
     import { lab, labEnabled } from './lab/flags.svelte';
     import InsertTools from './lab/InsertTools.svelte';
+    import PlayPill from './lab/PlayPill.svelte';
+    import TestPanel from './lab/TestPanel.svelte';
+    import { clearPlay, loadPlay, whole } from '$lib/store/editor/test-play.svelte';
     import PickCards from './lab/PickCards.svelte';
     import PriceEditor from './lab/PriceEditor.svelte';
     import PointEditor from './lab/PointEditor.svelte';
@@ -334,6 +341,17 @@
     }
     let focus = $state(false);
     let preview = $state(false);
+    // The menu shows the game as a player meets it, with nothing taken; what was taken in the editor comes back afterwards.
+    let before = '';
+    async function startPreview(isClean: boolean) {
+        before = isClean && lab('test-panel') ? whole() : '';
+        preview = true;
+        if (before) await clearPlay();
+    }
+    async function endPreview() {
+        preview = false;
+        if (before) await loadPlay(before);
+    }
     const welcome = $derived((lab('studio') && currentComponent.value === 'appMain') ||
         (lab('first-row') && !app.rows.length));
 
@@ -372,7 +390,7 @@
 
     function escapeMode(event: KeyboardEvent) {
         if (event.key !== 'Escape' || currentDialog !== 'none' || document.querySelector('.mdc-dialog--open')) return;
-        if (preview) preview = false;
+        if (preview) endPreview();
         else focus = false;
     }
 
@@ -541,7 +559,7 @@
         icon: 'mdi mdi-clipboard-list'
     }]);
     
-    let currentDialog = $state<'none' | 'appFeature' | 'appDesign' | 'appSaveLoad' | 'appBuildForm' | 'appIdSearch' | 'dlgBackpack' | 'appRowList' | 'appGlobalSettings' | 'appSearchForm'>('none');
+    let currentDialog = $state<'none' | 'test' | 'appFeature' | 'appDesign' | 'appSaveLoad' | 'appBuildForm' | 'appIdSearch' | 'dlgBackpack' | 'appRowList' | 'appGlobalSettings' | 'appSearchForm'>('none');
     let { bCreatorMode }: { bCreatorMode: boolean } = $props();
     $effect.pre(takeOver);
     const barEdit = $derived(bCreatorMode && !preview && lab('point-bar') ? { isOnBar: barPoints.isOnBar, point: barPoints.barPoint, end: barPoints.barEnd } : undefined);

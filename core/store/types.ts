@@ -1087,6 +1087,8 @@ export type App = {
     editorSkin?: object,
     /** Editor only: frames of the author that others have replaced. */
     editorMySkins?: object[],
+    /** Plays the author keeps to test the game with (test-play.svelte.ts). */
+    editorBuilds?: object[],
     /** Editor only: the author's text styles; the page gets them as CSS. */
     textStyles?: object[],
     /** Editor only: how the palette of the game was made (palette.ts). */

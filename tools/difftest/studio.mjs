@@ -176,6 +176,33 @@ async function startOfGame(base) {
     assert.match(await demo.evaluate(() => document.activeElement.getAttribute('aria-label')), /title/);
     await demo.keyboard.press('Escape');
     assert.match((await item('gives')).text, /<span data-not="if-1">Nothing <span data-if="if-2">at all<\/span><\/span>$/);
+    // Test and balance: one click clears and brings back, a play is kept, goes back to a section and on.
+    const pill = demo.locator('.play-pill'), test = demo.locator('.test'), pointsNow = () => demo.evaluate(() => window.debugApp.pointTypes.map((x) => x.startingSum).join());
+    const click = (id) => demo.locator(`[data-card=${id}]`).click({ position: { x: 20, y: 60 } });
+    if (await pill.count()) await pill.getByRole('button', { name: 'Clear what is taken' }).click();
+    const empty = await pointsNow();
+    await click('gives');
+    await click('mage');
+    await pill.getByRole('button', { name: '2 taken' }).waitFor(); // a click waits whether it becomes a double one
+    const full = await pointsNow();
+    await pill.getByRole('button', { name: 'Clear what is taken' }).click();
+    assert.equal(await pointsNow(), empty);
+    await pill.getByRole('button', { name: 'Bring back' }).click();
+    await pill.getByRole('button', { name: '2 taken' }).click();
+    assert.equal(await pointsNow(), full);
+    await test.getByRole('button', { name: '+ Keep this play' }).click();
+    assert.equal(await test.getByLabel('Name of the test build').inputValue(), 'Gives, Mage');
+    await test.locator('li button', { hasText: 'Prices' }).click();
+    await test.getByText('1 taken').waitFor();
+    await test.getByRole('button', { name: 'Go on to the end' }).click();
+    await test.getByText('2 taken').waitFor();
+    await test.getByRole('button', { name: 'Clear', exact: true }).click();
+    await test.getByRole('button', { name: 'Load' }).click();
+    await test.getByText('2 taken').waitFor();
+    // The game as a player meets it, and back to what was taken.
+    await test.getByRole('button', { name: 'Clear', exact: true }).click();
+    await test.getByRole('button', { name: 'Delete Gives, Mage' }).click();
+    await demo.getByRole('complementary', { name: 'Test and balance' }).getByRole('button', { name: 'Done' }).click();
     // Another price while some card is taken: chosen by a click, then the amount.
     const costs = demo.locator('[data-card=costs]'), amounts = async () => (await item('costs')).scores.map((one) => [one.value, one.requireds.map((req) => (req.required ? '' : 'not ') + req.reqId).join()]);
     const plainPrice = await amounts();
