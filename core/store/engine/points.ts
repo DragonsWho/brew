@@ -256,7 +256,9 @@ export async function selectCalculateScore(localChoice: AnyChoice, tmpScores: Ma
     for (const score of localChoice.scores) {
         if (isMultiple && !score[key]) score[key] = []; // read back below: the stored array is a proxy
         const uses = isMultiple ? score[key]! : [];
-        if (!checkRequirements(score.requireds) || (isMultiple ? uses[selNum] : score.isActive)) continue;
+        // Below zero the mark means the opposite: the use has given its points, and coming back takes them again.
+        const isDone = !isMultiple ? score.isActive : isPos ? uses[selNum] : !uses[selNum];
+        if (isDone || (isPos || !isMultiple) && !checkRequirements(score.requireds)) continue;
         const point = pointTypeMap.get(score.id);
         if (!point) continue;
 
