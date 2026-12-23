@@ -55,7 +55,7 @@ dir_of() { [ "$1" = editor ] && echo "$ROOT/ICCPlus" || echo "$ROOT/ICCPlus_View
 step() { printf '%-8s %-10s ' "$1" "$2"; }
 
 # ---- stage 1: types of both apps next to the builds (viewer first: the editor packs its zips) ----
-types() { (cd "$(dir_of "$1")" && npx svelte-check --tsconfig ./tsconfig.app.json --output machine) >"$LOGS/$1-types.log" 2>&1; }
+types() { (cd "$(dir_of "$1")" && { npx svelte-check --tsconfig ./tsconfig.app.json --output machine; npx tsc -p tsconfig.node.json --noEmit; }) >"$LOGS/$1-types.log" 2>&1; }
 for app in $APPS; do types "$app" & done
 if [ $BUILD = 1 ]; then
   for app in $APPS; do
@@ -70,6 +70,7 @@ for app in $APPS; do
   own=$(grep -E '^[0-9]+ ERROR ' "$LOGS/$app-types.log" | grep -vEc '"(src/lib|../core)/custom/')
   vendored=$(grep -E '^[0-9]+ ERROR ' "$LOGS/$app-types.log" | grep -Ec '"(src/lib|../core)/custom/')
   if ! grep -q ' COMPLETED ' "$LOGS/$app-types.log"; then echo "FAIL: svelte-check did not finish"; FAIL+=("$app types")
+  elif grep -q 'error TS' "$LOGS/$app-types.log"; then echo "FAIL: vite.config.ts, as in the build on GitHub"; grep 'error TS' "$LOGS/$app-types.log" | head -3; FAIL+=("$app types of the build")
   elif [ "$own" -gt 0 ]; then
     echo "FAIL: $own errors outside vendored custom/"
     grep -E '^[0-9]+ ERROR ' "$LOGS/$app-types.log" | grep -vE '"(src/lib|../core)/custom/' | head -5 | cut -d' ' -f3-4 | sed 's/^/           /'
