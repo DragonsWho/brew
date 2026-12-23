@@ -1,0 +1,31 @@
+/* The Studio on a phone (phone.svelte.ts). Doubled classes and !important: over the scoped and inline styles of the components. */
+html:has(.studio-main, .studio-home) { overscroll-behavior-y:none; } /* a pull down would reload the page and close the editor */
+
+@media (max-width:650px) {
+    /* Windows beside a card, a price, a point: one sheet at the bottom, above the keyboard. */
+    html .side-panel.side-panel, html .price-editor.price-editor, html .point-editor.point-editor, html .rule-editor.rule-editor, html .pick-cards.pick-cards, html .talk-sheet.talk-sheet {
+        left:0 !important; right:0; top:auto !important; bottom:var(--under, 0px) !important; width:auto; max-width:none; max-height:min(58dvh, calc(var(--seen, 100dvh) - 20px));
+        overflow:auto; overscroll-behavior:contain; transform:none; border-radius:16px 16px 0 0; border-width:1px 0 0; box-shadow:0 -6px 26px #0005; padding-bottom:calc(14px + env(safe-area-inset-bottom));
+    }
+    html .price-editor.price-editor { padding:10px 10px calc(12px + env(safe-area-inset-bottom)); }
+    html .price-editor.price-editor .line { flex-wrap:wrap; gap:4px; }
+    html .price-editor.price-editor select { flex:1; max-width:none; min-width:80px; }
+    html .price-editor.price-editor :is(button, input, select) { height:42px; min-width:40px; }
+    html .side-panel.side-panel header { position:sticky; top:-6px; z-index:1; margin:0 -14px; padding:4px 8px 4px 14px; background:var(--panel); }
+    html .side-panel.side-panel header button { width:42px; height:42px; }
+    html .side-panel.side-panel section :is(button, select, input) { height:42px; }
+    html .found.found { bottom:calc(var(--under, 0px) + 64px); }
+    html .drawer.drawer, html .paint.paint { bottom:var(--under, 0px); padding-bottom:env(safe-area-inset-bottom); }
+    html .paint.paint { height:min(46dvh, calc(var(--seen, 100dvh) - 90px)); }
+    .open-tools.open-tools { transition:scale .15s; }
+    html:has(.side-panel, .price-editor, .point-editor, .rule-editor, .pick-cards, .talk-sheet, .drawer, .paint) .open-tools.open-tools, .typing .open-tools.open-tools { scale:0; }
+    /* The keyboard takes half of the screen: only what is being written stays. */
+    .typing :is(.play-pill, .pointBar, nav.studio-nav) { visibility:hidden; }
+}
+@media (hover:none) {
+    .in-place-text { touch-action:manipulation; }
+    /* A tap is a tap: Chrome would mark the word and offer to search for it. */
+    .studio-main [data-place-row] { -webkit-user-select:none; user-select:none; }
+    .studio-main [data-place-row] :is(input, textarea, [contenteditable=true]) { -webkit-user-select:text; user-select:text; }
+    .studio-main [data-card] { -webkit-tap-highlight-color:transparent; }
+}

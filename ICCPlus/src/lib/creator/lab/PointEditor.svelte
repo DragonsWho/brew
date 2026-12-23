@@ -61,6 +61,7 @@
     import { pricesIn, editWords, removePoint, setStart, wordsOf } from '$lib/store/editor/objects';
     import { untrack } from 'svelte';
     import PointForm from '../Features/PointForm.svelte';
+    import { isTouch } from './phone.svelte';
     import { pointEdit } from './price.svelte';
 
     const open = $derived(pointEdit.open);
@@ -100,7 +101,7 @@
         removePoint(point);
     }
     function focus(input: HTMLInputElement, isOn: boolean) {
-        if (!isOn) return;
+        if (!isOn || isTouch()) return;
         input.focus({ preventScroll: true });
         input.select();
     }

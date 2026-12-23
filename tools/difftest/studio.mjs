@@ -7,6 +7,7 @@ import path from 'node:path';
 import JSZip from 'jszip';
 import { chromium } from 'playwright-core';
 import { CHROME, CHROME_ARGS, MIME, ROOT } from './lib.mjs';
+import { onPhone } from './studio-phone.mjs';
 
 let server;
 async function serve(dir) {
@@ -868,7 +869,7 @@ try {
     assert.equal(await page.locator('.studio-home').count(), 0);
 
     url.search = 'lab=studio&without=new-page,demo-game,page-tools,features-panel,save-window'; // these start in startOfGame
-    const start = startOfGame(url.origin + url.pathname), keeping = drafts(url.origin + url.pathname), sharing = accounts(url.origin + url.pathname), taking = undoing(url.origin + url.pathname);
+    const start = startOfGame(url.origin + url.pathname), keeping = drafts(url.origin + url.pathname), sharing = accounts(url.origin + url.pathname), taking = undoing(url.origin + url.pathname), phoning = onPhone(browser, url.origin + url.pathname);
     start.catch(() => {}); // told at the end
     keeping.catch(() => {});
     sharing.catch(() => {});
@@ -1413,6 +1414,7 @@ try {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await newCard.evaluate(el => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
+    await page.getByRole('button', { name: 'Tools', exact: true }).click(); // on a narrow screen they are in a sheet
     await tool('Insert choice').click();
     const topSlot = page.getByRole('button', { name: 'Before choice 1 in row 1' });
     await topSlot.hover();
@@ -1430,7 +1432,16 @@ try {
         await page.waitForTimeout(150);
         held = await secondHeader.evaluate(el => { const r = el.getBoundingClientRect(); return Math.abs((r.top + r.bottom - innerHeight) / 2) < 4; }) ? held + 1 : 0;
     }
-    await tool('Insert row').dragTo(secondHeader);
+    await page.getByRole('button', { name: 'Tools', exact: true }).click(); // on a narrow screen they are in a sheet
+    // By hand: dragTo looks for the target before it moves, and the sheet closes only with the first movement.
+    await page.waitForFunction(() => !document.querySelector('aside.is-open')?.getAnimations().length);
+    const from = await tool('Insert row').boundingBox(), to = await secondHeader.boundingBox();
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(from.x + from.width / 2, from.y - 20, { steps: 4 });
+    await page.locator('aside.is-open').waitFor({ state: 'detached' });
+    await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 8 });
+    await page.mouse.up();
     await page.locator('#studio-row-3').waitFor();
     const withMiddle = await saveRows();
     assert.equal(withMiddle[0].id, placed[0].id);
@@ -1530,6 +1541,7 @@ try {
     await keeping;
     await sharing;
     await taking;
+    await phoning;
     assert.deepEqual(errors, []);
     console.log('same 1, DIFF 0; Studio walk-through passed');
 } catch (error) {

@@ -33,6 +33,7 @@
     let newGroup = $state('');
     $effect(() => { void onlyOneKey(); untrack(syncOnlyOnes); });
     let target = $state<Target>();
+    let isOpen = $state(false); // the sheet with the tools, on a phone
     let pointer: { x: number; y: number } | undefined;
 
     function select(next?: Mode) {
@@ -41,7 +42,7 @@
         if (press && canvas.hasPointerCapture(press.id)) canvas.releasePointerCapture(press.id);
         press = drag = undefined;
         target = pointer = hidden = price.moving = undefined;
-        clipboard = marks = false;
+        clipboard = marks = isOpen = false;
     }
     function pickStamp(next: Stamp) {
         select('stamp');
@@ -97,7 +98,7 @@
                 price.open = undefined;
                 price.moving = hidden?.choice;
             }
-            clipboard = marks = false;
+            clipboard = marks = isOpen = false;
         }
         drag = { x:e.clientX, y:e.clientY };
         if (mode === 'paste' || mode === 'price' || mode === 'pocket' || mode === 'stamp') aim(e);
@@ -250,29 +251,34 @@
     {/if}
     <div class="hint">
         {target?.label ?? (mode === 'stamp' && stamp ? `${nameOf(stamp)}: click cards` : mode === 'price' ? 'Choose a card' : mode === 'pocket' ? 'Drop it on its card or into the pocket there' : 'Choose a row or card')}
-        <button aria-label="Cancel placement" onclick={() => select()}>Esc ×</button>
+        <button aria-label="Cancel placement" onclick={() => select()}><kbd>Esc</kbd> ×</button>
     </div>
 {/if}
-<aside aria-label="Insert tools">
+{#if !isOpen && !mode}
+    <button class="open-tools" aria-label="Tools" onclick={() => isOpen = true}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16" stroke-linecap="round"/></svg></button>
+{:else if isOpen}
+    <button class="behind" aria-label="Close the tools" onclick={() => select()}></button>
+{/if}
+<aside aria-label="Insert tools" class:is-open={isOpen}>
     <button data-drag-tool="row" title="Insert row" aria-label="Insert row" aria-pressed={mode === 'row'} onclick={() => select('row')}>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18v8H3zM3 17h9m5-4v8m-4-4h8"/></svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18v8H3zM3 17h9m5-4v8m-4-4h8"/></svg><b>Row</b>
     </button>
     <button data-drag-tool="choice" title="Insert choice" aria-label="Insert choice" aria-pressed={mode === 'choice'} onclick={() => select('choice')}>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20H3V4h18v8M7 8h10M7 12h5m5 1v8m-4-4h8"/></svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20H3V4h18v8M7 8h10M7 12h5m5 1v8m-4-4h8"/></svg><b>Card</b>
     </button>
     {#if lab('quick-prices')}
         <button data-drag-tool="price" title="Insert price" aria-label="Insert price" aria-pressed={mode === 'price'} onclick={() => { pointId = price.lastPoint; select('price'); }}>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12V4h8l10 10-8 7zM7.5 8h.01" stroke-linecap="round"/></svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12V4h8l10 10-8 7zM7.5 8h.01" stroke-linecap="round"/></svg><b>Price</b>
         </button>
     {/if}
     {#if lab('paint')}
         <button title="Paint" aria-label="Paint" onclick={() => { select(); paint.on = true; }}>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 3L9.500 13.500M7 13.500c-3 0-3.500 2-3.500 4S3 20.500 2 21c5 .8 8-1 8-4 0-2-1.200-3.500-3-3.500z" stroke-linecap="round"/></svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 3L9.500 13.500M7 13.500c-3 0-3.500 2-3.500 4S3 20.500 2 21c5 .8 8-1 8-4 0-2-1.200-3.500-3-3.500z" stroke-linecap="round"/></svg><b>Look</b>
         </button>
     {/if}
     {#if lab('stamps')}
-        <button title="Mark cards" aria-label="Mark cards" aria-expanded={marks} aria-pressed={mode === 'stamp'} onclick={() => { const open = !marks && mode !== 'stamp'; select(); marks = open; }}>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h7zM20 13h-5a2 2 0 0 0-2 2v5"/></svg>
+        <button title="Mark cards" aria-label="Mark cards" aria-expanded={marks} aria-pressed={mode === 'stamp'} onclick={() => { const open = !marks && mode !== 'stamp', wasOpen = isOpen; select(); marks = open; isOpen = wasOpen; }}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h7zM20 13h-5a2 2 0 0 0-2 2v5"/></svg><b>Marks</b>
         </button>
     {/if}
     {#if marks}
@@ -292,8 +298,8 @@
             </form>
         </section>
     {/if}
-    <button title="Clipboard" aria-label="Clipboard" aria-expanded={clipboard} onclick={() => { const open = !clipboard; select(); clipboard = open; }}>
-        <i class="mdi mdi-clipboard-outline"></i>
+    <button title="Clipboard" aria-label="Clipboard" aria-expanded={clipboard} onclick={() => { const open = !clipboard, wasOpen = isOpen; select(); clipboard = open; isOpen = wasOpen; }}>
+        <i class="mdi mdi-clipboard-outline"></i><b>Clipboard</b>
         {#if app.tmpRequired?.length}<small>{app.tmpRequired.length}</small>{/if}
     </button>
     {#if clipboard}
@@ -351,9 +357,23 @@
     .marker { pointer-events:none; background:var(--accent); box-shadow:0 0 0 1px #fff9; }
     .paste { background:transparent; outline:3px solid var(--accent); outline-offset:-4px; }
     .hint { top:10px; left:50%; transform:translateX(-50%); width:max-content; max-width:90vw; padding-left:14px; gap:10px; pointer-events:none; }
+    kbd { font:inherit; }
     .hint button { white-space:nowrap; pointer-events:auto; }
+    .open-tools, .behind, aside > button > b { display:none; }
+    /* On a phone one button, and the tools in a sheet at the bottom: nothing lies over the page. */
     @media(max-width:650px) {
-        aside { top:auto; bottom:105px; transform:none; flex-direction:row; }
-        section { bottom:calc(100% + 6px); right:0; }
+        .open-tools { display:grid; place-items:center; position:fixed; z-index:49; right:12px; bottom:calc(68px + env(safe-area-inset-bottom)); width:46px; height:46px; padding:0; border-radius:50%; color:#fff; background:var(--action); box-shadow:0 2px 12px #0006; }
+        .behind, .behind:hover { display:block; position:fixed; z-index:61; inset:0; border-radius:0; background:#0004; }
+        aside { top:auto; right:0; bottom:var(--under, 0px); left:0; transform:none; display:none; padding:10px 10px calc(14px + env(safe-area-inset-bottom)); border-width:1px 0 0; border-radius:16px 16px 0 0; box-shadow:0 -6px 26px #0005; }
+        aside.is-open { display:grid; grid-template-columns:repeat(3, 1fr); gap:6px; max-height:70dvh; overflow:auto; }
+        aside > button { display:grid; justify-items:center; align-content:center; gap:5px; width:auto; height:66px; border-radius:10px; }
+        aside > button > b { display:block; font:500 13px/1.2 system-ui; }
+        small { right:calc(50% - 24px); }
+        section { position:static; order:1; grid-column:1 / -1; width:auto; padding:4px 6px; border:0; box-shadow:none; }
+        kbd { display:none; }
+    }
+    @media(max-width:650px) and (prefers-reduced-motion:no-preference) {
+        aside.is-open { animation:up .18s ease-out; }
+        @keyframes up { from { translate:0 40px; opacity:0; } }
     }
 </style>

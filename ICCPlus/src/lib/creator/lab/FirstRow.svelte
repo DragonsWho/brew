@@ -5,10 +5,35 @@
     import Looks from './Looks.svelte';
     import type { Look } from './looks';
     import { toggleTheme } from '$core/store/styling/styling';
+    import { account, isNewer, openFromAccount } from '$lib/store/editor/account.svelte';
+    import { beginAnew, drafts, openDraft } from '$lib/store/editor/drafts.svelte';
 
     const { start, load }: { start: (example: boolean, look?: Look) => void; load: () => void } = $props();
     let isChoosing = $state(false);
     const resume = $derived(app.rows.length > 0);
+    // After a reload (a phone does it by itself) nothing is open: the last game is one tap away.
+    const last = $derived(resume || !lab('save-window') ? undefined : drafts.list[0]);
+    let isLoading = $state(false);
+    let error = $state('');
+    async function goOn() {
+        if (resume) return start(false);
+        const there = account.list.find(({ id }) => id === last!.id);
+        isLoading = true;
+        error = '';
+        try {
+            await (there && isNewer(there) ? openFromAccount(there.id) : openDraft(last!.id));
+            start(false);
+        } catch (e) { error = (e as Error).message; }
+        isLoading = false;
+    }
+    /** The open game stays among the drafts. */
+    async function begin(look?: Look) {
+        error = '';
+        if (resume && !await beginAnew()) {
+            isChoosing = false;
+            error = 'There is no room to keep the open game. Save it as a file first.';
+        } else start(false, look);
+    }
 </script>
 
 <main class="studio-home" class:night={currentTheme.value === 'dark'}>
@@ -29,14 +54,21 @@
         {#if isChoosing}
             <div class="choosing">
                 <div class="lead"><button class="back" aria-label="Back" onclick={() => isChoosing = false}>←</button><b>Pick a look</b><span>Everything can be changed later.</span></div>
-                <Looks onpick={(look) => start(false, look)} blank={() => start(false)} />
+                <Looks onpick={(look) => void begin(look)} blank={() => void begin()} />
             </div>
         {:else}
         <div class="workspace">
             <div class="actions">
-                <button onclick={() => !resume && lab('new-page') ? isChoosing = true : start(false)}>
-                    <i class="mdi {resume ? 'mdi-pencil' : 'mdi-plus'}"></i>
-                    <span>{resume ? 'Continue editing' : 'New project'}<small>{resume ? 'Return to your current story' : lab('new-page') ? 'Pick a look and write' : 'Start with a blank row'}</small></span>
+                {#if resume || last}
+                    <button disabled={isLoading} onclick={goOn}>
+                        <i class="mdi mdi-pencil"></i>
+                        <span>Continue editing<small class="name">{last ? last.name : 'Return to your current story'}</small></span>
+                        <i class="mdi mdi-chevron-right"></i>
+                    </button>
+                {/if}
+                <button onclick={() => lab('new-page') ? isChoosing = true : void begin()}>
+                    <i class="mdi mdi-plus"></i>
+                    <span>New project<small>{lab('new-page') ? 'Pick a look and write' : 'Start with a blank row'}</small></span>
                     <i class="mdi mdi-chevron-right"></i>
                 </button>
                 <button onclick={load}>
@@ -49,6 +81,7 @@
                     <span>Help &amp; instructions<small>Editor guide and changelog</small></span>
                     <i class="mdi mdi-chevron-right"></i>
                 </button>
+                {#if error}<p role="alert">{error}</p>{/if}
             </div>
             {#if !resume && lab('first-row')}
                 <button class="demo" onclick={() => start(true)}>
@@ -86,7 +119,7 @@
         </div>
         {/if}
         <footer>
-            <span>Based on ICC+ {appVersion} · MeanDelay &amp; Wahaha303</span>
+            <span>By <a href="https://www.patreon.com/c/DragonsWhore" target="_blank" rel="noreferrer">DragonsWhore</a>, with Claude<br />Based on ICC+ {appVersion} · MeanDelay &amp; Wahaha303</span>
             <a href="https://github.com/dragonswho/cafeicc" target="_blank" rel="noreferrer">GitHub ↗</a>
         </footer>
     </section>
@@ -123,9 +156,13 @@
     footer { margin-top:22px; justify-content:space-between; gap:15px; font-size:13px; }
     .night footer, .night p { color:var(--muted); }
     a { color:inherit; text-decoration:none; }
+    footer span a { font-weight:600; text-decoration:underline; }
+    .name { max-width:260px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     a:hover { text-decoration:underline; }
     @media(max-width:680px) {
         section { max-width:420px; }
+        .lead { flex-wrap:wrap; gap:4px 12px; }
+        .lead span { flex-basis:100%; }
         .workspace { flex-direction:column; }
         .demo { width:100%; }
         .demo svg { height:122px; min-height:0; }

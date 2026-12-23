@@ -29,8 +29,10 @@
                     {:else}{@render rows('Choose a row', choice.scrollRowId ?? '', (id) => choice.scrollRowId = id)}{/if}
                 {:else if kind === 'back'}
                     <span>Background</span>
-                    <input type="color" aria-label="Color" value={(choice.changedBgColorCode ?? '#223355').slice(0, 7)} onchange={(e) => { choice.changedBgColorCode = e.currentTarget.value; delete choice.changeBgImage; delete choice.bgImage; }} />
+                    <button class="swatch" style:--swatch={(choice.changedBgColorCode ?? '#223355').slice(0, 7)} aria-label="Color" aria-expanded={isPicking} onclick={() => isPicking = !isPicking}></button>
                     <button class="pick" onclick={() => { choice.changeBgImage = true; pickImage(choice, 'bgImage'); }}>{#if choice.changeBgImage && choice.bgImage}<img src={choice.bgImage} alt="" />{:else}Picture{/if}</button>
+                    {#if isPicking}<div class="whole"><ColorPick value={(choice.changedBgColorCode ?? '#223355').slice(0, 7)} label="Background" hues={huesOf(recipe())} against={app.styling.rowBgColorIsOn ? undefined : [hexOf(app.styling.rowTitleColor)[0], hexOf(app.styling.rowTextColor)[0]]}
+                        onpick={(color) => { choice.changedBgColorCode = color; delete choice.changeBgImage; delete choice.bgImage; }} /></div>{/if}
                 {:else}<span>Clears all choices</span>{/if}
             </div>
             <button class="off" aria-label="Remove this" title="Remove" onclick={() => dropDeed(choice, kind)}>×</button>
@@ -75,13 +77,17 @@
     import { plainText } from '$core/store/text/html';
     import type { Choice } from '$core/store/types';
     import { addDeed, canAdd, cardsOf, deedsOf, dropDeed, forgetMemory, memories, othersOf, remember, remembered, setUses, toggleCard, type CardList } from '$lib/store/editor/deeds';
+    import { hexOf } from '$lib/store/editor/color';
+    import { huesOf, recipe } from '$lib/store/editor/palette';
     import { rowName } from '$lib/store/editor/labels';
     import { addWord } from '$lib/store/editor/lists';
     import { pickImage } from '$lib/store/editor/ui-misc';
 
+    import ColorPick from './ColorPick.svelte';
+
     let { choice, openAll, pickFor }: { choice: Choice; openAll: () => void; pickFor: (key: CardList) => void } = $props();
     const deeds = $derived(deedsOf(choice));
-    let isAdding = $state(false), isNaming = $state(false), memory = $state('');
+    let isAdding = $state(false), isNaming = $state(false), isPicking = $state(false), memory = $state('');
     const rowTitle = (id: string) => { const row = app.rows.find((one) => one.id === id); return row ? rowName(row) : id; };
 </script>
 
@@ -90,10 +96,11 @@
     .deed { display:flex; align-items:flex-start; gap:4px; margin-bottom:5px; padding:4px 4px 4px 10px; border-radius:8px; background:var(--input); }
     .what { flex:1; min-width:0; display:flex; flex-wrap:wrap; align-items:center; gap:4px 6px; }
     .what > span { line-height:26px; }
+    .what .swatch { width:40px; height:26px !important; border-radius:6px !important; background:var(--swatch) !important; box-shadow:inset 0 0 0 1px #8889; }
     .what :is(input, select, button) { height:26px !important; padding:0 6px; border-radius:6px !important; background:#85889430 !important; }
     .what select { max-width:170px; }
     input[type=number] { width:44px; text-align:center; }
-    input[type=color] { width:40px; padding:2px !important; }
+    .whole { flex:1 0 100%; min-width:0; }
     input[type=checkbox] { height:auto !important; }
     .wide { flex:1 1 110px; min-width:0; }
     .chip { display:inline-flex; align-items:center; gap:3px; max-width:100%; padding-left:9px; border-radius:13px; background:var(--action); color:#fff; }

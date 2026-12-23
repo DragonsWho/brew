@@ -4,7 +4,7 @@
 <span bind:this={node} class="in-place-text" class:in-place={canEdit} class:tight={canEdit && !hasBlocks} class:light-text={isLight} class:ghost={isGhost && isOn} contenteditable={isWriting} role={isWriting ? 'textbox' : undefined}
     aria-label="{kind} {prop === 'title' ? 'title' : 'text'}" data-hint="{'objects' in item ? 'Row' : 'Choice'} {prop === 'title' ? 'title' : 'text'}"
     title={!isOn || isWriting ? undefined : canEdit ? 'Double-click to write' : 'This text has HTML of its own: open the card for editing'}
-    onclick={() => { if (canEdit && !item[prop]) start(); }} ondblclick={start} oninput={write} onblur={(e) => { if (!inTools(e.relatedTarget)) finish(); }} onkeydown={key} onpaste={paste} oncopy={copy} oncut={copy}></span>
+    onclick={() => { if (canEdit && !item[prop] && !isTouch()) start(); }} ondblclick={start} oninput={write} onblur={(e) => { if (!inTools(e.relatedTarget)) finish(); }} onkeydown={key} onpaste={paste} oncopy={copy} oncut={copy}></span>
 <svelte:window onpointerdowncapture={isWriting ? outside : undefined} />
 
 <script lang="ts">
@@ -17,6 +17,7 @@
     import { readMarks, tidyRules, writeMarks } from '$lib/store/editor/text-marks';
     import { lab } from './flags.svelte';
     import { endEditingWithClick } from './card-click';
+    import { isTouch } from './phone.svelte';
     import { rule } from './rule.svelte';
     import { complain, writing } from './writing.svelte';
 
@@ -80,7 +81,7 @@
             const selection = getSelection()!;
             selection.collapse(at.startContainer, at.startOffset);
             // A double click marks the word, like everywhere.
-            if (e!.detail === 2) { selection.modify('move', 'backward', 'word'); selection.modify('extend', 'forward', 'word'); while (/\s$/.test(selection.toString())) selection.modify('extend', 'backward', 'character'); }
+            if (e!.detail === 2 && !isTouch()) { selection.modify('move', 'backward', 'word'); selection.modify('extend', 'forward', 'word'); while (/\s$/.test(selection.toString())) selection.modify('extend', 'backward', 'character'); }
         }
         else {
             getSelection()?.selectAllChildren(node);
@@ -203,7 +204,7 @@
     .in-place:empty:focus::before { content:attr(data-hint); opacity:.38; pointer-events:none; }
     .ghost.in-place:empty:not(:focus) { height:auto; min-height:1.2em; }
     .ghost.in-place:empty:not(:focus)::before { content:attr(data-hint); position:static; display:block; transform:none; padding:0; background:none; color:inherit; font:inherit; opacity:.38 !important; pointer-events:auto; cursor:text; }
-    :global(:is([data-card], .row-header):hover) .in-place:empty::before { opacity:.9; pointer-events:auto; }
+    @media (hover:hover) { :global(:is([data-card], .row-header):hover) .in-place:empty::before { opacity:.9; pointer-events:auto; } }
     :global(.is-away) { margin-inline:.3em; opacity:.38; text-decoration:underline dotted; }
     .in-place[contenteditable=true] :global(:is([data-if], [data-not])) { border-radius:3px; background:#4a90d92e; box-shadow:0 0 0 1px #4a90d980; }
     .in-place[contenteditable=true] :global([data-not]) { background:#d98a4a2e; box-shadow:0 0 0 1px #d98a4a80; }

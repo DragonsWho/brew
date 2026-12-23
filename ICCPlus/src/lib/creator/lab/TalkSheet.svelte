@@ -1,6 +1,6 @@
 <!-- A whole conversation of a card as one text, at the bottom; the card above it plays every change at once. -->
 <svelte:window onclickcapture={pick} onkeydown={(e) => { if (e.key === 'Escape') { if (isPicking) isPicking = false; else close(); } }} />
-<div bind:this={node} class="talk-sheet" class:aside={!!rule.data} role="dialog" aria-label="Dialogue">
+<div bind:this={node} class="talk-sheet" class:aside={!!rule.data} role="dialog" aria-label="Dialogue" tabindex="-1" onmousedown={keepFocus}>
     <header><b>Dialogue: {choiceName(choice)}</b>
         {#if isPicking}<span class="ask" role="status">Click the card it takes · Esc</span>{:else}
         <span class="tools">
@@ -30,6 +30,7 @@
     import { nameFor } from '$lib/store/editor/rule-text';
     import { readTalkText, writeTalk } from '$lib/store/editor/talk-text';
     import { newRule, offers, sayCondition, type Offer } from '$lib/store/editor/text-marks';
+    import { keepFocus } from './phone.svelte';
     import { rule } from './rule.svelte';
     import { talk } from './writing.svelte';
 

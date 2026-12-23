@@ -1,8 +1,10 @@
 <!-- The point bar while a game is made: drag points onto a card, double-click for their settings, + for new ones. -->
 {#snippet barPoint(point: PointType, view: Snippet<[PointType]>)}
     <!-- svelte-ignore a11y_no_static_element_interactions -->
+    <!-- svelte-ignore a11y_click_events_have_key_events -->
     <div class="bar-point" class:unseen={!checkPointEnable(point)} class:open={pointEdit.open?.point === point} data-drag-tool="price" data-price-point={point.id} data-point={point.id}
         title={`Drag onto a card to set a price. Double-click for settings.${checkPointEnable(point) ? '' : ' The player does not see these points now.'}`}
+        onclick={(e) => { if (isTouch()) pointEdit.open = { point, at: e.currentTarget.getBoundingClientRect() }; }}
         ondblclick={(e) => pointEdit.open = { point, at: e.currentTarget.getBoundingClientRect() }}>
         {@render view(point)}
     </div>
@@ -30,6 +32,7 @@
     import { app } from '$core/store/state/app.svelte';
     import { checkPointEnable } from '$core/store/engine/requirements';
     import { addPoint } from '$lib/store/editor/objects';
+    import { isTouch } from './phone.svelte';
     import { pointEdit } from './price.svelte';
 
     export { barPoint, barEnd };

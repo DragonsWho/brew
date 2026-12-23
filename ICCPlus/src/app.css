@@ -317,6 +317,26 @@ img {
     padding: 0;
     justify-content: space-around;
 }
+@media (max-width: 650px) {
+    /* Several kinds of points: the sides take what they need, the middle scrolls from its first point. */
+    .pointBar section.mdc-top-app-bar__section {
+        flex: 0 0 auto !important;
+        min-width: 0;
+        padding-left: 4px;
+        padding-right: 4px;
+    }
+    .pointBar section.pointbar-center--creator, .pointBar section.pointbar-center--viewer {
+        flex: 1 1 0 !important;
+        max-width: none;
+        padding: 0;
+        justify-content: safe space-around;
+    }
+    /* Margin and padding of a point are set on it twice. */
+    .pointbar-center--creator > div, .pointbar-center--viewer > div {
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+}
 .pointbar-icons {
     font-size: 32px;
     padding: 0px;

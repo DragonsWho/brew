@@ -85,7 +85,7 @@ const mix = (a: string, b: string, share: number): string => {
     return hexFrom([x[0] + (y[0] - x[0]) * share, x[1] + (y[1] - x[1]) * share, x[1] < .015 ? y[2] : x[2]]);
 };
 /** What the titles of the rows stand on. */
-const headOf = (p: Palette, s: Styling) => (s.rowBgColorIsOn ? isDarkColor(p.page) ? mix(p.card, p.accent, .25) : p.bar : p.page);
+export const headOf = (p: Palette, s: Styling) => (s.rowBgColorIsOn ? isDarkColor(p.page) ? mix(p.card, p.accent, .25) : p.bar : p.page);
 
 /** All color fields of the project. Fonts, shapes, widths and the author's pictures stay. */
 export function paletteStyle(p: Palette, s: Styling): Record<string, unknown> {

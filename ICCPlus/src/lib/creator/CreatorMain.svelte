@@ -281,6 +281,7 @@
     import { showPlacement } from './lab/placement-motion';
     import { lab, labEnabled } from './lab/flags.svelte';
     import InsertTools from './lab/InsertTools.svelte';
+    import { isTouch, watchKeyboard } from './lab/phone.svelte';
     import PlayPill from './lab/PlayPill.svelte';
     import TestPanel from './lab/TestPanel.svelte';
     import { clearPlay, loadPlay, whole } from '$lib/store/editor/test-play.svelte';
@@ -359,6 +360,7 @@
         currentComponent.value = 'appCyoaCreator';
         if (app.rows.length) return;
         if (lab('rules')) app.defaultUseShowReq = true; // the player reads why a card is closed
+        if (lab('new-page')) app.defaultRowJustify = 'center'; // cards of a line that is not full stand in the middle
         if (example && lab('demo-game')) return buildDemo();
         if (lab('new-page') && !example) {
             Object.assign(app, { defaultRowTitle: '', defaultRowText: '', defaultChoiceTitle: '', defaultChoiceText: '' });
@@ -407,6 +409,9 @@
     const studio = $derived(lab('studio') && !useAltMenu.value);
     const saveWindow = $derived(studio && lab('save-window'));
     watchRules();
+    $effect(watchKeyboard);
+    // The strip around the clock of a phone takes the color of the body.
+    $effect(() => { if (isTouch()) document.body.style.backgroundColor = welcome ? theme() === 'dark' ? '#121213' : '#999' : String(app.styling.backgroundColor).slice(0, 7); });
     $effect(closeGone);
     // Frames, effects and loose cards reach the player as CSS of the game; games without them are left alone.
     $effect(() => {
@@ -442,7 +447,7 @@
                 for (let i = 0; i < 6; i++) addChoice(row);
             }
             await tick();
-            document.querySelector(`[data-place-row="${position}"] h2 > .in-place`)?.dispatchEvent(new Event('write'));
+            if (!isTouch()) document.querySelector(`[data-place-row="${position}"] h2 > .in-place`)?.dispatchEvent(new Event('write'));
         }
         else row.isEditModeOn = !example;
         if (floating) {

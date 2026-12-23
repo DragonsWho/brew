@@ -8,6 +8,7 @@
 <script lang="ts">
     import type { Snippet } from 'svelte';
     import { endEditingWithClick } from './card-click';
+    import { isNarrow, showAbove } from './phone.svelte';
 
     let { at, side, label, title, onclose, children }: { at: HTMLElement; /** Beside it, not below. */ side?: boolean; label: string; title: string; onclose: () => void; children: Snippet } = $props();
     let node: HTMLElement;
@@ -29,6 +30,9 @@
             y = it.bottom + GAP + height < innerHeight - 56 || it.top - GAP - height < 0 ? fit(it.bottom + GAP, height, innerHeight - 56) : it.top - GAP - height;
         }
     }
+    $effect(() => {
+        if (isNarrow()) showAbove(at, node);
+    });
     $effect(() => {
         void height;
         place();

@@ -47,6 +47,7 @@
     import { sayCondition } from '$lib/store/editor/text-marks';
     import { endEditingWithClick } from './card-click';
     import { lab } from './flags.svelte';
+    import { isNarrow, isTouch, showAbove } from './phone.svelte';
     import { price, priceWhen, PRICE_RULE } from './price.svelte';
     import { reqSentence } from './req-sentence';
     import { rule } from './rule.svelte';
@@ -116,7 +117,9 @@
         y = at.bottom + 6 + height < innerHeight ? at.bottom + 6 : at.top - height - 6;
     }
     $effect(() => {
-        if (open && node) place();
+        if (!open || !node) return;
+        place();
+        if (isNarrow()) showAbove(open.at, node);
     });
     function outside(e: PointerEvent) {
         const at = e.target as Node;
@@ -126,6 +129,7 @@
         }
     }
     function focus(input: HTMLInputElement) {
+        if (isTouch()) return; // − and + are enough, the keyboard would cover the card
         input.focus({ preventScroll: true });
         input.select();
     }

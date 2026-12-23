@@ -222,3 +222,10 @@ The test uses a fresh browser context and a generated example. It needs no catal
     - *Ask your AI* – `store/editor/agent-logic.ts`: the game as a text, the answer as a list of `Change` with before, after and why. Nothing is changed before
       the author presses the button; all of it is one step of undo. A change that cannot be made says why, and that text can be copied back.
     Preview from the menu starts with nothing taken and gives back what was.
+53. **On a phone** (`lab/phone.svelte.ts`, `lab/phone.css`; test `tools/difftest/studio-phone.mjs`). Narrow (650 px): the toolbar is one button that
+    opens a sheet; every window beside a card is a sheet at the bottom, above the keyboard (`--under`). By touch: pencil and grip are always
+    there, the rest comes with the settings (what slides out on hover eats the first tap); a text opens by a double tap, its tools by "Aa".
+    Buttons beside a text need `keepFocus`: Safari takes the focus from the text otherwise. After a reload the home page offers the last draft.
+54. In new games the cards of a line that is not full stand in the middle (`defaultRowJustify`, the "Choices Justify" of a row). Older games stay as they are.
+55. One color picker everywhere in the Studio (`ColorPick.svelte`): fitting hues, hatched where a text could not be read. Words, text styles and
+    "Change the background" of a card have it too. The dialogs of ICC Plus 2 still have the old one (`ColorPicker` with `ChromeVariant`; it knows transparency, ours does not).

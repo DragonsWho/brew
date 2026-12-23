@@ -252,7 +252,7 @@
 <div class="hint">
     <span>{active && unchanged(active) ? 'Already here' : active ? (placeRow ? active.label : 'Row ' + (active.row + 1) + ' · ' + active.label) :
         slots.length || placeRow ? instruction : available ? 'Scroll to the cards' : 'Open a row first'}</span>
-    <button aria-label="Cancel placement" onclick={close}>Esc ×</button>
+    <button aria-label="Cancel placement" onclick={close}><kbd>Esc</kbd> ×</button>
 </div>
 
 <style>
@@ -291,6 +291,10 @@
         .ghost > span { display:none; }
     }
     .hint { position:fixed; z-index:63; top:10px; left:50%; transform:translateX(-50%); width:max-content; max-width:90vw; padding:5px 6px 5px 16px; gap:14px; }
+    kbd { font:inherit; }
+    @media (max-width:650px) { kbd { display:none; } }
+    /* A finger that misses a label must not put the card somewhere. */
+    @media (hover:none) { .slot { pointer-events:none; } .ghost { pointer-events:auto; height:38px; } }
     .hint button { background:#8882; color:inherit; border:none; border-radius:6px; padding:7px 10px; white-space:nowrap; pointer-events:auto; }
     @media (prefers-reduced-motion:no-preference) {
         .ghost { transition:scale .15s ease-out, background-color .12s, color .12s; transform-origin:0 0; animation:appear .15s ease-out; }

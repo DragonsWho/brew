@@ -1,6 +1,6 @@
 // Drafts: every game the author works on, kept without being asked. One draft a game; its earlier states are in versions.ts.
 // They live in this browser; account.svelte.ts sends each of them on to the author's account, if there is one.
-import { app } from '$core/store/state/app.svelte';
+import { app, defaultApp } from '$core/store/state/app.svelte';
 import { deleteDB, done, openDB, write } from '$core/store/persist/idb';
 import { AppSchema, removeNulls } from '$core/store/format/schema';
 import { initializeApp } from '$core/store/format/load';
@@ -91,6 +91,14 @@ export async function keepOpenGame() {
     if (!app.rows.length || gameId() === DEMO) return true;
     await keepDraft();
     return !drafts.failed;
+}
+/** An empty project in the place of the open one, which stays among the drafts. */
+export async function beginAnew() {
+    if (!await keepOpenGame()) return false;
+    await initializeApp(AppSchema.parse(JSON.parse(JSON.stringify(defaultApp))));
+    drafts.saved = 0;
+    newVisit();
+    return true;
 }
 export async function openDraft(id: string): Promise<true> {
     const content = await place.get(id);

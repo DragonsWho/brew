@@ -31,7 +31,7 @@
     }
 }} />
 
-<nav bind:this={root} aria-label="Project" class:expanded class:focus
+<nav bind:this={root} class="studio-nav" aria-label="Project" class:expanded class:focus
     onpointerenter={(event) => { if (event.pointerType === 'mouse' && !event.buttons) expanded = true; }}
     onpointerleave={(event) => { if (event.pointerType === 'mouse') expanded = false; }}>
     <button class="toggle" bind:this={trigger} aria-label="Menu" aria-expanded={expanded}
@@ -105,5 +105,6 @@
     .toggle { position:absolute; left:0; top:calc(50% - 22px); z-index:1; width:33px; min-height:44px; justify-content:center; padding:0; background:var(--panel); border-radius:0 9px 9px 0; box-shadow:1px 1px 6px #0003; }
     .focus:not(.expanded) .toggle { opacity:.4; }
     .expanded .toggle { background:var(--header); box-shadow:none; }
+    @media(max-width:650px) { .expanded { z-index:65; } .items { padding-bottom:calc(20px + env(safe-area-inset-bottom)); } .outline { flex:none; } }
     @media(prefers-reduced-motion:reduce) { .items { transition:none; } }
 </style>

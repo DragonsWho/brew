@@ -1,11 +1,11 @@
 <!-- The tools of a row, right of its title: the page stays as in the game. At rest the grip, the key if the row waits for something, the note. -->
-<div bind:this={node} class="tools row-tools" class:has={row.requireds.length || row.editorNote} role="toolbar" aria-label="Tools of the row" style:left={at.x + 'px'} style:top={at.y + 'px'}>
+<div bind:this={node} class="tools row-tools" class:has={row.requireds.length || row.editorNote} class:is-open={rowEdit.open?.row === row} role="toolbar" aria-label="Tools of the row" style:left={at.x + 'px'} style:top={at.y + 'px'}>
     <MoveHandle kind="row" {number} />
     {#if lab('rules') && row.requireds.length}<RuleKey data={row} inBar />{/if}
     <span class="near">
         {#if lab('rules') && !row.requireds.length}<RuleKey data={row} inBar />{/if}
         <button title="Settings of the row" aria-label="Edit row" onclick={(e) => rowEdit.open = rowEdit.open?.row === row ? undefined : { row, at: e.currentTarget.closest('.tools')! }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4.500L16 4.500l3.500 3.500L8.500 19zM13.500 7l3.500 3.500"/></svg></button>
-        <button title="Open the row and all its cards as forms" aria-label="All forms" onclick={() => row.isEditModeOn = true}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 12h7v7H4zM14 12h6v7h-6z"/></svg></button>
+        <button class="forms" title="Open the row and all its cards as forms" aria-label="All forms" onclick={() => row.isEditModeOn = true}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 12h7v7H4zM14 12h6v7h-6z"/></svg></button>
     </span>
     <span class="more">
         <button title="Copy the row, also for another tab" aria-label="Copy row" onclick={copy} oncontextmenu={(e) => rowContext(e, row, number - 1)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8h12v12H8zM16 8V4H4v12h4"/></svg></button>
@@ -53,7 +53,7 @@
             const half = isGhost ? size * 2.1 : 52;
             const right = !isEmpty ? it.right : style.textAlign === 'left' ? it.left + half * 2 : it.left + it.width / 2 + half;
             const x = right - box.left + 14, isRoom = x < box.width - 270;
-            at = { x: isRoom ? x : Math.max(8, box.width - 270), y: it.top - box.top + (isRoom ? (isEmpty && !isGhost ? 0 : it.height / 2) - 14 : -22) };
+            at = { x: isRoom ? x : Math.max(8, box.width - 270), y: Math.max(3, it.top - box.top + (isRoom ? (isEmpty && !isGhost ? 0 : it.height / 2) - 14 : -22)) };
         }
         void tick().then(() => {
             title = section.querySelector<HTMLElement>('.fold-title, .row-header h2 > .in-place-text');
@@ -74,18 +74,25 @@
     svg { fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; }
     /* What is needed seldom slides out when the mouse is on the panel itself. */
     .more, .near { display:flex; overflow:hidden; max-width:0; opacity:0; transition:max-width .22s ease-out, opacity .15s; }
-    .tools:is(:hover, :focus-within) .more { max-width:160px; opacity:1; }
     .tools:is(:hover, :focus-within) { opacity:1; }
     .has { opacity:.6; }
     :global([data-place-row]:hover) > .tools { opacity:.8; }
-    :global([data-place-row]:hover) > .tools .near { max-width:110px; opacity:1; }
+    @media (hover:hover) { :global([data-place-row]:hover) > .tools .near { max-width:110px; opacity:1; } }
     .tools.tools:is(:hover, :focus-within) { opacity:1; }
-    .tools:is(:hover, :focus-within) .more { max-width:200px; }
+    @media (hover:hover) { .tools:is(:hover, :focus-within) .more { max-width:200px; opacity:1; } }
     .tools .note { display:flex; align-items:center; gap:5px; padding:0 8px; }
     .note span { max-width:330px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font:13px/24px system-ui; }
     input { width:230px; height:22px; margin:0 4px; padding:0 8px; border:0; border-radius:11px; background:var(--input); color:inherit; font:13px system-ui; }
     /* Which row it is. */
     :global([data-place-row]:has(> .row-tools:hover))::after { content:''; position:absolute; z-index:1; inset:1px; border:2px dashed #7d8699; border-radius:8px; pointer-events:none; }
+    /* As on a card (CardTools.svelte): grip and pencil always, the rest with the settings of the row. */
+    @media (hover:none) {
+        .tools { height:30px; opacity:.75; }
+        .tools :global(button) { height:30px; min-width:34px; }
+        .tools:not(.is-open) .near > :global(:is(.rule-key, .forms)) { display:none; }
+        .near, .is-open .more { max-width:none; opacity:1; }
+    }
+    @media (max-width:650px) { .tools { left:auto !important; right:8px; } .tools:not(.is-open) .note span { display:none; } }
     @media (max-width:700px) { .note span { max-width:110px; } }
     @media (prefers-reduced-motion:reduce) { .tools, .more, .near { transition:none; } }
 </style>
