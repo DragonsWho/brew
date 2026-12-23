@@ -37,7 +37,7 @@
                 {@const isHere = draft.id === gameId() && !isEmpty}
                 <li class:here={isHere}>
                     <i class="look" style:background={draft.colors[0]} style:color={draft.colors[2]}><i style:background={draft.colors[1]}>Aa</i></i>
-                    <span><b>{draft.name}</b><small>{#if there}<svg class="cloud" viewBox="0 0 24 24" role="img" aria-label="in your account"><path d="M7 18h10a4 4 0 0 0 .6-8A6 6 0 0 0 6 9.2 4.5 4.5 0 0 0 7 18z"/></svg> {/if}{isHere ? 'open now' : isBefore(draft) ? `before the last visit, ${ago(draft.time)}` : ago(draft.time)} · {draft.cards} {draft.cards === 1 ? 'card' : 'cards'} · {mega(draft.bytes)}</small></span>
+                    <span><b>{draft.name}</b><small>{#if there}<svg class="cloud" viewBox="0 0 24 24" role="img" aria-label="in your account"><path d="M7 18h10a4 4 0 0 0 .6-8A6 6 0 0 0 6 9.2 4.5 4.5 0 0 0 7 18z"/></svg> {/if}{isHere ? 'open now' : ago(draft.time)} · {draft.cards} {draft.cards === 1 ? 'card' : 'cards'} · {mega(draft.bytes)}</small></span>
                     {#if !isHere}
                         <button class="small" onclick={() => open(() => there && isNewer(there) ? openFromAccount(draft.id) : openDraft(draft.id))}>Open</button>
                         <button class="x" class:sure={sure === draft.id} aria-label="Delete {draft.name}" title="Delete" onblur={() => sure = ''} onclick={() => { if (sure !== draft.id) sure = draft.id; else { sure = ''; void removeDraft(draft.id); if (there) void removeFromAccount(draft.id); } }}>{#if sure === draft.id}{there ? 'Delete everywhere?' : 'Delete?'}{:else}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>{/if}</button>
@@ -45,10 +45,14 @@
                 </li>
             {/each}
         </ul>
-        {#if older?.length}
-            <details>
-                <summary>Earlier states of this game</summary>
-                {#each older as { rev, time } (rev)}<button class="wide" onclick={() => open(() => openFromAccount(gameId(), rev))}>{new Date(time).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</button>{/each}
+        {#if earlier.length}
+            <details class="versions">
+                <summary>Versions of this game</summary>
+                <ul>
+                    {#each earlier as { time, what, isVisit, open: go } (time)}
+                        <li><span><b>{when(time)}</b><small>{isVisit ? 'Before this visit' : ''}{isVisit && what ? ' · ' : ''}{what}</small></span><button class="small" title={compatSource.value ? undefined : 'Opens as a copy'} onclick={() => open(go)}>Open</button></li>
+                    {/each}
+                </ul>
             </details>
         {/if}
         <p>{shown.length || !isEmpty ? `Kept by themselves while you work.${account.isOn ? '' : ' Clearing the data of the browser deletes them.'}` : 'Nothing yet. What you make is kept here by itself.'}</p>
@@ -95,7 +99,8 @@
     import { compatSource } from '$lib/compat/session.svelte';
     import { checkGame, type Problem } from '$lib/store/editor/check-game';
     import { exportWithViewer, exportZip, saveToDisk } from '$lib/store/editor/download';
-    import { DEMO, drafts, gameId, isBefore, keepDraft, keepOpenGame, openDraft, removeDraft } from '$lib/store/editor/drafts.svelte';
+    import { DEMO, drafts, gameId, keepDraft, keepOpenGame, newVisit, openDraft, removeDraft } from '$lib/store/editor/drafts.svelte';
+    import { openVersion, versionsOf, type Version } from '$lib/store/editor/versions';
     import { account, connect, disconnect, hasAccounts, isNewer, keepAsCopy, openFromAccount, removeFromAccount } from '$lib/store/editor/account.svelte';
     import { loadFromDisk } from '$lib/store/editor/import-export';
     import { publishedAs, publishing, publishOnCafe } from '$lib/store/editor/publish.svelte';
@@ -123,10 +128,25 @@
     const isEmpty = $derived(!app.rows.length);
     const isKept = $derived(drafts.saved > 0 && drafts.list.some(({ id }) => id === gameId()));
     const isBad = $derived(problems.some(({ kind }) => kind === 'never' || kind === 'gone'));
-    // A state of the last visit is shown after its game.
-    const shown = $derived([...drafts.list.filter((draft) => !isBefore(draft)), ...account.list.filter(({ id }) => !drafts.list.some((draft) => draft.id === id))]
-        .sort((a, b) => b.time - a.time).flatMap((draft) => [draft, ...drafts.list.filter(({ id }) => id === `${draft.id}/before`)]));
-    const older = $derived(isEmpty ? undefined : account.list.find(({ id }) => id === gameId())?.older);
+    const shown = $derived([...drafts.list, ...account.list.filter(({ id }) => !drafts.list.some((draft) => draft.id === id))].sort((a, b) => b.time - a.time));
+    let versions = $state.raw<Version[]>([]);
+    $effect(() => {
+        void drafts.isBusy;
+        const id = isEmpty ? '' : gameId();
+        if (id) void versionsOf(id).then((list) => { versions = list; }, () => {});
+        else versions = [];
+    });
+    // Those of the browser, and what only the account has: from another device, or cleared here. The newest is the game as it is.
+    const earlier = $derived.by(() => {
+        if (isEmpty) return [];
+        const id = gameId(), older = account.list.find((draft) => draft.id === id)?.older ?? [];
+        return [...versions.slice(1).map((version) => ({ time: version.time, what: version.what, isVisit: version.isVisit, open: async () => { newVisit(); await openVersion(id, version); if (!compatSource.value) account.isBehind = false; return true; } })),
+            ...older.filter(({ time }) => !versions.some((version) => Math.abs(version.time - time) < 90000)).map(({ rev, time, what }) => ({ time, what: what ?? '', isVisit: false, open: () => openFromAccount(id, rev, true) }))].sort((a, b) => b.time - a.time);
+    });
+    function when(time: number) {
+        const date = new Date(time), clock = date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+        return date.toDateString() === new Date(now).toDateString() ? clock : `${date.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}, ${clock}`;
+    }
 
     let now = $state(Date.now());
     onMount(() => {
@@ -213,4 +233,6 @@
     .cloud { width:14px; height:14px; margin:0 2px -2px 0; }
     .two { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
     .more { margin-top:22px; }
+    .versions ul { max-height:330px; overflow:auto; }
+    .versions small { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 </style>

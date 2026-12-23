@@ -20,7 +20,7 @@ type Step = { tree: Tree; at: number; weight: number; /** The slider or color fi
 const MOST = 200, HEAVIEST = 250e6; // steps; letters kept only for steps, pictures above all
 const LISTS = ['rows', 'backpack'] as const;
 
-let steps: Step[] = [], now = 0;
+let steps: Step[] = [], now = 0, start: Tree, ahead: Tree;
 /** For the buttons. */
 export const history = $state({ canUndo: false, canRedo: false });
 const show = () => { history.canUndo = now > 0; history.canRedo = now < steps.length - 1; };
@@ -121,7 +121,8 @@ function keep() {
     clearTimeout(timer);
     if (!isOn || isLoading || isRestoring) return;
     if (!steps.length) return begin();
-    if (!dirty.size) return;
+    if (!dirty.size && !ahead) return;
+    ahead = undefined;
     const last = steps[now], tree = look();
     if (tree === last.tree) return;
     if (equal(tree, last.tree)) return void (last.tree = tree);
@@ -292,6 +293,7 @@ export function holdUndo() {
 /** The project as it stands is where the history begins. */
 export function forgetSteps() {
     clearTimeout(timer);
+    ahead = undefined;
     stopWatching();
     steps = [];
     now = 0;
@@ -301,7 +303,7 @@ export function forgetSteps() {
     if (isOn) timer = window.setTimeout(keep, MOMENT);
 }
 function begin() {
-    steps = [{ tree: look(), at: Date.now(), weight: 0 }];
+    steps = [{ tree: start = look(), at: Date.now(), weight: 0 }];
     isQuiet = true;
     isTouched = false;
     show();
@@ -314,8 +316,14 @@ export function pauseHistory() {
     now = 0;
     isLoading = true;
 }
-/** What the versions compare (versions.ts). */
-export const treeNow = (): Tree => { keep(); return steps[now]?.tree; };
+/** What the versions compare (versions.ts); nothing while there is no history. */
+export function treeNow(): Tree {
+    if (!isOn || isLoading || isRestoring) return undefined;
+    if (steps.length && dirty.size) return ahead = look(); // a save in the middle of a gesture does not cut it in two
+    keep();
+    return ahead ?? steps[now]?.tree;
+}
+export const treeAtStart = (): Tree => start;
 
 /** Returns how to stop. */
 export function watchHistory() {

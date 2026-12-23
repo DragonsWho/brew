@@ -5,7 +5,7 @@ import { app } from '$core/store/state/app.svelte';
 import { AppSchema, removeNulls } from '$core/store/format/schema';
 import { initializeApp } from '$core/store/format/load';
 import { compatSource } from '$lib/compat/session.svelte';
-import { draftHooks, drafts, forgetDraft, gameId, isBefore, keepDraft, newVisit, readDraft, readDrafts, type Draft } from './drafts.svelte';
+import { draftHooks, drafts, forgetDraft, gameId, keepDraft, newVisit, readDraft, readDrafts, type Draft } from './drafts.svelte';
 import { lighten } from './lighten';
 import { pack, unpack, unzip, zip, type Packed } from './pack';
 
@@ -16,7 +16,7 @@ export const site = isLocal ? new URLSearchParams(location.search).get('site') ?
 /** The server gives keys only to the editor on its own subdomains. */
 export const hasAccounts = isLocal ? !!site : location.hostname.endsWith('.cyoa.cafe');
 
-export type AccountDraft = Draft & { rev: number; older: { rev: number; time: number }[] };
+export type AccountDraft = Draft & { rev: number; older: { rev: number; time: number; /** What changed since the one before it. */ what?: string }[] };
 export const account = $state<{ name: string; isOn: boolean; list: AccountDraft[]; time: number; step: string; error: string; /** The account has a newer state of the open game. */ isBehind: boolean }>(
     { name: '', isOn: false, list: [], time: 0, step: '', error: '', isBehind: false });
 
@@ -122,7 +122,7 @@ function checkOpen() {
 async function sendAll() {
     for (const draft of drafts.list) {
         const there = inAccount(draft.id);
-        if (isBefore(draft) || !canGo(draft.id) || waiting.has(draft.id) || kept?.bases[draft.id]?.time === draft.time || there && isNewer(there)) continue;
+        if (!canGo(draft.id) || waiting.has(draft.id) || kept?.bases[draft.id]?.time === draft.time || there && isNewer(there)) continue;
         const project = await readDraft(draft.id);
         if (project) send(draft, project);
     }
@@ -233,23 +233,22 @@ async function loadFiles(hashes: string[]) {
     return files;
 }
 
-/** Opens a game from the account; what this browser had of it becomes its last visit. */
-export async function openFromAccount(id: string, rev = inAccount(id)?.rev ?? 0): Promise<true> {
+/** Opens a game from the account; what this browser had of it stays among its versions. `isCopy`: an earlier state, as a game of its own. */
+export async function openFromAccount(id: string, rev = inAccount(id)?.rev ?? 0, isCopy = false): Promise<true> {
     account.step = 'Opening…';
     isOpening = true; // what comes from the account does not go back to it
     try {
         const doc = await unzip(await (await ask(`/game/${id}?rev=${rev}`)).blob());
         const { project, lost } = await unpack(doc, loadFiles);
         await initializeApp(AppSchema.parse(removeNulls(project)));
-        app.editorGameId = id;
-        waiting.delete(id);
+        app.editorGameId = isCopy ? crypto.randomUUID() : id;
         account.isBehind = false;
         account.error = lost ? `${lost} pictures of this draft are missing in the account.` : '';
+        if (isCopy) return true;
+        waiting.delete(id);
         newVisit();
         await keepDraft();
-        // An earlier state counts as a change made now.
-        const newest = inAccount(id)?.rev ?? rev;
-        setBase(id, newest, newest === rev ? drafts.saved : 0);
+        setBase(id, rev, drafts.saved);
         return true;
     } catch (error) {
         if (error instanceof Refused || error instanceof TypeError) throw new Error(explain(error));

@@ -3,6 +3,7 @@
 // what is only played is not an edit.
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { app, activatedMap, choiceMap, defaultApp, groupMap, pointTypeMap, rowMap, scoreSet, variableMap, wordMap } from '$core/store/state/app.svelte';
+import { cleanActivated } from '$core/store/engine/activation';
 import { initializeApp } from '$core/store/format/load';
 import { deselectObject, selectObject } from '$core/store/engine/select';
 import type { Choice, Row } from '$core/store/types';
@@ -126,6 +127,8 @@ it('what is played is not an edit, and stays taken', async () => {
     await undo();
     expect([!!card('c1').isActive, app.pointTypes[0].startingSum]).toEqual([false, 20]); // what is deleted is no longer taken
     for (const id of ['c3', 'd1', 'd2']) await deselectObject(card(id), choiceMap.get(id)!.row, { linkedObjects: [] } as never);
+    closeStep(true);
+    await cleanActivated();
     closeStep(true);
     expect(history.canRedo).toBe(true); // playing on does not end it
     consistent();

@@ -28,7 +28,7 @@ function valueOf(o: Obj, key: string, was: Obj | undefined) {
     const value = o[key], known = was && key in was;
     switch (key) {
         case 'startingSum': return o.initValue ?? value;
-        case 'numMultipleTimesMinus': return o.initMultipleTimesMinus ?? value;
+        case 'numMultipleTimesMinus': return was && !known && value === o.initMultipleTimesMinus ? undefined : o.initMultipleTimesMinus ?? value; // "Clear selections" makes it
         case 'numMultipleTimesPluss': return o.forcedActivated && known ? was[key] : value;
         case 'template': return o.defaultTemplate ?? value;
         case 'objectWidth': case 'addonWidth': return o.defaultWidth ?? value;
