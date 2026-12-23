@@ -55,7 +55,7 @@
         <button onclick={() => run(saveToDisk)}><i class="mdi mdi-download"></i> Download JSON</button>
         <hr/>
         <button onclick={() => run(onpreview)}><i class="mdi mdi-play"></i>Preview game</button>
-        {#if ontest}<button onclick={() => run(ontest)}><i class="mdi mdi-scale-balance"></i>Test and balance</button>{/if}
+        {#if ontest}<button onclick={() => run(ontest)}><i class="mdi mdi-target"></i>Test and balance</button>{/if}
         <button aria-pressed={focus} onclick={() => run(() => focus = !focus)}>
             <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
                 <path d="M3 7V3H7M13 3H17V7M17 13V17H13M7 17H3V13" stroke="currentColor" stroke-width="1.6" fill="none"/>

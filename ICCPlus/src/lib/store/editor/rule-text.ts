@@ -134,8 +134,10 @@ function write(req: Requireds, names: Names): string {
 const isEither = (req: Requireds) => req.type === 'or' && req.required && !req.requireds?.length && Number(req.orNum ?? 1) === 1 && (req.orRequireds?.length ?? 0) > 1 && req.orRequireds!.every((x) => x.type === 'id' && !x.requireds?.length);
 
 /** `kept`: what the text only points at, by number. */
-export function writeRules(list: Requireds[]) {
-    const names = lookUp(), kept: Requireds[] = [];
+/** The names of the project as they are now, to write many lists at once. */
+export const namesNow = () => lookUp();
+export function writeRules(list: Requireds[], names = lookUp()) {
+    const kept: Requireds[] = [];
     const text = list.map((req) => {
         try {
             const line = isEither(req) ? req.orRequireds!.map((x) => write(x, names)).join(' or ') : write(req, names);

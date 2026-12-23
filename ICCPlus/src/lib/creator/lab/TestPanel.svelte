@@ -1,6 +1,9 @@
 <!-- Test and balance: the play on the page section by section, test builds (test-play.svelte.ts). -->
 <SideDrawer title="Test and balance" width={420} {onclose}>
+    <div class="tabs" role="tablist">{#each TABS as [id, name] (id)}<button role="tab" aria-selected={view.tab === id} onclick={() => view.tab = id}>{name}</button>{/each}</div>
     <div class="test">
+    {#if view.tab === 'ai'}<AskLogic />
+    {:else}
         <div class="now">
             <span>{count ? `${count} taken` : 'Nothing is taken'}</span>
             {#if count}<button disabled={play.isBusy} onclick={clearPlay}>Clear</button>{:else if play.last}<button disabled={play.isBusy} onclick={bringBack}>Bring back</button>{/if}
@@ -37,16 +40,23 @@
             {/each}
         </ol>
         {#if play.stage}<button class="wide" disabled={play.isBusy} onclick={() => stageTo()}>Go on to the end</button>{/if}
+    {/if}
     </div>
 </SideDrawer>
 
+<script module lang="ts">
+    // The open tab stays while the panel is closed and opened again.
+    const view = $state({ tab: 'play' });
+</script>
 <script lang="ts">
     import { app } from '$core/store/state/app.svelte';
     import { rowName } from '$lib/store/editor/labels';
     import { bringBack, clearPlay, countTaken, dropBuild, isPlayed, keepBuild, loadPlay, play, sections, stageTo, testBuilds, unknownIn, type TestBuild } from '$lib/store/editor/test-play.svelte';
+    import AskLogic from './AskLogic.svelte';
     import SideDrawer from './SideDrawer.svelte';
 
     let { onclose, onpreview }: { onclose: () => void; onpreview: () => void } = $props();
+    const TABS = [['play', 'Play'], ['ai', 'Ask your AI']];
     const count = $derived(countTaken()), list = $derived(sections());
     // Those the player looks at come first.
     const points = $derived(app.pointTypes.filter((point) => !point.editorMemory).toSorted((a, b) => Number(!!a.isNotShownPointBar) - Number(!!b.isNotShownPointBar)));
@@ -76,9 +86,12 @@
 
 <style>
     .test { padding:2px 16px 24px; font:14px/1.4 system-ui; }
+    .tabs { display:flex; gap:4px; margin:0 16px 14px; padding:3px; border-radius:10px; background:#85889430; }
+    .tabs button { flex:1; min-height:30px; background:transparent; }
+    .tabs [aria-selected=true] { background:var(--input); font-weight:600; }
     h4 { display:flex; align-items:center; gap:8px; margin:20px 0 8px; font:600 14px/1.4 system-ui; }
     h4 span { opacity:.7; font-weight:400; }
-    h4 select { height:28px; max-width:180px; margin-left:auto; }
+    h4 select { height:28px; padding:0 8px; max-width:180px; margin-left:auto; }
     button, select, input, textarea { border:0; border-radius:8px; background:var(--input); color:inherit; font:inherit; }
     button { min-height:34px; padding:0 12px; }
     button:hover:not(:disabled) { background:color-mix(in srgb, var(--input), currentColor 12%); }
