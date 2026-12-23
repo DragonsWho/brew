@@ -8,10 +8,11 @@ tests survive any refactor.
 One command for all of them (any worktree, Node 24 picked up by itself; last line is the verdict,
 exit 0 = pass, logs in the shared `.difftest/verify/`):
 ```
-tools/verify.sh                    # both apps: unit, build, svelte-check, difftest quick (~4 min)
-tools/verify.sh --ui               # + the editor's own suites (~6 min); needed for src/lib/creator, store/editor, compat
-tools/verify.sh --weekly           # + the walk through the dialogs of ICC Plus (~20 min): once a week, and after work on compatibility
-tools/verify.sh --tier all --jobs 4
+tools/verify.sh                    # both apps: unit, build, svelte-check, the game with everything in it (zoo)
+tools/verify.sh --games            # + 27 real games (~3 min more): now and then, or for work on compatibility; not for each change
+tools/verify.sh --ui               # + the editor's own suites (~3 min more); needed for src/lib/creator, store/editor, compat
+tools/verify.sh --weekly           # all of these + the walk through the dialogs of ICC Plus (~20 min): once a week, and after work on compatibility
+tools/verify.sh --games --tier all --jobs 4
 tools/verify.sh --app viewer --no-build
 ```
 By hand:
@@ -24,6 +25,17 @@ By hand:
    ```
    Must print `DIFF 0, crash 0`.
 4. Before a phase milestone: `--tier all` (237 games, ~25 min with `--jobs 6`).
+
+## The game with everything in it (`zoo-game.mjs`, played by `zoo.mjs`, 15 s)
+One small game of our own: a row for each mechanic of the engine and for each odd case found in real games, with the clicks and what must come of
+them written beside it (`'b → a b | 7'`: a click on b, a and b are taken, 7 points left). Played by our viewer, by our viewer after the editor
+has opened and saved it, and by the original. A case must go the same way in the original and look the same after every click, unless it is marked
+`fixed: <number in known-issues.md>`; then the original must play it otherwise.
+The original plays once: its results are kept in `.difftest/zoo/` until the game or the test changes.
+- **A bug found in a game gets a case here**, before it is fixed. So does a new engine function.
+- `--only take,draw` some cases; `--keep zoo.json` the game as a file, to open it by hand; `--fields` which settings of real games no case has.
+- Proven: six breakages of the engine put in by hand, each found.
+- Blind spots: sound, scrolling, the backpack, saved builds, files of old engines (the last two: `extras.mjs`, `tools/unit`).
 
 ## Difftest (`tools/difftest/`, details in its README)
 - Corpus: `project.json` of ICC+ 2.0–2.10 games from the cafe pipeline (`.difftest/corpus.json`,

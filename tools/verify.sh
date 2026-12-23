@@ -1,21 +1,21 @@
 #!/usr/bin/env bash
 # All gates of docs/testing.md in one command; last line is the verdict, exit 0 = PASS.
 #
-#   tools/verify.sh [--app both|editor|viewer] [--tier quick|all] [--jobs 4] [--no-build] [--no-difftest] [--no-extras] [--ui] [--weekly]
+#   tools/verify.sh [--app both|editor|viewer] [--tier quick|all] [--jobs 4] [--no-build] [--games] [--ui] [--weekly]
 #
-# Unit tests, then builds + svelte-check (zero errors outside vendored custom/), then the browser suites in parallel:
-# difftest with random and with guided clicks (docs/testing.md) vs the reference build. --jobs = games at once per suite
+# Unit tests, then builds + svelte-check (zero errors outside vendored custom/), then the game with everything in it (zoo.mjs, 15 s).
+# --games adds real games: difftest with random and with guided clicks and the extras test (save/load build, build form, backpack image) vs the
+# reference build, about 3 minutes. Now and then, or when the work is about compatibility; not for each change (the author's word). --jobs = games at once per suite
 # (each opens two pages). Works from any worktree; logs go to the shared
 # .difftest/verify/<time>-<branch>/.
 # --no-build reuses the existing dist/ (only when you know it is fresh).
-# Viewer also runs the extras test (save/load build, build form, backpack image), --no-extras skips it.
 # --ui adds the editor's own tests: the Studio walk-through, compatibility saves (compat-save.mjs), own-engine preview (compat-play.mjs), every
-# switch (options.mjs). For changes in src/lib/creator/, store/editor/ and src/lib/compat/. About 6 minutes with the rest.
-# --weekly: --ui and the walk through the dialogs of ICC Plus on 27 games (creator.mjs, 17 min). Once a week, and after work on compatibility,
+# switch (options.mjs). For changes in src/lib/creator/, store/editor/ and src/lib/compat/. About 3 minutes more.
+# --weekly: --games, --ui and the walk through the dialogs of ICC Plus on 27 games (creator.mjs, 17 min). Once a week, and after work on compatibility,
 # loading, saving or those dialogs. Not before each push (the author's word).
 set -uo pipefail
 
-APP=both TIER=quick JOBS=4; UIJOBS=$(( $(nproc) / 3 )) BUILD=1 DIFFTEST=1 EXTRAS=1 UI=0 WALK=0 REF=baseline-2.11.4
+APP=both TIER=quick JOBS=4; UIJOBS=$(( $(nproc) / 3 )) BUILD=1 GAMES=0 UI=0 WALK=0 REF=baseline-2.11.4
 while [ $# -gt 0 ]; do
   case "$1" in
     --app) APP=$2; shift ;;
@@ -23,10 +23,9 @@ while [ $# -gt 0 ]; do
     --jobs) JOBS=$2; shift ;;
     --ref) REF=$2; shift ;;
     --no-build) BUILD=0 ;;
-    --no-difftest) DIFFTEST=0 ;;
+    --games) GAMES=1 ;;
     --ui) UI=1 ;;
-    --weekly) UI=1 WALK=1 ;;
-    --no-extras) EXTRAS=0 ;;
+    --weekly) GAMES=1 UI=1 WALK=1 ;;
     -h|--help) sed -n '2,20p' "$0"; exit 0 ;;
     *) echo "unknown option: $1" >&2; exit 2 ;;
   esac
@@ -90,13 +89,14 @@ suite() { # <app> <name> <command...>: runs in the background, log $LOGS/<app>-<
   ( "$@" >"$LOGS/$app-$name.log" 2>&1; echo $? >"$LOGS/$app-$name.rc" ) &
 }
 if [ ${#FAIL[@]} -eq 0 ]; then
+  [[ $APPS = *viewer* ]] && suite viewer zoo node "$ROOT/tools/difftest/zoo.mjs" --ref "$REF"
   for app in $APPS; do
     cand="$(dir_of "$app")/dist"
-    if [ $DIFFTEST = 1 ]; then
+    if [ $GAMES = 1 ]; then
       suite "$app" random node "$ROOT/tools/difftest/difftest.mjs" run --app "$app" --ref "$REF" --cand "$cand" --tier "$TIER" --jobs "$JOBS"
       [ "$app" = viewer ] && suite "$app" guided node "$ROOT/tools/difftest/difftest.mjs" run --app "$app" --ref "$REF" --cand "$cand" --tier "$TIER" --guided --steps 30 --jobs "$JOBS"
     fi
-    [ $EXTRAS = 1 ] && [ "$app" = viewer ] && suite "$app" extras node "$ROOT/tools/difftest/extras.mjs" run --ref "$REF" --cand "$cand" --tier "$TIER" --jobs "$JOBS"
+    [ $GAMES = 1 ] && [ "$app" = viewer ] && suite "$app" extras node "$ROOT/tools/difftest/extras.mjs" run --ref "$REF" --cand "$cand" --tier "$TIER" --jobs "$JOBS"
   done
   wait
   # The editor's own suites watch dialogs and animations: they get the machine to themselves.
