@@ -21,6 +21,19 @@
         </div>
         {#if row.allowedChoices === 1}<small>Another card takes the place of the first.</small>{/if}
     </section>
+    {#if lab('loose-cards') && !row.isResultRow && !row.isGroupRow}
+        <section>
+            <h4>Anywhere on the row</h4>
+            <div class="line">
+                <label class="file">+ Picture<input type="file" accept="image/*" onchange={(e) => { const file = e.currentTarget.files?.[0]; if (file) void addPicture(row, file); e.currentTarget.value = ''; }} /></label>
+                {#if row.objects.length}
+                    {#if row.objects.every((choice) => choice.editorFree)}<button onclick={() => putBack(row, row.objects)}>Cards into a grid</button>
+                    {:else}<button onclick={() => letLoose(row, row.objects)}>All cards free</button>{/if}
+                {/if}
+            </div>
+            <small>A picture may stick out, lie over cards, come with a choice. A click on its pencil has the rest.</small>
+        </section>
+    {/if}
     <section>
         <h4>This row</h4>
         <select aria-label="Kind of row" value={kind} onchange={(e) => setKind(e.currentTarget.value)}>
@@ -39,6 +52,8 @@
     import type { Row } from '$core/store/types';
     import { rowName } from '$lib/store/editor/labels';
     import { pickImage } from '$lib/store/editor/ui-misc';
+    import { lab } from './flags.svelte';
+    import { addPicture, letLoose, putBack } from './loose.svelte';
     import PicturePlace from './PicturePlace.svelte';
     import { openForm } from './price.svelte';
     import SidePanel from './SidePanel.svelte';
@@ -56,4 +71,7 @@
 <style>
     select { width:100%; padding:0 8px; }
     input { width:52px; text-align:center; }
+    .file { flex:1; height:34px; border-radius:8px; background:var(--input); line-height:34px; text-align:center; cursor:pointer; }
+    .file:hover { background:color-mix(in srgb, var(--input), currentColor 12%); }
+    .file input { display:none; }
 </style>

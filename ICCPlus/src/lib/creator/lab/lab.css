@@ -220,3 +220,6 @@ body.lab-studio .mdc-dialog .save-slot { border-color:#8886; border-radius:8px; 
 .drawer .row-options { padding-inline:14px !important; }
 /* The panels at the side stay under a window that was opened from them. */
 body:has(.mdc-dialog--open) :is(.drawer, .paint) { z-index:6 !important; }
+
+/* In the game loose pictures let clicks through and one that waits for its requirement is not seen (free.ts): not so for the author. */
+[data-place-row] { --through:auto; --waits:.35; }

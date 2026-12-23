@@ -93,11 +93,13 @@ export function dropOwn(items: Holder[], fields?: string[]) {
 
 type Before = { item?: Holder; values: Values };
 const steps = $state<{ list: Before[]; palette: typeof app.editorPalette; skin: typeof app.editorSkin; game: Styling; key?: string; at: number }[]>([]);
-const FLAGS = ['isPrivateStyling', 'styling', 'image', 'imageLink', 'template', ...Object.keys(PARTS)];
+const FLAGS = ['isPrivateStyling', 'styling', 'image', 'imageLink', 'template', 'editorFree', ...Object.keys(PARTS)];
 // Steps of a project that has been closed are not for this one.
 export const canUndo = () => steps.at(-1)?.game === app.styling;
 /** Before a picture is replaced. */
 export const rememberPicture = (items: Holder[]) => remember(items, []);
+/** Before a card is moved, sized or changed as one let loose (free.ts). */
+export const rememberPlace = (items: Holder[], key?: string) => remember(items, [], key && `place ${items[0]?.id} ${key}`);
 export const forgetSteps = () => { steps.length = 0; };
 
 // Moving a slider is one step.

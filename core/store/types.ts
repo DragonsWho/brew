@@ -688,6 +688,8 @@ export type MDObject = {
     id: string,
 } & ChoiceFunc;
 export type Choice = {
+    /** Editor only: where the card is if it was let loose from the grid (free.ts); the player gets it as customCSS. */
+    editorFree?: object,
     [key: string]: any,
     id: string,
     index: number,
@@ -721,6 +723,8 @@ export type Choice = {
     linkedObjects?: string[]
 } & ChoiceFunc;
 export type Row = {
+    /** Editor only: how high the row is when its cards are let loose, percent of its width. */
+    editorFree?: { height?: number, isFixed?: boolean },
     [key: string]: any,
     id: string,
     index: number,

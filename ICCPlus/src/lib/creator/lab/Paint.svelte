@@ -162,10 +162,6 @@
     import ColorPick from './ColorPick.svelte';
     import AskAgent from './AskAgent.svelte';
     import Skins from './Skins.svelte';
-    import { skinCss, withSkin, type Skin } from '$lib/store/editor/skin';
-    import { readPalette } from '$lib/store/editor/palette';
-    import { applyCustomCSS } from '$core/store/styling/styling';
-    import { untrack } from 'svelte';
     import Palette from './Palette.svelte';
     import Looks, { LOOK } from './Looks.svelte';
     import { paint } from './paint.svelte';
@@ -195,17 +191,6 @@
     const part = $derived(at?.part);
     const worn = $derived(LOOKS.find((x) => x.page === app.styling.backgroundColor && x.card.bg === app.styling.objectBgColor && x.taken.bg === app.styling.selFilterBgColor && x.fonts[0] === app.styling.objectTitle)?.name);
     const Dialog = $derived(dialog && (look && dialog !== 'image' ? AppFilter : DIALOG[dialog]));
-
-    // The skin follows the palette and the spacing; what the player gets is the CSS.
-    $effect(() => {
-        const skin = app.editorSkin as Skin | undefined, room = Number(app.styling.objectMargin) || 0;
-        const margins = Object.fromEntries(app.rows.filter((row) => row.isPrivateStyling && row.privateObjectIsOn && row.styling).map((row) => [row.id, Number(row.styling!.objectMargin) || 0]));
-        const css = skin ? skinCss(skin, readPalette(app.styling), { margin: room, margins }) : '';
-        untrack(() => {
-            const now = app.customCSS ?? '', next = withSkin(now, css);
-            if (next !== now) applyCustomCSS(next);
-        });
-    });
 
     const isCard = $derived(!!at?.choice);
     const states = $derived(isCard && part !== 'image');

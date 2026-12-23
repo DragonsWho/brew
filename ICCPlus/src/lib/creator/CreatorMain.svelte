@@ -73,6 +73,7 @@
     {#if barEdit}<PointEditor />{/if}
     {#if floating && rowEdit.open}{#key rowEdit.open}<RowPanel {...rowEdit.open} onclose={() => rowEdit.open = undefined} />{/key}{/if}
     {#if floating && cardEdit.open}{#key cardEdit.open}<CardPanel {...cardEdit.open} onclose={() => cardEdit.open = undefined} />{/key}{/if}
+    {#if floating && !paint.on && !rule.data && !preview && lab('loose-cards')}<LooseCards />{/if}
     {#if floating && !paint.on && form.open}<FormDrawer {...form.open} onclose={() => form.open = undefined} />{/if}
     {#if lab('scroll-map') && studio && !preview && !paint.on && mainDiv}<ScrollMap canvas={mainDiv} />{/if}
     {#if paint.on && bCreatorMode && !preview}<Paint />
@@ -280,6 +281,9 @@
     import { rule, takeOver, why } from './lab/rule.svelte';
     import WhyClosed from './lab/WhyClosed.svelte';
     import Paint from './lab/Paint.svelte';
+    import LooseCards from './lab/LooseCards.svelte';
+    import { gameCss } from '$lib/store/editor/game-css';
+    import { applyCustomCSS } from '$core/store/styling/styling';
     import ScrollMap from './lab/ScrollMap.svelte';
     import PictureTools from './lab/PictureTools.svelte';
     import { paint } from './lab/paint.svelte';
@@ -376,6 +380,12 @@
 
     const studio = $derived(lab('studio') && !useAltMenu.value);
     const saveWindow = $derived(studio && lab('save-window'));
+    // Frames, effects and loose cards reach the player as CSS of the game; games without them are left alone.
+    $effect(() => {
+        if (!bCreatorMode) return;
+        const next = gameCss();
+        if (next !== (app.customCSS ?? '')) untrack(() => applyCustomCSS(next));
+    });
     $effect(() => { if (bCreatorMode && saveWindow) return watchDrafts(); });
     $effect(() => { if (bCreatorMode && saveWindow) return watchAccount(); });
     function saveClosed() {

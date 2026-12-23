@@ -254,6 +254,13 @@ export const NOTES: LabNote[] = [
         why: 'The old window was 90 empty slots and five buttons that say what kind of file comes out, not what it is for. Auto save was off, and games weigh tens of megabytes because pictures go in as they are.',
     },
     {
+        id: 'loose-cards',
+        group: 'Cards',
+        title: 'Cards and pictures anywhere',
+        what: 'Pencil on a card → Place it anywhere: it leaves the grid; drag it, size it by the corner, turn it by the knob, cut it to a form, take its frame off. Pencil on a row → + Picture puts one that is only looked at: beside the cards, over them, or coming with what the player takes.',
+        why: 'Authors of static CYOAs stay with them for the freedom of layers. For the rules the card stays in its row; the place is CSS of the game in percents of the width, the same on every screen.',
+    },
+    {
         id: 'open-from-cafe',
         group: 'Compatibility',
         title: 'Open a published game by link, play it on its own engine',

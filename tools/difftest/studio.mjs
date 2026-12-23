@@ -240,6 +240,32 @@ async function startOfGame(base) {
     assert.ok(await demo.evaluate(() => window.debugApp.rows.every((row) => row.objects.every((x) => !x.isEditModeOn))));
     await drawer.getByRole('button', { name: 'Done' }).click();
     await drawer.waitFor({ state: 'detached' });
+    // A card let loose: dragged without being taken, made smaller, sent back; the CSS of the game is what it was.
+    const css = () => demo.evaluate(() => window.debugApp.customCSS ?? ''), cssBefore = await css();
+    const loose = () => demo.evaluate(() => ({ ...window.debugApp.rows[1].objects.find((x) => x.title === 'Rogue').editorFree }));
+    const openRogue = async () => { await card('Rogue').hover(); await rogue.hover(); await rogue.getByRole('button', { name: 'Edit card' }).click(); };
+    const pull = async (x, y, dx, dy) => { await demo.mouse.move(x, y); await demo.mouse.down(); await demo.mouse.move(x + dx, y + dy, { steps: 5 }); await demo.mouse.up(); };
+    await openRogue();
+    await its.getByRole('button', { name: 'Place it anywhere' }).click();
+    await its.getByRole('button', { name: 'Back into the row' }).waitFor();
+    await its.getByRole('button', { name: 'Close' }).click();
+    const [was, start] = [await loose(), await card('Rogue').boundingBox()];
+    await pull(start.x + 12, start.y + 12, 80, 50);
+    const [now, end] = [await loose(), await card('Rogue').boundingBox()];
+    assert.ok(now.x > was.x + 2 && now.y > was.y + 1, 'the card has moved');
+    assert.ok(Math.abs(end.x - start.x - 80) < 12 && Math.abs(end.y - start.y - 50) < 12, 'it is where it was dropped');
+    assert.equal(await card('Rogue').evaluate((el) => el.classList.contains('choice-selected')), false, 'a drag takes nothing');
+    const knob = await demo.getByRole('button', { name: 'Size', exact: true }).boundingBox();
+    await pull(knob.x + 7, knob.y + 7, -40, 0);
+    assert.ok((await loose()).w < now.w - 1, 'smaller');
+    await demo.keyboard.press('Control+z');
+    assert.equal((await loose()).w, now.w);
+    await demo.keyboard.press('Control+z');
+    assert.deepEqual([(await loose()).x, (await loose()).y], [was.x, was.y]);
+    await openRogue();
+    await its.getByRole('button', { name: 'Back into the row' }).click();
+    await its.getByRole('button', { name: 'Close' }).click();
+    assert.equal(await css(), cssBefore);
     // A text is written where the hint of an empty one stands, also on a card that has its title.
     await card('Mage').getByLabel('Choice text').click();
     await demo.keyboard.type('Knows things');

@@ -28,6 +28,7 @@
         {#each choice.requireds as rule (rule)}<button class="item" onclick={needs}><span>{reqSentence(rule)}</span></button>{/each}
         <button class="item add" onclick={needs}>{choice.requireds.length ? 'Change' : '+ Requirement'}</button>
     </section>
+    {#if lab('loose-cards')}<LoosePanel {row} {choice} />{/if}
     <section>
         <label class="line width">Width <select value={choice.objectWidth} onchange={(e) => choice.objectWidth = e.currentTarget.value}>
             {#each objectWidths as { text, value } (value)}<option {value}>{value ? text : 'As the row says'}</option>{/each}
@@ -46,6 +47,8 @@
     import { toggle } from '$lib/store/editor/stamps';
     import { pickImage } from '$lib/store/editor/ui-misc';
     import PicturePlace from './PicturePlace.svelte';
+    import { lab } from './flags.svelte';
+    import LoosePanel from './LoosePanel.svelte';
     import { isSimple, openForm, price } from './price.svelte';
     import { reqSentence } from './req-sentence';
     import { rule } from './rule.svelte';
