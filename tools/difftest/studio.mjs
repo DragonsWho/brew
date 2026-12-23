@@ -24,6 +24,14 @@ const target = process.argv[2] || path.join(ROOT, 'ICCPlus/dist');
 const url = new URL(/^https?:/.test(target) ? target : await serve(path.resolve(target)));
 assert(['localhost', '127.0.0.1'].includes(url.hostname));
 const browser = await chromium.launch({ executablePath: CHROME, args: CHROME_ARGS });
+// The tools of a card or a row slide out under the mouse. A click on one that still slides misses, and playwright then scrolls the page
+// from under the mouse, which closes them for good.
+async function useTool(tools, name) {
+    await tools.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await tools.hover();
+    await tools.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished.catch(() => {}))));
+    await tools.getByRole('button', { name }).click();
+}
 // The other half of the walk, at the same time in windows of its own: a new game from a look, the demo, a row copied between tabs.
 async function startOfGame(base) {
     const context = await browser.newContext(), errors = [];
@@ -151,25 +159,18 @@ async function startOfGame(base) {
     assert.deepEqual(await names(4), ['Takes another', 'One more', 'Sale', 'Lets go', 'Asks a word', 'Own colors']);
     await demo.waitForFunction(() => !document.getAnimations().some((a) => a.id.startsWith('studio-')));
     const panel = lets.locator('.card-tools').nth(3);
-    // Clear of the points bar: a scroll during the click leaves the mouse beside the panel, which then closes.
-    await panel.evaluate((el) => el.scrollIntoView({ block: 'center' }));
-    await card('Lets go').hover();
-    await panel.hover();
-    await panel.getByRole('button', { name: 'Copy card' }).click();
+    await useTool(panel, 'Copy card');
     assert.equal((await names(4))[4], 'Lets go');
     await demo.waitForFunction(() => !document.getAnimations().some((a) => a.id.startsWith('studio-')));
-    await panel.hover();
-    await panel.getByRole('button', { name: 'Delete card' }).click();
+    await useTool(panel, 'Delete card');
     if (await demo.locator('.mdc-dialog--open').count()) await demo.locator('.mdc-dialog--open').getByRole('button').last().click();
     await demo.waitForFunction(() => window.debugApp.rows[4].objects.length === 6);
     await lets.hover();
-    await lets.locator('.row-tools').hover();
-    await lets.getByRole('button', { name: 'Note' }).click();
+    await useTool(lets.locator('.row-tools'), 'Note');
     await demo.keyboard.type('later');
     await demo.keyboard.press('Enter');
     assert.equal(await demo.evaluate(() => window.debugApp.rows[4].editorNote), 'later');
-    await lets.locator('.row-tools').hover();
-    await lets.getByRole('button', { name: 'Collapse row' }).click();
+    await useTool(lets.locator('.row-tools'), 'Collapse row');
     assert.equal(await lets.locator('.fold .cards i').count(), 6);
     await lets.locator('.fold').click();
     await lets.locator('.fold').waitFor({ state: 'detached' });
@@ -179,8 +180,7 @@ async function startOfGame(base) {
     await waiting.locator('.fold').click();
     await waiting.getByText('it is not there until').waitFor();
     await waiting.hover();
-    await waiting.locator('.row-tools').hover();
-    await waiting.getByRole('button', { name: 'Collapse row' }).click();
+    await useTool(waiting.locator('.row-tools'), 'Collapse row');
     await waiting.locator('.fold.waits').waitFor();
     // A closed card says why; its requirements are one click away, and one chip on another makes a group.
     await take('Enough coins');
@@ -199,16 +199,14 @@ async function startOfGame(base) {
         [['points', 1, [], [], true], ['or', 2, ['costs', 'mage'], ['gives'], true]]);
     await card('Enough coins').getByText('Required: Costs and Mage').waitFor();
     // A card in the small picture of a row leads to it.
-    await lets.locator('.row-tools').hover();
-    await lets.getByRole('button', { name: 'Collapse row' }).click();
+    await useTool(lets.locator('.row-tools'), 'Collapse row');
     await lets.locator('.fold [title^="Sale"]').click();
     await lets.locator('.fold').waitFor({ state: 'detached' });
     // The small windows with the everyday settings, and all settings at the side; the card stays a card.
     const rowOf = (at) => demo.evaluate((i) => { const { objectWidth, allowedChoices, isInfoRow } = window.debugApp.rows[i]; return [objectWidth, allowedChoices, isInfoRow]; }, at);
     const only = demo.locator('[data-place-row="1"]'), settings = demo.getByRole('dialog', { name: 'Row settings' });
     await only.hover();
-    await only.locator('.row-tools').hover();
-    await only.getByRole('button', { name: 'Edit row' }).click();
+    await useTool(only.locator('.row-tools'), 'Edit row');
     await settings.getByRole('group', { name: 'Cards side by side' }).getByRole('button', { name: '4' }).click();
     await settings.getByRole('group', { name: 'The player takes' }).getByRole('button', { name: '2' }).click();
     assert.deepEqual(await rowOf(1), ['col-md-3', 2, false]);
@@ -256,8 +254,7 @@ async function startOfGame(base) {
 
     // Its companions go into the other game: points and the cards they need are known there or left out.
     await demo.locator('[data-place-row="2"]').hover();
-    await demo.locator('[data-place-row="2"] .row-tools').hover();
-    await demo.locator('[data-place-row="2"]').getByRole('button', { name: 'Copy row' }).click();
+    await useTool(demo.locator('[data-place-row="2"] .row-tools'), 'Copy row');
     await page.getByRole('button', { name: 'Clipboard' }).click();
     await page.getByRole('button', { name: 'Insert copied row' }).click();
     await page.locator('.slot').last().click();
