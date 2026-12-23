@@ -32,23 +32,24 @@ export const seedOf = (seed: number, run: number) => (Math.imul(seed ^ 0x9e3779b
 type Card = {
     id: string; item: AnyChoice; row: Row; parent?: AnyChoice; tally: CardTally; links: Set<string>;
     // Of this play.
-    isSeen: boolean; isOpen: boolean; isDear: boolean; isGiven: boolean; by: string[];
+    isSeen: boolean; isOpen: boolean; isDear: boolean; isGiven: boolean; by: string[]; clicks: number; dead: number;
 };
 type Place = { row: Row; cards: Card[]; tally: RowTally; isReached: boolean; wasSingle: boolean };
 type Price = { point: string; cost: number };
 
 const LOOKUPS = 5_000_000; // a click that looks up more cards than this never ends
 
-/** Loads the project, once a realm. */
+let lookups = 0;
+for (const map of [choiceMap, activatedMap] as Map<string, unknown>[]) {
+    const get = map.get;
+    map.get = function (key: string) {
+        if (++lookups > LOOKUPS) throw new Error('endless');
+        return get.call(this, key);
+    };
+}
+
+/** Loads the project into the engine of this realm. */
 export async function openGame(project: any) {
-    let lookups = 0;
-    for (const map of [choiceMap, activatedMap] as Map<string, unknown>[]) {
-        const get = map.get;
-        map.get = function (key: string) {
-            if (++lookups > LOOKUPS) throw new Error('endless');
-            return get.call(this, key);
-        };
-    }
     const answer = () => {
         if (wordDialog.currentDialog !== 'none') wordDialog.cFunc?.({ detail: { action: 'accept' } }, 'Name');
         if (imgDialog.currentDialog !== 'none') {
@@ -69,7 +70,7 @@ export async function openGame(project: any) {
     const fingerprint = () => JSON.stringify([app.rows.map((row) => [row.id, row.allowedChoices, row.currentChoices]), app.pointTypes.map((point) => point.startingSum), app.words.map((word) => word.replaceText), app.variables.map((x) => x.isTrue), [...activatedMap.keys()]]);
     const isPlace = (row: Row) => !row.isResultRow && !row.isGroupRow && !row.isInfoRow;
 
-    const tally: Tally = { runs: {}, broken: 0, cards: [], rows: [], points: [], plays: new Map() };
+    const tally: Tally = { order: [], runs: {}, broken: 0, cards: [], rows: [], points: [], plays: new Map() };
     async function load() {
         clearTimers();
         Math.random = dice(1);
@@ -85,10 +86,11 @@ export async function openGame(project: any) {
             if (!isPlace(row)) continue;
             const own: Card[] = [];
             const add = (item: AnyChoice, parent?: AnyChoice) => {
-                if (item.isNotSelectable) return;
-                const known = cardTallies.get(item.id) ?? { id: item.id, row: row.id, ...(parent && { parent: parent.id }), there: 0, open: 0, dear: 0, closed: 0, given: 0, taken: 0, by: new Map(), short: new Map() };
+                // One that clears the whole build is a button to begin anew, nothing a player takes on the way.
+                if (item.isNotSelectable || (item.cleanACtivatedOnSelect && !item.notDeselectedByClean)) return;
+                const known = cardTallies.get(item.id) ?? { id: item.id, row: row.id, ...(parent && { parent: parent.id }), there: 0, open: 0, dear: 0, closed: 0, given: 0, taken: 0, clicks: 0, dead: 0, by: new Map(), short: new Map() };
                 if (isFirst) tally.cards.push(known);
-                own.push({ id: item.id, item, row, parent, tally: known, links: new Set(groups.get(item.id)), isSeen: false, isOpen: false, isDear: false, isGiven: false, by: [] });
+                own.push({ id: item.id, item, row, parent, tally: known, links: new Set(groups.get(item.id)), isSeen: false, isOpen: false, isDear: false, isGiven: false, by: [], clicks: 0, dead: 0 });
             };
             for (const card of row.objects) {
                 add(card);
@@ -97,6 +99,7 @@ export async function openGame(project: any) {
             if (!own.length && !row.isButtonRow) continue;
             const known = rowTallies.get(row.id) ?? { id: row.id, there: 0, none: 0, shut: 0, full: 0, single: 0, taken: new Map() };
             if (isFirst && own.length) tally.rows.push(known);
+            if (isFirst) tally.order.push(row.id);
             places.push({ row, cards: own, tally: known, isReached: false, wasSingle: false });
         }
         cards = places.flatMap((place) => place.cards);
@@ -127,6 +130,14 @@ export async function openGame(project: any) {
     /** The points that do not reach. The engine is asked where a price is rolled or counted. */
     function shortOf(item: AnyChoice, prices: Price[]): Price | undefined {
         for (const price of prices) {
+            // "Needs at least 0 of these points": asked again when it is paid, and then the engine takes the card back.
+            const floor = price.cost > 0 && item.requireds.find((req) => req.type === 'points' && req.reqId === price.point && ['1', '2'].includes(req.operator!));
+            if (floor) {
+                pointTypeMap.get(price.point)!.startingSum -= price.cost;
+                const isMet = checkReq(floor);
+                pointTypeMap.get(price.point)!.startingSum += price.cost;
+                if (!isMet) return price;
+            }
             const left = sumOf(price.point) - price.cost;
             if (left < 0 && (pointTypeMap.get(price.point)!.belowZeroNotAllowed || (price.cost > 0 && money.has(price.point)))) return price;
         }
@@ -141,6 +152,7 @@ export async function openGame(project: any) {
         for (const card of cards) {
             card.isSeen = card.isOpen = card.isDear = card.isGiven = false;
             card.by = [];
+            card.clicks = card.dead = 0;
         }
         if (code) await act(() => loadActivated(code));
         const appetite = .15 + rnd() * .45, short = new Set<string>();
@@ -157,13 +169,15 @@ export async function openGame(project: any) {
         const taken = new Set<string>(), stops: { row: string; left: number[] }[] = [];
 
         async function click(card: Card) {
-            const { item, row } = card, options = { linkedObjects: [] }, before = item.multipleUseVariable;
+            const { item, row } = card, options = { linkedObjects: [] }, before = item.multipleUseVariable, was = fingerprint();
             await act(() => item.isSelectableMultiple ? selectedOneMore(item, row, options) : selectObject(item, row, options));
             const isTaken = item.isSelectableMultiple ? item.multipleUseVariable !== before : item.isActive;
             if (isTaken) {
                 taken.add(card.id);
                 await closeRows();
             }
+            card.clicks++;
+            if (!isTaken && fingerprint() === was) card.dead++;
             settle();
             return isTaken;
         }
@@ -254,7 +268,7 @@ export async function openGame(project: any) {
                 case 'spender': return .95;
                 case 'saver': return isCheap(prices) ? .2 : .03;
                 case 'dear': return costOf(prices) > 0 ? .6 : .2;
-                case 'drawbacks': return isGift(prices) ? .9 : appetite + .1;
+                case 'drawbacks': return .9;
                 case 'theme': return Math.min(.9, appetite * (fit(card) > 1 ? 2 : .6));
                 default: return appetite;
             }
@@ -319,6 +333,8 @@ export async function openGame(project: any) {
             if (card.item.isActive) to.taken++;
             if (!card.isSeen) continue;
             to.there++;
+            to.clicks += card.clicks;
+            to.dead += card.dead;
             if (card.isOpen) to.open++;
             else if (card.isGiven || card.item.isActive) to.given++;
             else if (card.isDear) {
