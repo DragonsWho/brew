@@ -21,7 +21,6 @@
             {#if free.move === 'own'}
                 <textarea rows="4" aria-label="Steps of the motion" placeholder="50% {'{'} translate: 0 -10px {'}'}" value={free.motion ?? ''} onchange={(e) => set({ motion: readMotion(e.currentTarget.value) })}></textarea>
                 <label class="line"><span>Seconds</span><input type="range" min="0.5" max="30" step="0.5" value={free.seconds ?? 5} oninput={(e) => set({ seconds: e.currentTarget.valueAsNumber })} /><output>{free.seconds ?? 5}</output></label>
-                <div class="line"><input class="wish" aria-label="What should it do" placeholder="What should it do?" bind:value={wish} /><button onclick={copyTask}>{isCopied ? 'Copied' : 'Copy for an AI'}</button></div>
             {/if}
             <label class="line"><span>Opacity</span><input type="range" min="5" max="100" value={free.opacity ?? 100} oninput={(e) => set({ opacity: e.currentTarget.valueAsNumber })} /><output>{free.opacity ?? 100}</output></label>
             <label class="line"><span>Blends</span><select value={free.blend ?? 'normal'} onchange={(e) => set({ blend: e.currentTarget.value as Free['blend'] })}>{@render options(BLENDS)}</select></label>
@@ -34,15 +33,10 @@
 
 <script lang="ts">
     import type { Choice, Row } from '$core/store/types';
-    import { BLENDS, FORMS, freeOf, isForm, isPicture, motionTask, MOVES, readMotion, type Free } from '$lib/store/editor/free';
+    import { BLENDS, FORMS, freeOf, isForm, isPicture, MOVES, readMotion, type Free } from '$lib/store/editor/free';
     import { fieldOf, fitHeight, letLoose, putBack } from './loose.svelte';
 
     let { row, choice }: { row: Row; choice: Choice } = $props();
-    let wish = $state(''), isCopied = $state(false);
-    async function copyTask() {
-        await navigator.clipboard.writeText(motionTask(wish));
-        isCopied = true;
-    }
     const free = $derived(freeOf(choice)), isOwn = $derived(!!free?.form && !(free.form in FORMS));
     const layers = $derived(row.objects.map((other) => freeOf(other)?.layer ?? 0));
     /** Percent of the row's width that one px is now. */
@@ -64,8 +58,6 @@
     output { width:28px; text-align:right; }
     select { flex:1; min-width:0; padding:0 8px; }
     textarea { box-sizing:border-box; width:100%; margin-top:6px; padding:6px 8px; border:0; border-radius:8px; background:var(--input); color:inherit; font:12px/1.4 ui-monospace, monospace; }
-    .wish { flex:1; min-width:0; padding:0 8px; }
-    .line .wish + button { flex:none; padding:0 10px; }
     .all { margin-top:9px; }
     summary { margin-top:9px; cursor:pointer; }
 </style>

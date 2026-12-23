@@ -1,4 +1,4 @@
-<!-- The prices by the author's own AI: copy the game, paste the answer, look through the changes, make those you like. -->
+<!-- Not shown anywhere now, kept for later (docs/studio.md, 52). The prices by the author's own AI: copy the game, paste the answer, look through the changes, make those you like. -->
 <ol>
     <li>
         <p>Any AI chat can look at your prices: copy the game into it, paste its answer here and choose what to change.</p>

@@ -56,7 +56,7 @@ export function readMotion(text: string): string | undefined {
     }
     return steps.length ? steps.slice(0, 40).join('\n') : undefined;
 }
-/** What to give an AI for a motion of one's own. */
+/** What to give an AI for a motion of one's own. Not used now, kept for later. */
 export const motionTask = (wish: string) => `Write the motion of a picture or a card on the page of a game, as the steps of one CSS animation: ${wish.trim() || 'something lively that fits'}.
 Answer with the steps only, no @keyframes and no words around them, for example:
 0%, 100% { translate: 0 0; rotate: var(--turn) }

@@ -214,18 +214,8 @@ async function startOfGame(base) {
     // The game as a player meets it, and back to what was taken.
     await test.getByRole('button', { name: 'Clear', exact: true }).click();
     await test.getByRole('button', { name: 'Delete Gives, Mage' }).click();
-    // The prices by the author's own AI: its answer is a list of changes, made in one step and taken back in one.
-    const aiPanel = demo.getByRole('complementary', { name: 'Test and balance' }), mageTitle = () => demo.evaluate(() => window.debugApp.rows.flatMap((x) => x.objects).find((x) => x.id === 'mage').title);
-    await aiPanel.getByRole('tab', { name: 'Balance with AI' }).click();
-    await test.getByLabel('Its answer').fill('Sure! {"notes":"One name is dull.","changes":[{"card":"mage","title":"Archmage","why":"louder"},{"card":"nobody","title":"x"}]}');
-    await test.getByText('There is no card of this name').waitFor();
-    const titleBefore = await mageTitle();
-    await test.getByRole('button', { name: 'Make 1 change' }).click();
-    assert.equal(await mageTitle(), 'Archmage');
-    await demo.keyboard.press('Control+z');
-    await demo.waitForFunction((name) => window.debugApp.rows.flatMap((x) => x.objects).find((x) => x.id === 'mage').title === name, titleBefore);
     // What is broken in the rules, told at once after a change.
-    await aiPanel.getByRole('tab', { name: 'Check' }).click();
+    await demo.getByRole('complementary', { name: 'Test and balance' }).getByRole('tab', { name: 'Check' }).click();
     await test.getByText('No broken rules').waitFor();
     await demo.getByRole('complementary', { name: 'Test and balance' }).getByRole('button', { name: 'Done' }).click();
     // Another price while some card is taken: chosen by a click, then the amount.

@@ -176,7 +176,7 @@ The test uses a fresh browser context and a generated example. It needs no catal
 44. Cards and pictures anywhere (`store/editor/free.ts`; `lab/LooseCards.svelte`, `LoosePanel.svelte`, `loose.svelte.ts`): pencil on a card →
     Place it anywhere; pencil on a row → + Picture. For the rules the card stays in its row; the place (`choice.editorFree`, percents of the
     row's width) becomes CSS. A picture is a card without frame that cannot be taken; with a requirement it comes and goes. On phones cards
-    are a list again, pictures are hidden unless told otherwise. Motion of one's own: steps of a keyframe animation, by hand or by an AI.
+    are a list again, pictures are hidden unless told otherwise. Motion of one's own: steps of a keyframe animation, by hand (`motionTask` asks an AI for them, not shown now).
 45. Frames, second round. The lines are one SVG without a size, laid out in px and percents (`linesSvg`): a repeated `border-image` left
     hairlines between its tiles on wide cards, drawn by a graphics card at some widths only. It is scaled as a whole by `--k`.
     - Cards take turns by their number, seven places in the turn: `variants` (more lists of pieces), `isVaried` (stickers mirrored, a
@@ -213,7 +213,7 @@ The test uses a fresh browser context and a generated example. It needs no catal
     asks for at least 1. The functions are in `deeds.ts`.
 51. Ctrl+Z for everything and versions of a game ([history.md](history.md)): `store/editor/history.svelte.ts` watches each card, row and field, so
     no place has to tell of its edits; `versions.ts` keeps what every save leaves. Undo and redo stand in the menu and in the look panel.
-52. **Test and balance** (`lab/TestPanel.svelte`; the pill `PlayPill.svelte` opens it while something is taken). Three tabs:
+52. **Test and balance** (`lab/TestPanel.svelte`; the pill `PlayPill.svelte` opens it while something is taken). Two tabs:
     - *Check* – `store/editor/check-game.ts`: rules that cannot be met, read off the project and told anew after every change. One closed card closes what needs it.
       Only what is certain. Automatic players and hints about taste or prices were tried and taken out: authors put in cards nobody is meant to take.
       Also tried and taken out (last in commit a1d3fbb, `lib/analysis`): builds an AI has thought up, and builds of players from cyoa.cafe. Those were
@@ -221,7 +221,8 @@ The test uses a fresh browser context and a generated example. It needs no catal
     - *Test builds* – `store/editor/test-play.svelte.ts`. A play is a build code. Clear and bring back; test builds in the project (`app.editorBuilds`, ids in
       them follow `renameRefs`); `stageTo(row)` shows the play up to a row and keeps the part behind it, so one can change something there and go on.
       What a kept card has taken by itself stays with it. `sections()` counts the points left after each row from what the taken cards have paid, no replay.
-    - *Balance with AI* – `store/editor/agent-logic.ts`: a question about prices only, the game as a text, the answer as a list of `Change` with before, after and why. Nothing is changed before
+    - Not shown: *Balance with AI* (`lab/AskLogic.svelte`, `CopyTask.svelte`, `store/editor/agent-logic.ts`), put aside until an agent can work on the game
+      directly (MCP), which is to be built on `agent-logic.ts`. A question about prices only, the game as a text, the answer as a list of `Change` with before, after and why. Nothing is changed before
       the author presses the button; all of it is one step of undo. A change that cannot be made says why, and that text can be copied back.
     Preview from the menu starts with nothing taken and gives back what was.
 53. **On a phone** (`lab/phone.svelte.ts`, `lab/phone.css`; test `tools/difftest/studio-phone.mjs`). Narrow (650 px): the toolbar is one button that

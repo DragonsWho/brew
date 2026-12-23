@@ -2,8 +2,7 @@
 <SideDrawer title="Test and balance" width={420} {onclose}>
     <div class="tabs" role="tablist" bind:this={tabs}>{#each TABS as [id, name] (id)}<button role="tab" aria-selected={view.tab === id} onclick={() => view.tab = id}>{name}</button>{/each}</div>
     <div class="test">
-    {#if view.tab === 'ai'}<AskLogic />
-    {:else if view.tab === 'check'}<Hints />
+    {#if view.tab === 'check'}<Hints />
     {:else}
         <p class="lead first">Take cards on the page as a player would.</p>
         <div class="now">
@@ -56,12 +55,11 @@
     import { app } from '$core/store/state/app.svelte';
     import { rowName } from '$lib/store/editor/labels';
     import { bringBack, clearPlay, countTaken, dropBuild, isPlayed, keepBuild, loadPlay, play, sections, stageTo, testBuilds, unknownIn, type TestBuild } from '$lib/store/editor/test-play.svelte';
-    import AskLogic from './AskLogic.svelte';
     import Hints from './Hints.svelte';
     import SideDrawer from './SideDrawer.svelte';
 
     let { onclose, onpreview }: { onclose: () => void; onpreview: () => void } = $props();
-    const TABS = [['check', 'Check'], ['play', 'Test builds'], ['ai', 'Balance with AI']];
+    const TABS = [['check', 'Check'], ['play', 'Test builds']];
     const count = $derived(countTaken()), list = $derived(sections());
     // Those the player looks at come first.
     const points = $derived(app.pointTypes.filter((point) => !point.editorMemory).toSorted((a, b) => Number(!!a.isNotShownPointBar) - Number(!!b.isNotShownPointBar)));
