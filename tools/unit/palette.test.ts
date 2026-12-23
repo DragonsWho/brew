@@ -2,7 +2,7 @@
 // The palette tool never makes what cannot be read, and says so about what the author makes.
 import { beforeEach, expect, it } from 'vitest';
 import { app, makeDefaultApp } from '$core/store/state/app.svelte';
-import { lookTask, readLook } from '$lib/store/editor/agent';
+import { againTask, lookTask, readLook } from '$lib/store/editor/agent';
 import { contrast, hexFrom, lchOf } from '$lib/store/editor/color';
 import { HARMONIES, makePalette, MOODS, paletteStyle, problems, readPalette, ROLES, withKept, type Palette } from '$lib/store/editor/palette';
 import { LOOKS, styleOf } from '$lib/creator/lab/looks';
@@ -61,4 +61,14 @@ it('reads the answer of an AI, whatever is around it', () => {
     expect(task).toContain('noir');
     for (const role of ROLES) expect(task).toContain(role);
     expect(readLook(task.slice(task.indexOf('The look now'), task.indexOf('Answer with'))).palette).toEqual(readPalette(app.styling));
+});
+it('takes a skin from the answer: only the parts it names, broken JSON told in words', () => {
+    const frame = { svg: "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 300'><path d='M0 0'/></svg>", width: 30 };
+    expect(readLook(JSON.stringify({ skin: { frame, divider: null, inside: 9 } }))).toMatchObject({ skin: { frame: { width: 30 }, inside: 9 }, without: ['divider'] });
+    expect(readLook(JSON.stringify({ skin: { inside: 9 } })).skin).toEqual({ inside: 9 });
+    expect(readLook(JSON.stringify({ skin: { frame } }).replace('<path', '\n<path')).skin!.frame!.svg).toContain('<path'); // a real line break inside a string
+    expect(() => readLook('{"skin": {"frame": {"svg": "<svg')).toThrow('No settings');
+    expect(() => readLook('{"skin": {"inside": 9,,}}')).toThrow('JSON is broken');
+    expect(lookTask('')).toContain('{line}');
+    expect(againTask('more thorns', ['frame: broken'])).toMatch(/more thorns[\s\S]*- frame: broken/);
 });

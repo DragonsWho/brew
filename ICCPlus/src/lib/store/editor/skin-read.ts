@@ -96,3 +96,25 @@ export function readSkin(data: any): Skin {
     if (css) skin.css = css;
     return skin;
 }
+
+const SEAMS: [name: string, along: 'x' | 'y', at: number, from: number][] = [
+    ['top left corner and top side', 'x', 100, 0], ['top side and top right corner', 'x', 200, 0], ['bottom left corner and bottom side', 'x', 100, 200], ['bottom side and bottom right corner', 'x', 200, 200],
+    ['top left corner and left side', 'y', 100, 0], ['left side and bottom left corner', 'y', 200, 0], ['top right corner and right side', 'y', 100, 200], ['right side and bottom right corner', 'y', 200, 200],
+];
+/** Where the lines of a frame do not go on from a corner into the side beside it: the most common slip in a drawing made blind. */
+export async function brokenSeams(svg: string): Promise<string[]> {
+    const img = new Image(300, 300);
+    img.src = 'data:image/svg+xml,' + encodeURIComponent(svg.replace(/\{\w+\}/g, '#ff0000'));
+    try { await img.decode(); } catch { return []; }
+    const ctx = Object.assign(document.createElement('canvas'), { width: 300, height: 300 }).getContext('2d', { willReadFrequently: true })!;
+    ctx.drawImage(img, 0, 0, 300, 300);
+    const { data } = ctx.getImageData(0, 0, 300, 300);
+    const isInk = (x: number, y: number) => data[(y * 300 + x) * 4 + 3] > 60;
+    return SEAMS.filter(([, along, at, from]) => {
+        // A little before and a little after the seam; a line may lean, so two pixels aside still count as met.
+        const ink = (off: number) => Array.from({ length: 100 }, (_, i) => (along === 'x' ? isInk(at + off, from + i) : isInk(from + i, at + off)));
+        const [before, after] = [ink(-3), ink(2)];
+        const lost = (a: boolean[], b: boolean[]) => a.filter((on, i) => on && !b.slice(Math.max(0, i - 2), i + 3).some(Boolean)).length;
+        return lost(before, after) > 2 || lost(after, before) > 2;
+    }).map(([name]) => name);
+}
