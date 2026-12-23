@@ -93,7 +93,7 @@ export function freeCss(rows: Row[]): string {
                 if (choice.requireds.length) out.push(`${around} { transition: opacity .5s; opacity: 1 !important; filter: none !important }`, `${around}:has(> .choice-disabled) { opacity: var(--waits, 0) !important }`);
             }
             if (free.form) {
-                const cut = `${card} { clip-path: ${outline(free.form)} !important${free.isBare ? '' : `; padding: 9% !important; border: 0 !important; border-radius: 0 !important; justify-content: center${EVEN.has(free.form) ? `; min-height: ${n(free.w)}cqw` : ''}`} }${free.isBare ? '' : `\n${card} > * { flex-grow: 0 !important }`}`, bare = `${around}::before, ${around}::after { display: none }`;
+                const cut = `${card} { clip-path: ${outline(free.form)} !important${free.isBare ? '' : `; padding: 9% !important; border: 0 !important; border-radius: 0 !important; justify-content: center${EVEN.has(free.form) ? '; aspect-ratio: 1' : ''}`} }${free.isBare ? '' : `\n${card} > * { flex-grow: 0 !important }`}`, bare = `${around}::before, ${around}::after { display: none }`;
                 // Among the others on a phone it is a card like them.
                 out.push(small === 'list' ? `@media (min-width: 700.02px) {\n${cut}\n${bare}\n}` : `${cut}\n${bare}`);
             }

@@ -1,16 +1,37 @@
-<!-- Frames and effects of the cards: ready ones, their knobs, the SVG itself. Everything is a field of the skin (store/editor/skin.ts). -->
+<!-- Frames and effects of the cards: ready ones, and everything they are made of. Every knob is a field of the skin (store/editor/skin.ts). -->
 <svelte:element this={'style'}>{tiles}</svelte:element>
-<div class="skins">
-    <button class="tile none" aria-pressed={!skin} onclick={() => wearSkin(undefined)}>None</button>
-    <button class="tile none" aria-pressed={skin?.name === EMPTY.name} onclick={() => wearSkin(structuredClone(EMPTY))}>+ Build your own</button>
-    {#each SKINS as one, i (one.name)}
-        <button class="tile" aria-label={one.name} aria-pressed={skin?.name === one.name} style:background={app.styling.backgroundColor} onclick={() => wearSkin(structuredClone(one))}>
-            <span class="room"><div class="d-flex"><span class="sample choice-enabled skin-tile-{i}" class:choice-selected={skin?.name === one.name} style:background-color={skin?.name === one.name ? palette.taken : palette.card} style:color={palette.title} style:font-family={app.styling.objectTitle}>{one.name}</span></div></span>
-        </button>
-    {/each}
+<div class="first">
+    <button aria-pressed={!skin} onclick={() => wearSkin(undefined)}>None</button>
+    <button aria-pressed={skin?.name === EMPTY.name} onclick={() => wearSkin(structuredClone(EMPTY))}>+ Build your own</button>
 </div>
+<details bind:open={isListed}>
+    <summary>Ready frames{#if skin}<small>{skin.name}</small>{/if}</summary>
+    <div class="groups" role="group" aria-label="Kind">{#each ['All', ...GROUPS] as name (name)}<button aria-pressed={group === name} onclick={() => group = name}>{name}</button>{/each}</div>
+    <label class="check"><input type="checkbox" bind:checked={withColors} /> With their own colors and fonts</label>
+    <div class="skins">
+        {#each SKINS as one, i (one.name)}
+            {#if group === 'All' || one.group === group}
+                {@const colors = withColors && one.palette ? { ...palette, ...one.palette } : palette}
+                <button class="tile" aria-label={one.name} aria-pressed={skin?.name === one.name} style:background={colors.page} onclick={() => wear(one)}>
+                    <span class="room"><div class="d-flex"><span class="sample choice-enabled skin-tile-{i}" style:background-color={colors.card} style:color={colors.title} style:font-family={withColors && one.fonts?.title || app.styling.objectTitle}>{one.name}</span></div></span>
+                </button>
+            {/if}
+        {/each}
+    </div>
+</details>
 
 {#if skin}
+    {#if colors.length}
+        <h4>Colors</h4>
+        <div class="tints">
+            {#each colors as color (color)}<button class="dot" style:background={seen(color)} aria-label="Color {color}" title={color.startsWith('#') ? color : `${color}: follows the palette`} aria-expanded={swapping === color} onclick={() => swapping = swapping === color ? '' : color}></button>{/each}
+        </div>
+        {#if swapping && colors.includes(swapping)}
+            <div class="tints">{#each COLORS as name (name)}<button class="dot little" style:background={seen(name)} aria-label={name} title="{name}: follows the palette" onclick={() => swap(name)}></button>{/each}</div>
+            <ColorPick value={seen(swapping)} label="This color everywhere" {hues} onpick={(color) => swap(color.slice(0, 7))} />
+        {/if}
+    {/if}
+
     <h4>Shape</h4>
     <div class="shapes" role="group" aria-label="Corners of the cards">
         {#each SHAPES as shape (shape)}
@@ -26,39 +47,57 @@
     {@render slider('Inside', skin.inside ?? 0, 0, 40, (inside) => ({ inside }))}
 
     <h4>Made of</h4>
-    <Pieces {skin} onchange={(pieces, key) => change({ pieces }, key)} />
-
-    <h4>Line colors</h4>
-    <div class="chips">
-        {#each LINES as [name, label] (name)}
-            <span><button class="chip" style:background={lines[name]} aria-label={label} aria-expanded={picking === name} onclick={() => picking = picking === name ? undefined : name}></button>{label}</span>
-        {/each}
+    <div class="tabs" role="group" aria-label="Versions">
+        {#each sets as _, n (n)}<button aria-pressed={at === n} title="Version {n + 1}" onclick={() => version = n}>{n + 1}</button>{/each}
+        {#if sets.length < 10}<button title="One more version: the cards of a row take turns" aria-label="One more version" onclick={addVersion}>+</button>{/if}
+        {#if sets.length > 1}<button class="off" onclick={dropVersion}>Take this version off</button>{:else}<small>Add a version, and the cards of a row take turns</small>{/if}
     </div>
-    {#if picking}
-        {@const name = picking}
-        <ColorPick value={lines[name]} label={name} {hues} onpick={(color) => change({ lines: { ...skin.lines, [name]: color.slice(0, 7) } }, 'lines ' + name)} />
-        {#if skin.lines?.[name]}<button class="link" onclick={() => { const { [name]: _, ...rest } = skin.lines!; change({ lines: rest }); }}>Follow the palette</button>{/if}
-    {/if}
+    {#key at}<Pieces {skin} pieces={sets[at]} onchange={(pieces, key) => putVersion(pieces, key && `${at} ${key}`)} />{/key}
 
-    <h4>What happens</h4>
-    {@render list('Under the mouse', skin.effects?.hover ?? 'none', HOVERS, (hover) => ({ effects: { ...skin.effects, hover } }))}
-    {@render list('Taken', skin.effects?.taken ?? 'none', TAKENS, (taken) => ({ effects: { ...skin.effects, taken } }))}
-    {@render list('Locked', skin.effects?.locked ?? 'none', LOCKEDS, (locked) => ({ effects: { ...skin.effects, locked } }))}
-    {#if ['glow', 'pulse', 'shine'].includes(skin.effects?.taken ?? '') || skin.effects?.hover === 'glow'}{@render slider('Glow', skin.effects?.glow ?? 10, 0, 40, (glow) => ({ effects: { ...skin.effects, glow } }))}{/if}
+    <details>
+        <summary>Cards in a row</summary>
+        {@render slider('Between', Number(app.styling.objectMargin) || 0, 0, 40, (n) => { paintOver('all', {}, { objectMargin: n }); return undefined; })}
+        {@render slider('Lean, °', skin.tilt ?? 0, 0, 6, (tilt) => ({ tilt: tilt || undefined }), .5)}
+        <label class="check"><input type="checkbox" checked={!!skin.isVaried} onchange={(e) => change({ isVaried: e.currentTarget.checked || undefined })} /> Stickers lie differently from card to card</label>
+        <h5>Taken cards take turns</h5>
+        <Tints label="Colors" several least={0} isPlain value={fills.filter((fill) => fill.startsWith('#'))} onpick={(colors) => putFills([...colors, ...fills.filter((fill) => !fill.startsWith('#'))])} />
+        <div class="line"><span>Pictures</span><div class="tints">
+            {#each fills as fill, n (n)}{#if !fill.startsWith('#')}<button class="shot" title="Take it off" aria-label="Take the picture off" style:background-image="url({fill})" onclick={() => putFills(fills.toSpliced(n, 1))}></button>{/if}{/each}
+            {#if fills.length < 7}<label class="shot plus" title="Pictures from your computer">+<input type="file" accept="image/*" multiple onchange={async (e) => { const files = [...e.currentTarget.files ?? []].slice(0, 7 - fills.length); e.currentTarget.value = ''; putFills([...fills, ...await Promise.all(files.map((file) => shrink(file, 700)))]); }} /></label>{/if}
+        </div></div>
+    </details>
 
-    <h4>Pictures</h4>
-    {@render list('Form', skin.picture?.shape ?? 'none', PICTURES, (shape) => ({ picture: { amount: 20, ...skin.picture, shape } }))}
-    {#if usesAmount(skin.picture?.shape)}{@render slider('How much', skin.picture?.amount ?? 20, 0, 60, (amount) => ({ picture: { ...skin.picture!, amount } }))}{/if}
+    <details>
+        <summary>Around the cards</summary>
+        <Strips {skin} onchange={(strips, key) => change({ strips, ...(strips?.title ? { divider: undefined } : {}), ...(strips?.bar ? { bar: undefined } : {}) }, key)} />
+        {#if skin.divider && !skin.strips?.title}<label class="check"><input type="checkbox" checked onchange={() => change({ divider: undefined })} /> The line drawn under the titles</label>{/if}
+        {#if skin.bar && !skin.strips?.bar}<label class="check"><input type="checkbox" checked onchange={() => change({ bar: undefined })} /> The edge drawn on the points bar</label>{/if}
+    </details>
 
-    <h4>Around the cards</h4>
-    {#each PARTS as [part, label] (part)}
-        <label class="line"><span>{label}</span>
-            <select value={partFrom(part)} onchange={(e) => takePart(part, e.currentTarget.value)}>
-                <option value="">None</option>
-                {#if partFrom(part) === OWN}<option value={OWN}>Its own</option>{/if}
-                {#each SKINS.filter((one) => one[part]) as one (one.name)}<option value={one.name}>{one.name}</option>{/each}
-            </select></label>
-    {/each}
+    <details>
+        <summary>Under the mouse, taken, locked</summary>
+        {@render list('Under the mouse', skin.effects?.hover ?? 'none', HOVERS, (hover) => ({ effects: { ...skin.effects, hover } }))}
+        {@render list('Taken', skin.effects?.taken ?? 'none', TAKENS, (taken) => ({ effects: { ...skin.effects, taken } }))}
+        {@render list('Locked', skin.effects?.locked ?? 'none', LOCKEDS, (locked) => ({ effects: { ...skin.effects, locked } }))}
+        {#if ['glow', 'pulse', 'shine'].includes(skin.effects?.taken ?? '') || skin.effects?.hover === 'glow'}{@render slider('Glow', skin.effects?.glow ?? 10, 0, 40, (glow) => ({ effects: { ...skin.effects, glow } }))}{/if}
+        <h5>Colors of the lines then</h5>
+        <div class="chips">
+            {#each LINES as [name, label] (name)}
+                <span><button class="chip" style:background={lines[name]} aria-label={label} aria-expanded={picking === name} onclick={() => picking = picking === name ? undefined : name}></button>{label}</span>
+            {/each}
+        </div>
+        {#if picking}
+            {@const name = picking}
+            <ColorPick value={lines[name]} label={name} {hues} onpick={(color) => change({ lines: { ...skin.lines, [name]: color.slice(0, 7) } }, 'lines ' + name)} />
+            {#if skin.lines?.[name]}<button class="link" onclick={() => { const { [name]: _, ...rest } = skin.lines!; change({ lines: rest }); }}>Follow the palette</button>{/if}
+        {/if}
+    </details>
+
+    <details>
+        <summary>Pictures in the cards</summary>
+        {@render list('Form', skin.picture?.shape ?? 'none', PICTURES, (shape) => ({ picture: { amount: 20, ...skin.picture, shape } }))}
+        {#if usesAmount(skin.picture?.shape)}{@render slider('How much', skin.picture?.amount ?? 20, 0, 60, (amount) => ({ picture: { ...skin.picture!, amount } }))}{/if}
+    </details>
 
     <details>
         <summary>SVG and CSS</summary>
@@ -72,47 +111,94 @@
     </details>
 {/if}
 
-{#snippet slider(label: string, value: number, min: number, max: number, set: (n: number) => Partial<Skin>)}
-    <label class="line"><span>{label}</span><span class="amount"><input type="range" {min} {max} {value} oninput={(e) => change(set(e.currentTarget.valueAsNumber), label)} /><output>{value}</output></span></label>
+{#snippet slider(label: string, value: number, min: number, max: number, set: (n: number) => Partial<Skin> | undefined, step = 1)}
+    <label class="line"><span>{label}</span><span class="amount"><input type="range" {min} {max} {step} {value} oninput={(e) => { const part = set(e.currentTarget.valueAsNumber); if (part) change(part, label); }} /><output>{value}</output></span></label>
 {/snippet}
 {#snippet list<T extends string>(label: string, value: T, options: readonly T[], set: (value: T) => Partial<Skin>)}
     <label class="line"><span>{label}</span>
         <select {value} onchange={(e) => change(set(e.currentTarget.value as T))}>{#each options as option (option)}<option value={option}>{option[0].toUpperCase() + option.slice(1)}</option>{/each}</select></label>
 {/snippet}
 
+<script module lang="ts">
+    // Kept while the author looks elsewhere in Design.
+    let view = $state({ isListed: true, group: 'All', withColors: false });
+</script>
 <script lang="ts">
     import { app } from '$core/store/state/app.svelte';
-    import { wearSkin } from '$lib/store/editor/paint.svelte';
-    import { huesOf, readPalette, recipe } from '$lib/store/editor/palette';
-    import { HOVERS, linesOf, LOCKEDS, PICTURES, SHAPES, skinCss, TAKENS, usesAmount, type Lines, type Skin } from '$lib/store/editor/skin';
+    import { joinSteps, mark, paintOver, wearSkin, type Values } from '$lib/store/editor/paint.svelte';
+    import { huesOf, paletteStyle, readPalette, recipe } from '$lib/store/editor/palette';
+    import { useFonts } from '$lib/store/editor/fonts';
+    import { COLORS, tint, type Piece } from '$lib/store/editor/pieces';
+    import { colorsOf, recolor } from '$lib/store/editor/recolor';
+    import { HOVERS, linesOf, LOCKEDS, paintSvg, PICTURES, SHAPES, skinCss, TAKENS, usesAmount, type Lines, type Skin } from '$lib/store/editor/skin';
     import { readCss, readSvg } from '$lib/store/editor/skin-read';
     import ColorPick from './ColorPick.svelte';
     import Pieces from './Pieces.svelte';
-    import { EMPTY, SKINS } from './skins';
+    import { shrink } from './shrink';
+    import { EMPTY, GROUPS, SKINS, type Preset } from './skins';
+    import Strips from './Strips.svelte';
+    import Tints from './Tints.svelte';
 
     const skin = $derived(app.editorSkin as Skin | undefined);
     const palette = $derived(readPalette(app.styling)), lines = $derived(linesOf(palette, skin?.lines)), hues = $derived(huesOf(recipe()));
-    const tiles = $derived(SKINS.map((one, i) => skinCss(one, palette, { card: `.skin-tile-${i}`, isPart: true })).join('\n'));
+    const tiles = $derived(SKINS.map((one, i) => skinCss(one, withColors && one.palette ? { ...palette, ...one.palette } : palette, { card: `.skin-tile-${i}`, isPart: true })).join('\n'));
     let picking = $state<keyof Lines>();
     let errors = $state<Record<string, string>>({});
 
     const ICON: Record<(typeof SHAPES)[number], string> = { round: 'M3 21V10Q3 3 10 3H27', cut: 'M3 21V11L11 3H27', step: 'M3 21V13H8V8H13V3H27', scoop: 'M3 21V12Q12 12 12 3H27', ticket: 'M3 21V17A5 5 0 0 0 3 7V3H27' };
     const LINES: [keyof Lines, string][] = [['usual', 'Usual'], ['second', 'Second'], ['hover', 'Mouse'], ['taken', 'Taken'], ['locked', 'Locked']];
-    const PARTS = [['divider', 'Under titles'], ['bar', 'Points bar']] as const;
-    type Part = (typeof PARTS)[number][0];
-    const OWN = '*';
     const SOURCES: [string, string][] = [['frame.svg', 'Frame'], ['frame.taken', 'Frame of a taken card, if it differs'], ['head.svg', 'Frame of the headings'], ['ornaments.0.svg', 'Ornament 1'], ['ornaments.1.svg', 'Ornament 2'], ['ornaments.2.svg', 'Ornament 3'],
         ['texture.svg', 'Pattern on the cards'], ['divider.svg', 'Under the titles'], ['bar.svg', 'Edge of the points bar'], ['css', 'CSS for cards (.choice), rows (.row-header) and .pointBar']];
 
-    const change = (part: Partial<Skin>, key?: string) => wearSkin({ ...$state.snapshot(skin!), ...part } as Skin, key);
-    const partFrom = (part: Part) => (skin?.[part] ? SKINS.find((one) => one[part] && svgOf(one[part]) === svgOf(skin[part]))?.name ?? OWN : '');
-    const svgOf = (part: unknown) => JSON.stringify([part].flat().map((x) => (x as { svg?: string })?.svg));
-    function takePart(part: Part, name: string) {
-        if (name === OWN) return;
-        const next = { ...$state.snapshot(skin!) } as Skin, from = SKINS.find((one) => one.name === name);
-        if (from) Object.assign(next, { [part]: structuredClone(from[part]) });
-        else delete next[part];
-        wearSkin(next);
+    let isListed = $derived(view.isListed), group = $derived(view.group), withColors = $derived(view.withColors);
+    $effect(() => { Object.assign(view, { isListed, group, withColors }); });
+    const colors = $derived(skin ? colorsOf($state.snapshot(skin) as Skin) : []), sets = $derived([skin?.pieces ?? [], ...skin?.variants ?? []]), fills = $derived(skin?.fills ?? []);
+    let version = $state(0), swapping = $state('');
+    const at = $derived(Math.min(version, sets.length - 1));
+    const seen = (color: string) => (color.startsWith('#') ? color : paintSvg(tint(color), palette, lines));
+
+    function change(part: Partial<Skin>, key?: string) {
+        const next = { ...$state.snapshot(skin!), ...part } as Skin;
+        for (const [name, value] of Object.entries(part)) if (value === undefined) delete next[name as keyof Skin];
+        wearSkin(next, key);
+    }
+    /** One color everywhere it is used. Following drags of the color field are one step. */
+    function swap(to: string) {
+        const from = swapping;
+        swapping = to;
+        wearSkin(recolor($state.snapshot(skin!) as Skin, from, to), 'swap');
+    }
+    function putVersion(pieces: Piece[], key?: string) {
+        if (!at) change({ pieces }, key);
+        else change({ variants: ($state.snapshot(skin!.variants!) as Piece[][]).with(at - 1, pieces) }, key);
+    }
+    function addVersion() {
+        change({ variants: [...$state.snapshot(skin!.variants ?? []) as Piece[][], $state.snapshot(sets[at]) as Piece[]] });
+        version = sets.length - 1;
+    }
+    function dropVersion() {
+        const [first, ...rest] = ($state.snapshot(sets) as Piece[][]).toSpliced(at, 1);
+        change({ pieces: first, variants: rest.length ? rest : undefined });
+        version = Math.max(0, at - 1);
+    }
+    const putFills = (next: string[]) => change({ fills: next.length ? next : undefined });
+    const ROOMY = 10;
+    function wear({ group: _, palette: own, fonts, ...frame }: Preset) {
+        const before = mark(), stands = [frame.pieces, ...frame.variants ?? []].flat().some((piece) => piece?.kind === 'sticker' || piece?.kind === 'sprinkle' || piece?.kind === 'line' && piece.at < 0);
+        version = 0;
+        swapping = '';
+        // What stands out over the edge needs room, or the cards of a row grow into one.
+        if (stands && Number(app.styling.objectMargin) < ROOMY) paintOver('all', {}, { objectMargin: ROOMY });
+        if (withColors && (own || fonts)) {
+            const values: Values = own ? paletteStyle({ ...palette, ...own }, app.styling) : {};
+            useFonts([fonts?.title, fonts?.text].filter(Boolean) as string[]);
+            if (fonts?.title) Object.assign(values, { rowTitle: fonts.title, objectTitle: fonts.title, addonTitle: fonts.title });
+            if (fonts?.text) Object.assign(values, { rowText: fonts.text, objectText: fonts.text, addonText: fonts.text, scoreText: fonts.text, barTextFont: fonts.text });
+            paintOver('all', {}, values);
+            if (own) delete app.editorPalette; // these colors were not made on the wheel
+        }
+        wearSkin(structuredClone(frame) as Skin);
+        joinSteps(before);
     }
     const read = (path: string) => path.split('.').reduce<any>((at, key) => at?.[key], skin) as string | undefined;
     function write(path: string, text: string) {
@@ -127,10 +213,28 @@
 </script>
 
 <style>
-    .skins { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .skins { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:8px; }
     .tile { height:92px; padding:0; border:0; border-radius:10px; overflow:hidden; box-shadow:0 1px 4px #0004; }
     .tile[aria-pressed=true] { outline:3px solid var(--action); outline-offset:2px; }
-    .none { border:2px dashed #6d717c; box-shadow:none; background:none; color:inherit; font:500 15px system-ui; }
+    .first { display:grid; grid-template-columns:1fr 2fr; gap:8px; }
+    .first button { height:38px; border:2px dashed #6d717c; border-radius:9px; background:none; color:inherit; font:500 14px system-ui; }
+    .first [aria-pressed=true] { border:2px solid var(--action); }
+    .groups, .tabs { display:flex; flex-wrap:wrap; align-items:center; gap:5px; margin:8px 0; }
+    .groups button, .tabs button { height:28px; padding:0 10px; border:0; border-radius:14px; background:var(--input); color:inherit; font:13px system-ui; }
+    .tabs button { min-width:32px; border-radius:7px; }
+    .groups [aria-pressed=true], .tabs [aria-pressed=true] { background:var(--action); color:#fff; }
+    .tabs .off { margin-left:auto; }
+    .check { display:flex !important; align-items:center; gap:8px; margin:6px 0 !important; font-size:inherit !important; }
+    .check input { flex:none; }
+    small { margin-left:8px; font-weight:400; font-size:12.5px; opacity:.75; }
+    h5 { margin:12px 0 4px; font:600 13px system-ui; opacity:.85; }
+    .tints { display:flex; flex-wrap:wrap; gap:7px; margin:4px 0; }
+    .dot { width:34px; height:30px; border:0; border-radius:8px; box-shadow:inset 0 0 0 1px #8889; }
+    .dot[aria-expanded=true] { box-shadow:0 0 0 2px var(--panel), 0 0 0 4px var(--action); }
+    .little { width:26px; height:22px; }
+    .shot { display:grid !important; place-items:center; width:46px; height:34px; margin:0 !important; border:0; border-radius:7px; background:var(--input) center / cover; color:inherit; cursor:pointer; }
+    .plus { font-size:18px !important; }
+    .plus input { display:none; }
     .room { display:block; padding:15px 18px; }
     .sample { box-sizing:border-box; display:grid; place-items:center; width:100%; height:62px; font-size:16px; }
     h4 { margin:18px 0 6px; font:600 14px system-ui; }
@@ -142,14 +246,15 @@
     .amount { display:flex; align-items:center; gap:6px; }
     input { flex:1; min-width:0; accent-color:var(--action); }
     output { width:28px; text-align:right; }
-    select { width:100%; height:32px; padding:0 8px; border:0; border-radius:7px; background:var(--input); color:inherit; font:inherit; }
+    select { width:100%; min-width:0; height:32px; padding:0 8px; border:0; border-radius:7px; background:var(--input); color:inherit; font:inherit; }
     .chips { display:grid; grid-template-columns:repeat(5, 1fr); gap:8px; margin-bottom:8px; text-align:center; font-size:12px; }
     .chip { display:block; width:100%; height:30px; border:0; border-radius:8px; box-shadow:inset 0 0 0 1px #8889, 0 1px 3px #0003; }
     .chip[aria-expanded=true] { box-shadow:0 0 0 2px var(--panel), 0 0 0 4px var(--action); }
     .note { margin:4px 0; font-size:12.5px; opacity:.8; }
     .link { border:0; background:none; color:inherit; font-size:13px; text-decoration:underline; }
-    details { margin-top:18px; }
+    details { margin-top:14px; padding-top:12px; border-top:1px solid #8883; }
     summary { cursor:pointer; font-weight:600; }
+    summary + * { margin-top:8px; }
     details p, details label { display:block; margin:8px 0; font-size:13px; line-height:1.45; }
     textarea { display:block; width:100%; margin-top:4px; padding:8px; border:0; border-radius:8px; background:var(--input); color:inherit; font:12px/1.4 ui-monospace, monospace; resize:vertical; }
     .error { color:#a11327; }

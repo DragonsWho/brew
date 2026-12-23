@@ -1,6 +1,6 @@
 // Reads a skin that somebody else wrote – an AI, a file – and lets through only what a skin may hold. An SVG here is only ever shown as
 // a picture, where a browser runs no scripts and loads nothing; it is still cleaned, so that nothing else ends up in the project.
-import { BLOCKS, COLORS, DANCES, STYLES, type Piece } from './pieces';
+import { BLOCKS, COLORS, DANCES, SIZES, STRIPS, STYLES, type Piece, type Strip } from './pieces';
 import { ARTS } from './stickers';
 import { HOVERS, LOCKEDS, PICTURES, PLACES, SHAPES, TAKENS, WHENS, type Frame, type Skin } from './skin';
 
@@ -67,12 +67,21 @@ const oneOf = <T extends string>(value: unknown, list: readonly T[], what: strin
 
 /** Pieces of a frame (pieces.ts). */
 function readPiece(p: any, i: number): Piece {
-    const what = `piece ${i + 1}`;
-    const tint = (value: unknown, usual: string) => (isColor(value) ? value : oneOf(value, COLORS, `${what}, color`) ?? usual);
-    const art = (value: unknown, more: readonly string[] = []): string => {
-        if (typeof value === 'string' && (/^text:[^<>&]{1,12}$/u.test(value) || /^data:image\/(png|webp|jpeg);base64,[\w+/=]+$/.test(value) && value.length < 120_000)) return value;
-        return oneOf(value, [...Object.keys(ARTS), ...more], `${what}, art`) ?? 'heart';
-    };
+    const what = `piece ${i + 1}`, on = oneOf(p?.on, SIZES, `${what}, on`);
+    return { ...readKind(p, what), ...(on ? { on } : {}) };
+}
+const tintOf = (value: unknown, what: string, usual: string) => (isColor(value) ? value : oneOf(value, COLORS, `${what}, color`) ?? usual);
+const OWN_PICTURE = /^data:image\/(png|webp|jpeg);base64,[\w+/=]+$/;
+const artIn = (value: unknown, what: string, more: readonly string[] = []): string => {
+    if (typeof value === 'string' && (/^text:[^<>&]{1,12}$/u.test(value) || OWN_PICTURE.test(value) && value.length < 120_000)) return value;
+    return oneOf(value, [...Object.keys(ARTS), ...more], `${what}, art`) ?? 'heart';
+};
+function readStrip(s: any, what: string): Strip {
+    const art = (key: string) => (s[key] ? { [key]: artIn(s[key], what) } : {});
+    return { line: oneOf(s.line, STRIPS, `${what}, line`) ?? 'solid', ...art('bead'), ...art('middle'), ...art('ends'), color: tintOf(s.color, what, 'line'), second: tintOf(s.second ?? s.color, what, 'line'), size: amount(s.size, 4, 80, 20), width: amount(s.width, 10, 100, 40), ...(s.edge ? { edge: amount(s.edge, 0, 6, 0), edgeColor: tintOf(s.edgeColor, what, '#ffffff') } : {}) };
+}
+function readKind(p: any, what: string): Piece {
+    const tint = (value: unknown, usual: string) => tintOf(value, what, usual), art = (value: unknown, more?: readonly string[]) => artIn(value, what, more);
     const stuck = () => ({ edge: amount(p.edge, 0, 8, 0), ...(p.edgeColor ? { edgeColor: tint(p.edgeColor, 'card') } : {}), when: oneOf(p.when, WHENS, `${what}, when`) ?? 'always' as const, dance: oneOf(p.dance, DANCES, `${what}, dance`) ?? 'none' as const });
     switch (oneOf(p?.kind, ['line', 'sticker', 'sprinkle', 'pattern'] as const, `${what}, kind`)) {
         case 'sticker': {
@@ -97,6 +106,13 @@ export function readSkin(data: any): Skin {
     };
     if (data.corner) skin.corner = { shape: oneOf(data.corner.shape, SHAPES, 'corner.shape') ?? 'round', size: amount(data.corner.size, 0, 60, 12) };
     if (Array.isArray(data.pieces)) skin.pieces = data.pieces.slice(0, 16).map(readPiece);
+    if (Array.isArray(data.variants)) skin.variants = data.variants.slice(0, 9).filter(Array.isArray).map((set: any[]) => set.slice(0, 16).map(readPiece));
+    if (data.isVaried) skin.isVaried = true;
+    if (data.tilt) skin.tilt = amount(data.tilt, 0, 8, 0);
+    const fills = Array.isArray(data.fills) ? data.fills.filter((fill: unknown) => isColor(fill) || typeof fill === 'string' && OWN_PICTURE.test(fill) && fill.length < 600_000).slice(0, 7) : [];
+    if (fills.length) skin.fills = fills;
+    const strips = Object.fromEntries((['title', 'between', 'bar'] as const).flatMap((place) => (data.strips?.[place] ? [[place, readStrip(data.strips[place], `strips.${place}`)]] : [])));
+    if (Object.keys(strips).length) skin.strips = strips;
     if (data.frame) skin.frame = readFrame(data.frame, 'frame');
     if (data.head) skin.head = readFrame(data.head, 'head');
     if (data.inside !== undefined) skin.inside = amount(data.inside, 0, 40, 6);

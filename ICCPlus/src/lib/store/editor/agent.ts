@@ -3,7 +3,7 @@
 import { app } from '$core/store/state/app.svelte';
 import { plainText } from '$core/store/text/html';
 import { ROLES, problems, readPalette, type Palette } from './palette';
-import { BLOCKS, COLORS, DANCES, STYLES } from './pieces';
+import { BLOCKS, COLORS, DANCES, SIZES, STRIPS, STYLES } from './pieces';
 import { ARTS } from './stickers';
 import { HOVERS, LOCKEDS, PICTURES, PLACES, SHAPES, TAKENS, WHENS, type Skin } from './skin';
 import { brokenSeams, readSkin } from './skin-read';
@@ -20,6 +20,11 @@ const FORM = `- palette: colors as #rrggbb. page = background, card = a card, ti
     {kind: 'sticker', art, at: [${PLACES.join(' | ')}], size, x, y: px inwards, turn, color, edge: px, edgeColor, when, dance: ${DANCES.join(' | ')}}. art: ${Object.keys(ARTS).join(', ')}, or text:★ with any sign or emoji.
     {kind: 'sprinkle', arts: [], colors: [], count: 1 to 24, size, edge, edgeColor, seed, dance}: many small ones along the edge.
     {kind: 'pattern', art: a drawing or ${BLOCKS.join(' | ')}, size, gap, color, opacity: percent}: on the card, faint.
+    Any piece may say on: ${SIZES.join(' | ')}: small are cards with a title alone ("Next"), large are wide ones, a whole row for a story: give them more detail (they are drawn 1.3 to 1.5 times larger) and small ones less. Without it a piece is on all.
+  variants: up to 9 more lists of pieces. The cards of a row take turns, so the same drawing does not stand there six times: keep the lines, move and change the stickers.
+  isVaried: true lets the stickers lie differently from card to card by itself. tilt: 0 to 8, degrees the cards lean, each its own way.
+  fills: up to 7 colors for the cards that are taken, in turns.
+  strips {title, between, bar}: decorations under the titles, between the rows, on the edge of the points bar. Each {line: ${STRIPS.join(' | ')}, bead, middle, ends: art, color, second: color of the line, size: px high, width: percent, edge, edgeColor}.
   frame {svg, width, out, isRepeated, taken, locked}. svg is a square viewBox="0 0 300 300", used in nine parts: the four corners of 100 x 100 keep their form and are shown "width" px large (24 to 60 looks good), the strips between them STRETCH to any length. So put everything with a form into the corners; between them (100 to 200) draw only straight lines along the side, at the same distance from the edge as in the corners, so that they meet. The middle stays empty: the text is there. out = px the frame stands out of the card, for spikes and leaves. isRepeated: true repeats the strips instead, for dashes and beads. taken and locked are other SVGs for such cards; usually not needed, because {line} changes its color by itself.
   inside: px of room between the edge and the text, 4 to 20. Raise it if the frame lies on the words.
   ornaments: up to 8 of {svg, at: ${PLACES.join(' | ')}, size: px, x, y: px from there inwards (from the middle of a side: to the right and down), when: ${WHENS.join(' | ')}}. Small pictures ON the edge: a gem, a seal, a skull. viewBox="0 0 40 40".

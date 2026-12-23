@@ -3,7 +3,7 @@
 // A card is cut to a shape (clip-path); what lies on its edge is drawn on the element around it, ::after = frame, ::before = ornaments.
 import { hexFrom, lchOf, readable } from './color';
 import type { Palette } from './palette';
-import { assemble, type Piece } from './pieces';
+import { linesSvg, ornamentsOf, stripSvg, textureOf, type Line, type Piece, type SIZES, type Strip } from './pieces';
 
 export const SHAPES = ['round', 'cut', 'step', 'scoop', 'ticket'] as const;
 export const HOVERS = ['none', 'lift', 'grow', 'glow'] as const;
@@ -20,6 +20,15 @@ export type Skin = {
     name: string;
     /** What the frame is built of (pieces.ts); `frame` and `ornaments` are drawings beside them. */
     pieces?: Piece[];
+    /** More ways to build it: the cards of a row take turns. */
+    variants?: Piece[][];
+    /** The stickers lie a little differently from card to card. */
+    isVaried?: boolean;
+    /** How far a card may lean, degrees; each leans its own way. */
+    tilt?: number;
+    /** Colors and pictures of the cards that are taken; they take turns too. */
+    fills?: string[];
+    strips?: { title?: Strip; between?: Strip; bar?: Strip };
     corner?: { shape: (typeof SHAPES)[number]; size: number };
     frame?: Frame;
     /** Room between the edge of a card and what is in it, px. */
@@ -97,56 +106,85 @@ export const usesAmount = (shape?: string) => ['fade', 'slant', 'cut'].includes(
 /** Where the skin goes: by default to every card. `margin`: the room ICC leaves around a card, inside the element the frame lies on. */
 export type Where = { card?: string; margin?: number; margins?: Record<string, number>; isPart?: boolean };
 
-export function skinCss(whole: Skin, p: Colors, { card = '.choice', margin = 0, margins = {}, isPart }: Where = {}): string {
-    const skin = assemble(whole), lines = linesOf(p, skin.lines), out: string[] = [], moving: string[] = [];
+/** From this width a card counts as large, px. */
+export const LARGE = 640;
+
+export function skinCss(skin: Skin, p: Colors, { card = '.choice', margin = 0, margins = {}, isPart }: Where = {}): string {
+    const lines = linesOf(p, skin.lines), out: string[] = [], moving: string[] = [];
     const rule = (selector: string, body: string | false | undefined, list = out) => { if (body) list.push(`${selector} { ${body} }`); };
     const box = (state = '') => `div:has(> ${card}${state})`;
     const STATE = { usual: box(), hover: `${box()}:hover`, taken: box('.choice-selected'), locked: box('.choice-disabled') };
     const image = (svg: string, state: keyof typeof STATE) => svgUrl(paintSvg(svg, p, lines, state));
-    const { frame, ornaments = [], effects = {}, texture, picture, corner } = skin, glow = effects.glow ?? 10;
-    const at = (away: number) => (margin || away ? `calc(${margin}px - ${k(away)})` : '0px');
+    const { frame, effects = {}, picture, corner = skin.pieces?.length ? { shape: 'round' as const, size: 0 } : undefined } = skin, glow = effects.glow ?? 10;
+    const sets = [skin.pieces ?? [], ...(isPart ? [] : skin.variants ?? [])], every = sets.flat();
+    const pattern = every.find((piece) => piece.kind === 'pattern'), texture = pattern ? textureOf(pattern) : skin.texture;
+    const own = skin.ornaments ?? [], hasLines = every.some((piece) => piece.kind === 'line'), hasStickers = !!own.length || every.some((piece) => piece.kind === 'sticker' || piece.kind === 'sprinkle');
 
-    rule(box(), `--k: 1; position: relative; isolation: isolate`);
-    for (const [row, n] of Object.entries(margins)) if (n !== margin) for (const [layer, away] of [['after', frame?.out ?? 0], ['before', 20]] as const) rule(`${box(`.row-${row}`)}::${layer}`, `inset: calc(${n}px - ${k(away)}) !important`);
-    rule(card, [corner && `clip-path: ${outline(corner)}; border-radius: 0 !important`, frame && 'border-color: transparent !important; box-shadow: none !important', skin.inside !== undefined && `padding: ${k(skin.inside)} !important`,
+    rule(box(), `--k: 1; --m: ${margin}px; position: relative; isolation: isolate`);
+    for (const [row, n] of Object.entries(margins)) if (n !== margin) rule(box(`.row-${row}`), `--m: ${n}px`);
+    rule(card, [corner && `clip-path: ${outline(corner)}; border-radius: 0 !important`, (frame || hasLines) && 'border-color: transparent !important; box-shadow: none !important', skin.inside !== undefined && `padding: ${k(skin.inside)} !important`,
         texture && `background-image: ${svgUrl(paintSvg(still(texture.svg), p, lines))} !important; background-size: ${texture.size}px !important; background-repeat: repeat !important`].filter(Boolean).join('; '));
 
-    if (frame) {
-        // The border is 1 px and only the picture on it is wide: a wide border would not let a low card be low.
-        const width = k(frame.width);
-        rule(`${box()}::after`, `content: ""; position: absolute; z-index: 1; inset: ${at(frame.out ?? 0)}; border: 1px solid transparent; border-image: ${image(still(frame.svg), 'usual')} 33.333% / ${width} ${frame.isRepeated ? 'round' : 'stretch'}; pointer-events: none`);
+    // The cards of a row take turns by their number: seven places in the turn, so that no two neighbors and no two rows look alike.
+    const isVaried = !isPart && (sets.length > 1 || skin.isVaried), turns = isVaried ? [0, 1, 2, 3, 4, 5, 6] : [0];
+    const inTurn = (n: number, state = '') => `:nth-child(7n + ${n + 1}) > ${box(state)}`;
+    const sizes = (['usual', ...(isPart ? [] : ['small', 'large'])] as (typeof SIZES)[number][]).filter((size) => size === 'usual' || every.some((piece) => piece.on === size || piece.on === 'usual'));
+    const OF: Record<string, string> = { usual: '', small: '.choice-small', large: ':not(.choice-small)' };
+    const part = (set: Piece[], size: string) => set.filter((piece) => !piece.on || piece.on === size);
+    /** Rules for the cards of one size; the wide ones know themselves by their room. */
+    const sized = (size: string, rules: string[]) => { if (rules.length) out.push(size === 'large' ? `@container brew (min-width: ${LARGE}px) {\n${rules.join('\n')}\n}` : rules.join('\n')); };
+
+    if (frame || hasLines) {
+        // One layer for all: it is laid out at its own size and scaled as a whole, smaller on phones and larger on wide cards.
+        const drawn = sets.map((set) => sizes.map((size) => linesSvg(part(set, size).filter((piece): piece is Line => piece.kind === 'line'), corner ?? { shape: 'round', size: 0 })));
+        const at = frame?.out ?? 0;
+        rule(`${box()}::after`, `content: ""; position: absolute; z-index: 1; box-sizing: border-box; left: calc(var(--m) - var(--out) * var(--k)); top: calc(var(--m) - var(--out) * var(--k)); width: calc((100% - 2 * var(--m)) / var(--k) + 2 * var(--out)); height: calc((100% - 2 * var(--m)) / var(--k) + 2 * var(--out)); transform: scale(var(--k)); transform-origin: 0 0; border: 1px solid transparent; background: var(--lines, none) border-box 0 0 / 100% 100% no-repeat; ${frame ? `border-image: ${image(still(frame.svg), 'usual')} 33.333% / ${frame.width}px ${frame.isRepeated ? 'round' : 'stretch'}` : ''}; pointer-events: none`);
+        const vars = (state: keyof typeof STATE) => drawn.flatMap((bySize, s) => bySize.flatMap((one, z) => { const url = one && image(one.svg, state); return !one || state !== 'usual' && url === image(one.svg, 'usual') ? [] : [`--l${s}${z}: ${url}`]; })).join('; ');
+        const take = (s: number, z: number) => { const one = drawn[s][z]; return `--lines: ${one ? `var(--l${s}${z})` : 'none'}; --out: ${Math.max(one?.out ?? 0, frame ? at : 0)}px`; };
+        rule(box(), [vars('usual'), take(0, 0)].filter(Boolean).join('; '));
+        sizes.forEach((size, z) => sized(size, [...(z ? [`${box(OF[size])} { ${take(0, z)} }`] : []), ...(sets.length > 1 ? turns.map((n) => `${inTurn(n, OF[size])} { ${take(n % sets.length, z)} }`) : [])]));
         for (const state of ['hover', 'taken', 'locked'] as const) {
-            const svg = frame[state] ?? frame.svg;
-            const body = `border-image-source: ${image(still(svg), state)}${state !== 'locked' && glow && effects[state] && ['glow', 'pulse', 'shine'].includes(effects[state]) ? `; filter: drop-shadow(0 0 ${k(glow / 2)} ${lines[state]}aa)` : ''}`;
-            if (state === 'hover') out.push(`@media (hover: hover) { ${STATE.hover}::after { ${body} } }`);
-            else rule(`${STATE[state]}::after`, body);
+            const svg = frame?.[state] ?? frame?.svg, isGlowing = state !== 'locked' && glow && effects[state] && ['glow', 'pulse', 'shine'].includes(effects[state]);
+            const body = [svg && `border-image-source: ${image(still(svg), state)}`, isGlowing && `filter: drop-shadow(0 0 ${glow / 2}px ${lines[state]}aa)`].filter(Boolean).join('; '), colors = vars(state);
+            if (state === 'hover') { if (body || colors) out.push(`@media (hover: hover) { ${colors ? `${STATE.hover} { ${colors} }` : ''} ${body ? `${STATE.hover}::after { ${body} }` : ''} }`); }
+            else { rule(STATE[state], colors); rule(`${STATE[state]}::after`, body); }
         }
-        for (const state of ['usual', 'taken'] as const) if (isMoving(frame[state as 'taken'] ?? frame.svg)) rule(`${STATE[state]}::after`, `border-image-source: ${image(frame[state as 'taken'] ?? frame.svg, state)}`, moving);
+        if (frame) for (const state of ['usual', 'taken'] as const) if (isMoving(frame[state as 'taken'] ?? frame.svg)) rule(`${STATE[state]}::after`, `border-image-source: ${image(frame[state as 'taken'] ?? frame.svg, state)}`, moving);
     }
 
-    if (ornaments.length) {
-        // All on one layer, 20 px wider than the card at each side or as far as the largest reaches.
-        const reach = Math.max(20, ...ornaments.map((o) => o.size / 2 + Math.max(Math.abs(o.x ?? 0), Math.abs(o.y ?? 0))));
+    if (hasStickers) {
+        // Later pieces lie on top; CSS lays the first there. Every drawing stands once a state, as a variable.
+        const lay = (s: number, size: string, twist: number) => [...own, ...part(sets[s], size).flatMap((piece) => (piece.kind === 'sticker' || piece.kind === 'sprinkle' ? ornamentsOf(piece, skin.isVaried ? twist : 0) : []))].reverse();
+        const laid = sizes.map((size) => ({ size, lists: turns.map((n) => lay(n % sets.length, size, n)) })), all = laid.flatMap(({ lists }) => lists.flat());
+        const reach = Math.ceil(Math.max(20, ...all.map((o) => o.size / 2 + Math.max(Math.abs(o.x ?? 0), Math.abs(o.y ?? 0)) * (o.along === undefined ? 1 : 0))));
         const place = (o: Ornament) => {
-            const [v, h] = [/top|bottom/.exec(o.at)?.[0], /left|right/.exec(o.at)?.[0]], x = o.x ?? 0, y = o.y ?? 0, edge = reach - o.size / 2;
-            const middle = `calc(${+(o.along ?? 50).toFixed(1)}% + `;
+            const [v, h] = [/top|bottom/.exec(o.at)?.[0], /left|right/.exec(o.at)?.[0]], x = o.x ?? 0, y = o.y ?? 0, edge = reach - o.size / 2, middle = `calc(${+(o.along ?? 50).toFixed(1)}% + `;
             return `${h ? `${h} ${k(edge + x)}` : `left ${middle}${k(x)})`} ${v ? `${v} ${k(edge + y)}` : `top ${middle}${k(y)})`} / ${k(o.size)} ${k(o.size)} no-repeat`;
         };
-        // Each drawing stands once a state, as a variable: a sticker in four corners is not written out sixteen times.
-        const drawings = [...new Set(ornaments.map((o) => o.svg))], usual = drawings.map((svg) => image(still(svg), 'usual'));
+        const drawings = [...new Set(all.map((o) => o.svg))], usual = drawings.map((svg) => image(still(svg), 'usual'));
         const vars = (state: keyof typeof STATE, isStill: boolean) => drawings.flatMap((svg, i) => { const url = image(isStill ? still(svg) : svg, state); return state !== 'usual' && url === usual[i] ? [] : [`--o${i}: ${url}`]; }).join('; ');
-        const layer = (state: keyof typeof STATE) => ornaments.filter((o) => (o.when ?? 'always') === 'always' || o.when === state)
-            .map((o) => `var(--o${drawings.indexOf(o.svg)}) ${place(o)}`).join(', ') || 'none';
-        const differ = new Set(ornaments.map((o) => o.when ?? 'always')).size > 1 || (ornaments[0].when ?? 'always') !== 'always';
-        const body = (state: 'hover' | 'taken' | 'locked') => [vars(state, true), differ && `background: ${layer(state)}`].filter(Boolean).join('; ');
-        rule(`${box()}::before`, `content: ""; position: absolute; z-index: 2; inset: ${at(reach)}; ${vars('usual', true)}; background: ${layer('usual')}; pointer-events: none`);
-        if (body('hover')) out.push(`@media (hover: hover) { ${STATE.hover}::before { ${body('hover')} } }`);
-        for (const state of ['taken', 'locked'] as const) rule(`${STATE[state]}::before`, body(state));
+        const layer = (list: Ornament[], state: keyof typeof STATE) => list.filter((o) => (o.when ?? 'always') === 'always' || o.when === state).map((o) => `var(--o${drawings.indexOf(o.svg)}) ${place(o)}`).join(', ') || 'none';
+        const away = `calc(var(--m) - ${k(reach)})`, WHEN = { hover: ':hover', taken: '.choice-selected', locked: '.choice-disabled' };
+        rule(box(), vars('usual', true));
+        rule(`${box()}::before`, `content: ""; position: absolute; z-index: 2; inset: ${away}; background: ${layer(laid[0].lists[0], 'usual')}; pointer-events: none`);
+        for (const { size, lists } of laid) sized(size, lists.flatMap((list, n) => {
+            const at = (state = '') => (n ? inTurn(n, OF[size] + state) : box(OF[size] + state)), rules = n || size !== 'usual' ? [`${at()}::before { background: ${layer(list, 'usual')} }`] : [];
+            if (list.some((o) => (o.when ?? 'always') !== 'always')) rules.push(`${at()}:hover::before { background: ${layer(list, 'hover')} }`, ...(['taken', 'locked'] as const).map((state) => `${at(WHEN[state])}::before { background: ${layer(list, state)} }`));
+            return rules;
+        }));
+        const hovered = vars('hover', true);
+        if (hovered) out.push(`@media (hover: hover) { ${STATE.hover} { ${hovered} } }`);
+        for (const state of ['taken', 'locked'] as const) rule(STATE[state], vars(state, true));
         // They move on the card one is at and on those taken: hundreds moving at once would weigh on a long page.
-        if (drawings.some(isMoving)) for (const state of ['hover', 'taken'] as const) rule(`${STATE[state]}::before`, vars(state, false), moving);
-        for (const [row, n] of Object.entries(margins)) if (n !== margin) rule(`${box(`.row-${row}`)}::before`, `inset: calc(${n}px - ${k(reach)}) !important`);
+        if (drawings.some(isMoving)) for (const state of ['hover', 'taken'] as const) rule(STATE[state], vars(state, false), moving);
     }
 
+    if (skin.tilt && !isPart) [-.8, .5, -.3, 1, -.6, .25, .7].forEach((share, n) => rule(inTurn(n), `rotate: ${+(share * skin.tilt!).toFixed(2)}deg`));
+    if (skin.tilt && !isPart) out.push(`@container brew (min-width: ${LARGE}px) { :nth-child(n) > ${box()} { rotate: none } }`);
+    if (skin.fills?.length && !isPart) skin.fills.forEach((fill, i) => {
+        const isPicture = !fill.startsWith('#'), body = isPicture ? `background-image: url("${fill}") !important; background-size: cover !important; background-position: center !important` : `background-color: ${fill} !important`;
+        for (const n of [0, 1, 2, 3, 4, 5, 6]) if (n % skin.fills!.length === i) rule(`${inTurn(n)} > ${card}.choice-selected`, body);
+    });
     if (picture && picture.shape !== 'none') rule(`${card} img:not(.addon img)`, PICTURE[picture.shape]?.(picture.amount ?? 20));
     const { hover = 'none', taken = 'none', locked = 'none' } = effects;
     if (hover !== 'none') {
@@ -171,12 +209,17 @@ export function skinCss(whole: Skin, p: Colors, { card = '.choice', margin = 0, 
             rule('.row-header:has(h2)', `--k: 1; position: relative; overflow: visible !important; border-color: transparent !important`);
             rule('.row-header:has(h2)::after', `content: ""; position: absolute; inset: ${k(-(skin.head.out ?? 0))}; padding: 0; width: auto; max-width: none; border: 1px solid transparent; border-image: ${image(still(skin.head.svg), 'usual')} 33.333% / ${width} ${skin.head.isRepeated ? 'round' : 'stretch'}; pointer-events: none`);
         }
-        if (skin.divider) rule('.row-header h2::after', `content: ""; display: block; max-width: 90%; width: ${skin.divider.width}px; height: ${skin.divider.height}px; margin: 4px auto 6px; background: ${image(still(skin.divider.svg), 'usual')} center / contain no-repeat`);
-        if (skin.bar) rule('.pointBar::before', `content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: ${skin.bar.height}px; background: ${image(still(skin.bar.svg), 'usual')} left bottom / ${skin.bar.width}px ${skin.bar.height}px repeat-x; pointer-events: none`);
+        const strip = (one: Strip) => `background: ${image(still(stripSvg(one)), 'usual')} center / 100% 100% no-repeat`, { title, between, bar } = skin.strips ?? {};
+        if (title) rule('.row-header h2::after', `content: ""; display: block; width: ${title.width}%; height: ${title.size}px; margin: 6px auto; ${strip(title)}`);
+        else if (skin.divider) rule('.row-header h2::after', `content: ""; display: block; max-width: 90%; width: ${skin.divider.width}px; height: ${skin.divider.height}px; margin: 4px auto 6px; background: ${image(still(skin.divider.svg), 'usual')} center / contain no-repeat`);
+        if (between) rule('.row-bg:has(.choice)::after', `content: ""; display: block; width: ${between.width}%; height: ${between.size}px; margin: 14px auto 18px; ${strip(between)}`);
+        if (bar) rule('.pointBar::before', `content: ""; position: absolute; left: ${(100 - bar.width) / 2}%; width: ${bar.width}%; bottom: calc(100% - ${+(bar.size / 2).toFixed(1)}px); height: ${bar.size}px; ${strip(bar)}; pointer-events: none`);
+        else if (skin.bar) rule('.pointBar::before', `content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: ${skin.bar.height}px; background: ${image(still(skin.bar.svg), 'usual')} left bottom / ${skin.bar.width}px ${skin.bar.height}px repeat-x; pointer-events: none`);
         if (skin.css) out.push(skin.css);
     }
     if (moving.length) out.push(`@media (prefers-reduced-motion: no-preference) {\n${moving.join('\n')}\n}`);
-    if (frame || corner || ornaments.length || skin.head) out.push(`@media (max-width: 700px) { ${box()}${skin.head && !isPart ? ', .row-header:has(h2)' : ''} { --k: .7 } }`);
+    if (!isPart && (frame || hasLines || hasStickers)) out.push(`div:has(> div > ${card}) { container: brew / inline-size }`, `${box('.choice-small')} { --k: .8 }`, `@container brew (min-width: ${LARGE}px) { ${box(':not(.choice-small)')} { --k: 1.3 } }`, `@container brew (min-width: 1100px) { ${box(':not(.choice-small)')} { --k: 1.55 } }`);
+    if (frame || hasLines || corner || hasStickers || skin.head) out.push(`@media (max-width: 700px) { ${box()}${isPart ? '' : `, ${box('.choice-small')}, ${box(':not(.choice-small)')}`}${skin.head && !isPart ? ', .row-header:has(h2)' : ''} { --k: .7${skin.tilt ? '; rotate: none' : ''} } }`);
     return out.join('\n');
 }
 

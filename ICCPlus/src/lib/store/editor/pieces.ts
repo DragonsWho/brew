@@ -1,7 +1,8 @@
 // A frame built of pieces: lines that follow the shape of the card, stickers at its edges, a sprinkle of them, a pattern on it.
-// Pieces are data in the skin; `assemble` turns them into what skin.ts draws: a frame in nine parts, ornaments, a texture.
+// Pieces are data in the skin; here they become SVG, skin.ts puts it on the cards. The lines of a frame are one SVG without a size of its
+// own: it is laid out like a page, in px and percents, so it fits a card of any size with no seams.
 import { hexFrom, lchOf } from './color';
-import type { Frame, Ornament, Skin } from './skin';
+import type { Ornament, Skin } from './skin';
 import { ARTS } from './stickers';
 
 export const STYLES = ['solid', 'dashes', 'dots', 'lace', 'beads', 'pencil'] as const;
@@ -11,13 +12,20 @@ export const DANCES = ['none', 'beat', 'wiggle', 'twinkle', 'spin'] as const;
 /** A name of COLORS, which follows the palette and the state of the card, or #rrggbb. */
 export type Tint = string;
 type Whens = NonNullable<Ornament['when']>;
+/** On which cards: small ones hold a title alone, large ones are wide. Nothing said: on all. */
+export const SIZES = ['usual', 'small', 'large'] as const;
+type Sized = { on?: (typeof SIZES)[number] };
 
 /** All lengths are px. */
 export type Line = { kind: 'line'; style: (typeof STYLES)[number]; /** Of beads: a name of ARTS. */ art?: string; /** From the edge of the card inwards; less than 0: outside. */ at: number; width: number; color: Tint };
 export type Sticker = { kind: 'sticker'; /** A name of ARTS, `text:` and a sign or an emoji, or a small picture as data. */ art: string; at: Ornament['at'][]; size: number; x?: number; y?: number; turn?: number; color: Tint; /** A border around it, px. */ edge?: number; edgeColor?: Tint; /** Not mirrored at the other side. */ isSame?: boolean; when?: Whens; dance?: (typeof DANCES)[number] };
 export type Sprinkle = { kind: 'sprinkle'; arts: string[]; colors: Tint[]; count: number; size: number; edge?: number; edgeColor?: Tint; seed: number; when?: Whens; dance?: (typeof DANCES)[number] };
 export type Pattern = { kind: 'pattern'; art: string; size: number; gap: number; color: Tint; /** Percent. */ opacity: number };
-export type Piece = Line | Sticker | Sprinkle | Pattern;
+export type Piece = (Line | Sticker | Sprinkle | Pattern) & Sized;
+
+export const STRIPS = ['none', 'solid', 'dashes', 'dots', 'lace', 'beads', 'wave', 'fade'] as const;
+/** A decoration as wide as its place: under the titles, between the rows, along the edge of the points bar. */
+export type Strip = { line: (typeof STRIPS)[number]; /** Of a row of beads. */ bead?: string; /** In the middle and at the ends. */ middle?: string; ends?: string; color: Tint; second?: Tint; edge?: number; edgeColor?: Tint; /** px */ size: number; /** Percent of the place. */ width: number };
 
 const f = (n: number) => +n.toFixed(2);
 const braces: Record<string, string> = { line: '{line}', second: '{line2}', glow: '{glow}', accent: '{accent}', card: '{card}', page: '{page}', title: '{title}' };
@@ -54,49 +62,74 @@ function spread(points: Point[], n: number): Point[] {
     });
 }
 const reachOf = (line: Line) => (line.style === 'lace' ? line.width * 1.1 : line.width / 2 + (line.style === 'pencil' ? 6 : 0));
+const nest = (inner: string, at: string) => `<svg ${at} overflow="visible">${inner}</svg>`;
+const mark = (style: string, width: number) => (style === 'lace' ? { wide: width * 2.2, step: width * 1.9 } : { wide: width, step: width * 2.4 });
 
-/** The lines, and a drawing of one's own under them, as one frame in nine parts. */
-function frameOf(lines: Line[], corner: Corner, drawing?: Frame): Frame | undefined {
-    if (!lines.length) return drawing;
-    // One px more than needed: what touches the edge of the picture shows at the other end of a repeated part.
-    const out = Math.ceil(Math.max(0, drawing?.out ?? 0, ...lines.map((line) => reachOf(line) - line.at + 1)));
-    const w = Math.max(14, drawing?.width ?? 0, ...lines.map((line) => Math.ceil(cornerPath(corner, line.at)[0][1] + out + line.width + 2)));
-    const isTicket = corner.shape === 'ticket', far = 3 * w;
-    const shape = (line: Line) => {
-        const color = tint(line.color), path = cornerPath(corner, line.at).map(([x, y]): Point => [x + out, y + out]), a = line.at + out;
-        const side: Point[] = [[a, w], ...path, [w, a]], d = (points: Point[]) => `M${points.map((p) => `${f(p[0])} ${f(p[1])}`).join('L')}`;
-        const step = line.style === 'dashes' ? line.width * 4.5 : line.style === 'lace' ? line.width * 1.9 : line.style === 'dots' ? line.width * 2.4 : line.width * 1.15;
-        const long = lengths(side).reduce((x, y) => x + y, 0), many = Math.max(2, Math.round(long / step)), some = Math.max(1, Math.round(w / step));
-        const edges: Point[][] = [[[w, a], [2 * w, a]], [[w, far - a], [2 * w, far - a]], ...(isTicket ? [] : [[[a, w], [a, 2 * w]], [[far - a, w], [far - a, 2 * w]]] as Point[][])];
-        if (line.style === 'dots' || line.style === 'lace' || line.style === 'beads') {
-            const mark = line.style === 'beads' ? undefined : line.style === 'lace' ? (p: Point) => `<circle cx="${f(p[0])}" cy="${f(p[1])}" r="${f(line.width * 1.1)}"/>` : (p: Point) => `<circle cx="${f(p[0])}" cy="${f(p[1])}" r="${f(line.width / 2)}"/>`;
-            const bead = (p: Point) => `<g transform="translate(${f(p[0] - line.width / 2)} ${f(p[1] - line.width / 2)}) scale(${f(line.width / 40)})">${artOf(line.art ?? 'heart', line.color)}</g>`;
-            const put = mark ?? bead;
-            // Lace overlaps itself, so beyond each end stands one more.
-            const long2 = ([p, q]: Point[]): Point[] => { const n = [(q[0] - p[0]) / some, (q[1] - p[1]) / some]; return [[p[0] - n[0], p[1] - n[1]], [q[0] + n[0], q[1] + n[1]]]; };
-            const along = edges.flatMap((edge) => (line.style === 'lace' ? spread(long2(edge), some + 2) : spread(edge, some)));
-            return { edges: `<g fill="${color}">${along.map(put).join('')}</g>`, corner: `<g fill="${color}">${spread(side, many).map(put).join('')}</g>` };
+/** A row of beads from corner to corner (`c` px from both ends), and one from top to bottom. The last bead rarely fits: it fades. */
+function beadStrips(i: number, wide: number, step: number, c: number) {
+    const make = (isDown: boolean) => {
+        const id = (isDown ? 'v' : 'h') + i, along = isDown ? 'y' : 'x', [w, h] = isDown ? [wide, step] : [step, wide];
+        /** width / height, along the row and across it. */
+        const size = (long: string, thick: string) => (isDown ? `width="${thick}" height="${long}"` : `width="${long}" height="${thick}"`);
+        const defs = `<pattern id="${id}" patternUnits="userSpaceOnUse" width="${f(w)}" height="${f(h)}"><use href="#b${i}" x="${f((w - wide) / 2)}" y="${f((h - wide) / 2)}"/></pattern>`
+            + `<linearGradient id="${id}g" x2="${isDown ? 0 : 1}" y2="${isDown ? 1 : 0}"><stop stop-color="#fff"/><stop offset="1"/></linearGradient>`
+            + `<mask id="${id}m" maskUnits="userSpaceOnUse" x="0" y="0" width="100%" height="100%"><svg ${along}="${f(-step)}" width="100%" height="100%"><rect width="100%" height="100%" fill="#fff"/></svg><svg ${along}="100%" overflow="visible"><rect ${along}="${f(-step)}" ${size(String(f(step)), '100%')} fill="url(#${id}g)"/></svg></mask>`;
+        // Three svgs in each other: moved in by one corner, cut at the other, moved back to where the row begins.
+        const row = `<svg ${along}="${c}" ${size('100%', String(f(wide)))} overflow="hidden"><svg ${along}="${-2 * c}" width="100%" height="100%" overflow="hidden"><g mask="url(#${id}m)"><svg ${along}="${2 * c}" width="100%" height="100%"><rect width="100%" height="100%" fill="url(#${id})"/></svg></g></svg></svg>`;
+        return { defs, row };
+    };
+    const [across, down] = [make(false), make(true)];
+    return { defs: across.defs + down.defs, across: across.row, down: down.row };
+}
+
+/** The lines of a frame. The picture is `out` px larger than the card at each side. */
+export function linesSvg(lines: Line[], corner: Corner): { svg: string; out: number } | undefined {
+    if (!lines.length) return;
+    const out = Math.ceil(Math.max(0, ...lines.map((line) => reachOf(line) - line.at + 1)));
+    const drawn = lines.map((line, i) => {
+        const color = tint(line.color), a = line.at + out, path = cornerPath(corner, line.at).map(([x, y]): Point => [x + out, y + out]);
+        const c = Math.ceil(path[0][1] + .01), side: Point[] = [[a, c], ...path, [c, a]], d = (points: Point[]) => `M${points.map((p) => `${f(p[0])} ${f(p[1])}`).join('L')}`;
+        /** A straight line from corner to corner; `o` px longer at both ends. */
+        const top = (y: number, o = 0, extra = '') => nest(`<line x1="${f(2 * (c - o))}" y1="${f(y)}" x2="100%" y2="${f(y)}"${extra}/>`, `x="${f(-(c - o))}" width="100%"`);
+        const left = (x: number, o = 0, extra = '') => nest(`<line x1="${f(x)}" y1="${f(2 * (c - o))}" x2="${f(x)}" y2="100%"${extra}/>`, `y="${f(-(c - o))}" height="100%"`);
+        const four = (corners: string, sides: string) => `<g id="c${i}">${corners}</g>${nest(`<use href="#c${i}" transform="scale(-1 1)"/>`, 'x="100%"')}${nest(`<use href="#c${i}" transform="scale(1 -1)"/>`, 'y="100%"')}${nest(`<use href="#c${i}" transform="scale(-1 -1)"/>`, 'x="100%" y="100%"')}${sides}`;
+        const sides = (o = 0, extra = '') => {
+            const [low, right] = [nest(top(-a, o, extra), 'y="100%"'), (x: string) => nest(x, 'x="100%"')];
+            if (corner.shape !== 'ticket') return top(a, o, extra) + low + left(a, o, extra) + right(left(-a, o, extra));
+            // The bite in the middle of a ticket's sides, and the line on both sides of it.
+            const r = Math.max(1, corner.size + line.at), half = Math.sqrt(Math.max(0, r * r - line.at * line.at));
+            const bite = nest(`<path d="M${f(a)} ${f(-half)}A${f(r)} ${f(r)} 0 0 1 ${f(a)} ${f(half)}"/>`, 'y="50%"');
+            const above = nest(`<line x1="${f(a)}" y1="${f(c - o + half)}" x2="${f(a)}" y2="50%"/>`, `y="${f(-half)}" height="100%"`);
+            const upright = above + nest(`<g transform="scale(1 -1)">${nest(above, 'height="100%"')}</g>`, 'y="100%"') + bite;
+            return top(a, o, extra) + low + upright + nest(`<g transform="scale(-1 1)">${upright}</g>`, 'x="100%" height="100%"');
+        };
+        if (line.style === 'beads') {
+            const wide = line.width, step = wide * 1.2, whole = lengths(side).reduce((x, y) => x + y, 0), many = Math.max(1, Math.round(whole / step));
+            const bead = `<g id="b${i}"><g transform="scale(${f(wide / 40 * 100) / 100})">${beadOf(line.art ?? 'heart', line.color)}</g></g>`;
+            const put = ([x, y]: Point) => `<use href="#b${i}" x="${f(x - wide / 2)}" y="${f(y - wide / 2)}"/>`;
+            const strips = beadStrips(i, wide, step, c), here = -wide / 2;
+            const sides = nest(strips.across, `y="${f(a + here)}"`) + nest(nest(strips.across, `y="${f(-a + here)}"`), 'y="100%"') + nest(strips.down, `x="${f(a + here)}"`) + nest(nest(strips.down, `x="${f(-a + here)}"`), 'x="100%"');
+            return `<defs>${bead}${strips.defs}</defs>` + four(spread(side, many).map(put).join(''), sides);
+        }
+        if (line.style === 'dots' || line.style === 'lace') {
+            const { wide, step } = mark(line.style, line.width), whole = lengths(side).reduce((x, y) => x + y, 0), many = Math.max(1, Math.round(whole / step));
+            return `<g fill="${color}" stroke="${color}" stroke-width="0">` + four(spread(side, many).map(([x, y]) => `<circle cx="${f(x)}" cy="${f(y)}" r="${f(wide / 2)}"/>`).join(''), `<g fill="none" stroke-width="${f(wide)}" stroke-linecap="round" stroke-dasharray="0 ${f(step)}" stroke-dashoffset="${f(-step / 2)}">${sides()}</g>`) + '</g>';
+        }
+        const pen = `<g fill="none" stroke="${color}" stroke-width="${f(line.width)}" `;
+        if (line.style === 'dashes') {
+            const step = line.width * 4.5, whole = lengths(side).reduce((x, y) => x + y, 0), many = Math.max(1, Math.round(whole / step)), dash = (n: number) => `stroke-dasharray="${f(n * .55)} ${f(n * .45)}" stroke-dashoffset="${f(-n * .225)}"`;
+            return `${pen}stroke-linecap="round">` + four(`<path d="${d(side)}" ${dash(whole / many)}/>`, `<g ${dash(step)}>${sides()}</g>`) + '</g>';
         }
         if (line.style === 'pencil') {
-            // Two hands' strokes that wander, meet at the seams, and shoot past the corner.
-            const wander = (points: Point[], by: number): Point[] => spread(points, 9).map(([x, y], i) => { const n = Math.sin(i * 2.1 + by * 5) * line.width * .35; return [x + n, y - n]; });
-            const passing: Point[] = path.length === 1 ? [[a, w], [a + 1, w / 2], [a - 1.5, a - 5]] : side;
-            const strokes = path.length === 1 ? [passing, passing.map(([x, y]): Point => [y, x])] : [[side[0], ...wander(side, 1), side.at(-1)!], [side[0], ...wander(side, 2), side.at(-1)!]];
-            const wavy = ([p, q]: Point[]) => { const isFlat = p[1] === q[1], n = line.width * .7; return isFlat ? `M${f(p[0])} ${f(p[1])}Q${f(p[0] + w * .25)} ${f(p[1] - n)} ${f(p[0] + w / 2)} ${f(p[1])}T${f(q[0])} ${f(q[1])}` : `M${f(p[0])} ${f(p[1])}Q${f(p[0] - n)} ${f(p[1] + w * .25)} ${f(p[0])} ${f(p[1] + w / 2)}T${f(q[0])} ${f(q[1])}`; };
-            const pen = `fill="none" stroke="${color}" stroke-width="${f(line.width)}" stroke-linecap="round" stroke-linejoin="round"`;
-            return { edges: `<path ${pen} d="${edges.map(wavy).join('')}"/>`, corner: `<path ${pen} d="${strokes.map(d).join('')}"/>` };
+            // Two strokes a side, neither quite straight nor quite as long as the other; they cross at the corners.
+            const n = line.width, stroke = (dx: number, dy: number, o: number) => nest(`<line x1="${f(2 * (c - o))}" y1="${f(a + dy)}" x2="100%" y2="${f(a - dy + dx)}"/>`, `x="${f(-(c - o))}" width="100%"`) + nest(nest(`<line x1="${f(2 * (c - o))}" y1="${f(-a - dy)}" x2="100%" y2="${f(-a + dy)}"/>`, `x="${f(-(c - o))}" width="100%"`), 'y="100%"')
+                + nest(`<line y1="${f(2 * (c - o))}" x1="${f(a - dy)}" y2="100%" x2="${f(a + dy)}"/>`, `y="${f(-(c - o))}" height="100%"`) + nest(nest(`<line y1="${f(2 * (c - o))}" x1="${f(-a + dy)}" y2="100%" x2="${f(-a - dy - dx)}"/>`, `y="${f(-(c - o))}" height="100%"`), 'x="100%"');
+            const isPlain = path.length === 1, o = isPlain ? c - a + Math.min(5, out) : 0;
+            return `${pen}stroke-linecap="round" stroke-linejoin="round">` + (isPlain ? stroke(.4 * n, .9 * n, o) + stroke(-.4 * n, -.7 * n, o - 3) : four(`<path d="${d(side)}"/>`, stroke(0, .5 * n, 1) + stroke(0, -.5 * n, 1))) + '</g>';
         }
-        const dash = (count: number) => (line.style === 'dashes' ? ` pathLength="${count}" stroke-dasharray=".6 .4" stroke-dashoffset="-.2" stroke-linecap="round"` : '');
-        const pen = `fill="none" stroke="${color}" stroke-width="${f(line.width)}"`;
-        // Corner and side overlap by a px, or a hairline would show between them.
-        const over = ([p, q]: Point[]): Point[] => (p[1] === q[1] ? [[p[0] - 1, p[1]], [q[0] + 1, q[1]]] : [[p[0], p[1] - 1], [q[0], q[1] + 1]]);
-        return { edges: line.style === 'dashes' ? edges.map((edge) => `<path ${pen}${dash(some)} d="${d(edge)}"/>`).join('') : `<path ${pen} d="${edges.map(over).map(d).join('')}"/>`, corner: `<path ${pen} stroke-linejoin="miter"${dash(many)} d="${d(isTicket ? [[a, w * .8], ...side.slice(1)] : side)}"/>` };
-    };
-    // Every line has its corners and sides together, so one lies wholly over another.
-    const drawn = lines.map(shape).map(({ edges, corner }, i) => `${edges}<g id="c${i}">${corner}</g>${[`-1 0 0 1 ${far} 0`, `1 0 0 -1 0 ${far}`, `-1 0 0 -1 ${far} ${far}`].map((m) => `<use href="#c${i}" transform="matrix(${m})"/>`).join('')}`);
-    const own = (svg: string) => svg.replace(/<svg\b[^>]*>/, (tag) => `<svg xmlns="http://www.w3.org/2000/svg" x="0" y="0" width="${far}" height="${far}" viewBox="${/viewBox=["']([^"']+)/.exec(tag)?.[1] ?? '0 0 300 300'}" fill="none">`);
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${far} ${far}" width="${far}" height="${far}">${drawing ? own(drawing.svg) : ''}${drawn.join('')}</svg>`;
-    return { svg, width: w, out, isRepeated: lines.some((line) => ['dashes', 'dots', 'lace', 'beads'].includes(line.style)) };
+        return `${pen}stroke-linejoin="miter">` + four(`<path d="${d(side)}"/>`, sides(1)) + '</g>';
+    });
+    return { svg: `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">${drawn.join('')}</svg>`, out };
 }
 
 /** What is inside the SVG of a sticker. */
@@ -110,6 +143,26 @@ export function artOf(name: string, color: Tint, edge = 0, edgeColor: Tint = 'ca
     return under + body + top;
 }
 export const isOwnPicture = (art: string) => art.startsWith('data:image/');
+const beadOf = (art: string, color: Tint, edge = 0, edgeColor?: Tint) => (isOwnPicture(art) ? `<image href="${art}" width="40" height="40"/>` : artOf(art, color, edge, edgeColor));
+
+/** A strip: its picture takes the whole width of its place, whatever that is. */
+export function stripSvg({ line, bead = 'heart', middle = line === 'beads' ? bead : undefined, ends, color, second = color, size, edge, edgeColor }: Strip): string {
+    const y = size / 2, w = Math.max(1, size / 9), room = middle ? size * .75 : 0, end = ends ? size * .5 : 0;
+    // From the end to the middle, and mirrored on: what goes along the line stays the same on both sides.
+    const half = (inner: string) => `<svg x="${f(end)}" width="50%" height="100%" overflow="hidden"><svg x="${f(-end - room)}" width="100%" height="100%" overflow="hidden"><svg x="${f(end + room)}" width="100%" height="100%">${inner}</svg></svg></svg>`;
+    const rule = (extra: string) => `<line x1="0" y1="${f(y)}" x2="100%" y2="${f(y)}" stroke="${tint(second)}" ${extra}/>`;
+    const step = size * .8, { wide, step: apart } = mark(line === 'lace' ? 'lace' : 'dots', line === 'lace' ? size / 3 : size / 5);
+    const inner = line === 'solid' ? rule(`stroke-width="${f(w)}"`) : line === 'dashes' ? rule(`stroke-width="${f(w * 1.4)}" stroke-linecap="round" stroke-dasharray="${f(w * 4)} ${f(w * 4)}" stroke-dashoffset="${f(-w * 2)}"`)
+        : line === 'dots' || line === 'lace' ? rule(`stroke-width="${f(wide)}" stroke-linecap="round" stroke-dasharray="0 ${f(apart)}" stroke-dashoffset="${f(-apart / 2)}"`)
+        : line === 'fade' ? `<rect y="${f(y - w / 2)}" width="100%" height="${f(w)}" fill="url(#f)"/>`
+        : line === 'beads' ? `<rect width="100%" height="100%" fill="url(#b)"/>` : line === 'wave' ? `<rect width="100%" height="100%" fill="url(#w)"/>` : '';
+    const defs = line === 'beads' ? `<pattern id="b" patternUnits="userSpaceOnUse" width="${f(step)}" height="${f(size)}"><g transform="translate(${f((step - size * .6) / 2)} ${f(size * .2)}) scale(${f(size * .6 / 40 * 100) / 100})">${beadOf(bead, second)}</g></pattern>`
+        : line === 'wave' ? `<pattern id="w" patternUnits="userSpaceOnUse" width="${f(size * 1.6)}" height="${f(size)}"><path d="M${f(-size * 1.6)} ${f(y)}Q${f(-size * 1.2)} ${f(-size * .1)} ${f(-size * .8)} ${f(y)}${[0, .8, 1.6, 2.4].map((n) => `T${f(size * n)} ${f(y)}`).join('')}" fill="none" stroke="${tint(second)}" stroke-width="${f(w * 1.3)}"/></pattern>`
+        : line === 'fade' ? `<linearGradient id="f"><stop offset="0" stop-color="${tint(second)}" stop-opacity="0"/><stop offset="1" stop-color="${tint(second)}"/></linearGradient>` : '';
+    const put = (art: string, at: string, flip = 1) => nest(`<g transform="scale(${flip} 1) translate(${f(-size / 2)} 0) scale(${f(size / 52 * 1000) / 1000}) translate(6 6)">${beadOf(art, color, edge ? edge * 40 / size : 0, edgeColor)}</g>`, at);
+    const both = inner ? half(inner) + nest(`<g transform="scale(-1 1)">${nest(half(inner), 'width="100%" height="100%"')}</g>`, 'x="100%" width="100%" height="100%"') : '';
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%"><defs>${defs}</defs>${both}${middle ? put(middle, 'x="50%"') : ''}${ends ? put(ends, `x="${f(size / 2)}"`) + put(ends, `x="100%"`, -1).replace('translate(', `translate(${f(size / 2)} 0) translate(`) : ''}</svg>`;
+}
 const DANCE: Record<string, string> = {
     beat: '<animateTransform attributeName="transform" type="scale" values="1;1.180;1;1.100;1" dur="1.200s" repeatCount="indefinite" additive="sum"/>',
     wiggle: '<animateTransform attributeName="transform" type="rotate" values="-10;10;-10" dur=".8s" repeatCount="indefinite" additive="sum"/>',
@@ -127,27 +180,30 @@ function dice(seed: number) {
     let n = seed * 2654435761 % 4294967296;
     return () => { n = (n * 1664525 + 1013904223) % 4294967296; return n / 4294967296; };
 }
-function ornamentsOf(piece: Sticker | Sprinkle): Ornament[] {
+const OTHER: Record<string, string> = { left: 'right', right: 'left', top: 'bottom', bottom: 'top' };
+const mirrored = (at: Ornament['at'], across: boolean, down: boolean) => at.split(' ').map((side) => ((side === 'left' || side === 'right' ? across : down) ? OTHER[side] : side)).join(' ') as Ornament['at'];
+/** The stickers of a piece. `twist` tells cards apart: 0 as it was made, then mirrored one way and the other, a sprinkle thrown anew. */
+export function ornamentsOf(piece: Sticker | Sprinkle, twist = 0): Ornament[] {
     const { edge, edgeColor, when, dance, size } = piece;
-    if (piece.kind === 'sticker') return piece.at.map((at) => {
+    if (piece.kind === 'sticker') return piece.at.map((place) => {
+        const at = mirrored(place, twist % 2 === 1, twist % 4 > 1);
         const flip: [number, number] = piece.isSame ? [1, 1] : [at.includes('right') ? -1 : 1, at.includes('bottom') ? -1 : 1];
         // A sign or a picture is turned with its corner, but never written backwards.
         const isReadable = piece.art.startsWith('text:') || isOwnPicture(piece.art);
         const svg = stickerSvg(piece.art, piece.color, { edge, edgeColor, dance, size, flip: isReadable ? [1, 1] : flip, turn: (piece.turn ?? 0) * (isReadable ? flip[0] * flip[1] : 1) });
         // A corner piece is drawn from its edges inwards, everything else stands on the corner with its middle.
-        const inwards = ARTS[piece.art]?.group === 'Corners' ? size * .35 : 0;
-        return { svg, at, size: size * ROOM, x: (piece.x ?? 0) + (at.includes(' ') ? inwards : 0), y: (piece.y ?? 0) + (at.includes(' ') ? inwards : 0), when };
+        const inwards = ARTS[piece.art]?.group === 'Corners' && at.includes(' ') ? size * .35 : 0;
+        return { svg, at, size: size * ROOM, x: (piece.x ?? 0) + inwards, y: (piece.y ?? 0) + inwards, when };
     });
-    const roll = dice(piece.seed), corners: Ornament['at'][] = ['top left', 'top right', 'bottom right', 'bottom left'];
+    const look = dice(piece.seed), roll = dice(piece.seed + twist * 97), corners: Ornament['at'][] = ['top left', 'top right', 'bottom right', 'bottom left'];
     // A handful of drawings, each used a few times at different sizes: they look like many and weigh little.
-    const drawings = Array.from({ length: Math.min(7, Math.max(3, piece.arts.length, piece.colors.length)) }, (_, i) => stickerSvg(piece.arts[i % piece.arts.length] ?? 'heart', piece.colors[(i + Math.floor(i / piece.arts.length)) % piece.colors.length] ?? 'line', { edge, edgeColor, turn: roll() * 50 - 25, dance, size }));
+    const drawings = Array.from({ length: Math.min(7, Math.max(3, piece.arts.length, piece.colors.length)) }, (_, i) => stickerSvg(piece.arts[i % piece.arts.length] ?? 'heart', piece.colors[(i + Math.floor(i / piece.arts.length)) % piece.colors.length] ?? 'line', { edge, edgeColor, turn: look() * 50 - 25, dance, size }));
     return Array.from({ length: Math.min(24, piece.count) }, (_, i) => {
         // The first ones gather at the corners, the rest go along the edges, mostly above and below.
         const big = size * (i % 3 === 0 ? 1.15 : i % 3 === 1 ? .75 : .5) * (.85 + roll() * .3), far = roll() < .5;
-        const at = i < piece.count * .45 ? corners[(i + piece.seed) % 4] : (['top', 'bottom', 'top', 'bottom', 'left', 'right'] as const)[Math.floor(roll() * 6)], isCorner = at.includes(' ');
-        const svg = drawings[Math.floor(roll() * drawings.length)];
-        const ring = Math.floor(i / 4) * size * .8;
-        return { svg, at, size: big * ROOM, when, ...(isCorner ? { x: roll() * 6 + (far ? ring : 0), y: roll() * 6 + (far ? 0 : ring * .6) } : { along: 12 + roll() * 76 }) };
+        const at = i < piece.count * .45 ? corners[(i + piece.seed + twist) % 4] : (['top', 'bottom', 'top', 'bottom', 'left', 'right'] as const)[Math.floor(roll() * 6)], isCorner = at.includes(' ');
+        const svg = drawings[Math.floor(roll() * drawings.length)], ring = Math.floor(i / 4) * size * .8;
+        return { svg, at, size: big * ROOM, when, ...(isCorner ? { x: roll() * 6 + (far ? ring : 0), y: roll() * 6 + (far ? 0 : ring * .6) } : { along: 8 + roll() * 84 }) };
     });
 }
 
@@ -160,21 +216,8 @@ const block = (name: string, size: number, color: string): string | undefined =>
     if (name === 'scales') return svg(s, `<path d="M0 0A${h} ${h} 0 0 0 ${s} 0M${-h} ${h}A${h} ${h} 0 0 0 ${h} ${h}A${h} ${h} 0 0 0 ${s + h} ${h}M0 ${s}A${h} ${h} 0 0 0 ${s} ${s}" fill="none" stroke="${color}" stroke-width="1.500"/>`);
     if (name === 'leopard') return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60" width="60" height="60"><g fill="none" stroke="${color}" stroke-width="4.500" stroke-linecap="round"><path d="M8 14Q8 6 16 7M20 12Q21 18 14 19M34 8Q42 3 47 10M46 16Q40 20 35 15M26 30Q24 38 32 40M38 36Q39 28 31 27M50 36Q57 34 56 42M50 48Q45 45 46 41M10 42Q3 40 6 33M15 35Q19 40 15 45M22 54Q28 48 34 54M54 24L56 26M4 56L6 54M42 55L44 57"/></g></svg>`;
 };
-function textureOf({ art, size, gap, color, opacity }: Pattern): Skin['texture'] {
+export function textureOf({ art, size, gap, color, opacity }: Pattern): Skin['texture'] {
     const own = (BLOCKS as readonly string[]).includes(art), step = own ? size : size + gap;
     const inner = own ? block(art, size, tint(color))! : `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${f(step)} ${f(step)}">${[[.25, .25, -12], [.75, .75, 12]].map(([x, y, turn]) => `<g transform="translate(${f(step * x)} ${f(step * y)}) rotate(${turn}) scale(${f(size / 80)}) translate(-20 -20)">${isOwnPicture(art) ? `<image href="${art}" width="40" height="40"/>` : artOf(art, color)}</g>`).join('')}</svg>`;
     return { size: step, svg: inner.replace(/(<svg\b[^>]*)>/, `$1 opacity="${f(opacity / 100)}">`) };
-}
-
-/** The skin with its pieces drawn. */
-export function assemble(skin: Skin): Skin {
-    const { pieces, ...rest } = skin;
-    if (!pieces?.length) return skin;
-    const pattern = pieces.find((piece) => piece.kind === 'pattern');
-    return {
-        ...rest, frame: frameOf(pieces.filter((piece) => piece.kind === 'line'), skin.corner ?? { shape: 'round', size: 0 }, skin.frame),
-        // CSS lays the first on top; in the list of pieces the last one is.
-        ornaments: [...(skin.ornaments ?? []), ...pieces.flatMap((piece) => (piece.kind === 'sticker' || piece.kind === 'sprinkle' ? ornamentsOf(piece) : []))].reverse(),
-        texture: pattern ? textureOf(pattern) : skin.texture,
-    };
 }

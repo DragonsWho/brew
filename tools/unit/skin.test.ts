@@ -3,7 +3,7 @@
 import { expect, it } from 'vitest';
 import { SKINS } from '$lib/creator/lab/skins';
 import { isMoving, paintSvg, skinCss, withSkin, type Skin } from '$lib/store/editor/skin';
-import { assemble } from '$lib/store/editor/pieces';
+import { linesSvg, ornamentsOf } from '$lib/store/editor/pieces';
 import { readSkin, readSvg } from '$lib/store/editor/skin-read';
 
 const PALETTE = { page: '#0e1424', card: '#18213a', title: '#e9c66b', text: '#c6ccdc', accent: '#e9c66b', border: '#5c4e2a', taken: '#3a3014', bar: '#0a0f1c' };
@@ -14,7 +14,7 @@ it.each(SKINS.map((skin) => [skin.name, skin] as const))('%s is whole and small'
     expect(css.split('{').length).toBe(css.split('}').length);
     expect(css).not.toMatch(/\{(line2?|glow|card|page|accent)\}/); // every color is filled in
     expect(css).not.toMatch(/undefined|NaN|https?:(?!\/\/www\.w3\.org)/);
-    expect(css.length).toBeLessThan(45_000);
+    expect(css.length).toBeLessThan(60_000);
     expect(readSkin(structuredClone(skin)).name).toBe(skin.name); // what we make ourselves passes the door for strangers
 });
 
@@ -64,22 +64,40 @@ it('numbers stay within reason, unknown fields stay out', () => {
 });
 
 it('lines of a built frame follow the shape of the card', () => {
-    const built = (shape: string, size = 20) => assemble({ name: 'x', corner: { shape: shape as 'cut', size }, pieces: [{ kind: 'line', style: 'solid', at: 4, width: 2, color: 'line' }] });
-    const svgs = ['round', 'cut', 'step', 'scoop', 'ticket'].map((shape) => built(shape).frame!.svg);
-    expect(new Set(svgs).size).toBe(5);
-    expect(built('cut', 40).frame!.width).toBeGreaterThan(built('cut', 10).frame!.width);
-    expect(assemble({ name: 'x', pieces: [] })).toEqual({ name: 'x', pieces: [] });
+    const drawn = (shape: string, size = 20) => linesSvg([{ kind: 'line', style: 'solid', at: 4, width: 2, color: 'line' }], { shape: shape as 'cut', size })!.svg;
+    expect(new Set(['round', 'cut', 'step', 'scoop', 'ticket'].map((shape) => drawn(shape))).size).toBe(5);
+    expect(drawn('cut', 40)).not.toBe(drawn('cut', 10));
+    expect(linesSvg([], { shape: 'round', size: 0 })).toBeUndefined();
 });
 
-it('a sticker is mirrored to its corners, the later piece lies on top, a sprinkle is the same each time', () => {
-    const skin = (pieces: Skin['pieces']): Skin => ({ name: 'x', pieces });
-    const four = assemble(skin([{ kind: 'sticker', art: 'bolt', at: ['top left', 'top right'], size: 20, color: '#ff0000' }])).ornaments!;
+it.each(['solid', 'dashes', 'dots', 'lace', 'beads', 'pencil'] as const)('a line of %s is a whole SVG on every shape', (style) => {
+    for (const shape of ['round', 'cut', 'step', 'scoop', 'ticket'] as const) {
+        const { svg } = linesSvg([{ kind: 'line', style, at: -2, width: 4, color: 'line' }], { shape, size: 16 })!;
+        expect(svg).not.toMatch(/NaN|undefined/);
+        expect(new DOMParser().parseFromString(svg, 'image/svg+xml').querySelector('parsererror')).toBeNull();
+    }
+});
+
+it('stickers are mirrored to their corners; a turn moves them, the same way each time', () => {
+    const four = ornamentsOf({ kind: 'sticker', art: 'bolt', at: ['top left', 'top right'], size: 20, color: '#ff0000' });
     expect(new Set(four.map((o) => o.svg)).size).toBe(2);
-    const two = assemble(skin([{ kind: 'sticker', art: 'heart', at: ['top'], size: 20, color: '#ff0000' }, { kind: 'sticker', art: 'star', at: ['top'], size: 20, color: '#00ff00' }])).ornaments!;
-    expect(two[0].svg).toContain('#00ff00');
-    const sprinkle = () => assemble(skin([{ kind: 'sprinkle', arts: ['star'], colors: ['line'], count: 9, size: 12, seed: 3 }])).ornaments;
-    expect(sprinkle()).toHaveLength(9);
-    expect(sprinkle()).toEqual(sprinkle());
+    expect(ornamentsOf({ kind: 'sticker', art: 'bow', at: ['top left'], size: 20, color: '#ff0000' }, 3)[0].at).toBe('bottom right');
+    const sprinkle = (twist: number) => ornamentsOf({ kind: 'sprinkle', arts: ['star'], colors: ['line'], count: 9, size: 12, seed: 3 }, twist);
+    expect(sprinkle(0)).toHaveLength(9);
+    expect(sprinkle(2)).toEqual(sprinkle(2));
+    expect(sprinkle(2)).not.toEqual(sprinkle(1));
+    expect(new Set([...sprinkle(1), ...sprinkle(2)].map((o) => o.svg)).size).toBeLessThan(8); // other places, the same few drawings
+});
+
+it('cards take turns, small and large ones have pieces of their own', () => {
+    const line = (color: string, on?: 'small' | 'large') => ({ kind: 'line' as const, style: 'solid' as const, at: 1, width: 2, color, ...(on ? { on } : {}) });
+    const css = skinCss({ name: 'x', pieces: [line('#111111'), line('#222222', 'small'), line('#333333', 'large')], variants: [[line('#444444')]], tilt: 2, fills: ['#555555', '#666666'] }, PALETTE);
+    expect(css).toContain(':nth-child(7n + 2)');
+    expect(css).toMatch(/choice-small[^{]*\{ --lines/);
+    expect(css).toMatch(/@container brew[^{]*\{\n[^}]*--lines/);
+    expect(css).toMatch(/rotate: 2deg/);
+    expect(css).toContain('#666666');
+    expect(css.split('{').length).toBe(css.split('}').length);
 });
 
 it('pieces from outside pass the same door', () => {

@@ -1,6 +1,6 @@
 <!-- svelte-ignore a11y_click_events_have_key_events -->
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class="d-column choice row-{row.id} choice-{choice.id} {isActive ? 'choice-selected' : 'choice-unselected'} {isEnabled ? 'choice-enabled' : 'choice-disabled'} {(isActive && filterStyle.selOverlayOnImage) || (!isEnabled && filterStyle.reqOverlayOnImage) || (!isActive && backgroundStyle.isObjectBackgroundOverlay) ? 'bg-overlay ' : ''}w-100" style={objectBackground} data-card={edit ? choice.id : undefined} onclickcapture={edit ? (e) => edit.click(e, () => activateObject(e)) : activateObject}>
+<div class="d-column choice row-{row.id} choice-{choice.id} {isActive ? 'choice-selected' : 'choice-unselected'} {isEnabled ? 'choice-enabled' : 'choice-disabled'} {isSmall ? 'choice-small ' : ''}{(isActive && filterStyle.selOverlayOnImage) || (!isEnabled && filterStyle.reqOverlayOnImage) || (!isActive && backgroundStyle.isObjectBackgroundOverlay) ? 'bg-overlay ' : ''}w-100" style={objectBackground} data-card={edit ? choice.id : undefined} onclickcapture={edit ? (e) => edit.click(e, () => activateObject(e)) : activateObject}>
     {#if choice.template >= 4 || choice.template === 1 || (app.minimizeTemplate && windowWidth <= app.smallerScreenPx) || row.choicesShareTemplate}
         <div class="d-column{sAddons ? '' : ' flex-fill'} w-100 p-0 align-items-center" style={sAddons ? objectFilter : undefined}>
             {@render oriTitle()}
@@ -283,6 +283,8 @@
     let objectImage = $derived(imageCss(objectImageStyle, 'object', row.objectImgObjectFillHeight, lookColor(filterStyle, look, 'ImgBorder')));
     let oriTitleKey = $derived(replaceText(oriRow.title !== '' ? oriRow.title : oriRow.debugTitle || ''));
     let choiceTitleKey = $derived(replaceText(choice.title));
+    /** A title alone, like "Next": a skin gives it a frame of its own (editor: skin.ts). */
+    let isSmall = $derived(!!app.editorSkin && !choice.text && !choice.image && !choice.scores?.length && !choice.addons?.length);
     let choiceTextKey = $derived(replaceText(choice.text));
     let multiChoiceCounter = $derived.by(() => {
         if (choice.showMulInAddon) return false;
