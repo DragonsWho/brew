@@ -10,6 +10,7 @@ export default defineConfig({
   // .svelte.ts modules use runes: compile them like the apps do.
   plugins: [svelte({ configFile: false })],
   resolve: {
+    conditions: ['browser'], // svelte's own: without it effects never run (history.test.ts)
     alias: { $core: r('../../core'), $lib: r('../../ICCPlus/src/lib') },
   },
   test: {

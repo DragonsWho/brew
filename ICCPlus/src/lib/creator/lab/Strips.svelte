@@ -12,8 +12,8 @@
         <div class="knobs">
             <label class="line"><span>Line</span><select value={one.line} onchange={(e) => set(place, { line: e.currentTarget.value as Strip['line'] })}>{#each STRIPS as name (name)}<option value={name}>{name[0].toUpperCase() + name.slice(1)}</option>{/each}</select></label>
             {#if one.line === 'beads'}<ArtPick label="Beads" value={one.bead ?? 'heart'} onpick={(bead) => set(place, { bead })} />{/if}
-            <label class="line"><span>Height</span><span class="amount"><input type="range" min="6" max="70" value={one.size} oninput={(e) => set(place, { size: e.currentTarget.valueAsNumber }, 'size')} /><output>{one.size}</output></span></label>
-            <label class="line"><span>Width, %</span><span class="amount"><input type="range" min="10" max="100" value={one.width} oninput={(e) => set(place, { width: e.currentTarget.valueAsNumber }, 'width')} /><output>{one.width}</output></span></label>
+            <label class="line"><span>Height</span><span class="amount"><input type="range" min="6" max="70" value={one.size} oninput={(e) => set(place, { size: e.currentTarget.valueAsNumber })} /><output>{one.size}</output></span></label>
+            <label class="line"><span>Width, %</span><span class="amount"><input type="range" min="10" max="100" value={one.width} oninput={(e) => set(place, { width: e.currentTarget.valueAsNumber })} /><output>{one.width}</output></span></label>
             <Tints label="Drawings" value={[one.color]} onpick={([color]) => set(place, { color })} />
             <Tints label="Line" value={[one.second ?? one.color]} onpick={([second]) => set(place, { second })} />
             <details><summary>In the middle</summary><ArtPick label="In the middle" none value={one.middle} onpick={(middle) => set(place, { middle: middle || undefined })} /></details>
@@ -32,7 +32,7 @@
     import Tints from './Tints.svelte';
 
     type Place = 'title' | 'between' | 'bar';
-    let { skin, onchange }: { skin: Skin; onchange: (strips: Skin['strips'], key?: string) => void } = $props();
+    let { skin, onchange }: { skin: Skin; onchange: (strips: Skin['strips']) => void } = $props();
     const strips = $derived(skin.strips ?? {}), palette = $derived(readPalette(app.styling)), lines = $derived(linesOf(palette, skin.lines));
     let open = $state('');
     const PLACES: [Place, string][] = [['title', 'Under the titles'], ['between', 'Between the rows'], ['bar', 'On the points bar']];
@@ -44,14 +44,14 @@
         const [color = 'line', second = color] = colorsOf($state.snapshot(skin) as Skin);
         return { ...FIRST[place], color, second };
     }
-    function put(place: Place, strip?: Strip, key?: string) {
+    function put(place: Place, strip?: Strip) {
         const next = { ...$state.snapshot(strips) } as NonNullable<Skin['strips']>;
         if (strip) next[place] = strip;
         else delete next[place];
         open = strip ? place : '';
-        onchange(Object.keys(next).length ? next : undefined, key);
+        onchange(Object.keys(next).length ? next : undefined);
     }
-    const set = (place: Place, part: Partial<Strip>, key?: string) => put(place, { ...$state.snapshot(strips[place]!), ...part } as Strip, key && `strip ${place} ${key}`);
+    const set = (place: Place, part: Partial<Strip>) => put(place, { ...$state.snapshot(strips[place]!), ...part } as Strip);
 </script>
 
 <style>

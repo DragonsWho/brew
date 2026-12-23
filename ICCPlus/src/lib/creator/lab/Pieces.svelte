@@ -58,7 +58,7 @@
 </div>
 
 {#snippet slider(i: number, label: string, value: number, min: number, max: number, part: (n: number) => object, step = 1)}
-    <label class="line"><span>{label}</span><span class="amount"><input type="range" {min} {max} {step} {value} oninput={(e) => set(i, part(e.currentTarget.valueAsNumber), `${i} ${label}`)} /><output>{value}</output></span></label>
+    <label class="line"><span>{label}</span><span class="amount"><input type="range" {min} {max} {step} {value} oninput={(e) => set(i, part(e.currentTarget.valueAsNumber))} /><output>{value}</output></span></label>
 {/snippet}
 {#snippet choice<T extends string>(label: string, value: T, options: readonly T[], pick: (value: T) => void, names: Record<string, string> = {})}
     <label class="line"><span>{label}</span><select {value} onchange={(e) => pick(e.currentTarget.value as T)}>{#each options as option (option)}<option value={option}>{names[option] ?? option[0].toUpperCase() + option.slice(1)}</option>{/each}</select></label>
@@ -79,7 +79,7 @@
     import ArtPick from './ArtPick.svelte';
     import Tints from './Tints.svelte';
 
-    let { skin, pieces, onchange }: { skin: Skin; pieces: Piece[]; onchange: (pieces: Piece[], key?: string) => void } = $props();
+    let { skin, pieces, onchange }: { skin: Skin; pieces: Piece[]; onchange: (pieces: Piece[]) => void } = $props();
     const palette = $derived(readPalette(app.styling)), lines = $derived(linesOf(palette, skin.lines));
     let open = $state(-1);
     const GRID: ((typeof PLACES)[number] | '')[] = ['top left', 'top', 'top right', 'left', '', 'right', 'bottom left', 'bottom', 'bottom right'];
@@ -89,8 +89,8 @@
         ['Sprinkle', () => ({ kind: 'sprinkle', arts: ['sparkle', 'star'], colors: ['line', 'glow'], count: 12, size: 16, seed: 1 })],
         ['Pattern', () => ({ kind: 'pattern', art: 'dots', size: 26, gap: 12, color: 'line', opacity: 12 })],
     ];
-    const put = (next: Piece[], key?: string) => onchange($state.snapshot(next) as Piece[], key);
-    const set = (i: number, part: object, key?: string) => put(pieces.with(i, { ...pieces[i], ...part } as Piece), key && 'piece ' + key);
+    const put = (next: Piece[]) => onchange($state.snapshot(next) as Piece[]);
+    const set = (i: number, part: object) => put(pieces.with(i, { ...pieces[i], ...part } as Piece));
     function move(i: number, by: number) {
         const next = [...pieces];
         [next[i], next[i + by]] = [next[i + by], next[i]];

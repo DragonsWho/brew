@@ -8,8 +8,7 @@
 <svelte:window onpointerdowncapture={isWriting ? outside : undefined} />
 
 <script lang="ts">
-    import { rememberEdit } from '$lib/store/editor/paint.svelte';
-    import type { Choice, Row, TextRule } from '$core/store/types';
+    import type { Choice, Row } from '$core/store/types';
     import { app } from '$core/store/state/app.svelte';
     import { clean } from '$core/store/text/html';
     import { replaceText } from '$core/store/text/words';
@@ -32,7 +31,6 @@
     let isWriting = $state(false);
     let isLight = $state(false);
     let written = '';
-    let before: { html: string; rules?: TextRule[] };
     let hadBreaks = false;
     let endsOpen = false;
 
@@ -74,7 +72,6 @@
         const hasWords = replaceText(item[prop]) !== item[prop];
         if (hasWords) node.innerHTML = clean(item[prop]); // words show what they stand for: write with their ids
         for (const el of node.querySelectorAll('.is-away')) { el.classList.remove('is-away'); if (!el.className) el.removeAttribute('class'); }
-        before = { html: item[prop], rules: $state.snapshot(item.textRules) as TextRule[] | undefined };
         written = node.innerHTML;
         writing.now = { node, item, prop, write, finish };
         node.focus({ preventScroll: true });
@@ -113,10 +110,6 @@
         if (html !== item[prop]) item[prop] = html;
         if (!rule.data) tidyRules(item);
         complain(errors);
-        if ((item[prop] ?? '') !== (before.html ?? '')) {
-            const { html, rules } = before, [at, what] = [item, prop];
-            rememberEdit(() => { at[what] = html; if (rules) at.textRules = rules; else delete at.textRules; });
-        }
         isWriting = false;
         writing.now = undefined;
     }

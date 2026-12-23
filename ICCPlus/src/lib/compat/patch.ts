@@ -7,7 +7,7 @@
 // Wherever cur equals base, raw is kept; otherwise the difference is applied to raw, field by field.
 
 // Runtime state the engine keeps on project objects: never an edit.
-const PLAY = new Set(['isActive', 'activated', 'activatedFrom', 'forcedActivated', 'cancelForcedActivated', 'multipleUseVariable',
+export const PLAY = new Set(['isActive', 'activated', 'activatedFrom', 'forcedActivated', 'cancelForcedActivated', 'multipleUseVariable',
     'selectedThisManyTimesProp', 'numMultipleTimesMinus', 'currentChoices', 'isActiveMul', 'isActiveMulMinus', 'setValue', 'mulValue',
     'appliedDisChoices', 'discountIsOn', 'discountScore', 'appliedDiscount', 'discounts', 'discountShow', 'discountTextA', 'discountTextB',
     'templateStack', 'defaultTemplate', 'widthStack', 'defaultWidth', 'defaultImage', 'activatedRandom', 'activatedRandomMul',
@@ -19,7 +19,7 @@ const RESET: [string, string, string?][] = [['startingSum', 'initValue'], ['numM
     ['addonWidth', 'defaultWidth', 'widthStack'], ['image', 'defaultImage', 'isImageUpload']];
 
 // The same for the page's colours and background: [stack on app, start value on app, field of app.styling].
-const STYLE: [string, string, string][] = [['bgColorStack', 'defaultBgColor', 'backgroundColor'], ['bgImageStack', 'defaultBgImage', 'backgroundImage'],
+export const STYLE: [string, string, string][] = [['bgColorStack', 'defaultBgColor', 'backgroundColor'], ['bgImageStack', 'defaultBgImage', 'backgroundImage'],
     ['barBgColorStack', 'defaultBarBgColor', 'barBackgroundColor'], ['barTextColorStack', 'defaultBarTextColor', 'barTextColor'],
     ['barIconColorStack', 'defaultBarIconColor', 'barIconColor']];
 for (const [stack, start] of STYLE) PLAY.add(stack).add(start);

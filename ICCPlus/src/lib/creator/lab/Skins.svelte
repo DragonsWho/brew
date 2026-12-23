@@ -52,7 +52,7 @@
         {#if sets.length < 10}<button title="One more version: the cards of a row take turns" aria-label="One more version" onclick={addVersion}>+</button>{/if}
         {#if sets.length > 1}<button class="off" onclick={dropVersion}>Take this version off</button>{:else}<small>Add a version, and the cards of a row take turns</small>{/if}
     </div>
-    {#key at}<Pieces {skin} pieces={sets[at]} onchange={(pieces, key) => putVersion(pieces, key && `${at} ${key}`)} />{/key}
+    {#key at}<Pieces {skin} pieces={sets[at]} onchange={putVersion} />{/key}
 
     <details>
         <summary>Cards in a row</summary>
@@ -63,7 +63,7 @@
 
     <details>
         <summary>Around the cards</summary>
-        <Strips {skin} onchange={(strips, key) => change({ strips, ...(strips?.title ? { divider: undefined } : {}), ...(strips?.bar ? { bar: undefined } : {}) }, key)} />
+        <Strips {skin} onchange={(strips) => change({ strips, ...(strips?.title ? { divider: undefined } : {}), ...(strips?.bar ? { bar: undefined } : {}) })} />
         {#if skin.divider && !skin.strips?.title}<label class="check"><input type="checkbox" checked onchange={() => change({ divider: undefined })} /> The line drawn under the titles</label>{/if}
         {#if skin.bar && !skin.strips?.bar}<label class="check"><input type="checkbox" checked onchange={() => change({ bar: undefined })} /> The edge drawn on the points bar</label>{/if}
     </details>
@@ -88,7 +88,7 @@
         </div>
         {#if picking}
             {@const name = picking}
-            <ColorPick value={lines[name]} label={name} {hues} onpick={(color) => change({ lines: { ...skin.lines, [name]: color.slice(0, 7) } }, 'lines ' + name)} />
+            <ColorPick value={lines[name]} label={name} {hues} onpick={(color) => change({ lines: { ...skin.lines, [name]: color.slice(0, 7) } })} />
             {#if skin.lines?.[name]}<button class="link" onclick={() => { const { [name]: _, ...rest } = skin.lines!; change({ lines: rest }); }}>Follow the palette</button>{/if}
         {/if}
     </details>
@@ -112,7 +112,7 @@
 {/if}
 
 {#snippet slider(label: string, value: number, min: number, max: number, set: (n: number) => Partial<Skin> | undefined, step = 1)}
-    <label class="line"><span>{label}</span><span class="amount"><input type="range" {min} {max} {step} {value} oninput={(e) => { const part = set(e.currentTarget.valueAsNumber); if (part) change(part, label); }} /><output>{value}</output></span></label>
+    <label class="line"><span>{label}</span><span class="amount"><input type="range" {min} {max} {step} {value} oninput={(e) => { const part = set(e.currentTarget.valueAsNumber); if (part) change(part); }} /><output>{value}</output></span></label>
 {/snippet}
 {#snippet list<T extends string>(label: string, value: T, options: readonly T[], set: (value: T) => Partial<Skin>)}
     <label class="line"><span>{label}</span>
@@ -125,7 +125,7 @@
 </script>
 <script lang="ts">
     import { app } from '$core/store/state/app.svelte';
-    import { joinSteps, mark, paintOver, wearSkin, type Values } from '$lib/store/editor/paint.svelte';
+    import { paintOver, wearSkin, type Values } from '$lib/store/editor/paint.svelte';
     import { huesOf, paletteStyle, readPalette, recipe } from '$lib/store/editor/palette';
     import { useFonts } from '$lib/store/editor/fonts';
     import { COLORS, tint, type Piece } from '$lib/store/editor/pieces';
@@ -158,20 +158,20 @@
     const at = $derived(Math.min(version, sets.length - 1));
     const seen = (color: string) => (color.startsWith('#') ? color : paintSvg(tint(color), palette, lines));
 
-    function change(part: Partial<Skin>, key?: string) {
+    function change(part: Partial<Skin>) {
         const next = { ...$state.snapshot(skin!), ...part } as Skin;
         for (const [name, value] of Object.entries(part)) if (value === undefined) delete next[name as keyof Skin];
-        wearSkin(next, key);
+        wearSkin(next);
     }
-    /** One color everywhere it is used. Following drags of the color field are one step. */
+    /** One color everywhere it is used. */
     function swap(to: string) {
         const from = swapping;
         swapping = to;
-        wearSkin(recolor($state.snapshot(skin!) as Skin, from, to), 'swap');
+        wearSkin(recolor($state.snapshot(skin!) as Skin, from, to));
     }
-    function putVersion(pieces: Piece[], key?: string) {
-        if (!at) change({ pieces }, key);
-        else change({ variants: ($state.snapshot(skin!.variants!) as Piece[][]).with(at - 1, pieces) }, key);
+    function putVersion(pieces: Piece[]) {
+        if (!at) change({ pieces });
+        else change({ variants: ($state.snapshot(skin!.variants!) as Piece[][]).with(at - 1, pieces) });
     }
     function addVersion() {
         change({ variants: [...$state.snapshot(skin!.variants ?? []) as Piece[][], $state.snapshot(sets[at]) as Piece[]] });
@@ -204,7 +204,7 @@
     }
     function wear({ group: _, palette: own, fonts, ...frame }: Preset) {
         keepMine();
-        const before = mark(), needed = roomFor(frame as Skin);
+        const needed = roomFor(frame as Skin);
         version = 0;
         swapping = '';
         // What stands out over the edge needs room, or the cards of a row grow into one.
@@ -218,7 +218,6 @@
             if (own) delete app.editorPalette; // these colors were not made on the wheel
         }
         wearSkin(structuredClone(frame) as Skin);
-        joinSteps(before);
     }
     const read = (path: string) => path.split('.').reduce<any>((at, key) => at?.[key], skin) as string | undefined;
     function write(path: string, text: string) {

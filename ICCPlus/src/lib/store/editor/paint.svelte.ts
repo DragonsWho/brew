@@ -57,7 +57,6 @@ function own(item: Holder, flag: string, { row }: Place) {
 
 export function paintOver(scope: Scope, place: Place, values: Values, also: Holder[] = []) {
     const item = holderOf(scope, place);
-    remember([item, ...also], Object.keys(values), `${scope} ${item?.id} ${Object.keys(values)}`);
     if (!item) Object.assign(app.styling, values);
     else {
         for (const [field, value] of Object.entries(values)) {
@@ -70,16 +69,14 @@ export function paintOver(scope: Scope, place: Place, values: Values, also: Hold
     for (const other of also) for (const [field, value] of Object.entries(values)) if (isOwn(other, partOf.get(field) ?? '')) other.styling![field] = value;
 }
 
-/** Frames and effects for the whole game, or none. Changes with one `key` that follow each other are one step. */
-export function wearSkin(skin: Skin | undefined, key?: string) {
-    remember([], [], key && `skin ${key}`);
+/** Frames and effects for the whole game, or none. */
+export function wearSkin(skin: Skin | undefined) {
     if (skin) app.editorSkin = skin;
     else delete app.editorSkin;
 }
 
 /** Back to the look around it. With no fields: in everything. */
 export function dropOwn(items: Holder[], fields?: string[]) {
-    remember(items, []);
     const flags = fields ? new Set(fields.map((field) => partOf.get(field)!)) : Object.keys(PARTS);
     for (const item of items) {
         for (const flag of flags) {
@@ -88,62 +85,5 @@ export function dropOwn(items: Holder[], fields?: string[]) {
             (item as Values)[flag] = false;
         }
         if (!Object.keys(PARTS).some((flag) => item[flag])) item.isPrivateStyling = false;
-    }
-}
-
-/** Before something is removed or added on the page: `back` undoes it. One Ctrl+Z for all of it. */
-export function rememberEdit(back: () => void) {
-    remember([], []);
-    steps.at(-1)!.back = back;
-}
-
-type Before = { item?: Holder; values: Values };
-const steps = $state<{ list: Before[]; palette: typeof app.editorPalette; skin: typeof app.editorSkin; game: Styling; key?: string; at: number; back?: () => void }[]>([]);
-const FLAGS = ['isPrivateStyling', 'styling', 'image', 'imageLink', 'template', 'editorFree', ...Object.keys(PARTS)];
-// Steps of a project that has been closed are not for this one.
-export const canUndo = () => steps.at(-1)?.game === app.styling;
-/** Before a picture is replaced. */
-export const rememberPicture = (items: Holder[]) => remember(items, []);
-/** Before a card is moved, sized or changed as one let loose (free.ts). */
-export const rememberPlace = (items: Holder[], key?: string) => remember(items, [], key && `place ${items[0]?.id} ${key}`);
-export const forgetSteps = () => { steps.length = 0; };
-
-// Moving a slider is one step.
-function remember(items: (Holder | undefined)[], fields: string[], key?: string) {
-    const last = steps.at(-1), now = Date.now();
-    if (key && last?.key === key && last.game === app.styling && now - last.at < 900) {
-        last.at = now;
-        return;
-    }
-    if (!canUndo()) steps.length = 0;
-    steps.push({ game: app.styling, palette: $state.snapshot(app.editorPalette), skin: $state.snapshot(app.editorSkin), key, at: now, list: items.map((item) => ({ item, values: Object.fromEntries((item ? FLAGS : fields).map((name) => [name, $state.snapshot((item ?? app.styling)[name])])) })) });
-    if (steps.length > 60) steps.shift();
-}
-/** The last step; `undoTo` takes back everything after it. */
-export const mark = () => steps.at(-1);
-export function undoTo(step: ReturnType<typeof mark>) {
-    while (canUndo() && steps.at(-1) !== step) undo();
-}
-/** Everything after that step becomes one step. */
-export function joinSteps(step: ReturnType<typeof mark>) {
-    const at = step ? steps.indexOf(step) : -1;
-    if (step && at < 0 || steps.length - at < 3) return;
-    const [first, ...rest] = steps.splice(at + 1);
-    steps.push({ ...first, key: undefined, list: [...rest.toReversed().flatMap((x) => x.list), ...first.list] }); // the oldest values win
-}
-export function undo() {
-    if (!canUndo()) return;
-    const { list, palette, skin, back } = steps.pop()!;
-    if (back) return back();
-    if (palette) app.editorPalette = palette;
-    else delete app.editorPalette;
-    if (skin) app.editorSkin = skin;
-    else delete app.editorSkin;
-    for (const { item, values } of list) {
-        const at = (item ?? app.styling) as Values;
-        for (const [name, value] of Object.entries(values)) {
-            if (value === undefined) delete at[name];
-            else at[name] = value;
-        }
     }
 }

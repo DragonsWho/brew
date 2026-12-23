@@ -17,7 +17,7 @@
     import { choiceMap } from '$core/store/state/app.svelte';
     import type { Choice, Row } from '$core/store/types';
     import { freeOf, type Free } from '$lib/store/editor/free';
-    import { rememberPlace, undo } from '$lib/store/editor/paint.svelte';
+    import { dropStep } from '$lib/store/editor/history.svelte';
     import { boxOf, fieldOf, fitHeight } from './loose.svelte';
 
     type Kind = 'move' | 'turn' | 'width' | 'size' | 'floor';
@@ -26,7 +26,7 @@
     let floor = $state.raw<{ row: Row; x: number; y: number }>();
     let guides = $state.raw<['x' | 'y', number][]>([]);
     // A press becomes a drag after a few px, so a click still takes the card and a double click writes.
-    let drag: { kind: Kind; row: Row; choice?: Choice; from: Free; height: number; x: number; y: number; unit: number; isMoving: boolean; isKept?: boolean; box?: Found; lines: { x: number[]; y: number[] } } | undefined;
+    let drag: { kind: Kind; row: Row; choice?: Choice; from: Free; height: number; x: number; y: number; unit: number; isMoving: boolean; box?: Found; lines: { x: number[]; y: number[] } } | undefined;
     let wasDragged = false;
 
     function look(el: Element): Found | undefined {
@@ -85,10 +85,6 @@
             drag.isMoving = true;
             getSelection()?.removeAllRanges();
         }
-        if (!drag.isKept) {
-            drag.isKept = true;
-            rememberPlace([row, ...(choice ? [choice] : [])]);
-        }
         e.preventDefault();
         if (kind === 'floor') {
             row.editorFree = { height: Math.max(2, drag.height / unit + dy), isFixed: true };
@@ -127,8 +123,8 @@
     }
     function stop(isBack = false) {
         if (!drag) return;
-        const { row, choice, isMoving, isKept } = drag;
-        if (isBack && isKept) undo();
+        const { row, choice, isMoving } = drag;
+        if (isBack && isMoving) void dropStep();
         wasDragged = isMoving;
         drag = undefined;
         guides = [];

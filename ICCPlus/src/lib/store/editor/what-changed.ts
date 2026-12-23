@@ -1,0 +1,93 @@
+// What differs between two states of the project (tree.ts), in a few words, and where on the page it is.
+import { choiceName, rowName } from './labels';
+import { equal, type Tree } from './tree';
+
+type Kind = 'added' | 'deleted' | 'moved' | string;
+type Change = { kind: Kind; row?: Tree; card?: Tree };
+
+const CARD: [RegExp, string][] = [
+    [/^(title|text|titleText|textRules|debugTitle)$/, 'text'], [/^talk$/, 'dialogue'], [/^image/, 'picture'], [/^scores$/, 'price'], [/^requireds$/, 'requirement'],
+    [/^addons$/, 'parts'], [/^editorFree$/, 'place'], [/^(styling|isPrivateStyling|private\w+|template|objectWidth|\w*esignGroups|\w*IsOn)$/, 'look'],
+];
+const GAME: [RegExp, string][] = [
+    [/^(styling|editorPalette|editorSkin|editorMySkins|customCSS|textStyles|googleFonts|customFonts|\w*DesignGroups)$/, 'look of the game'], [/^pointTypes$/, 'points'], [/^groups$/, 'groups'],
+    [/^words$/, 'words'], [/^variables$/, 'variables'], [/^globalRequirements$/, 'shared requirements'], [/^soundEffects$/, 'sounds'],
+];
+const nameOf = (list: [RegExp, string][], key: string) => list.find(([test]) => test.test(key))?.[1] ?? 'settings';
+function keysOf(a: Tree, b: Tree, but: string[]) {
+    return [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((key) => !but.includes(key) && !equal(a[key], b[key]));
+}
+
+type Place = { row: Tree; card: Tree; at: number };
+const cardsOf = (tree: Tree) => new Map<string, Place>([...tree.rows, ...tree.backpack].flatMap((row: Tree) => row.objects.map((card: Tree, at: number) => [card.id, { row, card, at }] as const)));
+
+function changes(a: Tree, b: Tree): Change[] {
+    const out: Change[] = [];
+    if (a.rows !== b.rows || a.backpack !== b.backpack) {
+        const rowsA = [...a.rows, ...a.backpack], rowsB = [...b.rows, ...b.backpack], was = new Map(rowsA.map((x) => [x.id, x])), is = new Map(rowsB.map((x) => [x.id, x]));
+        // Another id in the same place is a new name, not another thing.
+        const isRenamed = (x: Tree, i: number, others: Tree[], theirs: { has: (id: string) => boolean }, mine: { has: (id: string) => boolean }) => { const y = others[i]; return !!y && y.title === x.title && !theirs.has(x.id) && !mine.has(y.id); };
+        rowsB.forEach((row, i) => { if (!was.has(row.id)) out.push(isRenamed(row, i, rowsA, was, is) ? { kind: 'id', row } : { kind: 'added', row }); });
+        rowsA.forEach((row, i) => { if (!is.has(row.id) && !isRenamed(row, i, rowsB, is, was)) out.push({ kind: 'deleted', row }); });
+        const cardsA = cardsOf(a), cardsB = cardsOf(b);
+        for (const { row, card, at } of cardsB.values()) {
+            const old = cardsA.get(card.id);
+            if (!old) {
+                if (!was.has(row.id)) continue; // came with its row
+                out.push(isRenamed(card, at, was.get(row.id).objects, cardsA, cardsB) ? { kind: 'id', card, row } : { kind: 'added', card, row });
+            }
+            else if (old.row.id !== row.id && was.has(row.id) && is.has(old.row.id)) out.push({ kind: 'moved', card, row });
+            else if (old.card !== card) for (const key of keysOf(old.card, card, ['id'])) out.push({ kind: nameOf(CARD, key), card, row });
+        }
+        for (const { row, card, at } of cardsA.values()) if (!cardsB.has(card.id) && is.has(row.id) && !isRenamed(card, at, is.get(row.id).objects, cardsB, cardsA)) out.push({ kind: 'deleted', card, row });
+        for (const row of rowsB) {
+            const old = was.get(row.id);
+            if (!old || old === row) continue;
+            for (const key of keysOf(old, row, ['id', 'objects'])) out.push({ kind: nameOf(CARD, key), row });
+            const both = (list: Tree[], other: Tree[]) => list.map((x) => x.id).filter((id) => other.some((x) => x.id === id));
+            const [from, to] = [both(old.objects, row.objects), both(row.objects, old.objects)], first = from.findIndex((id, i) => id !== to[i]);
+            // The one that was carried: without it the others stand as before.
+            if (first >= 0) out.push({ kind: 'moved', row, card: cardsB.get(from[first + 1] === to[first] ? from[first] : to[first])!.card });
+        }
+        const [from, to] = [rowsA.filter((x) => is.has(x.id)).map((x) => x.id), rowsB.filter((x) => was.has(x.id)).map((x) => x.id)], first = from.findIndex((id, i) => id !== to[i]);
+        if (first >= 0) out.push({ kind: 'moved', row: is.get(from[first + 1] === to[first] ? from[first] : to[first]) });
+    }
+    for (const key of keysOf(a, b, ['rows', 'backpack'])) out.push({ kind: nameOf(GAME, key) });
+    return out;
+}
+
+const FIRST = ['deleted', 'added', 'moved', 'id', 'text', 'dialogue', 'picture', 'price', 'requirement', 'parts', 'place', 'look', 'settings'];
+const orderOf = ({ kind, card }: Change) => { const at = FIRST.indexOf(kind); return (at < 0 ? 20 : at) + (card ? 0 : .5); };
+const short = (text: string) => text.length > 30 ? text.slice(0, 28).trimEnd() + '…' : text;
+/** “Mage” deleted; text of “Mage”; price of 5 cards; points. `most`: how many of such parts. */
+export function tell(a: Tree, b: Tree, most = 1): string {
+    const parts = new Map<string, Change[]>();
+    const all = changes(a, b).sort((x, y) => orderOf(x) - orderOf(y));
+    for (const change of all) {
+        const key = `${change.kind} ${change.card ? 'card' : change.row ? 'row' : ''}`;
+        parts.set(key, [...parts.get(key) ?? [], change]);
+    }
+    const words = [...parts.values()].map((list) => {
+        const [{ kind, card, row }] = list, n = new Set(list.map((x) => (x.card ?? x.row)?.id)).size;
+        if (!card && !row) return kind;
+        const name = n > 1 ? `${n} ${card ? 'cards' : 'rows'}` : card ? `“${short(choiceName(card))}”` : `row “${short(rowName(row))}”`;
+        return ['added', 'deleted', 'moved'].includes(kind) ? `${name} ${kind}` : `${kind} of ${name}`;
+    });
+    if (words.length > most) return most === 1 ? words[0] : `${words.slice(0, most).join(', ')} and more`;
+    return words.join(', ') || 'a small thing';
+}
+
+/** Scrolls to the first thing that differs and is there in `now`. */
+export function whereIs(a: Tree, b: Tree, now: Tree) {
+    const cards = cardsOf(now);
+    for (const { card, row } of changes(a, b).sort((x, y) => orderOf(x) - orderOf(y))) {
+        const at = now.rows.findIndex((x: Tree) => x.id === row?.id);
+        const isThere = card && cards.has(card.id);
+        const find = () => isThere && document.querySelector(`[data-place-row] [data-card="${CSS.escape(card.id)}"]`) || (at >= 0 ? document.querySelector(`[data-place-row="${at}"]`) : null);
+        if (!isThere && at < 0) continue;
+        return void requestAnimationFrame(() => {
+            const el = find(), rect = el?.getBoundingClientRect();
+            if (rect && (rect.bottom < 60 || rect.top > innerHeight - 60)) el!.scrollIntoView({ block: rect.height > innerHeight * .8 ? 'start' : 'center', behavior: 'smooth' });
+        });
+    }
+}

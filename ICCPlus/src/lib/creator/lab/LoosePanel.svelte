@@ -35,7 +35,6 @@
 <script lang="ts">
     import type { Choice, Row } from '$core/store/types';
     import { BLENDS, FORMS, freeOf, isForm, isPicture, motionTask, MOVES, readMotion, type Free } from '$lib/store/editor/free';
-    import { rememberPlace } from '$lib/store/editor/paint.svelte';
     import { fieldOf, fitHeight, letLoose, putBack } from './loose.svelte';
 
     let { row, choice }: { row: Row; choice: Choice } = $props();
@@ -50,7 +49,6 @@
     const unit = () => 1 / (fieldOf(row)?.unit ?? 12);
     const size = $derived(free ? free.text / unit() : 16);
     function set(part: Partial<Free>) {
-        rememberPlace([row, choice], Object.keys(part).join());
         const next = { ...$state.snapshot(free!), ...part } as Free;
         for (const [key, value] of Object.entries(part)) if (value === undefined) delete next[key as keyof Free];
         choice.editorFree = next;
