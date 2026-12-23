@@ -2,6 +2,7 @@
 <SidePanel {at} label="Row settings" title={rowName(row)} {onclose}>
     {#if !row.isButtonRow}
         <section>
+            {#if !row.title || !row.titleText}<div class="line first">{#if !row.title}<button onclick={() => writeIn('title')}>+ Title</button>{/if}{#if !row.titleText}<button onclick={() => writeIn('text')}>+ Text</button>{/if}</div>{/if}
             <button class="picture" onclick={() => pickImage(row, 'image')}>{#if row.image}<img src={row.image} alt="" />Another picture{:else}Add a picture{/if}</button>
             {#if row.image}<PicturePlace kind="row" template={row.template} onpick={(template) => row.template = template} />{/if}
         </section>
@@ -62,6 +63,12 @@
     const WIDTHS = objectWidths.filter((width) => width.text.endsWith('per row'));
     const own = $derived(row.overrideWidth ? 0 : row.objects.filter((choice) => choice.objectWidth && choice.objectWidth !== row.objectWidth).length);
     const kind = $derived(row.isButtonRow ? 'button' : row.isResultRow ? 'result' : row.isGroupRow ? 'group' : row.isInfoRow ? 'info' : 'cards');
+    /** On the page, where the player will read it. */
+    function writeIn(what: 'title' | 'text') {
+        const place = at.closest('[data-place-row]')?.querySelector(`.row-header [aria-label="Heading ${what}"]`);
+        onclose();
+        place?.dispatchEvent(new Event('write'));
+    }
     function setKind(next: string) {
         if (next === 'button' || next === 'group') return;
         Object.assign(row, { isButtonRow: false, isResultRow: next === 'result', isGroupRow: false, isInfoRow: next === 'info' });
@@ -69,6 +76,7 @@
 </script>
 
 <style>
+    .first { margin-bottom:6px; }
     select { width:100%; padding:0 8px; }
     input { width:52px; text-align:center; }
     .file { flex:1; height:34px; border-radius:8px; background:var(--input); line-height:34px; text-align:center; cursor:pointer; }

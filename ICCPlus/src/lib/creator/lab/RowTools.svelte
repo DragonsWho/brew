@@ -56,7 +56,15 @@
             const x = right - box.left + 14, isRoom = x < box.width - 270;
             const y = Math.max(3, it.top - box.top + (isRoom ? (isEmpty && !isGhost ? 0 : it.height / 2) - 14 : -22));
             const cards = isEmpty && !isGhost ? section.querySelector('.card-tools')?.getBoundingClientRect() : undefined;
-            at = { x: isRoom ? x : Math.max(8, box.width - 270), y: cards?.height ? Math.min(y, cards.top - box.top - node.offsetHeight - 3) : y };
+            const next = { x: isRoom ? x : Math.max(8, box.width - 270), y: cards?.height ? Math.min(y, cards.top - box.top - node.offsetHeight - 3) : y };
+            // Above the first row the page ends: beside the tools of the cards, over the middle of a card.
+            const top = 3 - box.top - scrollY;
+            if (next.y < top) {
+                next.y = top;
+                const under = [...section.querySelectorAll('[data-card]')].map((el) => el.getBoundingClientRect()).find((card) => card.right > box.left + next.x);
+                if (under) next.x = under.left - box.left + under.width / 2 - 19;
+            }
+            at = next;
         }
         void tick().then(() => {
             title = section.querySelector<HTMLElement>('.fold-title, .row-header h2 > .in-place-text');
@@ -77,7 +85,7 @@
     svg { fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; }
     /* What is needed seldom slides out when the mouse is on the panel itself. */
     .more, .near { display:flex; overflow:hidden; max-width:0; opacity:0; transition:max-width .22s ease-out, opacity .15s; }
-    .tools:is(:hover, :focus-within) { opacity:1; }
+    .tools:is(:hover, :focus-within) { z-index:6; opacity:1; }
     .has { opacity:.6; }
     :global([data-place-row]:hover) > .tools { opacity:.8; }
     @media (hover:hover) { :global([data-place-row]:hover) > .tools .near { max-width:110px; opacity:1; } }
