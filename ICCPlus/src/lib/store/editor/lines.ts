@@ -312,7 +312,7 @@ function patterned(i: number, line: Line, { on, has, a, topOf, starts, path, bit
         const first = Math.max(...all.map((p) => sign * p[0][1])) + lead, second = Math.max(...all.map((p) => p.at(-1)![last])) + lead;
         const curveOf = (v: number, more: number): Point[] => { const p = core(v), end = p.at(-1)!; return [[p[0][0], sign * (first + more)], ...p, isBite ? [end[0], second + more] : [second + more, end[1]]]; };
         const least = lengthOf(curveOf(0, 0)), half = weave.isMirrored ? .5 : 0, part = weave.part ?? period, total = (Math.ceil(least / part - half) + half) * part, more = (total - least) / 2, known = new Map<number, Point[]>();
-        late ??= Math.floor(total / period) % 2 ? 0 : period / 2;
+        const from = late ??= Math.floor(total / period) % 2 ? 0 : period / 2;
         const curve = (v: number) => { const key = f(v); if (!known.has(key)) known.set(key, curveOf(v, more)); return known.get(key)!; };
         const bend: Bend = (u, v) => {
             const p = curve(v), at = isBack ? total - u : u, end = p.at(-1)!;
@@ -320,7 +320,7 @@ function patterned(i: number, line: Line, { on, has, a, topOf, starts, path, bit
             if (at > total) return isBite ? [end[0], end[1] + at - total] : [end[0] + at - total, end[1]];
             return along(p, lengthOf(p) * at / total);
         };
-        return { x: second + more, y: first + more, drawing: cut(id, [...curve(-h), ...curve(h).toReversed()], weave.isMirrored ? weave.draw((u, v) => bend(u - late, v), late, total + late) : weave.draw(bend, 0, total)) };
+        return { x: second + more, y: first + more, drawing: cut(id, [...curve(-h), ...curve(h).toReversed()], weave.isMirrored ? weave.draw((u, v) => bend(u - from, v), from, total + from) : weave.draw(bend, 0, total)) };
     };
     // Around the card clockwise: at the second and the last corner that is from the level side to the upright one.
     const bent = [0, 1, 2, 3].map((n) => (has[n] ? fit(`k${i}${isAlike ? n % 2 : n}`, (v) => path(n, line.at + v), false, n % 2 === 1) : { ...starts[n], drawing: '' }));
