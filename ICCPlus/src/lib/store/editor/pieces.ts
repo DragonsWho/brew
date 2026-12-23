@@ -7,7 +7,7 @@ import { ARTS } from './stickers';
 export const STYLES = ['solid', 'dashes', 'dots', 'lace', 'beads', 'pencil', 'double', 'rope', 'stripe', 'zigzag', 'wave', 'drips', 'icicles', 'barbed'] as const;
 export const SIDES = ['top', 'right', 'bottom', 'left'] as const;
 export const COLORS = ['line', 'second', 'glow', 'accent', 'card', 'page', 'title'] as const;
-export const BLOCKS = ['stripes', 'checks', 'grid', 'dots', 'leopard', 'scales'] as const;
+export const BLOCKS = ['stripes', 'checks', 'grid', 'dots', 'leopard', 'scales', 'hexagons', 'ruled', 'halftone'] as const;
 export const DANCES = ['none', 'beat', 'wiggle', 'twinkle', 'spin'] as const;
 /** A name of COLORS, which follows the palette and the state of the card, or #rrggbb. */
 export type Tint = string;
@@ -48,7 +48,7 @@ export function artOf(name: string, color: Tint, edge = 0, edgeColor: Tint = 'ca
     const main = tint(color), rim = tint(edgeColor);
     if (name.startsWith('text:')) return `<text x="20" y="20" font-size="30" text-anchor="middle" dominant-baseline="central" fill="${main}"${edge ? ` stroke="${rim}" stroke-width="${f(edge * 2)}" stroke-linejoin="round" paint-order="stroke"` : ''}>${sign(name.slice(5).replace(/[<>&"]/g, ''))}</text>`;
     const art = ARTS[name] ?? ARTS.heart;
-    const top = (art.top ?? '').replaceAll('{light}', lighter(color, .2)).replaceAll('{dark}', color === 'card' ? '{line}' : lighter(color, -.25));
+    const top = (art.top ?? '').replaceAll('{main}', main).replaceAll('{light}', lighter(color, .2)).replaceAll('{dark}', color === 'card' ? '{line}' : lighter(color, -.25));
     const body = art.isLine ? `<g fill="none" stroke="${main}" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round">${art.body}</g>` : `<g fill="${main}">${art.body}</g>`;
     const under = edge ? `<g fill="${art.isLine ? 'none' : rim}" stroke="${rim}" stroke-width="${f((art.isLine ? 2.6 : 0) + edge * 2)}" stroke-linejoin="round" stroke-linecap="round">${art.body}</g>` : '';
     return under + body + top;
@@ -127,6 +127,9 @@ const block = (name: string, size: number, color: string): string | undefined =>
     if (name === 'grid') return svg(s, `<path d="M0 0H${s}M0 0V${s}" stroke="${color}" stroke-width="2"/>`);
     if (name === 'dots') return svg(s, `<circle cx="${f(s / 4)}" cy="${f(s / 4)}" r="${f(s / 9)}" fill="${color}"/><circle cx="${f(s * .75)}" cy="${f(s * .75)}" r="${f(s / 9)}" fill="${color}"/>`);
     if (name === 'scales') return svg(s, `<path d="M0 0A${h} ${h} 0 0 0 ${s} 0M${-h} ${h}A${h} ${h} 0 0 0 ${h} ${h}A${h} ${h} 0 0 0 ${s + h} ${h}M0 ${s}A${h} ${h} 0 0 0 ${s} ${s}" fill="none" stroke="${color}" stroke-width="1.500"/>`);
+    if (name === 'hexagons') { const a = s / Math.sqrt(3); return svg(s, `<path d="M${h} 0V${f(a / 2)}L0 ${f(a)}V${f(a * 2)}L${h} ${f(a * 2.5)}V${f(a * 3)}M${h} ${f(a / 2)}L${s} ${f(a)}V${f(a * 2)}L${h} ${f(a * 2.5)}" fill="none" stroke="${color}" stroke-width="1.500"/>`, a * 3); }
+    if (name === 'ruled') return svg(s, `<path d="M0 ${h}H${s}" stroke="${color}" stroke-width="${f(Math.max(1, s / 18))}"/>`);
+    if (name === 'halftone') return svg(s, `<g fill="${color}"><circle cx="${h}" cy="${h}" r="${f(s * .24)}"/>${[[0, 0], [s, 0], [0, s], [s, s]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="${f(s * .24)}"/>`).join('')}</g>`);
     if (name === 'leopard') return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60" width="60" height="60"><g fill="none" stroke="${color}" stroke-width="4.500" stroke-linecap="round"><path d="M8 14Q8 6 16 7M20 12Q21 18 14 19M34 8Q42 3 47 10M46 16Q40 20 35 15M26 30Q24 38 32 40M38 36Q39 28 31 27M50 36Q57 34 56 42M50 48Q45 45 46 41M10 42Q3 40 6 33M15 35Q19 40 15 45M22 54Q28 48 34 54M54 24L56 26M4 56L6 54M42 55L44 57"/></g></svg>`;
 };
 export function textureOf({ art, size, gap, color, opacity }: Pattern): Skin['texture'] {
