@@ -4,12 +4,13 @@ What "nothing broke" means here: on real games, the candidate build behaves exac
 reference build (`baseline-2.11.4`). We compare observable behaviour, never internals, so the
 tests survive any refactor.
 
-## Gates (before every commit touching `src/`)
+## Gates (the first one before every push that touches `src/`)
 One command for all of them (any worktree, Node 24 picked up by itself; last line is the verdict,
 exit 0 = pass, logs in the shared `.difftest/verify/`):
 ```
 tools/verify.sh                    # both apps: unit, build, svelte-check, difftest quick (~4 min)
-tools/verify.sh --ui               # + the editor's own suites (~15 min); needed for src/lib/creator, store/editor, compat
+tools/verify.sh --ui               # + the editor's own suites (~6 min); needed for src/lib/creator, store/editor, compat
+tools/verify.sh --weekly           # + the walk through the dialogs of ICC Plus (~20 min): once a week, and after work on compatibility
 tools/verify.sh --tier all --jobs 4
 tools/verify.sh --app viewer --no-build
 ```
