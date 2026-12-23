@@ -161,3 +161,15 @@ The test uses a fresh browser context and a generated example. It needs no catal
     packs the game and hands the file to a window of the site; that window, logged in as the author, shows title and address and uploads to
     the author's subdomain by the ordinary hosting routes, then offers a catalog card. No key of the editor can publish: a project opened
     here may carry a script. The hosted game is remembered per game in this browser; elsewhere the site guesses it by the address.
+42. Frames and effects (`store/editor/skin.ts`, `skin-read.ts`, `game-css.ts`; `lab/Skins.svelte`, `skins.ts`): Design → Frames and effects.
+    A skin is data in `app.editorSkin` (frame in nine parts, ornaments, texture, effects, colors of lines), compiled into CSS of the game between
+    two marks at the head of `customCSS`; the author's own CSS below stays. Any ICC Plus 2 viewer shows it. The border is 1 px and only the
+    image is wide, or low cards would grow. Colors in the SVG are names in braces, so one drawing serves all states and palettes.
+    What comes from outside goes through `readSvg` / `readCss`: no scripts, links, `fixed`, selectors outside the game.
+43. Ask your AI (`store/editor/agent.ts`, `lab/AskAgent.svelte`, `LookSheet.svelte`): a text to copy, an answer to paste, a picture of cards in
+    every state to show back, "what should it change". The AI turns settings, never code. Slips it cannot see are found here: weak contrast,
+    lines of a frame that break at a corner (`brokenSeams`). Checked with an outside model: first answer usable, second round mended its corners.
+44. Cards and pictures anywhere (`store/editor/free.ts`; `lab/LooseCards.svelte`, `LoosePanel.svelte`, `loose.svelte.ts`): pencil on a card →
+    Place it anywhere; pencil on a row → + Picture. For the rules the card stays in its row; the place (`choice.editorFree`, percents of the
+    row's width) becomes CSS. A picture is a card without frame that cannot be taken; with a requirement it comes and goes. On phones cards
+    are a list again, pictures are hidden unless told otherwise. Motion of one's own: steps of a keyframe animation, by hand or by an AI.
