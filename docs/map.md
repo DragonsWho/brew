@@ -108,6 +108,9 @@ download image / load project) and `AppGlobalSettings` (the viewer's saves reade
 - `fn-visibility.ts` – show/hide controls in a Functions panel; `common-options.ts` – generated list of common options (`tools/uimap/common_options.py`).
 - `settings-scope.ts` – tags Global Settings controls as "editor" or "game".
 
+## `ICCPlus/src/lib/analysis/` – automatic players (editor only, `docs/analysis.md`)
+- `play.ts` – `play`, `playOn` on workers; `player.ts` – the players on the engine; `findings.ts` – hints; `prices.ts` – price table; `money.ts` – which points are a budget.
+
 ## `ICCPlus/src/lib/compat/` – compatibility mode (editor only, `docs/compat.md`)
 - `detect.ts` – parse a cafe/game link, find the game's address and the engine it ships with (pure, injected fetch).
 - `session.svelte.ts` – the open compat project: original json, engine, what to save (`projectToSave`), the `cafeicc` mark.

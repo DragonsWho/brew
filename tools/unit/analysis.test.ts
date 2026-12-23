@@ -115,7 +115,7 @@ describe('the open game', () => {
         expect(project).toEqual(before);
         expect(project.pointTypes[0].startingSum).toBe(10);
         lighten(project);
-        const stats = statsOf({ runs: {}, broken: 0, cards: [], rows: [], points: [], plays: new Map() }, { seed: 1, ms: 0, isCut: false });
+        const stats = statsOf({ order: [], runs: {}, broken: 0, cards: [], rows: [], points: [], plays: new Map() }, { seed: 1, ms: 0, isCut: false });
         findings(stats, project);
         priceTable(project);
         expect(JSON.stringify(app)).toBe(now);
@@ -133,4 +133,46 @@ describe('prices', () => {
         expect(table.cards.filter((one) => one.isOutlier).map(({ id, isOutlier }) => [id, isOutlier])).toEqual([['typo', 'dear']]);
         expect(table.cards.find(({ id }) => id === 'typo')!.share).toBeCloseTo(30 / 13);
     });
+});
+
+describe('findings', () => {
+    const hintsFor = async (project: any, runs = 90) => findings(await statsFor(project, runs), project);
+    const shop = (n: number, price: number, name = 's') => Array.from({ length: n }, (_, i) => card(`${name}${i}`, [score(price)]));
+
+    it('have nothing to say of a sound game', async () => {
+        expect(await hintsFor(game([row('a', [card('x'), card('y')], { allowedChoices: 1 }), row('b', shop(8, 3))]))).toEqual([]);
+    });
+    it('name the card nobody can ever pay, with a play that shows it', async () => {
+        const [hint] = await hintsFor(game([row('a', [...shop(4, 3), card('dragon', [score(40)])])]));
+        expect(hint).toMatchObject({ kind: 'unpaid', ids: ['dragon', 'gold'], text: 'Nobody can ever pay for “Card dragon”: it costs 40 gold, and a player who takes everything that gives gold has 10.' });
+        expect(hint.example).toBeTypeOf('number');
+    });
+    it('see points that are never short, and none where they are', async () => {
+        const kinds = async (start: number) => (await hintsFor(game([row('a', shop(6, 2))], [point('gold', start)]))).map(({ kind }) => kind);
+        expect(await kinds(50)).toEqual(['never-short']);
+        expect(await kinds(6)).toEqual([]);
+    });
+    it('see a card that clears itself away, a click that does nothing and a section that is shut', async () => {
+        const hints = await hintsFor(game([
+            row('a', [card('begin', [], { cleanACtivatedOnSelect: true }), card('other')]),
+            row('b', ['1', '2', '3'].map((id) => card(`b${id}`, [], { requireds: [needs('begin')] }))),
+        ], []));
+        expect(hints.map(({ kind }) => kind)).toEqual(['dead-click', 'skipped-row']);
+        expect(hints[0].ids).toEqual(['begin', 'b1', 'b2', 'b3']);
+        const [dead] = await hintsFor(game([row('a', [card('no', [score(-1)], { requireds: [{ ...needs('gold'), type: 'points', operator: '3', reqPoints: 10, cmpType: 0 }] }), card('yes')])]));
+        expect(dead).toMatchObject({ kind: 'dead-click', ids: ['no'] });
+    });
+    it('say that two things never come together', async () => {
+        const both = card('both', [], { requireds: [needs('x'), needs('y')] });
+        const hints = await hintsFor(game([row('a', [card('x', [], { requireds: [needs('y', false)] }), card('y', [], { requireds: [needs('x', false)] })]), row('b', [both, card('z')])], []), 120);
+        expect(hints.map(({ kind, ids }) => [kind, ids[0]])).toEqual([['never-together', 'both']]);
+    });
+    it('keep silent about points nobody sees', async () => {
+        expect(await hintsFor(game([row('a', shop(6, 2))], [point('gold', 50, { isNotShownPointBar: true })]))).toEqual([]);
+    });
+});
+
+it('sections stand in the order of the page, whichever row a player saw first', async () => {
+    const rows = [row('a', [card('x'), card('y')], { allowedChoices: 1 }), row('sometimes', [card('s')], { requireds: [needs('x')] }), row('z', [card('w')])];
+    expect((await statsFor(game(rows))).points[0].sections.map((one) => one.row)).toEqual(['a', 'sometimes', 'z']);
 });

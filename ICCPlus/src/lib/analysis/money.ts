@@ -20,20 +20,24 @@ export function priceOf(score: Obj): number {
 }
 
 /** Points a player keeps above zero: where the game says so, or where he starts with some and most cards that name them cost some.
- *  Points that start at nothing and may fall below it are money only if cards both give and cost them, mostly cost. */
+ *  Points that start at nothing and may fall below it are money only if the first row that names them gives some ("how hard shall it
+ *  be?"): in other games players count what they have spent, or have agreed on a sum outside the game. */
 export function moneyOf(project: Obj): Set<string> {
-    const uses = new Map<string, { cost: number; gain: number }>();
-    for (const { item } of itemsOf(project)) for (const score of item.scores ?? []) {
-        const value = priceOf(score), use = uses.get(score.id) ?? { cost: 0, gain: 0 };
+    const uses = new Map<string, { cost: number; gain: number; first: Obj; isGiven: boolean }>();
+    for (const { item, row } of itemsOf(project)) for (const score of item.scores ?? []) {
+        const value = priceOf(score);
+        if (!value) continue;
+        const use = uses.get(score.id) ?? { cost: 0, gain: 0, first: row, isGiven: value < 0 };
         if (value > 0) use.cost++;
-        else if (value < 0) use.gain++;
+        else use.gain++;
+        if (value > 0 && use.first === row) use.isGiven = false;
         uses.set(score.id, use);
     }
     const money = new Set<string>();
     for (const point of project.pointTypes ?? []) {
-        const { cost, gain } = uses.get(point.id) ?? { cost: 0, gain: 0 }, start = Number(point.initValue ?? point.startingSum) || 0;
+        const { cost, gain, isGiven } = uses.get(point.id) ?? { cost: 0, gain: 0, isGiven: false }, start = Number(point.initValue ?? point.startingSum) || 0;
         if (!cost) continue;
-        if (point.belowZeroNotAllowed || (start > 0 && cost >= gain / 2) || (start === 0 && gain >= 2 && cost >= 5 && cost >= gain * 1.2)) money.add(point.id);
+        if (point.belowZeroNotAllowed || (start > 0 && cost >= gain / 2) || (start === 0 && isGiven && cost >= 5 && cost >= gain)) money.add(point.id);
     }
     return money;
 }

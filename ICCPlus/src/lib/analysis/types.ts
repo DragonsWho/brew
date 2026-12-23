@@ -2,7 +2,7 @@
 
 /** How a player chooses. All go from the first row to the last and then look once more at what has opened since.
  *  random: takes at random what is open. spender: takes until nothing more can be paid. saver: little, and only what is cheap for it.
- *  dear: the most expensive first. drawbacks: first everything that gives points. theme: what goes with the cards it already has. */
+ *  dear: the most expensive first. drawbacks: first everything that gives points, then it spends them. theme: what goes with the cards it already has. */
 export const STYLES = ['random', 'spender', 'saver', 'dear', 'drawbacks', 'theme'] as const;
 export type Style = typeof STYLES[number];
 
@@ -44,6 +44,9 @@ export type CardStats = {
     given: number;
     /** The player has it in the end, however it came. */
     taken: number;
+    /** Clicks that looked possible, and those of them that changed nothing at all. */
+    clicks: number;
+    dead: number;
     /** What closed it, the most frequent first, at most 5. */
     by: Closer[];
     /** When it was too dear: the points that were short, its price and what the player had. */
@@ -64,8 +67,9 @@ export type RowStats = {
     full: number;
     /** …and exactly one card could be taken, of several that stand there. */
     single: number;
-    /** Cards taken in it. */
+    /** Cards taken in it, and the most any player took. */
     taken: Spread;
+    most: number;
 };
 
 /** Points when a player leaves a row for the first time. */
@@ -84,9 +88,12 @@ export type PointStats = {
     /** Something to pay with, that a player keeps above zero; false: a counter, like strength. See prices.ts. */
     isMoney: boolean;
     start: number;
+    /** In the order of the page. */
     sections: SectionStats[];
     /** When the play is over. */
     end: Omit<SectionStats, 'row'>;
+    /** The most any player collected. */
+    most: number;
     gained: Spread;
     spent: Spread;
     /** Plays in which some card could not be paid. */
@@ -119,4 +126,19 @@ export type Stats = {
 
 /** A hint for the author. `ids`: rows, cards or point types it is about, the main one first. */
 export type Finding = { kind: FindingKind; /** 0–100, the list is sorted by it. */ weight: number; ids: string[]; text: string; why: string; /** Index into Stats.examples: a play that shows it. */ example?: number };
-export type FindingKind = 'unpaid' | 'unreached' | 'gone-early' | 'never-short' | 'unused-points' | 'free-lunch' | 'price' | 'skipped-row' | 'closer' | 'no-choice';
+export type FindingKind =
+    /** A card nobody can pay. */ 'unpaid'
+    /** A card nobody ever got. */ | 'unreached'
+    /** Clicking a card does nothing. */ | 'dead-click'
+    /** The points are gone while many sections still ask for them. */ | 'gone-early'
+    /** The points never force a decision. */ | 'never-short'
+    /** Cards that give points bring far more than the start. */ | 'free-lunch'
+    /** On the point bar, but never moves. */ | 'unused-points'
+    /** The game lets a player spend more than there is. */ | 'no-floor'
+    /** A price far from all others of its row. */ | 'price'
+    /** A section where most players can take nothing. */ | 'skipped-row'
+    /** Fewer cards can be taken than the row allows. */ | 'row-limit'
+    /** Several cards, one of them open. */ | 'no-choice'
+    /** Two things a card needs are never taken together. */ | 'never-together'
+    /** The only card without a price in its row. */ | 'free-card'
+    /** A card that shuts much of the game. */ | 'closer';

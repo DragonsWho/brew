@@ -124,10 +124,21 @@ export function shiftValue(at: At, diff: number, moved: TempScore) {
 
 const stepBack = ({ choice, row }: At, options: ChoiceOptions) => hasUses(choice) ? lessForced(choice, row, options) : deselectForced(choice, row, options);
 
+/** What is taken with a few differences, without a copy: a copy for every price is most of a click when hundreds are taken. */
+function overActivated() {
+    const changed = new Map<string, ActivatedMap | undefined>();
+    return {
+        get: (id: string) => changed.has(id) ? changed.get(id) : activatedMap.get(id),
+        has: (id: string) => changed.has(id) ? changed.get(id) !== undefined : activatedMap.has(id),
+        set: (id: string, value: ActivatedMap) => { changed.set(id, value); },
+        delete: (id: string) => { changed.set(id, undefined); },
+    } as unknown as SvelteMap<string, ActivatedMap>; // requirements and setVariables use nothing else
+}
+
 /** The requirement of a score as it was before localChoice was selected (or deselected) and moved `lPoint` by `lValue`. */
 function wasMetBefore(score: Score, localChoice: AnyChoice, localRow: Row, isSelected: boolean, lPoint: PointType | undefined, lValue: number) {
     if (!score.requireds?.length) return true; // most of them: asked for every price of every selected choice at every click
-    const map = new SvelteMap<string, ActivatedMap>(activatedMap); // its values are only read
+    const map = overActivated();
     const counted = isCounted(localChoice);
     const now = counted ? localChoice.multipleUseVariable : Number(isSelected);
     const was = isSelected ? now - 1 : now + 1;

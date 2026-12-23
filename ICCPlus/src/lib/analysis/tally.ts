@@ -3,11 +3,11 @@ import type { CardStats, Closer, Example, PointStats, RowStats, SectionStats, Sp
 
 /** value → how many times. */
 export type Counts = Map<number, number>;
-export type CardTally = { id: string; row: string; parent?: string; there: number; open: number; dear: number; closed: number; given: number; taken: number; by: Map<string, number>; short: Map<string, { price: Counts; left: Counts; n: number }>; /** The first play in which it stayed shut. */ shutIn?: number };
+export type CardTally = { id: string; row: string; parent?: string; there: number; open: number; dear: number; closed: number; given: number; taken: number; clicks: number; dead: number; by: Map<string, number>; short: Map<string, { price: Counts; left: Counts; n: number }>; /** The first play in which it stayed shut. */ shutIn?: number };
 export type RowTally = { id: string; there: number; none: number; shut: number; full: number; single: number; taken: Counts };
 export type PlaceTally = { n: number; styles: Partial<Record<Style, Counts>> };
 export type PointTally = { id: string; isMoney: boolean; start: number; places: Map<string, PlaceTally>; gained: Counts; spent: Counts; short: number; untouched: number; /** The play in which it was gone first, and after how many rows. */ goneIn?: { run: number; at: number } };
-export type Tally = { runs: Partial<Record<Style, number>>; broken: number; cards: CardTally[]; rows: RowTally[]; points: PointTally[]; /** By the number of the play; `size`: cards taken. */ plays: Map<number, Example & { size: number }> };
+export type Tally = { /** Rows as they stand on the page. */ order: string[]; runs: Partial<Record<Style, number>>; broken: number; cards: CardTally[]; rows: RowTally[]; points: PointTally[]; /** By the number of the play; `size`: cards taken. */ plays: Map<number, Example & { size: number }> };
 
 export const count = <K>(map: Map<K, number>, key: K, n = 1) => { map.set(key, (map.get(key) ?? 0) + n); };
 /** The end of a play among the places of a point type. */
@@ -22,7 +22,7 @@ export function addTally(a: Tally, b: Tally): Tally {
     a.broken += b.broken;
     a.cards.forEach((card, i) => {
         const other = b.cards[i];
-        addNumbers(card, other, ['there', 'open', 'dear', 'closed', 'given', 'taken']);
+        addNumbers(card, other, ['there', 'open', 'dear', 'closed', 'given', 'taken', 'clicks', 'dead']);
         addCounts(card.by, other.by);
         if (other.shutIn !== undefined) card.shutIn = Math.min(card.shutIn ?? Infinity, other.shutIn);
         for (const [point, { price, left, n }] of other.short) {
@@ -93,9 +93,10 @@ export function statsOf(tally: Tally, more: Pick<Stats, 'seed' | 'ms' | 'isCut'>
         const own = plays.filter(([, one]) => one.style === style).sort((a, b) => a[1].size - b[1].size || a[0] - b[0]);
         show(own[own.length >> 1]?.[0]);
     }
+    const at = new Map(tally.order.map((id, i) => [id, i]));
     const points = tally.points.map(({ places, gained, spent, goneIn, ...point }): PointStats => ({
-        ...point, gained: spreadOf(gained), spent: spreadOf(spent),
-        sections: [...places].filter(([row]) => row !== END).map(([row, place]) => ({ row, ...placeOf(place) })),
+        ...point, most: Math.max(0, ...gained.keys()), gained: spreadOf(gained), spent: spreadOf(spent),
+        sections: [...places].filter(([row]) => row !== END).sort(([a], [b]) => at.get(a)! - at.get(b)!).map(([row, place]) => ({ row, ...placeOf(place) })),
         end: placeOf(places.get(END) ?? { n: 0, styles: {} }),
         ...(point.isMoney && show(goneIn?.run)),
     }));
@@ -104,7 +105,7 @@ export function statsOf(tally: Tally, more: Pick<Stats, 'seed' | 'ms' | 'isCut'>
         const closers = [...by].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, 5).map(([key, n]): Closer => ({ id: key.slice(1), how: key[0] === '+' ? 'needs' : 'against', n }));
         return { ...card, by: closers, ...(worst && { short: { point: worst[0], price: spreadOf(worst[1].price).median, left: spreadOf(worst[1].left).median, n: worst[1].n } }), ...(card.there && card.open + card.given < card.there / 20 && show(shutIn)) };
     });
-    const rows = tally.rows.map((row): RowStats => ({ ...row, taken: spreadOf(row.taken) }));
+    const rows = tally.rows.map((row): RowStats => ({ ...row, taken: spreadOf(row.taken), most: Math.max(0, ...row.taken.keys()) }));
     const runs = Object.values(tally.runs).reduce((sum, n) => sum + n, 0);
     return { runs, styles: tally.runs, broken: tally.broken, cards, rows, points, examples, ...more };
 }
