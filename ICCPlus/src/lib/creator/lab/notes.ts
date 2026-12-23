@@ -82,7 +82,7 @@ export const NOTES: LabNote[] = [
     },
     {
         id: 'page-tools', group: 'Workspace', title: 'Tools lie on the page, no bars between rows',
-        what: 'An open row has no bar: a small panel right of its title holds the grip, the key, settings, note; each card has one on its corner. The pencil opens a small window with the everyday settings beside the row or the card; "All settings" is a panel at the side of the page. A collapsed row is its title with tiny cards under it; dashed ones wait for a requirement, a click looks at them all the same.',
+        what: 'An open row has no bar: a small panel on its upper border holds the grip, the key, settings, note; each card has one on its corner. The pencil, or a right click anywhere on the card or the row, opens a small window with the everyday settings, copy and delete; a right click on the empty page adds a row; "All settings" is a panel at the side of the page. A collapsed row is its title with tiny cards under it; dashed ones wait for a requirement, a click looks at them all the same.',
         why: 'Bars and forms took the place of the game. Now the game always stays in sight and shows every change.',
     },
     {

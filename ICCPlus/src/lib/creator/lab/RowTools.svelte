@@ -1,4 +1,4 @@
-<!-- The tools of a row, right of its title: the page stays as in the game. At rest the grip, the key if the row waits for something, the note. -->
+<!-- The tools of a row, on its upper border: the page stays as in the game. At rest the grip, the key if the row waits for something, the note. -->
 <div bind:this={node} class="tools row-tools" class:has={row.requireds.length || row.editorNote} class:is-open={rowEdit.open?.row === row} role="toolbar" aria-label="Tools of the row" style:left={at.x + 'px'} style:top={at.y + 'px'}>
     <MoveHandle kind="row" {number} />
     {#if lab('rules') && row.requireds.length}<RuleKey data={row} inBar />{/if}
@@ -41,8 +41,7 @@
         showPlacement(number);
     }
 
-    // Right of the title, wherever the look and the picture put it; over its end when there is no room. Without a title the cards begin
-    // there: above their tools.
+    // On the upper border of the row, a little right of its title.
     $effect(() => {
         void [isClosed, row.template, row.image, row.isButtonRow, row.isSimpleEditMode];
         const section = node.parentElement!, sizes = new ResizeObserver(place);
@@ -54,17 +53,8 @@
             const half = isGhost ? size * 2.1 : 52;
             const right = !isEmpty ? it.right : style.textAlign === 'left' ? it.left + half * 2 : it.left + it.width / 2 + half;
             const x = right - box.left + 14, isRoom = x < box.width - 270;
-            const y = Math.max(3, it.top - box.top + (isRoom ? (isEmpty && !isGhost ? 0 : it.height / 2) - 14 : -22));
-            const cards = isEmpty && !isGhost ? section.querySelector('.card-tools')?.getBoundingClientRect() : undefined;
-            const next = { x: isRoom ? x : Math.max(8, box.width - 270), y: cards?.height ? Math.min(y, cards.top - box.top - node.offsetHeight - 3) : y };
-            // Above the first row the page ends: beside the tools of the cards, over the middle of a card.
-            const top = 3 - box.top - scrollY;
-            if (next.y < top) {
-                next.y = top;
-                const under = [...section.querySelectorAll('[data-card]')].map((el) => el.getBoundingClientRect()).find((card) => card.right > box.left + next.x);
-                if (under) next.x = under.left - box.left + under.width / 2 - 19;
-            }
-            at = next;
+            // An open row has them on its border: over a title or the tools of the cards they would be in the way.
+            at = { x: isRoom ? x : Math.max(8, box.width - 270), y: isClosed ? Math.max(3, it.top - box.top + it.height / 2 - 14) : -14 };
         }
         void tick().then(() => {
             title = section.querySelector<HTMLElement>('.fold-title, .row-header h2 > .in-place-text');
@@ -86,6 +76,8 @@
     /* What is needed seldom slides out when the mouse is on the panel itself. */
     .more, .near { display:flex; overflow:hidden; max-width:0; opacity:0; transition:max-width .22s ease-out, opacity .15s; }
     .tools:is(:hover, :focus-within) { z-index:6; opacity:1; }
+    /* The border of the first row is the end of the page: some room above it, in the editor only. */
+    :global([data-place-row="0"]:has(> .row-tools)) { margin-top:20px; }
     .has { opacity:.6; }
     :global([data-place-row]:hover) > .tools { opacity:.8; }
     @media (hover:hover) { :global([data-place-row]:hover) > .tools .near { max-width:110px; opacity:1; } }

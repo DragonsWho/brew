@@ -1,7 +1,7 @@
 <!-- A small window beside what it changes: a row or a card. The game stays in sight and shows every change at once. -->
 <svelte:window onscrollcapture={place} onresize={place} onpointerdowncapture={outside} onkeydown={(e) => { if (e.key === 'Escape' && !isBusy()) onclose(); }} />
 <div bind:this={node} bind:clientHeight={height} class="side-panel" role="dialog" aria-label={label} style:left={x + 'px'} style:top={y + 'px'}>
-    <header><b>{title}</b><button aria-label="Close" onclick={onclose}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+    <header><b>{title}</b>{#each tools as { name, act, isOn } (name)}<button aria-label={name} title={name} aria-pressed={isOn} onclick={act}><svg class="tool" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[name]}/></svg></button>{/each}<button aria-label="Close" onclick={onclose}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
     {@render children()}
 </div>
 
@@ -10,19 +10,24 @@
     import { endEditingWithClick } from './card-click';
     import { isNarrow, showAbove } from './phone.svelte';
 
-    let { at, side, label, title, onclose, children }: { at: HTMLElement; /** Beside it, not below. */ side?: boolean; label: string; title: string; onclose: () => void; children: Snippet } = $props();
+    type Tool = { name: 'Requirements' | 'Copy' | 'Delete'; act: () => void; isOn?: boolean };
+    let { at, by, side, tools = [], label, title, onclose, children }: { at: HTMLElement; /** A point, from the corner of `at`: opens there. */ by?: { x: number; y: number }; /** Beside it, not below. */ side?: boolean; tools?: Tool[]; label: string; title: string; onclose: () => void; children: Snippet } = $props();
     let node: HTMLElement;
     let height = $state(0);
     let x = $state(0);
     let y = $state(0);
     const GAP = 10;
+    const ICONS = { Requirements: 'M12.5 12a4.500 4.500 0 1 0-9 0a4.500 4.500 0 1 0 9 0H22M18 12v4M21.500 12v3', Copy: 'M8 8h12v12H8zM16 8V4H4v12h4', Delete: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13M10.500 11v5M13.500 11v5' };
     const isBusy = () => !!document.querySelector('.mdc-dialog--open, .price-editor');
 
     function place() {
         if (!at.isConnected) return onclose();
         const it = at.getBoundingClientRect(), { width, height } = node.getBoundingClientRect();
         const fit = (n: number, size: number, room: number) => Math.max(GAP, Math.min(room - size - GAP, n));
-        if (side) {
+        if (by) {
+            x = fit(it.left + by.x + 4, width, innerWidth - 60);
+            y = fit(it.top + by.y + 4, height, innerHeight - 56);
+        } else if (side) {
             x = it.right + GAP + width < innerWidth - 60 ? it.right + GAP : it.left - GAP - width > 0 ? it.left - GAP - width : fit(it.right - width, width, innerWidth);
             y = fit(it.top, height, innerHeight - 56);
         } else {
@@ -51,7 +56,10 @@
     b { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:600; font-size:15px; }
     header button { display:grid; place-items:center; width:32px; height:32px; border:0; border-radius:8px; background:transparent; color:inherit; }
     header button:hover { background:#85889438; }
-    svg { width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; }
+    header button[aria-pressed=true] { background:#85889450; }
+    .tool { width:19px; height:19px; stroke-width:1.8; stroke-linejoin:round; }
+    svg { fill:none; stroke:currentColor; stroke-linecap:round; }
+    svg:not(.tool) { width:16px; height:16px; stroke-width:2; }
     .side-panel :global(section) { padding:9px 0; }
     .side-panel :global(section + section) { border-top:1px solid #8883; }
     .side-panel :global(h4) { margin:0 0 6px; font:600 13px/1.4 system-ui; opacity:.85; }

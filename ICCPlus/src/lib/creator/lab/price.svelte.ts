@@ -32,7 +32,7 @@ export function putInPocket(score: Score, isIn: boolean) {
 export const pointEdit = $state<{ open: { point: PointType; at: DOMRect; isNew?: boolean } | undefined; advanced: PointType | undefined }>({ open: undefined, advanced: undefined });
 
 /** The settings of a row (RowPanel.svelte) and of a card (CardPanel.svelte), beside their tools. */
-export const rowEdit = $state<{ open: { row: Row; at: HTMLElement } | undefined }>({ open: undefined });
+export const rowEdit = $state<{ open: { row: Row; at: HTMLElement; /** Where it was asked for, from the corner of `at`. */ by?: { x: number; y: number } } | undefined }>({ open: undefined });
 /** All settings of a row or a card, at the side of the page (FormDrawer.svelte). */
 export const form = $state<{ open: { row: Row; choice?: Choice } | undefined }>({ open: undefined });
 export function openForm(row: Row, choice?: Choice) {

@@ -1,5 +1,6 @@
 <!-- The everyday settings of a row, beside its title; the rest is one button away (EditRow.svelte). -->
-<SidePanel {at} label="Row settings" title={rowName(row)} {onclose}>
+<SidePanel {at} {by} label="Row settings" title={rowName(row)} {onclose}
+    tools={[{ name: 'Requirements', act: () => { const it = row; onclose(); rule.data = it; }, isOn: row.requireds.length > 0 }, { name: 'Copy', act: copy }, { name: 'Delete', act: drop }]}>
     {#if !row.isButtonRow}
         <section>
             {#if !row.title || !row.titleText}<div class="line first">{#if !row.title}<button onclick={() => writeIn('title')}>+ Title</button>{/if}{#if !row.titleText}<button onclick={() => writeIn('text')}>+ Text</button>{/if}</div>{/if}
@@ -49,20 +50,34 @@
 </SidePanel>
 
 <script lang="ts">
-    import { objectWidths } from '$core/store/state/app.svelte';
+    import { app, objectWidths } from '$core/store/state/app.svelte';
     import type { Row } from '$core/store/types';
     import { rowName } from '$lib/store/editor/labels';
+    import { cloneRow, deleteRow } from '$lib/store/editor/rows';
     import { pickImage } from '$lib/store/editor/ui-misc';
     import { lab } from './flags.svelte';
     import { addPicture, letLoose, putBack } from './loose.svelte';
     import PicturePlace from './PicturePlace.svelte';
+    import { showPlacement } from './placement-motion';
     import { openForm } from './price.svelte';
+    import { rule } from './rule.svelte';
     import SidePanel from './SidePanel.svelte';
 
-    let { row, at, onclose }: { row: Row; at: HTMLElement; onclose: () => void } = $props();
+    let { row, at, by, onclose }: { row: Row; at: HTMLElement; by?: { x: number; y: number }; onclose: () => void } = $props();
     const WIDTHS = objectWidths.filter((width) => width.text.endsWith('per row'));
     const own = $derived(row.overrideWidth ? 0 : row.objects.filter((choice) => choice.objectWidth && choice.objectWidth !== row.objectWidth).length);
     const kind = $derived(row.isButtonRow ? 'button' : row.isResultRow ? 'result' : row.isGroupRow ? 'group' : row.isInfoRow ? 'info' : 'cards');
+    function copy() {
+        const it = row, at = app.rows.indexOf(it);
+        onclose();
+        cloneRow(it, at);
+        showPlacement(at + 1);
+    }
+    function drop() {
+        const it = row;
+        onclose();
+        deleteRow(it, app.rows.indexOf(it));
+    }
     /** On the page, where the player will read it. */
     function writeIn(what: 'title' | 'text') {
         const place = at.closest('[data-place-row]')?.querySelector(`.row-header [aria-label="Heading ${what}"]`);

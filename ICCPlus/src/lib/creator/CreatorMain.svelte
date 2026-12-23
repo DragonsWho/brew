@@ -71,6 +71,7 @@
     {/if}
     {#if bCreatorMode && !preview && lab('quick-prices')}<PriceEditor />{/if}
     {#if barEdit}<PointEditor />{/if}
+    {#if floating && mainDiv && lab('page-tools') && !paint.on && !rule.data && !cardPick.open}<RightClick canvas={mainDiv} {insertRow} />{/if}
     {#if floating && rowEdit.open}{#key rowEdit.open}<RowPanel {...rowEdit.open} onclose={() => rowEdit.open = undefined} />{/key}{/if}
     {#if floating && !paint.on && !form.open && lab('test-panel')}
         {#if currentDialog === 'test'}<TestPanel onclose={() => currentDialog = 'none'} onpreview={() => { currentDialog = 'none'; startPreview(false); }} />
@@ -315,6 +316,7 @@
 
     import MoveHandle from './lab/MoveHandle.svelte';
     import RowHeading from './lab/RowHeading.svelte';
+    import RightClick from './lab/RightClick.svelte';
     import RowTools from './lab/RowTools.svelte';
     import FoldedRow from './lab/FoldedRow.svelte';
     import RowPanel from './lab/RowPanel.svelte';

@@ -114,13 +114,15 @@ experiment.
 Run the editor locally, then run
 `DIFFTEST_CHROME=/usr/bin/chromium node tools/difftest/studio.mjs http://localhost:8192/`.
 The test uses a fresh browser context and a generated example. It needs no catalog data.
-28. No bars between rows (`page-tools`). `RowTools.svelte` stands right of the title (measured, any template; no title: above the tools of the cards, in the first row beside them), `CardTools.svelte` on the
+28. No bars between rows (`page-tools`). `RowTools.svelte` lies on the upper border of the row, a little right of its title (the first row has some room above it in the editor), `CardTools.svelte` on the
     corner of a card: at rest the grip, the key if something is needed, the note. The pencil opens a small window with the everyday
     settings (`RowPanel`, `CardPanel` in `SidePanel`), its last button `FormDrawer.svelte`: the old forms at the side of the page.
     A collapsed row (`FoldedRow.svelte`) is its title in the letters of the game and the row in small: as many cards a line, their
     pictures (`thumbs.ts`), lines where they have a title and a text; dashed: it waits for a requirement. A click on a card leads to it.
     An empty heading holds its place with a hint until something is written on the cards of the row; then it is as the player sees it, and the
     pencil of the row offers + Title and + Text.
+    `RightClick.svelte`: the right click on a card or a row opens the same window as its pencil, on the empty page a menu (new row, paste); with
+    Shift, or where one writes, it is the menu of the browser.
     A click shows a waiting row to the author only (`open` of `core/viewer/AppRow`, never set by the viewer).
 29. The palette keeps how it was made in the project (`editorPalette`), so the panel opens as it was left. One color is chosen in
     `ColorPick.svelte`: hues of the palette, each large; hatched where a text could not be read; All colors for the rest.

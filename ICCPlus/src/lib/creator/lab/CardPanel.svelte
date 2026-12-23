@@ -1,5 +1,6 @@
 <!-- The everyday settings of a card, beside it; the rest is one button away (EditObject.svelte). -->
-<SidePanel {at} side label="Card settings" title={isPicture(choice) ? 'Picture' : choiceName(choice)} {onclose}>
+<SidePanel {at} side label="Card settings" title={isPicture(choice) ? 'Picture' : choiceName(choice)} {onclose}
+    tools={[{ name: 'Requirements', act: needs, isOn: choice.requireds.length > 0 }, { name: 'Copy', act: copy }, { name: 'Delete', act: drop }]}>
     <section>
         <button class="picture" onclick={() => pickImage(choice, 'image')}>{#if choice.image}<img src={choice.image} alt="" />Another picture{:else}Add a picture{/if}</button>
         {#if choice.image && !isPicture(choice)}<PicturePlace kind="choice" template={choice.template} onpick={(template) => choice.template = template} />{/if}
@@ -52,11 +53,12 @@
 
 <script lang="ts">
     import { tick } from 'svelte';
-    import { objectWidths } from '$core/store/state/app.svelte';
+    import { app, objectWidths } from '$core/store/state/app.svelte';
     import type { Choice, Row } from '$core/store/types';
     import { isPicture } from '$lib/store/editor/free';
     import { choiceName } from '$lib/store/editor/labels';
     import { putPrice } from '$lib/store/editor/objects';
+    import { cloneChoice, deleteChoice } from '$lib/store/editor/rows';
     import { toggle } from '$lib/store/editor/stamps';
     import { pickImage } from '$lib/store/editor/ui-misc';
     import { isMemory, type CardList } from '$lib/store/editor/deeds';
@@ -64,6 +66,7 @@
     import PicturePlace from './PicturePlace.svelte';
     import { lab } from './flags.svelte';
     import LoosePanel from './LoosePanel.svelte';
+    import { showPlacement } from './placement-motion';
     import { cardPick, isSimple, openForm, price } from './price.svelte';
     import { reqSentence } from './req-sentence';
     import { rule } from './rule.svelte';
@@ -83,6 +86,18 @@
         const score = putPrice(choice, price.lastPoint, 5);
         await tick();
         price.open = { score, choice, at: [...list.querySelectorAll<HTMLElement>('.item:not(.add)')].at(-1)! };
+    }
+    // Closed first; then there are no `row` and `choice` any more.
+    function copy() {
+        const [from, it] = [row, choice], next = from.objects.indexOf(it) + 1;
+        onclose();
+        cloneChoice(from, it, next);
+        showPlacement(app.rows.indexOf(from), next);
+    }
+    function drop() {
+        const [from, it] = [row, choice];
+        onclose();
+        deleteChoice(from, it);
     }
     function needs() {
         const it = choice;
