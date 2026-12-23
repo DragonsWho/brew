@@ -52,7 +52,7 @@
         <div class="container-fluid">
             <div class="row p-0">
                 <div class="col-sm-6">
-                    <Button action="" onclickcapture={exportAsCsv} >
+                    <Button action="" onclickcapture={idsAsCsv} >
                         <Label class="dialog-actions--btn">Export as a CSV File</Label>
                     </Button>
                 </div>
@@ -67,13 +67,12 @@
 </Dialog>
 <script lang="ts">
     import { clean } from '$core/store/text/html';
-    import { saveFile } from '$core/store/util/save-file';
     import Button, { Label } from '@smui/button';
     import Card, { Content as CardContent } from '@smui/card';
     import Dialog, { Title, Content, Actions } from '@smui/dialog';
     import { app } from '$core/store/state/app.svelte';
     import { compatSource } from '$lib/compat/session.svelte';
-    import { nameIds } from '$lib/store/editor/readable-ids';
+    import { idsAsCsv, nameIds } from '$lib/store/editor/readable-ids';
     import { lab } from '../lab/flags.svelte';
     
     let { open, onclose }: { open: boolean; onclose: () => void } = $props();
@@ -88,49 +87,6 @@
         isSure = !isSure;
     }
 
-    function escapeCsv(str: string) {
-        if (typeof str === 'undefined' || str === '') return '';
-
-        let result = str;
-
-        if (/^[=+\-@]/.test(result)) result = "'" + result;
-
-        result = result.replace(/"/g, '""');
-
-        if (/[",\n\r\t]/.test(result) || /^\s/.test(result) || /\s$/.test(result)) result = `"${result}"`;
-
-        return result;
-    }
-    
-    function exportAsCsv() {
-        const fields = ['id', 'title', 'debugTitle'];
-        const result = [fields.join(',')];
-
-        for (let i = 0; i < app.rows.length; i++) {
-            const row = app.rows[i];
-
-            result.push(fields.map(item => escapeCsv(row[item])).join(','));
-
-            for (let j = 0; j < row.objects.length; j++) {
-                const choice = row.objects[j];
-
-                result.push(fields.map(item => escapeCsv(choice[item])).join(','));
-
-                if (choice.addons) {
-                    for (let k = 0; k < choice.addons.length; k++) {
-                        const addon = choice.addons[k];
-
-                        if (addon.isSelectable) {
-                            result.push(fields.map(item => escapeCsv(addon[item])).join(','));
-                        }
-                    }
-                }
-            }
-            result.push('');
-        }
-
-        saveFile('\uFEFF' + result.join('\n'), 'data.csv', 'text/csv;charset=utf-8');
-    }
 
     function removeParagraph(str: string) {
         if (/^<p>[\s\S]*<\/p>$/.test(str)) {

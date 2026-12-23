@@ -157,29 +157,17 @@
     import Select, { Option } from '$core/custom/select/index';
     import Switch from '@smui/switch';
     import Textfield from '$core/custom/textfield/index';
-    import { app, objectWidths, rowMap } from '$core/store/state/app.svelte';
+    import { app, rowMap } from '$core/store/state/app.svelte';
     import { backpackStyling, pointBarStyling, filterStyling, textStyling, objectImageStyling, rowImageStyling, addonImageStyling, backgroundStyling, objectStyling, rowStyling, addonStyling, multiChoiceStyling } from '$core/store/state/styling-defaults';
     import { getGroups, getRows, getBackpackRows } from '$lib/store/editor/id-lists.svelte';
     import { getRowLabel } from '$lib/store/editor/labels';
     import PrivateDesignMenu from './PrivateDesignMenu.svelte';
     import { privateDesignMenu, importDesignFile, exportDesignFile, stripStylingKeys } from './design-io';
     import { insertChoice, moveChoices } from '$lib/store/editor/objects';
+    import { sortCards, SORTS as sorts } from '$lib/store/editor/rows';
     import type { Row } from '$core/store/types';
     
     let { open, onclose, row, inline = false }: { inline?: boolean; open: boolean; onclose: () => void; row: Row } = $props();
-    const sorts = [{
-        text: 'Object Width - Biggest to smallest.',
-        value: '1'
-    }, {
-        text: 'Object Width - Smallest to Biggest.',
-        value: '2'
-    }, {
-        text: 'Text Length - Longest to Shortest.',
-        value: '3'
-    }, {
-        text: 'Text Length - Shortest to Longest.',
-        value: '4'
-    }];
     const designMenuComponent = privateDesignMenu((d) => { currentDialog = d });
     let currentDialog = $state<'none' | 'appRowDesign' | 'appRowImage' | 'appChoiceDesign' | 'appChoiceImage' | 'appAddonDesign' | 'appAddonImage' | 'appFilter' | 'appBackground' | 'appText' | 'appMultiChoice'>('none');
     let sortType = $state('1');
@@ -225,44 +213,7 @@
         exportDesignFile(row.styling);
     }
 
-    function sortObjects() {
-        const widthIndexMap = new Map(objectWidths.map((item, index) => [item.value, index]));
-        const fallbackIndex = objectWidths.length;
-
-        if (sortType === '1') {
-            row.objects.sort((a, b) => {
-                const aIndex = widthIndexMap.get(a.objectWidth) ?? fallbackIndex;
-                const bIndex = widthIndexMap.get(b.objectWidth) ?? fallbackIndex;
-                
-                return bIndex - aIndex;
-            });
-        } else if (sortType === '2') {
-            row.objects.sort((a, b) => {
-                const aIndex = widthIndexMap.get(a.objectWidth) ?? fallbackIndex;
-                const bIndex = widthIndexMap.get(b.objectWidth) ?? fallbackIndex;
-                
-                return aIndex - bIndex;
-            });
-        } else if (sortType === '3') {
-            row.objects.sort((a, b) => {
-                const aLength = a.text.length;
-                const bLength = b.text.length;
-
-                return aLength > bLength ? -1 : aLength < bLength ? 1 : 0;
-            });
-        } else if (sortType === '4') {
-            row.objects.sort((a, b) => {
-                const aLength = a.text.length;
-                const bLength = b.text.length;
-
-                return aLength < bLength ? -1 : aLength > bLength ? 1 : 0;
-            });
-        }
-
-        for (let i = 0; i < row.objects.length; i++) {
-            row.objects[i].index = i;
-        }
-    }
+    const sortObjects = () => sortCards(row, sortType);
 
     function mergeRow() {
         const nRow = rowMap.get(newRow);

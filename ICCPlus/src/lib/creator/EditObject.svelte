@@ -189,7 +189,7 @@
     import Tiptap from '$lib/store/Tiptap.svelte';
     import { Wrapper } from '$core/custom/tooltip/index';
 	import type { Choice, ChoiceOptions, Row } from '$core/store/types';
-	import { app, objectWidths, tmpActivatedMap, winWidth } from '$core/store/state/app.svelte';
+	import { app, objectWidths, winWidth } from '$core/store/state/app.svelte';
 	import { choiceTemplates as templates } from './options';
 	import { shownAddons } from '$core/shared/shown-addons';
 	import { responsiveColClass } from '$core/store/layout/columns';
@@ -197,7 +197,8 @@
 	import { selectObject, deselectObject, selectedOneMore, selectedOneLess } from '$core/store/engine/select';
     import MoveHandle from './lab/MoveHandle.svelte';
     import { addChoice, deleteChoice } from '../store/editor/rows';
-    import { addScore, commitChoiceId, insertChoice, joinGroup, leaveGroup, removeAddon, removeScore } from '$lib/store/editor/objects';
+    import { followAutoActive } from '$lib/store/editor/auto-active';
+    import { addAddon, addScore, commitChoiceId, insertChoice, joinGroup, leaveGroup, removeAddon, removeScore } from '$lib/store/editor/objects';
     import { choiceContext, scoreContext, addonContext, requiredContext, groupContext, dGroupContext } from '$lib/store/editor/clipboard';
     
     const { row, choice, index, bCreatorMode, isBackpack, mainDiv, isSearch = false, inDrawer = false }: { row: Row, choice: Choice, index: number, bCreatorMode: boolean, isBackpack?: boolean, mainDiv?: HTMLDivElement, isSearch?: boolean, /** At the side of the page, not in the place of the card. */ inDrawer?: boolean } = $props();
@@ -272,23 +273,7 @@
         if (isBackpack) options.isBackpack = isBackpack;
     });
 
-    function createNewAddon() {
-        if (typeof choice.addons === 'undefined') choice.addons = [];
-        if (!choice.addonJustify) choice.addonJustify = app.defaultAddonJustify;
-        if (!choice.useSeperateAddon) choice.useSeperateAddon = app.defaultUseSeperateAddon;
-        choice.addons.push({
-            id: '',
-            title: app.defaultAddonTitle,
-            text: app.defaultAddonText,
-            template: app.defaultAddonTemplate,
-            addonWidth: app.defaultAddonWidth,
-            image: '',
-            requireds: [],
-            parentId: choice.id,
-            ...(app.defaultUseShowAddon && { showAddon: true }),
-            ...(app.defaultUseHideAddon && { hideAddon: true })
-        });
-    }
+    const createNewAddon = () => addAddon(choice);
 
     const cloneObject = () => insertChoice(row, choice, index + 1);
 
@@ -314,31 +299,7 @@
         return responsiveColClass(objectWidth, row.preserveWidth, $winWidth);
     }
 
-    function toggleAutoActive() {
-        if (choice.isAutoActive) {
-            delete choice.isNotSelectable;
-            delete choice.selectOnce;
-            delete choice.isImageUpload;
-            delete choice.notDeselectedByClean;
-            delete choice.activateAfterReset;
-            delete choice.isSelectDelayed;
-            delete choice.selectDelayTime;
-            if (!choice.isActive) {
-                selectObject(choice, row, options);
-                if (choice.isActive) choice.forcedActivated = true;
-            }
-            if (!choice.isActive) tmpActivatedMap.set(choice.id, {multiple: 0});
-        } else {
-            const newOptions = {...options};
-
-            newOptions.isOverDlg = true;
-            newOptions.linkedObjects = [];
-            delete choice.isAutoActive;
-            delete choice.forcedActivated;
-            tmpActivatedMap.delete(choice.id);
-            if (choice.isActive) deselectObject(choice, row, newOptions);
-        }
-    }
+    const toggleAutoActive = () => followAutoActive(choice, row, options);
 
     async function toggleActive() {
         if (row.infoRow) return;

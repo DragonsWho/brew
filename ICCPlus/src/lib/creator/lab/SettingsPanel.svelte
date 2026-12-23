@@ -1,0 +1,79 @@
+<!-- Settings of the game (lab settings-panel): what many games need first, the rest one click away. Fonts and colors are in the look. -->
+<SideDrawer title="Settings" width={384} {onclose}>
+    <div class="settings">
+        <input type="search" placeholder="Find a setting…" aria-label="Find a setting" bind:value={query} />
+        <Fields of={app} fields={query.trim() ? [...GAME, ...GAME_MORE] : GAME} {query} isAllOpen />
+        {#if !query.trim()}
+            <button class="wide" onclick={() => { onclose(); paint.on = true; }}>Colors and fonts are in the look of the game</button>
+            <details bind:open={isMore}>
+                <summary>Advanced</summary>
+                {#if isMore}
+                    <Fields of={app} fields={GAME_MORE} />
+                    <details class="inner">
+                        <summary>Ids</summary>
+                        <p>Every row and card has an id: requirements, effects and saved builds find it by that.</p>
+                        {#if !compatSource.value}
+                            <button class="wide" onclick={readable}>{isSure ? 'Yes, change them' : 'Make ids readable'}</button>
+                            <p>{done || (isSure ? 'Is the game published? Saved builds will not find the renamed cards.' : 'Random ids become short titles.')}</p>
+                        {/if}
+                        <button class="wide" onclick={idsAsCsv}>Save a list of ids and titles (.csv)</button>
+                    </details>
+                    {#if ownLooks.length}
+                        <details class="inner">
+                            <summary>Looks of their own</summary>
+                            <p>{ownLooks.length} rows and cards do not follow the look of the game.</p>
+                            <button class="wide" onclick={() => dropOwn(ownLooks)}>Make them like the others</button>
+                        </details>
+                    {/if}
+                    <details class="inner">
+                        <summary>CSS</summary>
+                        <p>For what the look cannot do. It counts as soon as you write it.</p>
+                        <textarea rows="10" spellcheck="false" aria-label="CSS" value={withSkin(app.customCSS ?? '', '')} oninput={(e) => { const css = e.currentTarget.value; clearTimeout(later); later = setTimeout(() => { app.customCSS = css; applyCustomCSS(gameCss()); }, 400); }}></textarea>
+                    </details>
+                {/if}
+            </details>
+        {/if}
+    </div>
+</SideDrawer>
+
+<script lang="ts">
+    import { app } from '$core/store/state/app.svelte';
+    import { applyCustomCSS } from '$core/store/styling/styling';
+    import { compatSource } from '$lib/compat/session.svelte';
+    import { gameCss } from '$lib/store/editor/game-css';
+    import { dropOwn } from '$lib/store/editor/paint.svelte';
+    import { withSkin } from '$lib/store/editor/skin';
+    import { idsAsCsv, nameIds } from '$lib/store/editor/readable-ids';
+    import { GAME, GAME_MORE } from './fields';
+    import Fields from './Fields.svelte';
+    import { paint } from './paint.svelte';
+    import SideDrawer from './SideDrawer.svelte';
+
+    let { onclose }: { onclose: () => void } = $props();
+    let query = $state(''), done = $state('');
+    let isMore = $state(false), isSure = $state(false);
+    const ownLooks = $derived([...app.rows, ...app.backpack].flatMap((row) => [row, ...row.objects]).filter((item) => item.isPrivateStyling));
+    let later: ReturnType<typeof setTimeout>;
+    function readable() {
+        if (isSure) {
+            const count = nameIds(true);
+            done = count ? `${count} ids changed.` : 'All ids are readable already.';
+        }
+        isSure = !isSure;
+    }
+</script>
+
+<style>
+    * { box-sizing:border-box; }
+    .settings { padding:0 16px 40px; font:14px/1.4 system-ui; }
+    input { width:100%; height:36px; margin-bottom:10px; padding:0 10px; border:0; border-radius:8px; background:var(--input); color:inherit; font:inherit; }
+    summary { display:flex; align-items:center; min-height:44px; font-weight:600; cursor:pointer; }
+    .settings > details { margin-top:14px; border-top:1px solid #8883; }
+    .settings > details > summary { opacity:.8; }
+    .inner { border-top:1px solid #8883; }
+    p { margin:4px 0 8px; font-size:12.5px; opacity:.75; }
+    .wide { width:100%; min-height:38px; margin-top:8px; border:0; border-radius:9px; background:#85889430; color:inherit; font:inherit; }
+    .wide:hover { background:#85889450; }
+    textarea { width:100%; padding:9px; border:0; border-radius:8px; background:var(--input); color:inherit; font:13px/1.5 ui-monospace, monospace; tab-size:4; }
+    @media (max-width:650px) { input, textarea { font-size:16px; } input { height:42px; } }
+</style>

@@ -121,12 +121,10 @@
     import Select, { Option } from '$core/custom/select/index';
     import Textfield from '$core/custom/textfield/Textfield.svelte';
     import { Wrapper } from '$core/custom/tooltip/index';
-    import { app, choiceMap } from '$core/store/state/app.svelte';
+    import { app } from '$core/store/state/app.svelte';
     import { addonWidths, choiceTemplates as templates } from '../options';
     import { dlgVariables } from '$core/store/state/ui.svelte';
-    import { generateId } from '$core/store/text/labels';
-    import { selectableAddonItems } from '$core/store/state/styling-defaults';
-    import { addScore, commitChoiceId, forget, joinGroup, leaveGroup, removeScore } from '$lib/store/editor/objects';
+    import { addScore, commitChoiceId, joinGroup, leaveGroup, removeScore, setSelectable } from '$lib/store/editor/objects';
     import { copyAddon, scoreContext, requiredContext, groupContext } from '$lib/store/editor/clipboard';
     import type { Choice, Row, Addon, SelectableAddon } from '$core/store/types';
     import Tiptap from '$lib/store/Tiptap.svelte';
@@ -153,22 +151,5 @@
         }
     }
 
-    function toggleSelectable() {
-        if (addon.isSelectable) {
-            const idx = choice.addons.indexOf(addon);
-            addon.id = generateId(0, app.objectIdLength, 'addon');
-            addon.scores = [];
-            
-            choiceMap.set(addon.id, {choice: choice.addons[idx] as SelectableAddon, row: row});
-        } else {
-            forget(addon as Addon as SelectableAddon);
-            for (let i = 0; i < selectableAddonItems.length; i++) {
-                const item = selectableAddonItems[i];
-                delete addon[item];
-            }
-
-            addon.id = '';
-            if (!choice.addons.some((a) => a.isSelectable)) delete choice.deselectWhenNoAddon;
-        }
-    }
+    const toggleSelectable = () => setSelectable(choice, addon, row);
 </script>

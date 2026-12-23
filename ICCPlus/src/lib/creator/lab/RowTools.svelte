@@ -5,7 +5,7 @@
     <span class="near">
         {#if lab('rules') && !row.requireds.length}<RuleKey data={row} inBar />{/if}
         <button title="Settings of the row" aria-label="Edit row" onclick={(e) => rowEdit.open = rowEdit.open?.row === row ? undefined : { row, at: e.currentTarget.closest('.tools')! }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4.500L16 4.500l3.500 3.500L8.500 19zM13.500 7l3.500 3.500"/></svg></button>
-        <button class="forms" title="Open the row and all its cards as forms" aria-label="All forms" onclick={() => row.isEditModeOn = true}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 12h7v7H4zM14 12h6v7h-6z"/></svg></button>
+        {#if !lab('no-forms')}<button class="forms" title="Open the row and all its cards as forms" aria-label="All forms" onclick={() => row.isEditModeOn = true}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 12h7v7H4zM14 12h6v7h-6z"/></svg></button>{/if}
     </span>
     <span class="more">
         <button title="Copy the row, also for another tab" aria-label="Copy row" onclick={copy} oncontextmenu={(e) => rowContext(e, row, number - 1)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8h12v12H8zM16 8V4H4v12h4"/></svg></button>

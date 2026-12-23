@@ -76,7 +76,7 @@
 </script>
 
 <style>
-    .map { position:fixed; z-index:57; top:0; right:0; bottom:56px; width:14px; background:#1d2029; touch-action:none; user-select:none; }
+    .map { position:fixed; z-index:57; top:var(--bar, 0px); right:0; bottom:56px; width:14px; background:#1d2029; touch-action:none; user-select:none; }
     .piece { position:absolute; left:0; right:0; min-height:2px; background:hsl(var(--hue) 30% 48%); border-top:1px solid #1d2029; }
     .dense .piece { border:0; min-height:1px; }
     i { position:absolute; left:2px; right:2px; border-radius:5px; background:#f4f5f8d9; box-shadow:0 0 0 1px #0009, 0 1px 4px #0008; pointer-events:none; }

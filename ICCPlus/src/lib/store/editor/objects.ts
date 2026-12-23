@@ -4,6 +4,7 @@
 
 import { app, activatedMap, choiceMap, groupMap, objectDesignMap, pointTypeMap, rowDesignMap, rowMap, scoreSet, tmpActivatedMap } from '$core/store/state/app.svelte';
 import { checkDupId, generateId } from '$core/store/text/labels';
+import { selectableAddonItems } from '$core/store/state/styling-defaults';
 import { deleteDiscount } from '$core/store/engine/discount';
 import { rounded } from '$core/store/engine/recalculate';
 import { isCounted } from '$core/store/engine/targets';
@@ -315,6 +316,31 @@ function forgetChoice(choice: Choice) {
     for (const addon of choice.addons ?? []) if (addon.isSelectable) forget(addon as SelectableAddon);
 }
 
+export function addAddon(choice: Choice): Addon {
+    choice.addons ??= [];
+    if (!choice.addonJustify) choice.addonJustify = app.defaultAddonJustify;
+    if (!choice.useSeperateAddon) choice.useSeperateAddon = app.defaultUseSeperateAddon;
+    choice.addons.push({
+        id: '', title: app.defaultAddonTitle, text: app.defaultAddonText, template: app.defaultAddonTemplate, addonWidth: app.defaultAddonWidth,
+        image: '', requireds: [], parentId: choice.id,
+        ...(app.defaultUseShowAddon && { showAddon: true }),
+        ...(app.defaultUseHideAddon && { hideAddon: true }),
+    });
+    return choice.addons.at(-1)!;
+}
+/** After `isSelectable` was changed: a part that can be taken has an id and prices, another one has not. */
+export function setSelectable(choice: Choice, addon: Addon | SelectableAddon, row: Row) {
+    if (addon.isSelectable) {
+        addon.id = generateId(0, app.objectIdLength, 'addon');
+        addon.scores = [];
+        choiceMap.set(addon.id, { choice: choice.addons[choice.addons.indexOf(addon)] as SelectableAddon, row });
+    } else {
+        forget(addon as Addon as SelectableAddon);
+        for (const item of selectableAddonItems) delete addon[item];
+        addon.id = '';
+        if (!choice.addons.some((a) => a.isSelectable)) delete choice.deselectWhenNoAddon;
+    }
+}
 export function removeAddon(choice: Choice, at: number) {
     const [addon] = choice.addons.splice(at, 1);
     if (addon.isSelectable) forget(addon as SelectableAddon);

@@ -6,7 +6,7 @@
     <div class="over" style:left={over.rect.x + 'px'} style:top={over.rect.y + 'px'} style:width={over.rect.width + 'px'} style:height={over.rect.height + 'px'}><span>{NAME[over.part]}</span></div>
 {/if}
 
-<aside bind:this={node} class="paint" aria-label="Paint">
+<aside bind:this={node} class="paint" class:left={isLeft()} style:--width="{widthOf(330)}px" aria-label="Paint">
     <header>
         {#if part}
             <button aria-label="Back to the palette" title="Look of the game" onclick={() => at = undefined}>←</button>
@@ -15,10 +15,11 @@
             <button aria-label="Back to the palette" title="Look of the game" onclick={() => room = 'palette'}>←</button>
             <b>{room === 'looks' ? 'Ready looks' : room === 'agent' ? 'Ask your AI' : room === 'frames' ? 'Frames and effects' : 'Every detail'}</b>
         {:else}
+            {#if isLeft()}<button aria-label="Back to the menu" onclick={() => { paint.on = false; shell.isMenu = true; }}>←</button>{/if}
             <b>Look of the game</b>
         {/if}
-        <button class="undo" disabled={!history.canUndo} title="Undo (Ctrl+Z)" aria-label="Undo" onclick={undo}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6L4 11L9 16M4 11H14a6 6 0 0 1 0 12" transform="translate(0 -3)"/></svg></button>
-        <button class="undo" disabled={!history.canRedo} title="Redo (Ctrl+Shift+Z)" aria-label="Redo" onclick={redo}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6L20 11L15 16M20 11H10a6 6 0 0 0 0 12" transform="translate(0 -3)"/></svg></button>
+        {#if !lab('top-bar')}<button class="undo" disabled={!history.canUndo} title="Undo (Ctrl+Z)" aria-label="Undo" onclick={undo}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6L4 11L9 16M4 11H14a6 6 0 0 1 0 12" transform="translate(0 -3)"/></svg></button>
+        <button class="undo" disabled={!history.canRedo} title="Redo (Ctrl+Shift+Z)" aria-label="Redo" onclick={redo}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6L20 11L15 16M20 11H10a6 6 0 0 0 0 12" transform="translate(0 -3)"/></svg></button>{/if}
         <button class="done" onclick={() => paint.on = false}>Done</button>
     </header>
     <div class="body">
@@ -87,7 +88,10 @@
                 <p>{others.length === 1 ? 'One place has a look' : `${others.length} places have looks`} of their own and stay as they are. <button onclick={() => dropOwn(others, fields)}>Make them the same</button></p>
             {/if}
             {#if framed}<button class="all" onclick={() => { at = undefined; room = 'frames'; }}>Frame: {(app.editorSkin as Skin).name}</button>{/if}
-            <button class="all" onclick={() => dialog = part}>All settings</button>
+            {#if lab('design-fields')}
+                {#if isWhole}<div class="whole-part">{#key `${part}${look}${scope}`}<Fields of={design} fields={DETAIL.filter(({ group }) => DETAIL_OF[look && part !== 'image' ? look : part!].includes(group))} write={set} isAllOpen />{/key}</div>{/if}
+                <button class="all" aria-expanded={isWhole} onclick={() => isWhole = !isWhole}>{isWhole ? 'Fewer settings' : 'All settings'}</button>
+            {:else}<button class="all" onclick={() => dialog = part}>All settings</button>{/if}
         {:else}
             {#if app.rows.some((row) => row.isPrivateStyling || row.objects.some((choice) => choice.isPrivateStyling)) && history.canUndo}
                 <p class="own">Some rows or cards keep a look of their own. <button onclick={() => dropOwn(app.rows.flatMap((row) => [row, ...row.objects]).filter((item) => item.isPrivateStyling))}>Repaint them too</button></p>
@@ -101,11 +105,14 @@
                 <AskAgent />
             {:else if room === 'details'}
                 <p class="lead">Most is one click away on the page itself. Here is all of it, for the whole game.</p>
-                <div class="details">
+                {#if lab('design-fields')}
+                    <input class="find" type="search" placeholder="Find a setting…" aria-label="Find a setting" bind:value={query} />
+                    <Fields of={app.styling} fields={DETAIL} {query} isFolded />
+                {:else}<div class="details">
                     {#each DETAILS as [name, what, all, picture] (name)}
                         <span class="detail"><button onclick={() => whole = all}>{name}<small>{what}</small></button>{#if picture}<button onclick={() => whole = picture}>Pictures</button>{/if}</span>
                     {/each}
-                </div>
+                </div>{/if}
                 <h4>Take the look with you</h4>
                 <div class="doors">
                     <button onclick={() => exportDesignFile(app.styling)}>Save to a file</button>
@@ -144,6 +151,7 @@
     import { history, redo, undo } from '$lib/store/editor/history.svelte';
     import { dropOwn, exceptions, paintOver, scopeOf, styleFor, type Place, type Scope, type Values } from '$lib/store/editor/paint.svelte';
     import { textFonts } from '$lib/store/editor/state.svelte';
+    import { isLeft, roomFor, shell, widthOf } from './shell.svelte';
     import AppBackground from '../Design/AppBackground.svelte';
     import AppChoiceDesign from '../Design/AppChoiceDesign.svelte';
     import AppChoiceImage from '../Design/AppChoiceImage.svelte';
@@ -157,7 +165,10 @@
     import AppRowImage from '../Design/AppRowImage.svelte';
     import AppText from '../Design/AppText.svelte';
     import { exportDesignFile, importDesignFile } from '../design-io';
-    import { lab } from './flags.svelte';
+    import type { Item } from './fields';
+    import Fields from './Fields.svelte';
+    import { DETAIL, DETAIL_OF } from './look-fields';
+    import { isNext, lab } from './flags.svelte';
     import { FONTS, useFonts } from '$lib/store/editor/fonts';
     import { huesOf, recipe } from '$lib/store/editor/palette';
     import { isPicture, LOOKS, styleOf, type Look } from './looks';
@@ -191,6 +202,9 @@
     let whole = $state.raw<Component<any>>(); // an old dialog, for the whole game
     let picture = $state('');
     let picking = $state(''); // the field whose color is being chosen
+    let isWhole = $state(false), query = $state('');
+    /** The design in force for what was clicked, field by field. */
+    const design = new Proxy({} as Item, { get: (_, field) => typeof field === 'string' ? read(field) : undefined });
     const hues = $derived(huesOf(recipe()));
     let dialog = $state<Part>();
     const part = $derived(at?.part);
@@ -368,7 +382,7 @@
     // Everything the next change will reach lights up for a moment.
     const WHERE: Record<Part, string> = { page: '.row-bg', head: '.row-header', rowTitle: '.row-header h2', rowText: '.row-header p', rowImage: '.row-header img', card: '', title: 'h3', text: 'p.mb-0', price: '.price p', image: 'img', addonTitle: '.addon h3', addonText: '.addon p', bar: '.pointBar' };
     const marks = $derived.by(() => {
-        const base = '[data-place-row],[data-place-row] *{cursor:crosshair !important}[data-place-row] :is(.choice-edit-button,.row-edit-button,.rule-key.on-card,.add-card,.card-tools,.row-tools){display:none !important}@media(min-width:1000px){.ab-0{margin-right:330px}.ab-0 .pointBar{width:calc(100% - 330px) !important;right:330px !important}.lab-panel{right:342px !important}}';
+        const base = '[data-place-row],[data-place-row] *{cursor:crosshair !important}[data-place-row] :is(.choice-edit-button,.row-edit-button,.rule-key.on-card,.add-card,.card-tools,.row-tools){display:none !important}' + roomFor(widthOf(330)) + (isNext ? '' : '@media(min-width:1000px){.lab-panel{right:342px !important}}');
         if (!at || !part) return base;
         const row = app.rows.indexOf(at.row!);
         const card = scope === 'one' ? `[data-card="${CSS.escape(at.choice!.id)}"]` : '[data-card]';
@@ -379,7 +393,7 @@
 </script>
 
 <style>
-    .paint { position:fixed; z-index:63; top:0; right:0; bottom:0; width:330px; display:flex; flex-direction:column; color:var(--ink); background:var(--panel); box-shadow:-3px 0 18px #0003; font:14px/1.4 system-ui; }
+    .paint { position:fixed; z-index:63; top:var(--bar, 0px); right:0; bottom:0; width:var(--width); display:flex; flex-direction:column; color:var(--ink); background:var(--panel); box-shadow:-3px 0 18px #0003; font:14px/1.4 system-ui; }
     header { display:flex; align-items:center; gap:6px; padding:12px 14px 10px; }
     header b { flex:1; font-size:16px; }
     .body { flex:1; overflow:auto; padding:2px 14px 20px; }
@@ -404,6 +418,8 @@
     .chip[aria-expanded=true] { box-shadow:0 0 0 2px var(--panel), 0 0 0 4px var(--action); }
     .code { flex:1; width:auto; text-align:left; font:13px ui-monospace, monospace; opacity:.8; }
     .wide-line { grid-column:1 / -1; }
+    .whole-part { margin-top:10px; }
+    .find { width:100%; height:36px; margin-bottom:10px; padding:0 10px; border:0; border-radius:8px; background:var(--input); color:inherit; font:inherit; }
     select { flex:1; min-width:0; width:100%; height:32px; padding:0 8px; border:0; border-radius:7px; background:var(--input); color:inherit; font:inherit; }
     .color button { width:30px; height:30px; }
     .color .wide { width:auto; padding:0 14px; background:var(--input); }
@@ -436,6 +452,7 @@
     .all { margin:8px -6px; padding:7px 9px; }
     .over { position:fixed; z-index:61; pointer-events:none; outline:2px solid #2f8be6; outline-offset:1px; border-radius:3px; }
     .over span { position:absolute; top:-22px; left:-2px; padding:1px 8px; border-radius:4px; background:#2f8be6; color:#fff; font:12px/19px system-ui; white-space:nowrap; }
+    .left { left:0; right:auto; box-shadow:3px 0 18px #0003; animation:none !important; }
     @media (max-width:999px) { .paint { top:auto; left:0; width:auto; height:46vh; } }
     @media (prefers-reduced-motion:no-preference) {
         .paint { animation:slide .2s ease-out; }

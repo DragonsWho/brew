@@ -1215,11 +1215,6 @@ try {
     assert.equal(await page.locator('.toolbar--row').count(), 0);
     await page.keyboard.press('Escape');
     await click('Edit row');
-    await menu.hover();
-    await click('Focus mode');
-    await page.locator('.studio-focus').waitFor();
-    assert.equal(await page.locator('.studio-insert').first().isVisible(), false);
-    await page.keyboard.press('Escape');
     const advanced = page.locator('.studio-advanced');
     await advanced.nth(2).waitFor();
     for (const index of [0, 1]) {

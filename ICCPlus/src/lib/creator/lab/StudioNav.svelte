@@ -6,8 +6,8 @@
     import { history, redo, undo } from '../../store/editor/history.svelte';
 
     type Action = { text: string; icon: string; action: () => void };
-    let { primary, secondary, focus = $bindable(), onpreview, ontest }: {
-        primary: Action[]; secondary: Action[]; focus: boolean; onpreview: () => void; ontest?: () => void;
+    let { primary, secondary, onpreview, ontest }: {
+        primary: Action[]; secondary: Action[]; onpreview: () => void; ontest?: () => void;
     } = $props();
     let expanded = $state(false);
     let root: HTMLElement;
@@ -31,7 +31,7 @@
     }
 }} />
 
-<nav bind:this={root} class="studio-nav" aria-label="Project" class:expanded class:focus
+<nav bind:this={root} class="studio-nav" aria-label="Project" class:expanded
     onpointerenter={(event) => { if (event.pointerType === 'mouse' && !event.buttons) expanded = true; }}
     onpointerleave={(event) => { if (event.pointerType === 'mouse') expanded = false; }}>
     <button class="toggle" bind:this={trigger} aria-label="Menu" aria-expanded={expanded}
@@ -56,12 +56,6 @@
         <hr/>
         <button onclick={() => run(onpreview)}><i class="mdi mdi-play"></i>Preview game</button>
         {#if ontest}<button onclick={() => run(ontest)}><i class="mdi mdi-target"></i>Test and balance</button>{/if}
-        <button aria-pressed={focus} onclick={() => run(() => focus = !focus)}>
-            <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
-                <path d="M3 7V3H7M13 3H17V7M17 13V17H13M7 17H3V13" stroke="currentColor" stroke-width="1.6" fill="none"/>
-            </svg>
-            {focus ? 'Exit focus' : 'Focus mode'}
-        </button>
         {#if app.rows.length}
             <h3>Outline · {app.rows.length}</h3>
             <div class="outline">
@@ -103,7 +97,6 @@
     .rest { margin-top:auto; border-top:1px solid #8885; padding-top:8px; }
     hr { margin:8px; }
     .toggle { position:absolute; left:0; top:calc(50% - 22px); z-index:1; width:33px; min-height:44px; justify-content:center; padding:0; background:var(--panel); border-radius:0 9px 9px 0; box-shadow:1px 1px 6px #0003; }
-    .focus:not(.expanded) .toggle { opacity:.4; }
     .expanded .toggle { background:var(--header); box-shadow:none; }
     @media(max-width:650px) { .expanded { z-index:65; } .items { padding-bottom:calc(20px + env(safe-area-inset-bottom)); } .outline { flex:none; } }
     @media(prefers-reduced-motion:reduce) { .items { transition:none; } }

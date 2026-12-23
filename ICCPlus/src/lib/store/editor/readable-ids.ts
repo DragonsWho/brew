@@ -5,6 +5,7 @@ import { compatSource } from '$lib/compat/session.svelte';
 import { app } from '$core/store/state/app.svelte';
 import { checkInitId } from '$core/store/text/labels';
 import { plainText } from '$core/store/text/html';
+import { saveFile } from '$core/store/util/save-file';
 import type { Choice, Row, SelectableAddon } from '$core/store/types';
 import { setChoiceId, setRowId } from './objects';
 import { renameRefs } from './refs';
@@ -65,4 +66,33 @@ export function nameIds(all = false) {
     renameRefs(app, { choice: choices, row: rows });
     if (app.customCSS) app.customCSS = app.customCSS.replace(/\.(choice|row)-([\w-]+)/g, (all, kind, id) => `.${kind}-${(kind === 'row' ? rows : choices).get(id) ?? id}`);
     return choices.size + rows.size;
+}
+
+function escapeCsv(str: string) {
+    if (typeof str === 'undefined' || str === '') return '';
+
+    let result = str;
+
+    if (/^[=+\-@]/.test(result)) result = "'" + result;
+
+    result = result.replace(/"/g, '""');
+
+    if (/[",\n\r\t]/.test(result) || /^\s/.test(result) || /\s$/.test(result)) result = `"${result}"`;
+
+    return result;
+}
+
+/** All ids with the titles, for a table. */
+export function idsAsCsv() {
+    const fields = ['id', 'title', 'debugTitle'] as const, lines: string[] = [fields.join(',')];
+    const line = (item: Record<string, any>) => lines.push(fields.map((field) => escapeCsv(item[field])).join(','));
+    for (const row of app.rows) {
+        line(row);
+        for (const choice of row.objects) {
+            line(choice);
+            for (const addon of choice.addons ?? []) if (addon.isSelectable) line(addon);
+        }
+        lines.push('');
+    }
+    saveFile('\uFEFF' + lines.join('\n'), 'data.csv', 'text/csv;charset=utf-8');
 }

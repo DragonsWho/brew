@@ -7,6 +7,8 @@ export type LabNote = {
     what: string;
     why: string;
     startOff?: boolean;
+    /** A proposal: off until the author of Brew decides, switched in ?lab=next. */
+    isNext?: boolean;
 };
 
 export const NOTES: LabNote[] = [
@@ -301,5 +303,61 @@ export const NOTES: LabNote[] = [
         title: 'Open a published game by link, play it on its own engine',
         what: 'Save/Load gets an "Open a published game" field: paste a cyoa.cafe card or the game\'s address, the editor loads its project.json, tells which ICC version the game ships with (read from its viewer files), and "Play on its own engine" opens your edited project in a new tab running on that original viewer.',
         why: 'Mods and fixes of old games: 142 upstream fixes change how finished games play, and a third of hosted games ship an older viewer than their project stamp says. Playing on the game\'s own viewer keeps its rules and bugs exactly (docs/compat.md).',
+    },
+    // ---- Proposals (?lab=next): off until decided ----
+    {
+        id: 'top-bar', isNext: true, group: '1. The frame', title: 'One bar on top',
+        what: 'Menu, name of the game and whether it is kept, undo and redo, Look / Lists / Check / Save, Play. On a phone: menu, name, undo, redo, play. The tab at the left edge goes, the menu is the new one.',
+        why: 'Where every editor has it (Docs, Figma, Canva). Undo and Play are used most and took two clicks through the menu; the tab lay over the cards.',
+    },
+    {
+        id: 'next-menu', isNext: true, group: '1. The frame', title: 'Menu in order',
+        what: 'Play, four things about the whole game (Look, Points and lists, Check, Save and open), the sections with one search field for rows and cards. Settings, examples and the theme at the bottom.',
+        why: 'Fourteen lines were six without the doubles: Add row is in the toolbar, Download is in Save, Row list and Find a choice are the sections, IDs are in Settings. It opens by a click: it no longer jumps out when the mouse passes the edge.',
+    },
+    {
+        id: 'panels-left', isNext: true, startOff: true, group: '1. The frame', title: 'Panels stand where the menu was',
+        what: 'Look, lists, check, save and settings open at the left, over the place of the menu, with ← back to it.',
+        why: 'Design closed the left panel and opened the right one in the same moment. Another way than the bar: with the bar on, the panels at the right do not flicker either, and the toolbar moves aside for them.',
+    },
+    {
+        id: 'tool-names', isNext: true, group: '2. The toolbar', title: 'Words under the icons',
+        what: 'Row, Card, Price, Marks: a small word under each icon.',
+        why: 'An icon alone is a riddle until the mouse waits on it. The phone has the words already.',
+    },
+    {
+        id: 'tools-short', isNext: true, group: '2. The toolbar', title: 'Only what is of use now',
+        what: 'The clipboard is there when something is in it. Look goes if the menu or the bar has it.',
+        why: 'An empty clipboard is a button that does nothing.',
+    },
+    {
+        id: 'tool-undo', isNext: true, group: '2. The toolbar', title: 'Undo in the toolbar',
+        what: 'Undo and redo under the tools; on a phone in the sheet of the tools. Not with the bar on top: it has them.',
+        why: 'The other place for undo, if there is no bar.',
+    },
+    {
+        id: 'settings-panel', isNext: true, group: '3. Old windows', title: 'Settings of the game at the side',
+        what: 'Nine settings that many games need, a search over all, the rest under Advanced: what new rows start with, loading, ids, CSS. Gone: what only the old forms used (toolbar button, edit button, text editor, hidden images, menu on top, cropper, auto save into slots). Fonts are in the look.',
+        why: 'Four tabs with 34 switches, half of them for parts of the editor that are not there any more.',
+    },
+    {
+        id: 'all-settings', isNext: true, group: '3. Old windows', title: 'All settings of a card, a row, points',
+        what: 'One list with a search. What is set stands open, the rest is folded by what it does. Prices, parts, groups on top.',
+        why: 'The old forms showed 120 switches in one column, named after the engine. The fields of the project stay the same.',
+    },
+    {
+        id: 'design-fields', isNext: true, group: '3. Old windows', title: 'Every detail of the look, in the same panel',
+        what: 'All settings and Every detail open inside the panel: a list with a search, the page beside it shows each change.',
+        why: 'Twelve windows over the whole screen, and a checkbox “Preview behind dialog” to see anything.',
+    },
+    {
+        id: 'no-forms', isNext: true, group: '3. Old windows', title: 'Without the old editing of a row',
+        what: 'The button that opens a row and all its cards as forms is not in the tools of the row.',
+        why: 'The last door into the old editor. What it had is in the settings of the card and of the row.',
+    },
+    {
+        id: 'calm-cards', isNext: true, group: '4. Phone', title: 'Cards without tools at rest',
+        what: 'The pencil and the grip are there only on the card whose settings are open. A long press opens them.',
+        why: 'A pencil on each card is a pencil on every second line of a phone, and it is in the way of a tap.',
     },
 ];

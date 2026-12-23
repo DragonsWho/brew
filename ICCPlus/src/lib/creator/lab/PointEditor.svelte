@@ -38,7 +38,17 @@
         </div>
     {/key}
 {/if}
-{#if pointEdit.advanced}
+{#if pointEdit.advanced && lab('all-settings')}
+    {@const point = pointEdit.advanced}
+    {#key point}
+        <SideDrawer title={point.name || 'Points'} label="All settings of the points" isOver width={384} onback={() => pointEdit.advanced = undefined} onclose={() => pointEdit.advanced = undefined}>
+            <div class="whole">
+                <Fields of={point} fields={POINT} isAllOpen />
+                <label>Id<input value={point.id} onchange={(e) => e.currentTarget.value = rename(point, pointTypeMap, 'point', e.currentTarget.value.trim())} /></label>
+            </div>
+        </SideDrawer>
+    {/key}
+{:else if pointEdit.advanced}
     {@const point = pointEdit.advanced}
     <Dialog open escapeKeyAction={dlgVariables.currentDialog === 'none' ? 'close' : ''} surface$style="width: 800px; max-width: calc(100vw - 32px);" onSMUIDialogClosed={() => pointEdit.advanced = undefined}>
         <Title class="dialog-title" tabindex={0} autofocus>{point.name || 'Points'}</Title>
@@ -58,6 +68,12 @@
     import Button, { Label } from '@smui/button';
     import Dialog, { Actions, Content, Title } from '@smui/dialog';
     import { dlgVariables } from '$core/store/state/ui.svelte';
+    import { pointTypeMap } from '$core/store/state/app.svelte';
+    import { rename } from '$lib/store/editor/lists';
+    import { POINT } from './fields';
+    import Fields from './Fields.svelte';
+    import { lab } from './flags.svelte';
+    import SideDrawer from './SideDrawer.svelte';
     import { pricesIn, editWords, removePoint, setStart, wordsOf } from '$lib/store/editor/objects';
     import { untrack } from 'svelte';
     import PointForm from '../Features/PointForm.svelte';
@@ -108,6 +124,10 @@
 </script>
 
 <style>
+    * { box-sizing:border-box; }
+    .whole { padding:0 16px 40px; }
+    .whole > label { display:grid; grid-template-columns:128px 1fr; align-items:center; gap:10px; padding:10px 0; border-top:1px solid #8883; font:14px system-ui; }
+    .whole > label input { min-width:0; height:36px; padding:0 10px; border:0; border-radius:8px; background:var(--input); color:inherit; font:inherit; }
     .point-editor {
         position:fixed; z-index:62; display:grid; grid-template-columns:1fr 92px; gap:8px; width:min(330px, calc(100vw - 12px)); padding:14px; border-radius:12px;
         color:var(--ink, #202127); background:var(--panel, #d5d6da); border:1px solid #80838b66; box-shadow:0 6px 24px #0005; font:14px/1.4 system-ui;

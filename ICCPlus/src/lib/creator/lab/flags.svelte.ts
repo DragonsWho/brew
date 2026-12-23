@@ -6,12 +6,17 @@ const KEY = 'cafeicc-lab';
 
 const query = new URLSearchParams(location.search);
 
+/** ?lab=next: Studio as it is, with a panel of the proposals that are not decided yet (notes with `isNext`). */
+export const isNext = query.get('lab') === 'next';
+const NEXT_KEY = 'brew-lab-next';
+export const SHOWN = NOTES.filter((note) => !!note.isNext === isNext);
+
 /** The panel of flags is for those who work on the editor. */
 export const labEnabled = query.has('lab');
 
-function load(): Record<string, boolean> {
+function load(key = KEY): Record<string, boolean> {
     try {
-        const raw = JSON.parse(localStorage.getItem(KEY) || '{}');
+        const raw = JSON.parse(localStorage.getItem(key) || '{}');
         return typeof raw === 'object' && raw ? raw : {};
     } catch {
         return {};
@@ -24,10 +29,12 @@ function recommended(id: string) {
 
 function initialFlags() {
     if (query.has('classic')) return {};
-    if (labEnabled && query.get('lab') !== 'studio') return load();
+    if (labEnabled && !isNext && query.get('lab') !== 'studio') return load();
     const flags: Record<string, boolean> = {};
     const without = query.get('without')?.split(',') ?? [];
-    for (const note of NOTES) flags[note.id] = recommended(note.id) && !without.includes(note.id);
+    // ?next=a,b: those proposals, for tests.
+    const asked = isNext ? { ...load(NEXT_KEY), ...Object.fromEntries((query.get('next')?.split(',') ?? []).map((id) => [id, true])) } : {} as Record<string, boolean>;
+    for (const note of NOTES) flags[note.id] = note.isNext ? !!asked[note.id] : recommended(note.id) && !without.includes(note.id);
     return flags;
 }
 
@@ -35,15 +42,16 @@ export const labFlags = $state<Record<string, boolean>>(initialFlags());
 
 export function setFlag(id: string, value: boolean) {
     labFlags[id] = value;
-    try { localStorage.setItem(KEY, JSON.stringify(labFlags)); } catch { /* storage off: session only */ }
+    const kept = isNext ? Object.fromEntries(SHOWN.map((note) => [note.id, !!labFlags[note.id]])) : labFlags;
+    try { localStorage.setItem(isNext ? NEXT_KEY : KEY, JSON.stringify(kept)); } catch { /* storage off: session only */ }
 }
 
 export function setAll(value: boolean) {
-    for (const n of NOTES) setFlag(n.id, value && !n.startOff);
+    for (const n of SHOWN) setFlag(n.id, value && !n.startOff);
 }
 
 export function studioPreset() {
-    for (const note of NOTES) setFlag(note.id, recommended(note.id));
+    for (const note of NOTES) if (!note.isNext) setFlag(note.id, recommended(note.id));
 }
 
 export function lab(id: string): boolean {

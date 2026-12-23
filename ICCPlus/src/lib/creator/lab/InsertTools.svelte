@@ -4,6 +4,7 @@
     import { app, choiceMap, pointTypeMap } from '$core/store/state/app.svelte';
     import type { Choice, Score } from '$core/store/types';
     import { canReprice, putPrice } from '$lib/store/editor/objects';
+    import { history, redo, undo } from '$lib/store/editor/history.svelte';
     import { lab } from './flags.svelte';
     import { paint } from './paint.svelte';
     import { price, putInPocket, stampOn } from './price.svelte';
@@ -259,7 +260,7 @@
 {:else if isOpen}
     <button class="behind" aria-label="Close the tools" onclick={() => select()}></button>
 {/if}
-<aside aria-label="Insert tools" class:is-open={isOpen}>
+<aside aria-label="Insert tools" class:is-open={isOpen} class:named={lab('tool-names')}>
     <button data-drag-tool="row" title="Insert row" aria-label="Insert row" aria-pressed={mode === 'row'} onclick={() => select('row')}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18v8H3zM3 17h9m5-4v8m-4-4h8"/></svg><b>Row</b>
     </button>
@@ -271,7 +272,7 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12V4h8l10 10-8 7zM7.5 8h.01" stroke-linecap="round"/></svg><b>Price</b>
         </button>
     {/if}
-    {#if lab('paint')}
+    {#if lab('paint') && !(lab('tools-short') && (lab('next-menu') || lab('top-bar')))}
         <button title="Paint" aria-label="Paint" onclick={() => { select(); paint.on = true; }}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 3L9.500 13.500M7 13.500c-3 0-3.500 2-3.500 4S3 20.500 2 21c5 .8 8-1 8-4 0-2-1.200-3.500-3-3.500z" stroke-linecap="round"/></svg><b>Look</b>
         </button>
@@ -298,10 +299,12 @@
             </form>
         </section>
     {/if}
+    {#if !lab('tools-short') || app.tmpRow?.length || app.tmpRequired?.length}
     <button title="Clipboard" aria-label="Clipboard" aria-expanded={clipboard} onclick={() => { const open = !clipboard, wasOpen = isOpen; select(); clipboard = open; isOpen = wasOpen; }}>
         <i class="mdi mdi-clipboard-outline"></i><b>Clipboard</b>
         {#if app.tmpRequired?.length}<small>{app.tmpRequired.length}</small>{/if}
     </button>
+    {/if}
     {#if clipboard}
         <section>
             <strong>Clipboard</strong>
@@ -317,6 +320,11 @@
                 <p>Copy a requirement using its clipboard icon. It will appear here.</p>
             {/if}
         </section>
+    {/if}
+    {#if lab('tool-undo') && !lab('top-bar')}
+        <hr />
+        <button class="step" disabled={!history.canUndo} title="Undo (Ctrl+Z)" aria-label="Undo" onclick={undo}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4L4 9L9 14M4 9H14a5.500 5.500 0 0 1 0 11h-3" stroke-linecap="round"/></svg><b>Undo</b></button>
+        <button class="step" disabled={!history.canRedo} title="Redo (Ctrl+Shift+Z)" aria-label="Redo" onclick={redo}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4L20 9L15 14M20 9H10a5.500 5.500 0 0 0 0 11h3" stroke-linecap="round"/></svg><b>Redo</b></button>
     {/if}
 </aside>
 
@@ -356,10 +364,13 @@
     .aim, .aim:hover { inset:0; width:100%; height:100%; background:transparent; cursor:crosshair; }
     .marker { pointer-events:none; background:var(--accent); box-shadow:0 0 0 1px #fff9; }
     .paste { background:transparent; outline:3px solid var(--accent); outline-offset:-4px; }
-    .hint { top:10px; left:50%; transform:translateX(-50%); width:max-content; max-width:90vw; padding-left:14px; gap:10px; pointer-events:none; }
+    .hint { top:calc(var(--bar, 0px) + 10px); left:50%; transform:translateX(-50%); width:max-content; max-width:90vw; padding-left:14px; gap:10px; pointer-events:none; }
     kbd { font:inherit; }
     .hint button { white-space:nowrap; pointer-events:auto; }
     .open-tools, .behind, aside > button > b { display:none; }
+    hr { width:26px; margin:4px 0; border:0; border-top:1px solid #8886; opacity:1; }
+    .step:disabled { opacity:.35; }
+    @media (min-width:651px) { .named > button { width:52px; height:52px; } .named > button > b { display:block; margin-top:2px; font:500 11px/1.2 system-ui; } .named small { right:6px; } }
     /* On a phone one button, and the tools in a sheet at the bottom: nothing lies over the page. */
     @media(max-width:650px) {
         .open-tools { display:grid; place-items:center; position:fixed; z-index:49; right:12px; bottom:calc(68px + env(safe-area-inset-bottom)); width:46px; height:46px; padding:0; border-radius:50%; color:#fff; background:var(--action); box-shadow:0 2px 12px #0006; }
@@ -370,7 +381,7 @@
         aside > button > b { display:block; font:500 13px/1.2 system-ui; }
         small { right:calc(50% - 24px); }
         section { position:static; order:1; grid-column:1 / -1; width:auto; padding:4px 6px; border:0; box-shadow:none; }
-        kbd { display:none; }
+        kbd, hr { display:none; }
     }
     @media(max-width:650px) and (prefers-reduced-motion:no-preference) {
         aside.is-open { animation:up .18s ease-out; }

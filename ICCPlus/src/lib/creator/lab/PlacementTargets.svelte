@@ -299,7 +299,7 @@
     @container (max-width:146px) {
         .ghost > span { display:none; }
     }
-    .hint { position:fixed; z-index:63; top:10px; left:50%; transform:translateX(-50%); width:max-content; max-width:90vw; padding:5px 6px 5px 16px; gap:14px; }
+    .hint { position:fixed; z-index:63; top:calc(var(--bar, 0px) + 10px); left:50%; transform:translateX(-50%); width:max-content; max-width:90vw; padding:5px 6px 5px 16px; gap:14px; }
     kbd { font:inherit; }
     @media (max-width:650px) { kbd { display:none; } }
     /* A finger that misses a label must not put the card somewhere. */

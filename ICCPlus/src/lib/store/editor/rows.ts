@@ -1,6 +1,6 @@
-import { app, choiceMap, groupMap } from '$core/store/state/app.svelte';
+import { app, choiceMap, groupMap, objectWidths } from '$core/store/state/app.svelte';
 import { dlgVariables } from '$core/store/state/ui.svelte';
-import { copyOf, insertChoice, insertRow, moveChoices, removeChoice, removeRow } from '$lib/store/editor/objects';
+import { copyOf, insertChoice, insertRow, moveChoices, removeChoice, removeRow, renumber } from '$lib/store/editor/objects';
 import { openMenu, showSnack } from '$lib/store/editor/ui-misc';
 import { clearClipboard, leftOut } from '$lib/store/editor/clipboard';
 import { foreignId, settle, shareClip } from '$lib/store/editor/shared-clip';
@@ -164,4 +164,18 @@ export function moveChoice(source: Row, from: number, target: Row, gap: number) 
     if (source === target && index === from) return;
     moveChoices(source, from, 1, target, index);
     return index;
+}
+
+export const SORTS = [
+    { text: 'Object Width - Biggest to smallest.', value: '1' }, { text: 'Object Width - Smallest to Biggest.', value: '2' },
+    { text: 'Text Length - Longest to Shortest.', value: '3' }, { text: 'Text Length - Shortest to Longest.', value: '4' },
+];
+export function sortCards(row: Row, by: string) {
+    const order = new Map(objectWidths.map((item, index) => [item.value, index]));
+    const width = (choice: Choice) => order.get(choice.objectWidth) ?? objectWidths.length;
+    if (by === '1') row.objects.sort((a, b) => width(b) - width(a));
+    else if (by === '2') row.objects.sort((a, b) => width(a) - width(b));
+    else if (by === '3') row.objects.sort((a, b) => b.text.length - a.text.length);
+    else if (by === '4') row.objects.sort((a, b) => a.text.length - b.text.length);
+    renumber(row.objects);
 }

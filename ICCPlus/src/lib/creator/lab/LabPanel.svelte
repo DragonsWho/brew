@@ -1,12 +1,18 @@
 <!-- Floating, collapsible panel of UI lab flags (only mounted when labEnabled). Plain HTML: it must not
      depend on the SMUI components it is used to evaluate. -->
-{#if labEnabled && (labPanel.isOpen || !lab('studio'))}
-    <div class="lab-panel" class:lab-panel--open={labPanel.isOpen}>
+{#if labEnabled && (isNext || labPanel.isOpen || !lab('studio'))}
+    <div class="lab-panel" class:next={isNext} class:lab-panel--open={labPanel.isOpen}>
         <button type="button" class="lab-panel__toggle" onclick={() => (labPanel.isOpen = !labPanel.isOpen)} title="UI lab">
-            {labPanel.isOpen ? '×' : `Lab ${onCount}/${NOTES.length}`}
+            {labPanel.isOpen ? '×' : `Lab ${onCount}/${SHOWN.length}`}
         </button>
         {#if labPanel.isOpen}
             <div class="lab-panel__body">
+                {#if isNext}
+                <div class="lab-panel__presets">
+                    <button type="button" onclick={() => setAll(false)}>As it is now</button>
+                    <button type="button" class="recommended" onclick={() => setAll(true)}>What I would take</button>
+                </div>
+                {:else}
                 <div class="lab-panel__presets">
                     <button type="button" onclick={() => setAll(false)}>Original</button>
                     <button type="button" class="recommended" onclick={studioPreset}>Studio</button>
@@ -22,21 +28,22 @@
                         }} />
                     Show advanced settings
                 </label>
-                {#if NOTES.length === 0}
+                {/if}
+                {#if SHOWN.length === 0}
                     <p class="lab-panel__empty">No lab changes yet.</p>
                 {/if}
                 {#each groups as g (g)}
                     <div class="lab-panel__group">
                         <label class="lab-panel__group-title">
                             <input type="checkbox" checked={groupState(g) === 'all'} indeterminate={groupState(g) === 'some'}
-                                onchange={(e) => { for (const n of NOTES.filter((x) => x.group === g)) setFlag(n.id, (e.currentTarget as HTMLInputElement).checked); }} />
+                                onchange={(e) => { for (const n of SHOWN.filter((x) => x.group === g)) setFlag(n.id, (e.currentTarget as HTMLInputElement).checked); }} />
                             {g}
                         </label>
-                        {#each NOTES.filter((n) => n.group === g) as n (n.id)}
+                        {#each SHOWN.filter((n) => n.group === g) as n (n.id)}
                             <div class="lab-panel__item">
                                 <label>
                                     <input type="checkbox" checked={!!labFlags[n.id]} onchange={(e) => setFlag(n.id, (e.currentTarget as HTMLInputElement).checked)} />
-                                    {n.title}
+                                    {n.title}{#if isNext && n.startOff}<em> · another way</em>{/if}
                                 </label>
                                 <button type="button" class="lab-panel__more" onclick={() => (expanded[n.id] = !expanded[n.id])}>{expanded[n.id] ? '−' : '?'}</button>
                                 {#if expanded[n.id]}
@@ -53,7 +60,7 @@
 
 <script lang="ts">
     import { NOTES } from './notes';
-    import { lab, labEnabled, labFlags, labPanel, setFlag, setAll, studioPreset } from './flags.svelte';
+    import { isNext, lab, labEnabled, labFlags, labPanel, setFlag, setAll, SHOWN, studioPreset } from './flags.svelte';
     import './lab.css';
 
     // Each flag that is on puts body.lab-<id>: CSS-only proposals in lab.css hang on it.
@@ -62,17 +69,20 @@
     });
 
     let expanded = $state<Record<string, boolean>>({});
-    const groups = [...new Set(NOTES.map((n) => n.group))];
-    let onCount = $derived(NOTES.filter((n) => labFlags[n.id]).length);
+    const groups = [...new Set(SHOWN.map((n) => n.group))];
+    let onCount = $derived(SHOWN.filter((n) => labFlags[n.id]).length);
 
     function groupState(g: string): 'all' | 'some' | 'none' {
-        const items = NOTES.filter((n) => n.group === g);
+        const items = SHOWN.filter((n) => n.group === g);
         const on = items.filter((n) => labFlags[n.id]).length;
         return on === 0 ? 'none' : on === items.length ? 'all' : 'some';
     }
 </script>
 
 <style>
+    .next { left:8px; right:auto !important; bottom:68px !important; }
+    .next .lab-panel__toggle { float:left; }
+    em { font-style:normal; opacity:.6; }
     .advanced { display: block; padding: 9px; background: #ebebef; border-radius: 8px; }
     .lab-panel input { accent-color: #484951; }
     .lab-panel .lab-panel__presets button { background: #fff; border: 1px solid #cdd6d5; border-radius: 7px; padding: 8px; }

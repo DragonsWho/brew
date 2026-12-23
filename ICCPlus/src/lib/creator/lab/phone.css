@@ -22,10 +22,17 @@ html:has(.studio-main, .studio-home) { overscroll-behavior-y:none; } /* a pull d
     /* The keyboard takes half of the screen: only what is being written stays. */
     .typing :is(.play-pill, .pointBar, nav.studio-nav) { visibility:hidden; }
 }
+/* What is taken while trying the game out: seldom needed here, and it lay over the cards. The menu has it. */
+@media (max-width:650px) { .play-pill { display:none !important; } }
 @media (hover:none) {
     .in-place-text { touch-action:manipulation; }
     /* A tap is a tap: Chrome would mark the word and offer to search for it. */
     .studio-main [data-place-row] { -webkit-user-select:none; user-select:none; }
     .studio-main [data-place-row] :is(input, textarea, [contenteditable=true]) { -webkit-user-select:text; user-select:text; }
     .studio-main [data-card] { -webkit-tap-highlight-color:transparent; }
+}
+/* calm-cards: at rest a page of cards is the page of the player; the pencil and the grip come with the touch that opens the settings. */
+@media (hover:none) {
+    .lab-calm-cards .card-tools.card-tools:not(.is-open) { opacity:0; pointer-events:none; }
+    .lab-calm-cards .card-tools.has:not(.is-open) { opacity:.6; }
 }

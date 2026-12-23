@@ -58,10 +58,7 @@ body .s-main.studio-main { margin-left:0 !important; }
 .studio-main :is(.pointBar,.music-player) { max-width:100% !important; }
 .studio-return { position:fixed; left:0; top:50%; z-index:50; background:var(--panel); color:var(--ink); border:0; padding:10px; border-radius:0 8px 8px 0; font:500 14px system-ui; }
 @media (max-width:700px) { .studio-return { width:30px; height:44px; padding:0; overflow:hidden; font-size:0; } .studio-return::before { content:'‹'; font-size:26px; } }
-.studio-focus .studio-insert, .studio-focus .toolbar--row, .studio-focus .studio-advanced,
-body:has(.studio-focus, .studio-return) .lab-panel { display:none; }
-.studio-focus .tiptap-headmenu:not(:focus-within):not(:hover) { opacity:.35; }
-.studio-focus .mdc-card:has(.tiptap-wrapper) { margin-top:0 !important; }
+body:has(.studio-return) .lab-panel { display:none; }
 .studio-main .mdc-card, body.lab-studio .mdc-dialog .mdc-dialog__surface {
     background:var(--panel); color:var(--ink); --mdc-theme-surface:var(--panel);
     --mdc-theme-primary:var(--ink);
@@ -96,9 +93,6 @@ body.lab-studio .mdc-dialog .mdc-dialog__surface { border-radius:14px; }
 body.mdc-dialog-scroll-lock:not(:has(.mdc-dialog--open, .mdc-dialog--opening)) { overflow:visible; }
 body.lab-studio .studio-home { position:fixed; inset:0; overflow:auto; }
 body.lab-studio:has(.studio-home) .lab-panel:not(.lab-panel--open) { bottom:14px; }
-.studio-focus .studio-basic, .studio-focus .toolbar, .studio-focus .pointBar { display:none !important; }
-.studio-focus .tiptap-wrapper { font-size:17px; line-height:1.65; }
-.studio-focus .studio-draft .tiptap-wrapper:focus-within { outline:2px solid var(--header); }
 .studio-draft .mdc-card .row:is(.p-4,.px-4) { margin-inline:0; }
 
 .row-folded > .row-bg { display:none !important; }
@@ -184,7 +178,7 @@ body.lab-quiet-tools .s-main .compact-text .tiptap-wrapper[style*="min-height: 1
 }
 
 :is(.move-choice,.move-row) { display:none; }
-.studio-main:not(.studio-focus) [data-place-row] :is(.move-choice,.move-row) {
+.studio-main [data-place-row] :is(.move-choice,.move-row) {
     display:grid; place-items:center; cursor:grab; touch-action:none; user-select:none; color:inherit; border:0; background:transparent;
     width:32px; height:36px; border-radius:6px; opacity:.75;
 }
@@ -193,7 +187,7 @@ body.lab-quiet-tools .s-main .compact-text .tiptap-wrapper[style*="min-height: 1
 :is(.move-choice,.move-row) svg { pointer-events:none; }
 .studio-main .toolbar:has(.move-choice) { flex-wrap:wrap; height:auto; }
 
-.studio-main:not(.studio-focus) [data-place-row] .toolbar:has(> .move-choice) > .choice-arrow { display:none; }
+.studio-main [data-place-row] .toolbar:has(> .move-choice) > .choice-arrow { display:none; }
 
 /* The editor controls placement. Browser scroll anchoring would move the page twice. */
 .studio-main .row:has(> [data-place-row]) { overflow-x:clip; }
@@ -226,3 +220,8 @@ body:has(.mdc-dialog--open) :is(.drawer, .paint, .side-panel) { z-index:6 !impor
 
 /* In the game loose pictures let clicks through and one that waits for its requirement is not seen (free.ts): not so for the author. */
 [data-place-row] { --through:auto; --waits:.35; }
+
+/* top-bar: the page begins under it. On a phone the panels cover it, there is no room for both. */
+html:has(.top-bar) { scroll-padding-top:52px; }
+body:has(.top-bar) .ab-0 { padding-top:44px; }
+@media (min-width:651px) { body:has(.top-bar) { --bar:44px; } }

@@ -6,8 +6,11 @@
     {#if preview}
         <button class="studio-return" onclick={endPreview}>Back to editor</button>
     {:else if studio}
-        <StudioNav onpreview={() => startPreview(true)} ontest={lab('test-panel') ? () => currentDialog = 'test' : undefined} bind:focus primary={upperMenuCompoenet} secondary={lowerMenuCompoenet} />
-        {#if floating && !focus && mainDiv && !paint.on}
+        {#if nextMenu}
+            <ProjectMenu {panel} {show} hasBar={hasBar} onplay={() => startPreview(true)} onnew={() => insertRow(-1)} />
+            {#if hasBar}<TopBar {panel} {show} onplay={() => startPreview(true)} />{/if}
+        {:else}<StudioNav onpreview={() => startPreview(true)} ontest={lab('test-panel') ? () => currentDialog = 'test' : undefined} primary={upperMenuCompoenet} secondary={lowerMenuCompoenet} />{/if}
+        {#if floating && mainDiv && !paint.on}
             <InsertTools canvas={mainDiv} {insertRow} />
         {/if}
     {:else if useAltMenu.value}
@@ -75,26 +78,28 @@
     {#if floating && rowEdit.open}{#key rowEdit.open}<RowPanel {...rowEdit.open} onclose={() => rowEdit.open = undefined} />{/key}{/if}
     {#if floating && !paint.on && !form.open && lab('test-panel')}
         {#if currentDialog === 'test'}<TestPanel onclose={() => currentDialog = 'none'} onpreview={() => { currentDialog = 'none'; startPreview(false); }} />
-        {:else}<PlayPill onopen={() => { testView.tab = 'play'; currentDialog = 'test'; }} />{/if}
+        {:else if !nextMenu}<PlayPill onopen={() => { testView.tab = 'play'; currentDialog = 'test'; }} />{/if}
     {/if}
     {#if floating && cardPick.open}<PickCards choice={cardPick.open.choice} key={cardPick.open.key} done={() => { const { row, choice, at } = cardPick.open!; cardEdit.open = { row, choice, at }; cardPick.open = undefined; }} />{/if}
     {#if floating && cardEdit.open}{#key cardEdit.open}<CardPanel {...cardEdit.open} onclose={() => cardEdit.open = undefined} />{/key}{/if}
     {#if floating && !paint.on && !rule.data && !preview && lab('loose-cards')}<LooseCards />{/if}
-    {#if floating && !paint.on && form.open}<FormDrawer {...form.open} onclose={() => form.open = undefined} />{/if}
+    {#if floating && !paint.on && form.open}
+        {#if lab('all-settings')}<AllSettings {...form.open} onclose={() => form.open = undefined} />{:else}<FormDrawer {...form.open} onclose={() => form.open = undefined} />{/if}
+    {/if}
     {#if lab('scroll-map') && studio && !preview && !paint.on && mainDiv}<ScrollMap canvas={mainDiv} />{/if}
     {#if paint.on && bCreatorMode && !preview}<Paint />
     {:else if bCreatorMode && !preview && !rule.data && (lab('picture-edges') || lab('picture-frame') || lab('picture-drop'))}<PictureTools />{/if}
     {#if why.open && bCreatorMode && !preview && !rule.data && !paint.on}{#key why.open}<WhyClosed {...why.open} />{/key}{/if}
     {#if bCreatorMode && !preview && lab('living-text')}<TextTools />{#if talk.open}{#key talk.open}<TalkSheet choice={talk.open} />{/key}{/if}{/if}
     {#if rule.data && bCreatorMode && !preview}{#key rule.data}<RuleEditor data={rule.data} />{/key}{/if}
-    <div class="s-main" class:studio-main={studio || preview} class:studio-focus={studio && focus && !preview} style={mainStyle}>
+    <div class="s-main" class:studio-main={studio || preview} style={mainStyle}>
         {#if app.showMusicPlayer}
             <MusicBar style={useAltMenu.value ? 'max-width: 100vw;' : 'max-width: calc(100vw - 56px);'} />
         {/if}
         {#if pointBarIsOn() || barEdit}
             <PointBar place="creator" position="max-width: {useAltMenu.value ? '100%' : 'calc(100% - 56px)'}; bottom: 0;" openBackpack={() => currentDialog = 'dlgBackpack'} edit={barEdit}>
                 {#snippet start(iconStyle)}
-                    {#if app.importedChoicesIsOpen}
+                    {#if app.importedChoicesIsOpen && (!studio || preview || !isNarrow())}
                         <IconButton class="pointbar-icons" onclickcapture={() => currentDialog = 'appBuildForm'} aria-label="Open Import Window" style={iconStyle}>
                             <i class="mdi mdi-format-list-checks"></i>
                         </IconButton>
@@ -224,6 +229,8 @@
     <DlgBackpack open={currentDialog === 'dlgBackpack'} onclose={() => (currentDialog = 'none')} />
 {:else if currentDialog === 'appRowList' && mainDiv}
     <AppRowList open={currentDialog === 'appRowList'} onclose={() => (currentDialog = 'none')} mainDiv={mainDiv} />
+{:else if currentDialog === 'appGlobalSettings' && floating && lab('settings-panel')}
+    {#if !paint.on && !form.open}<SettingsPanel onclose={() => currentDialog = 'none'} />{/if}
 {:else if currentDialog === 'appGlobalSettings'}
     <AppGlobalSettings open={currentDialog === 'appGlobalSettings'} onclose={() => (currentDialog = 'none')} />
 {:else if currentDialog === 'appSearchForm'}
@@ -282,7 +289,7 @@
     import { showPlacement } from './lab/placement-motion';
     import { lab, labEnabled } from './lab/flags.svelte';
     import InsertTools from './lab/InsertTools.svelte';
-    import { isTouch, watchKeyboard } from './lab/phone.svelte';
+    import { isNarrow, isTouch, watchKeyboard } from './lab/phone.svelte';
     import PlayPill from './lab/PlayPill.svelte';
     import TestPanel, { view as testView } from './lab/TestPanel.svelte';
     import { clearPlay, loadPlay, whole } from '$lib/store/editor/test-play.svelte';
@@ -307,7 +314,10 @@
     import { useFonts } from '$lib/store/editor/fonts';
     import { receive } from '$lib/store/editor/shared-clip';
     import * as barPoints from './lab/BarPoints.svelte';
+    import ProjectMenu from './lab/ProjectMenu.svelte';
+    import { shell, type Panel } from './lab/shell.svelte';
     import StudioNav from './lab/StudioNav.svelte';
+    import TopBar from './lab/TopBar.svelte';
     import FirstRow from './lab/FirstRow.svelte';
     import { addChoice } from '../store/editor/rows';
     import { tick, untrack } from 'svelte';
@@ -321,7 +331,9 @@
     import FoldedRow from './lab/FoldedRow.svelte';
     import RowPanel from './lab/RowPanel.svelte';
     import CardPanel from './lab/CardPanel.svelte';
+    import AllSettings from './lab/AllSettings.svelte';
     import FormDrawer from './lab/FormDrawer.svelte';
+    import SettingsPanel from './lab/SettingsPanel.svelte';
     import GamePanel from './lab/GamePanel.svelte';
     import SaveWindow from './lab/SaveWindow.svelte';
     import { watchAccount } from '$lib/store/editor/account.svelte';
@@ -342,7 +354,6 @@
         if (!checkRequirements(row.requireds)) peeked.add(row);
         if (card) void showPlacement(...card);
     }
-    let focus = $state(false);
     let preview = $state(false);
     // The menu shows the game as a player meets it, with nothing taken; what was taken in the editor comes back afterwards.
     let before = '';
@@ -395,7 +406,6 @@
     function escapeMode(event: KeyboardEvent) {
         if (event.key !== 'Escape' || currentDialog !== 'none' || document.querySelector('.mdc-dialog--open')) return;
         if (preview) endPreview();
-        else focus = false;
     }
 
     // Examples, from the menu: the demo in a tab of its own.
@@ -404,11 +414,21 @@
     $effect(() => {
         if (!lab('studio')) {
             preview = false;
-            focus = false;
         }
     });
 
     const studio = $derived(lab('studio') && !useAltMenu.value);
+    // The frame: a menu, one panel at a time, a bar on top (lab/shell.svelte.ts).
+    const hasBar = $derived(lab('top-bar')), nextMenu = $derived(lab('next-menu') || hasBar);
+    const DIALOGS = { lists: 'appFeature', check: 'test', save: 'appSaveLoad', settings: 'appGlobalSettings' } as const;
+    const panel = $derived(paint.on ? 'look' : (Object.keys(DIALOGS) as (keyof typeof DIALOGS)[]).find((id) => DIALOGS[id] === currentDialog));
+    function show(next: Panel) {
+        const isSame = panel === next;
+        shell.isMenu = false;
+        cardEdit.open = rowEdit.open = form.open = undefined;
+        paint.on = next === 'look' && !isSame;
+        currentDialog = isSame || next === 'look' ? 'none' : DIALOGS[next];
+    }
     const saveWindow = $derived(studio && lab('save-window'));
     watchRules();
     $effect(watchKeyboard);
