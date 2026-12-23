@@ -65,3 +65,25 @@ it('empty places and lost names in "any of these" are no harm while another one 
     any.required = false;
     expect(found()).toEqual([]);
 });
+it('one closed card closes what needs it, and a closed section its cards', () => {
+    ask('a', '"B"');
+    card('a').requireds[0].reqId = 'nobody';
+    ask('c', '"A"');
+    ask('d', '"C" or "E"');
+    expect(found()).toEqual(['a: Nobody can take it: it needs “nobody”, and there is no such card', 'c: Nobody can take it: it needs “A”, which nobody can take']);
+    // Another card takes it without asking for its rules: no word about it.
+    Object.assign(card('e'), { activateOtherChoice: true, activateThisChoice: 'a' });
+    expect(found()).toEqual([]);
+    card('e').activateThisChoice = '';
+    app.rows[1].requireds.push(...readRules('"A"'));
+    expect(found().at(-1)).toBe('many: Players never see this section: it needs “A”, which nobody can take');
+});
+it('prices nobody can pay, effects that point nowhere', async () => {
+    const score = (value: number) => ({ id: 'g', idx: `${value}`, value, type: '', requireds: [] });
+    await initializeApp({ ...JSON.parse(JSON.stringify(defaultApp)), version: '2.11.4', pointTypes: [{ id: 'g', name: 'Gold', startingSum: 5, initValue: 5, belowZeroNotAllowed: true }],
+        rows: [{ id: 'r', title: 'R', allowedChoices: 0, currentChoices: 0, requireds: [], objects: [{ ...choice('a'), scores: [score(-3)] }, { ...choice('b'), scores: [score(8)] }, { ...choice('c'), scores: [score(9)] }, choice('d')] }] } as any);
+    Object.assign(card('d'), { deactivateOtherChoice: true, deactivateThisChoice: 'a,nobody/ON#2' });
+    expect(found()).toEqual(['c: Nobody can pay for it: it costs 9 Gold, and with every card that gives some there are 8', 'd: It drops “nobody”, and there is no such card']);
+    app.pointTypes[0].belowZeroNotAllowed = false;
+    expect(found()).toHaveLength(1);
+});

@@ -161,7 +161,7 @@
         problems = checkGame().sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind));
         sizes = { all: JSON.stringify(app).length, pictures: pictureBytes(app) };
     }), 250);
-    const ORDER = ['never', 'gone', 'empty', 'away'];
+    const ORDER = ['never', 'gone', 'lost', 'empty', 'away'];
 
     const mega = (n: number) => n < 1e5 ? `${Math.max(1, Math.round(n / 1000))} KB` : `${(n / 1e6).toFixed(n < 1e7 ? 1 : 0)} MB`;
     function ago(time: number) {

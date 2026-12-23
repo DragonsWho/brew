@@ -10,7 +10,7 @@ g.localStorage ??= { getItem: () => null, setItem() {}, removeItem() {} };
 
 import type { Pick } from './types';
 
-export type Order = { project: any; plays: { run: number; style: any }[]; seed: number; /** One play that goes on from here. */ from?: string; /** Builds to take card by card instead. */ picks?: Pick[][] };
+export type Order = { project: any; /** Builds to take card by card. */ picks?: Pick[][]; /** Or builds of players, to load as the game does. */ codes?: string[] };
 
 self.onmessage = async ({ data }: MessageEvent<Order>) => {
     try {
@@ -19,24 +19,10 @@ self.onmessage = async ({ data }: MessageEvent<Order>) => {
         console.warn = console.error = () => {};
         installClock();
         const game = await openGame(data.project);
-        if (data.from !== undefined) return postMessage({ code: await game.playOn(data.from, data.plays[0].style, data.seed) });
-        if (data.picks) {
-            const followed = [];
-            for (const picks of data.picks) followed.push(await game.follow(picks));
-            return postMessage({ followed });
-        }
-        let told = 0, given = performance.now();
-        for (const [i, { run, style }] of data.plays.entries()) {
-            await game.play(run, style, data.seed);
-            const now = performance.now();
-            const isLast = i === data.plays.length - 1;
-            if (now - told < 100 && !isLast) continue;
-            told = now;
-            // The tally goes along now and then: when time is over the page takes what it has.
-            const isFull = isLast || now - given > 1000;
-            if (isFull) given = now;
-            postMessage({ done: i + 1, tally: isFull ? game.tally : undefined });
-        }
+        const followed = [];
+        for (const picks of data.picks ?? []) followed.push(await game.follow(picks));
+        for (const code of data.codes ?? []) followed.push(await game.reload(code));
+        postMessage({ followed });
     } catch (error: any) {
         postMessage({ error: String(error?.stack ?? error) });
     }

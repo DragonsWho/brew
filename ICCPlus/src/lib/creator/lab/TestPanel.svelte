@@ -2,18 +2,16 @@
 <SideDrawer title="Test and balance" width={420} {onclose}>
     <div class="tabs" role="tablist" bind:this={tabs}>{#each TABS as [id, name] (id)}<button role="tab" aria-selected={view.tab === id} onclick={() => view.tab = id}>{name}</button>{/each}</div>
     <div class="test">
-    {#if view.tab === 'ai'}<AskLogic hints={trial.notes} />
+    {#if view.tab === 'ai'}<AskLogic />
     {:else if view.tab === 'hints'}<Hints />
-    {:else if view.tab === 'players'}<Players onshow={() => view.tab = 'play'} />
+    {:else if view.tab === 'players'}<Builds onshow={() => view.tab = 'play'} />
     {:else}
-        <p class="lead first">Take cards on the page as a player would, or let the editor do it.</p>
+        <p class="lead first">Take cards on the page as a player would.</p>
         <div class="now">
             <span>{count ? `${count} taken` : 'Nothing is taken'}</span>
             {#if count}<button disabled={play.isBusy} onclick={clearPlay}>Clear</button>{:else if play.last}<button disabled={play.isBusy} onclick={bringBack}>Bring back</button>{/if}
             <button class="main" onclick={onpreview}>▶ {count ? 'Play from here' : 'Play'}</button>
         </div>
-
-        <button class="wide" disabled={play.isBusy || isFilling} title="A random player goes on from here to the end" onclick={fill}>{isFilling ? 'Playing…' : count ? 'Take the rest at random' : 'Play at random'}</button>
 
         <h4>Test builds</h4>
         <p class="lead">Save what is taken now. Change your prices later, load it again and see whether it still works out.</p>
@@ -58,16 +56,14 @@
 <script lang="ts">
     import { app } from '$core/store/state/app.svelte';
     import { rowName } from '$lib/store/editor/labels';
-    import { bringBack, clearPlay, countTaken, dropBuild, isPlayed, keepBuild, loadPlay, play, sections, stageTo, testBuilds, unknownIn, whole, type TestBuild } from '$lib/store/editor/test-play.svelte';
+    import { bringBack, clearPlay, countTaken, dropBuild, isPlayed, keepBuild, loadPlay, play, sections, stageTo, testBuilds, unknownIn, type TestBuild } from '$lib/store/editor/test-play.svelte';
     import AskLogic from './AskLogic.svelte';
     import Hints from './Hints.svelte';
-    import Players from './Players.svelte';
-    import { trial } from '$lib/store/editor/trial.svelte';
-    import { authorProject, playOn } from '$lib/analysis';
+    import Builds from './Builds.svelte';
     import SideDrawer from './SideDrawer.svelte';
 
     let { onclose, onpreview }: { onclose: () => void; onpreview: () => void } = $props();
-    const TABS = [['play', 'Play'], ['hints', 'Hints'], ['players', 'Builds'], ['ai', 'Ask your AI']];
+    const TABS = [['play', 'Play'], ['hints', 'Check'], ['players', 'Builds'], ['ai', 'Ask your AI']];
     const count = $derived(countTaken()), list = $derived(sections());
     // Those the player looks at come first.
     const points = $derived(app.pointTypes.filter((point) => !point.editorMemory).toSorted((a, b) => Number(!!a.isNotShownPointBar) - Number(!!b.isNotShownPointBar)));
@@ -80,13 +76,6 @@
     function told(code: string) {
         const lost = unknownIn(code);
         note = lost ? `${lost} ${lost === 1 ? 'card of it is' : 'cards of it are'} not in this game any more.` : '';
-    }
-    let isFilling = $state(false);
-    async function fill() {
-        isFilling = true;
-        note = '';
-        try { await loadPlay(await playOn(authorProject(), whole())); } catch (e) { note = (e as Error).message; }
-        isFilling = false;
     }
     function load(build: TestBuild) {
         told(build.code);

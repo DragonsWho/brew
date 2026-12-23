@@ -8,6 +8,7 @@
             <select aria-label="Texts" bind:value={texts}><option value="full">with all texts</option><option value="short">texts cut short</option><option value="none">rules only</option></select>
         </div>
         <CopyTask {task} />
+        {#if cafe.sound.length}<small>With what {cafe.sound.length} real players have taken.</small>{/if}
     </li>
     <li>
         <textarea rows="4" aria-label="Its answer" bind:value={answer} oninput={take} spellcheck="false" placeholder="Paste its answer here"></textarea>
@@ -35,16 +36,17 @@
     import { app } from '$core/store/state/app.svelte';
     import { logicTask, readAnswer, WISHES, type Change, type Shown } from '$lib/store/editor/agent-logic';
     import { rowName } from '$lib/store/editor/labels';
+    import { checkNotes } from '$lib/store/editor/check-game';
+    import { cafe, cafeNotes } from '$lib/store/editor/players.svelte';
     import CopyTask from './CopyTask.svelte';
     import { showCard } from './rule.svelte';
 
-    let { hints = [] }: { /** What the editor has found by itself. */ hints?: string[] } = $props();
     let wish = $state(WISHES[0][1]), from = $state(''), texts = $state<Shown['texts']>('short');
     let answer = $state(''), error = $state(''), notes = $state(''), copied = $state('');
     let changes = $state.raw<Change[]>([]);
     const lost = $derived(changes.filter(({ problem }) => problem));
     const chosen = new SvelteSet<number>(), made = new SvelteSet<number>();
-    const task = $derived(logicTask(wish, { rows: from ? app.rows.filter(({ id }) => id === from) : undefined, texts, notes: hints }));
+    const task = $derived(logicTask(wish, { rows: from ? app.rows.filter(({ id }) => id === from) : undefined, texts, notes: [...checkNotes(), ...cafeNotes()], taken: cafe.sound.length ? { count: cafe.count, of: cafe.sound.length } : undefined }));
 
     async function copy(what: string, text: string) {
         try {

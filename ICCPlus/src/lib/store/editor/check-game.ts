@@ -4,9 +4,10 @@ import { countsInRow } from '$core/store/engine/select';
 import type { Choice, Requireds, Row } from '$core/store/types';
 import { choiceName, rowName } from './labels';
 import { idOf, modeOf } from './requirements';
+import { itemsOf, priceOf } from '$lib/analysis/money';
 
-/** `id`: the card it is about, or the row. */
-export type Problem = { kind: 'never' | 'gone' | 'empty' | 'away'; id: string; name: string; text: string };
+/** `id`: the card it is about, or the row. never, gone: something is broken. lost: a card does less than it says. */
+export type Problem = { kind: 'never' | 'gone' | 'lost' | 'empty' | 'away'; id: string; name: string; text: string };
 
 const isPlain = (req: Requireds) => !req.requireds?.length;
 /** Choices that must (or must not) be taken whatever else is. */
@@ -21,25 +22,79 @@ function certain(list: Requireds[] | undefined, isNeeded: boolean, seen = new Se
         return [];
     });
 }
-/** Why it can never be met: what it names is not in the game. An empty place in "any of these" is no harm: old engines leave them there. */
-function gone(req: Requireds): string | undefined {
+/** What is not there counts as 0, and that is not enough. */
+const isAboveZero = ({ required, operator, reqPoints, cmpType, more }: Requireds) => !!required && !cmpType && !more?.length && (operator === '1' ? Number(reqPoints) >= 0 : operator === '2' ? Number(reqPoints) > 0 : operator === '3' && Number(reqPoints) !== 0);
+/** Why it can never be met: what it names is not in the game, or nobody can take it (`closed`). An empty place in "any of these" is no harm: old engines leave them there. */
+function gone(req: Requireds, closed: Set<string>): string | undefined {
     const missing = (id: string | undefined, what: string) => id ? `it needs “${id}”, and there is no such ${what}` : `it has a requirement that names no ${what}`;
     const lost = (ids: string[] | undefined, map: { has(id: string): boolean }) => ids?.find((id) => id && !map.has(id));
     switch (req.type) {
-        case 'id':
-        case 'choice': return (req.type === 'choice' || req.required) && !choiceMap.has(idOf(req)) && !variableMap.has(idOf(req)) ? missing(idOf(req), 'card') : undefined;
+        case 'id': {
+            const id = idOf(req);
+            if (!req.required || variableMap.has(id)) return;
+            return !choiceMap.has(id) ? missing(id, 'card') : closed.has(id) ? `it needs “${choiceName(choiceMap.get(id)!.choice as Choice)}”, which nobody can take` : undefined;
+        }
+        case 'choice': return !choiceMap.has(idOf(req)) && isAboveZero(req) ? missing(idOf(req), 'card') : undefined;
         case 'or': {
-            const dead = (req.orRequireds ?? []).map(gone).filter((why) => why !== undefined);
+            const dead = (req.orRequireds ?? []).map((one) => gone(one, closed)).filter((why) => why !== undefined);
             return req.required && dead.length && req.orRequireds!.length - dead.length < Number(req.orNum ?? 1) ? dead[0] : undefined;
         }
         case 'points':
-        case 'pointCompare': return !pointTypeMap.has(req.reqId) ? missing(req.reqId, 'points') : undefined;
+        case 'pointCompare': return !pointTypeMap.has(req.reqId) && isAboveZero(req) ? missing(req.reqId, 'kind of points') : undefined;
         case 'gid': return !globalReqMap.has(req.reqId) ? missing(req.reqId, 'shared requirement') : undefined;
         case 'selFromRows': { const id = lost(req.selRows, rowMap); return id && missing(id, 'row'); }
         case 'selFromGroups': { const id = lost(req.selGroups, groupMap); return id && missing(id, 'group'); }
     }
 }
-const deadIn = (list: Requireds[] | undefined) => (list ?? []).filter((req) => !req.requireds?.length).map(gone).find((why) => why !== undefined);
+const deadIn = (list: Requireds[] | undefined, closed: Set<string>) => (list ?? []).filter((req) => !req.requireds?.length).map((req) => gone(req, closed)).find((why) => why !== undefined);
+
+/** What an effect names and is not there. */
+function lostIn(choice: Choice): string | undefined {
+    const first = (ids: string[] | undefined, ...maps: { has(id: string): boolean }[]) => ids?.map((id) => id.split('/ON#')[0].trim()).find((id) => id && !maps.some((map) => map.has(id)));
+    const list = (ids: string | undefined) => ids?.split(',');
+    const say = (does: string, id: string | undefined, what: string) => id && `${does} “${id}”, and there is no such ${what}`;
+    return (choice.activateOtherChoice && say('It takes', first(list(choice.activateThisChoice), choiceMap, groupMap, variableMap), 'card'))
+        || (choice.deactivateOtherChoice && say('It drops', first(list(choice.deactivateThisChoice), choiceMap, groupMap, variableMap), 'card'))
+        || (choice.addToAllowChoice && say('It allows more in', first(choice.idOfAllowChoice, rowMap), 'row'))
+        || (choice.discountOther && (say('It makes cheaper', choice.isDisChoices ? first(choice.discountChoices, choiceMap) : first(choice.discountGroups, groupMap), choice.isDisChoices ? 'card' : 'group')))
+        || undefined;
+}
+
+const tidy = (value: number) => String(Math.round(value * 100) / 100);
+/** What can be said of the prices by adding up. */
+function pricesOf() {
+    const name = (id: string) => pointTypeMap.get(id)!.name.trim() || id;
+    const most = new Map(app.pointTypes.map((point) => [point.id, Number(point.initValue ?? point.startingSum) || 0])); // all a player could ever have
+    const isMoved = new Set<string>(); // by more than plain prices: nothing can be said of the most
+    const plain = new Map<string, Map<string, number>>(); // card → points → its price, if no condition changes it
+    for (const { item } of itemsOf(app)) {
+        for (const score of item.scores ?? []) {
+            const value = priceOf(score);
+            if (Number.isNaN(value) || (value < 0 && (score.requireds?.length || item.isSelectableMultiple)) || (item.isSelectableMultiple && Number(item.numMultipleTimesMinus) < 0)) isMoved.add(score.id);
+            else if (value < 0) most.set(score.id, (most.get(score.id) ?? 0) - value);
+            if (value > 0 && !score.requireds?.length) {
+                const own = plain.get(item.id) ?? plain.set(item.id, new Map()).get(item.id)!;
+                own.set(score.id, (own.get(score.id) ?? 0) + value);
+            }
+        }
+        for (const key of ['pointTypeToMultiply', 'pointTypeToDivide', 'pointTypeToSet']) for (const id of item[key] ?? []) isMoved.add(id);
+        if (item.multipleScoreId) isMoved.add(item.multipleScoreId);
+        if (item.discountOther) for (const { id } of app.pointTypes) isMoved.add(id);
+    }
+    for (const row of app.rows) if (row.pointTypeRandom) isMoved.add(row.pointTypeRandom);
+    return {
+        /** It asks for more points than there are. */
+        wallOf(card: Choice): string | undefined {
+            for (const [id, price] of plain.get(card.id) ?? []) if (pointTypeMap.get(id)?.belowZeroNotAllowed && !isMoved.has(id) && price > most.get(id)!) {
+                return `Nobody can pay for it: it costs ${tidy(price)} ${name(id)}, and with every card that gives some there are ${tidy(most.get(id)!)}`;
+            }
+            for (const req of card.requireds ?? []) if (req.type === 'points' && req.required && !req.requireds?.length && !req.more?.length && !req.cmpType && ['1', '2', '3'].includes(req.operator!) && pointTypeMap.has(req.reqId) && !isMoved.has(req.reqId)) {
+                const asked = Number(req.reqPoints), have = most.get(req.reqId)!;
+                if (have < asked || (req.operator === '1' && have === asked)) return `Nobody can take it: it needs ${req.operator === '1' ? 'more than ' : ''}${tidy(asked)} ${name(req.reqId)}, and with every card that gives some there are ${tidy(have)}`;
+            }
+        },
+    };
+}
 
 export function checkGame(): Problem[] {
     const problems: Problem[] = [];
@@ -77,20 +132,40 @@ export function checkGame(): Problem[] {
         }
     }
 
-    for (const row of app.rows) {
-        const dead = deadIn(row.requireds);
-        if (dead) problems.push({ kind: 'gone', id: row.id, name: rowName(row), text: `Players never see this section: ${dead}` });
+    // One closed card closes those that need it, and a closed section all its cards: go round until nothing is added.
+    const closed = new Set<string>(), hidden = new Set<Row>(), price = pricesOf();
+    const close = (card: Choice) => { for (const { id } of [card, ...card.addons ?? []]) if (!given.has(id)) closed.add(id); };
+    for (const row of app.rows) if (!row.isButtonRow) for (const card of row.objects) if (card.isNotSelectable && !given.has(card.id) && placeOf(card.id)?.choice === card) close(card);
+    for (let isMore = true; isMore;) {
+        isMore = false;
+        for (const row of app.rows) {
+            const dead = !hidden.has(row) && deadIn(row.requireds, closed);
+            if (!dead) continue;
+            hidden.add(row);
+            isMore = true;
+            problems.push({ kind: 'gone', id: row.id, name: rowName(row), text: `Players never see this section: ${dead}` });
+            for (const card of row.objects) if (placeOf(card.id)?.choice === card) close(card);
+        }
+        for (const card of cards) {
+            if (closed.has(card.id) || given.has(card.id)) continue;
+            const dead = deadIn(card.requireds, closed), text = dead ? `Nobody can take it: ${dead}` : never(card) ?? price.wallOf(card);
+            if (!text) continue;
+            close(card);
+            isMore = true;
+            problems.push({ kind: dead ? 'gone' : 'never', id: card.id, name: choiceName(card), text });
+        }
     }
     for (const choice of cards) {
         const about = { id: choice.id, name: choiceName(choice) };
-        const dead = deadIn(choice.requireds);
-        if (dead) problems.push({ kind: 'gone', ...about, text: `Nobody can take it: ${dead}` });
-        for (const score of choice.scores ?? []) {
-            const why = deadIn(score.requireds) ?? (score.id && !pointTypeMap.has(score.id) ? `there are no points “${score.id}”` : undefined);
+        for (const score of closed.has(choice.id) ? [] : choice.scores ?? []) {
+            const why = deadIn(score.requireds, closed) ?? (score.id && !pointTypeMap.has(score.id) ? `there are no points “${score.id}”` : undefined);
             if (why) { problems.push({ kind: 'gone', ...about, text: `One of its prices never counts: ${why}` }); break; }
         }
-        const closed = never(choice);
-        if (closed) problems.push({ kind: 'never', ...about, text: closed });
+        const lost = lostIn(choice);
+        if (lost) problems.push({ kind: 'lost', ...about, text: lost });
+        if (choice.cleanACtivatedOnSelect && !choice.notDeselectedByClean && !choice.isNotSelectable && (choice.scores?.some((score) => score.value) || cards.some((one) => needsOf(one.id).includes(choice.id)))) {
+            problems.push({ kind: 'never', ...about, text: 'It never stays taken: it clears everything, itself too. What needs it stays closed, its points are put back' });
+        }
         if (!choice.isNotSelectable && !choice.image && !`${choice.title}${choice.text}`.replace(/<[^>]*>|&nbsp;|\s/g, '') && !choice.addons?.length) problems.push({ kind: 'empty', ...about, text: 'Empty' });
         if (/^https?:/.test(choice.image)) problems.push({ kind: 'away', ...about, text: 'Its picture is on another site' });
     }
@@ -103,3 +178,5 @@ export function checkGame(): Problem[] {
     }
     return problems;
 }
+/** For the author's AI. */
+export const checkNotes = () => checkGame().filter(({ kind }) => kind !== 'empty' && kind !== 'away').slice(0, 60).map(({ name, text }) => `“${name}”: ${text}`);

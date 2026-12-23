@@ -225,11 +225,20 @@ async function startOfGame(base) {
     assert.equal(await mageTitle(), 'Archmage');
     await demo.keyboard.press('Control+z');
     await demo.waitForFunction((name) => window.debugApp.rows.flatMap((x) => x.objects).find((x) => x.id === 'mage').title === name, titleBefore);
-    // The editor plays the game itself: hints, numbers, a play of one kind of player on the page.
-    await aiPanel.getByRole('tab', { name: 'Hints' }).click();
-    await test.getByText(/^Played 300 times/).waitFor({ timeout: 30000 });
+    // What is broken in the rules, told at once after a change.
+    await aiPanel.getByRole('tab', { name: 'Check' }).click();
+    await test.getByText('No broken rules').waitFor();
+    // Builds of real players from cyoa.cafe, by the link of the game.
+    const five = await demo.evaluate(() => window.debugApp.rows.flatMap((x) => x.objects).filter((x) => !x.isNotSelectable && !x.scores.length && !x.requireds.length && !x.textfieldIsOn).slice(0, 6).map((x) => x.id).join());
+    await demo.route('https://cyoa.cafe/api/**', (route) => route.fulfill({ json: route.request().url().includes('/comments/')
+        ? { totalItems: 12, totalPages: 1, items: Array.from({ length: 12 }, () => ({ content: `\`\`\`cyoa-build\n{"cyoaBuild":1,"code":"${five}"}\n\`\`\`` })) } : { items: [{ id: 'g', title: 'Demo' }] } }));
     // Players thought up by an AI: their cards are taken by the rules, what they could not have is told; the build is shown on the page.
     await aiPanel.getByRole('tab', { name: 'Builds' }).click();
+    await test.getByLabel('The game on cyoa.cafe').fill('https://cyoa.cafe/game/demo');
+    await test.getByRole('button', { name: 'Take builds' }).click();
+    await test.getByText('12 builds, without names').waitFor({ timeout: 20000 });
+    await test.getByText('Taken most').click();
+    await test.getByText('12 of 12').first().waitFor();
     await test.getByLabel('Its builds').fill('```json\n{"builds":[{"name":"The mage","who":"Wants magic.","cards":["mage","gives","dragon"],"said":"Fine."}]}\n```');
     await test.getByText('1 could not have all they wanted').waitFor({ timeout: 20000 });
     await test.locator('summary', { hasText: 'The mage' }).click();
@@ -237,9 +246,6 @@ async function startOfGame(base) {
     await test.getByRole('button', { name: 'Show this build' }).click();
     await test.getByText('2 taken').waitFor();
     await pill.waitFor({ state: 'detached' }); // the pill is away while the panel is open
-    await test.getByRole('button', { name: 'Clear', exact: true }).click();
-    await test.getByRole('button', { name: 'Play at random' }).click();
-    await test.getByRole('button', { name: 'Take the rest at random' }).waitFor({ timeout: 20000 });
     await test.getByRole('button', { name: 'Clear', exact: true }).click();
     await test.getByText('Nothing is taken').waitFor();
     await demo.getByRole('complementary', { name: 'Test and balance' }).getByRole('button', { name: 'Done' }).click();

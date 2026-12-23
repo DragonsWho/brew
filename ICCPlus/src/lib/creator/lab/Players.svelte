@@ -1,6 +1,6 @@
 <!-- Ten players the author's AI has thought up: what they take, what they are left with, what they could not have. -->
 {#if !players.list.length || isAsking}
-    <p class="lead">Any AI chat can play your game as ten different people: it reads your texts and chooses by them. The editor then takes their cards by your rules and shows what each could not have.</p>
+    <p class="lead">Any AI chat can play your game as ten different people and tell you whether the points lasted and what was too dear. The editor takes their cards by your rules.</p>
     <ol class="steps">
         <li>
             <textarea rows="2" aria-label="Who should play?" bind:value={wish} placeholder="Who should play? Leave it empty for ten different people"></textarea>
@@ -35,16 +35,6 @@
             {#if result?.code}<button class="see" disabled={play.isBusy} title="Section by section, under Play" onclick={() => { void loadPlay(result.code); onshow(); }}>Show this build</button>{/if}
         </details>
     {/each}
-    {#if players.favourites.length}
-        <h4>Nearly everybody takes</h4>
-        <p class="lead">Maybe too cheap for what it gives.</p>
-        {#each players.favourites as { id, n } (id)}<button class="card" onclick={() => showCard(id)}>{nameOf(id)}<small>{n} of {players.results.length}</small></button>{/each}
-    {/if}
-    {#if players.unwanted.length}
-        <details class="unwanted"><summary><b>{players.unwanted.length} cards nobody took</b><small>With ten players many cards stay behind. A whole section of them is worth a look.</small></summary>
-            {#each players.unwanted as id (id)}<button class="card" onclick={() => showCard(id)}>{nameOf(id)}</button>{/each}
-        </details>
-    {/if}
 {/if}
 
 <script lang="ts">
@@ -54,7 +44,7 @@
     import { isOnBar } from '$lib/analysis';
     import type { Shown } from '$lib/store/editor/agent-logic';
     import { choiceName } from '$lib/store/editor/labels';
-    import { players, playersTask, whyNot } from '$lib/store/editor/players.svelte';
+    import { players, playersTask, takePlayers, whyNot, type Player } from '$lib/store/editor/players.svelte';
     import { loadPlay, play } from '$lib/store/editor/test-play.svelte';
     import CopyTask from './CopyTask.svelte';
     import { showCard } from './rule.svelte';
@@ -69,12 +59,12 @@
         error = '';
         if (!answer.trim()) return;
         try {
-            void players.take(answer);
+            void takePlayers(answer);
             answer = '';
             isAsking = false;
         } catch (e) { error = (e as Error).message; }
     }
-    onMount(() => players.wake());
+    onMount(() => players.wake($state.snapshot(app.editorPlayers ?? []) as Player[]));
 </script>
 
 <style>
@@ -98,11 +88,9 @@
     .bad { box-shadow:inset 3px 0 #c62839; }
     .bad summary { padding-left:12px; }
     details p { margin:4px 12px 8px; }
-    h4 { margin:20px 0 4px; font:600 14px/1.4 system-ui; }
     h5 { margin:6px 12px 2px; font:600 13px/1.4 system-ui; }
     .card { display:block; width:100%; padding:5px 8px 5px 12px; border-radius:0; background:transparent; text-align:left; overflow-wrap:anywhere; }
     .see { margin:8px 12px 12px; }
-    .unwanted { margin-top:16px; }
     .wide { width:100%; margin-top:14px; }
     .error { color:#a01728; }
 </style>

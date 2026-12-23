@@ -43,13 +43,13 @@ function sayDeeds(choice: Choice): string {
     return [...said, ...remembered(choice).map(({ id }) => `remembers "${app.pointTypes.find((point) => point.id === id)?.name}"`), ...othersOf(choice)].filter(Boolean).join(', ');
 }
 
-export interface Shown { /** All rows without it. */ rows?: Row[]; texts: 'full' | 'short' | 'none'; notes?: string[] }
+export interface Shown { /** All rows without it. */ rows?: Row[]; texts: 'full' | 'short' | 'none'; notes?: string[]; /** How many real players have each card, and how many there are. */ taken?: { count: Map<string, number>; of: number } }
 /** The game as a text: readable for people, exact enough to answer with ids. */
 export function gameText(shown: Shown): string {
     names = namesNow();
     try { return written(shown); } finally { names = undefined; }
 }
-function written({ rows = app.rows, texts, notes = [] }: Shown): string {
+function written({ rows = app.rows, texts, notes = [], taken }: Shown): string {
     const lines: string[] = [], most = texts === 'full' ? Infinity : 140;
     const text = (html: string | undefined) => (texts === 'none' ? '' : cut(tidy(html), most));
     lines.push('## Points');
@@ -63,7 +63,7 @@ function written({ rows = app.rows, texts, notes = [] }: Shown): string {
         lines.push('', `## Row [${row.id}] ${rowName(row)}`, [limit, row.requireds?.length ? `is there when ${say(row.requireds)}` : ''].filter(Boolean).join('; '));
         if (text(row.titleText)) lines.push(text(row.titleText));
         for (const choice of row.objects) {
-            const facts = [sayPrices(choice), choice.isNotSelectable ? 'cannot be clicked' : choice.isSelectableMultiple ? `up to ${choice.numMultipleTimesPluss ?? '?'} times` : '', choice.requireds?.length ? `needs ${say(choice.requireds)}` : '', sayDeeds(choice) && `when taken: ${sayDeeds(choice)}`].filter(Boolean).join(' | ');
+            const facts = [sayPrices(choice), choice.isNotSelectable ? 'cannot be clicked' : choice.isSelectableMultiple ? `up to ${choice.numMultipleTimesPluss ?? '?'} times` : '', choice.requireds?.length ? `needs ${say(choice.requireds)}` : '', sayDeeds(choice) && `when taken: ${sayDeeds(choice)}`, taken && !choice.isNotSelectable ? `taken by ${taken.count.get(choice.id) ?? 0} of ${taken.of}` : ''].filter(Boolean).join(' | ');
             lines.push(`- [${choice.id}] **${tidy(choice.title) || '(no title)'}**${facts ? ` – ${facts}` : ''}${text(choice.text) ? `\n  ${text(choice.text)}` : ''}`);
             for (const addon of choice.addons ?? []) if (tidy(addon.title) || text(addon.text) || addon.requireds?.length) lines.push(`  - part "${tidy(addon.title)}"${addon.requireds?.length ? `, there when ${say(addon.requireds)}` : ''}${text(addon.text) ? `: ${text(addon.text)}` : ''}`);
         }

@@ -866,8 +866,6 @@ export type PointType = {
     editorHidden?: boolean,
     /** Editor only: prices hidden from the player wait in the pocket of the card. */
     /** The player never sees it: something the game remembers (editor: deeds.ts). */
-    /** The author's word for the automatic players: they keep these points above zero, or not. Play does not know of it. */
-    editorIsBudget?: boolean;
     editorMemory?: boolean,
     editorHiddenOnCards?: boolean
 };
@@ -1093,6 +1091,8 @@ export type App = {
     editorBuilds?: object[],
     /** Players the author's AI has thought up, with the cards they take (players.svelte.ts). */
     editorPlayers?: object[],
+    /** Where the game is on cyoa.cafe: the builds of its players come from there. */
+    editorCafeLink?: string,
     /** Editor only: the author's text styles; the page gets them as CSS. */
     textStyles?: object[],
     /** Editor only: how the palette of the game was made (palette.ts). */

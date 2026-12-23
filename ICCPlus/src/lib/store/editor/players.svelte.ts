@@ -1,17 +1,18 @@
-// Players the author's AI has thought up: who they are and which cards they would take. The editor takes the cards by the rules
-// (analysis/player.ts, follow) and tells what each could not have. They stay in the project, so that new prices are tried on the same people.
-import { app, choiceMap, pointTypeMap, rowMap } from '$core/store/state/app.svelte';
+// Builds the game is tried on: those players have posted on cyoa.cafe, and those of players the author's AI has thought up. The editor takes
+// the cards by the rules (analysis/player.ts, follow) and tells what cannot be had, before and after a change of the game.
+import { app, choiceMap, pointTypeMap, rowMap, variableMap } from '$core/store/state/app.svelte';
 import type { Choice } from '$core/store/types';
-import { authorProject, follow, type Followed, type Pick, type Refused } from '$lib/analysis';
+import { authorProject, follow, isOnBar, reload, type Followed, type Pick, type Refused } from '$lib/analysis';
+import { cafeBuilds } from '$lib/compat/cafe-builds';
 import { findCard, gameText, jsonOf, type Shown } from './agent-logic';
 import { closeStep, history } from './history.svelte';
 import { choiceName, rowName } from './labels';
 
-export interface Player { name: string; who: string; said: string; picks: Pick[]; /** Names in the answer that are no card. */ unknown: string[] }
+export interface Player { name: string; who: string; said: string; picks: Pick[]; /** Names in the answer that are no card. */ unknown: string[]; /** The build of a real player. */ code?: string }
 
 const FORM = `{
   "builds": [
-    { "name": "two or three words", "who": "who this player is and what they want, one sentence", "cards": ["id", "id", "id x3"], "said": "what they would tell the author afterwards: what was hard to choose, too dear, missing, boring" }
+    { "name": "two or three words", "who": "who this player is and what they want, one sentence", "cards": ["id", "id", "id x3"], "said": "what they would tell the author afterwards: did the points last to the end, what was too dear, what was hard to choose, missing, boring" }
   ]
 }`;
 export function playersTask(wish: string, shown: Shown): string {
@@ -57,7 +58,7 @@ export function whyNot({ how, by = [], point, price, left }: Refused): string {
     const list = (sign: string) => [...new Set(by.filter((one) => one[0] === sign).map((one) => name(one.slice(1))))], most = (names: string[]) => names.length > 3 ? `${names.slice(0, 3).join(', ')} …` : names.join(', ');
     const needs = list('+'), against = list('-'), rules = [needs.length ? `needs ${most(needs)}` : '', against.length ? `not with ${most(against)}` : ''].filter(Boolean).join(', ');
     switch (how) {
-        case 'dear': return `costs ${price} ${name(point!)}, ${left} left`;
+        case 'dear': return !price ? `there are ${left} ${name(point!)}, and it may not go below zero` : `costs ${price} ${name(point!)}, ${left} left`;
         case 'needs': return rules || 'its rules are not met';
         case 'row': return `its section is closed${rules ? `: ${rules}` : ''}`;
         case 'full': return 'the row allows no more';
@@ -68,13 +69,15 @@ export function whyNot({ how, by = [], point, price, left }: Refused): string {
     }
 }
 
-class Players {
-    list = $derived((app.editorPlayers ?? []) as Player[]);
+/** A crowd of players and what the game gives them now. */
+class Crowd {
+    list = $state.raw<Player[]>([]);
     results = $state.raw<Followed[]>([]);
+    /** What they could have when they came: later changes of the game are measured against it. */
+    #first = $state.raw<Followed[]>([]);
     isBusy = $state(false);
     error = $state('');
     #turn = $state(-1);
-    #of?: unknown;
     isOld = $derived(this.results.length > 0 && this.#turn !== history.turn);
 
     async run() {
@@ -82,37 +85,74 @@ class Players {
         Object.assign(this, { isBusy: true, error: '' });
         const { list } = this, { turn } = history;
         try {
-            const results = await follow(authorProject(), $state.snapshot(list).map(({ picks }) => picks));
+            const project = authorProject(), results = await (list[0].code === undefined ? follow(project, list.map(({ picks }) => picks)) : reload(project, list.map(({ code }) => code!)));
             if (list !== this.list) return;
+            if (!this.#first.length) this.#first = results;
             this.results = results;
             this.#turn = turn;
-            this.#of = app.editorGameId;
         } catch (e) { this.error = (e as Error).message; } finally { this.isBusy = false; }
     }
-    /** When the panel is opened: another game, or never played. */
-    wake() {
-        if (this.#of !== app.editorGameId || this.results.length !== this.list.length) this.results = [];
-        if (this.list.length && (!this.results.length || this.isOld)) void this.run();
-    }
-    take(answer: string) {
-        app.editorPlayers = readPlayers(answer);
-        closeStep(true); // or the answer itself makes the builds look old
-        this.results = [];
+    set(list: Player[]) {
+        this.#first = this.results = [];
+        this.list = list;
         return this.run();
     }
-    forget() {
-        delete app.editorPlayers;
-        Object.assign(this, { results: [], error: '' });
+    /** When the panel is opened. `kept`: the list of this game, if the project has one. */
+    wake(kept: Player[] = []) {
+        if (kept.length && kept.length !== this.list.length) return void this.set(kept);
+        if (this.isOld) void this.run();
     }
-    /** How many of them have each card; only cards a player can click. */
-    #count = $derived.by(() => {
+    /** Builds that did not fit when they came: of another version of the game, or with cheats. They count for nothing. */
+    odd = $derived(this.#first.flatMap(({ refused }, at) => (refused.length ? [{ at, lost: refused }] : [])));
+    /** Those that did fit, */
+    sound = $derived(this.results.filter((_, i) => !this.#first[i]?.refused.length));
+    /** and of them those that do not any more. */
+    broken = $derived(this.results.flatMap(({ refused }, at) => (refused.length && !this.#first[at]?.refused.length ? [{ at, lost: refused }] : [])));
+    count = $derived.by(() => {
         const n = new Map<string, number>();
-        for (const { taken } of this.results) for (const id of taken) n.set(id, (n.get(id) ?? 0) + 1);
+        for (const { taken } of this.sound) for (const id of taken) n.set(id, (n.get(id) ?? 0) + 1);
         return n;
     });
-    #cards = $derived(app.rows.filter((row) => !row.isResultRow && !row.isGroupRow && !row.isInfoRow).flatMap((row) => row.objects).filter((card) => !card.isNotSelectable));
-    /** Taken by nearly everybody although it costs something, and by nobody. */
-    favourites = $derived(this.results.length < 5 ? [] : this.#cards.filter((card) => (this.#count.get(card.id) ?? 0) >= this.results.length * .8 && card.scores.some((score) => score.value > 0)).map(({ id }) => ({ id, n: this.#count.get(id)! })));
-    unwanted = $derived(this.results.length < 5 ? [] : this.#cards.filter((card) => !this.#count.has(card.id)).map(({ id }) => id));
+    /** Points on the bar when the players were done: the middle one, the least and the most, and how many are below zero. */
+    ends = $derived(!this.sound.length ? [] : app.pointTypes.filter((point) => !point.editorMemory && isOnBar(point)).map((point) => {
+        const left = this.sound.map((one) => one.left[point.id] ?? 0).sort((a, b) => a - b);
+        return { id: point.id, name: point.name.trim() || point.id, start: Number(point.initValue ?? 0), middle: left[left.length >> 1], least: left[0], most: left.at(-1)!, below: left.filter((x) => x < 0).length };
+    }));
 }
-export const players = new Players();
+/** Those an AI has thought up: kept in the project. */
+export const players = new Crowd();
+export function takePlayers(answer: string) {
+    const list = readPlayers(answer);
+    app.editorPlayers = list;
+    closeStep(true); // or the answer itself makes the builds look old
+    return players.set(list);
+}
+/** Those who have posted their build on cyoa.cafe: fetched anew each time, the project keeps the link alone. */
+export const cafe = new Crowd();
+/** Another game is opened. */
+export const forgetCrowds = () => { void players.set([]); void cafe.set([]); };
+export const cafeGame = $state<{ title: string; total: number }>({ title: '', total: 0 });
+/** "elf/ON#2,bow" → the cards; what is a row button or a variable is none, `unknown` is not in this game. */
+export function picksOf(code: string): { picks: Pick[]; unknown: string[] } {
+    const picks: Pick[] = [], unknown: string[] = [];
+    for (const entry of code.split(',').filter(Boolean)) {
+        const [id] = entry.split('/');
+        if (choiceMap.has(id)) picks.push({ id, uses: Math.max(1, Number(/\/ON#(\d+)/.exec(entry)?.[1] ?? 1)) });
+        else if (!rowMap.has(id) && !variableMap.has(id)) unknown.push(id);
+    }
+    return { picks, unknown };
+}
+export async function fetchPlayers(link: string) {
+    cafe.error = '';
+    const { title, total, codes } = await cafeBuilds(link);
+    // Two or three cards are somebody trying the button out.
+    const list = codes.map((code) => ({ code, ...picksOf(code) })).filter(({ picks, unknown }) => picks.length >= 5 && picks.length > unknown.length).map((one, i) => ({ name: `Build ${i + 1}`, who: '', said: '', ...one }));
+    if (!list.length) throw new Error(codes.length ? 'The builds there are of another game or of another engine.' : 'Nobody has posted a build of this game yet.');
+    Object.assign(cafeGame, { title, total });
+    app.editorCafeLink = link.trim();
+    closeStep(true);
+    await cafe.set(list);
+}
+/** For the author's AI: what real players have done. */
+export const cafeNotes = () => !cafe.sound.length ? [] : [`${cafe.sound.length} real players have posted their builds; "taken by" on a card counts them.`,
+    ...cafe.ends.map(({ name, start, middle, least, most, below }) => `${name}: they begin with ${start} and end with ${middle} in the middle (${least} to ${most})${below ? `, ${below} of them below zero` : ''}.`)];
