@@ -2,31 +2,52 @@
 <svelte:window onscrollcapture={place} onresize={place} onpointerdowncapture={outside} />
 {#if open}
     <div bind:this={node} class="price-editor" role="dialog" aria-label="Price" style:left={x + 'px'} style:top={y + 'px'}>
-        {#if !canReprice(open.choice, open.score)}
+        {#if ![base, ...set.cases.map(({ score }) => score)].every((score) => canReprice(open.choice, score))}
             <span class="note">A discount is working on this price: deselect the choice to change it</span>
         {:else}
-            <button class="kind" title="Takes or gives; type - or + before the amount to change it" onclick={() => turn(!isGain)}>{isGain ? 'Gives' : 'Takes'}</button>
-            <button aria-label="Less" onclick={() => set(Math.max(0, amount - 1))}>−</button>
-            <input inputmode="decimal" autocomplete="off" aria-label="Amount" value={amount} use:focus {oninput}
-                onkeydown={(e) => { if (e.key === 'Enter' || e.key === 'Escape') { e.stopPropagation(); price.open = undefined; } }} />
-            <button aria-label="More" onclick={() => set(amount + 1)}>+</button>
-            {#if app.pointTypes.length > 0}
-                <select aria-label="Points" value={open.score.id} onchange={(e) => { price.lastPoint = e.currentTarget.value; repriceScore(open.choice, open.score, open.score.value, e.currentTarget.value); }}>
-                    {#each app.pointTypes as type (type.id)}<option value={type.id}>{type.name || type.id}</option>{/each}
-                </select>
+            <div class="line">
+                {@render sum(base)}
+                {#if app.pointTypes.length > 0}
+                    <select aria-label="Points" value={base.id} onchange={(e) => { price.lastPoint = e.currentTarget.value; moveSet(open.choice, set, e.currentTarget.value); }}>
+                        {#each app.pointTypes as type (type.id)}<option value={type.id}>{type.name || type.id}</option>{/each}
+                    </select>
+                {/if}
+                {#if lab('rules') && !set.cases.length}<button class="key" class:has={base.requireds.length} aria-label="When the price counts" title={base.requireds.length ? base.requireds.map(reqSentence).join('\n') : 'Counts only when…'} onclick={() => { rule.data = base; price.open = undefined; }}><i class="mdi mdi-key"></i></button>{/if}
+                <button aria-label="Delete price" title="Delete price" onclick={remove}><i class="mdi mdi-trash-can"></i></button>
+            </div>
+            {#each set.cases as { score, when } (score.idx)}
+                <div class="line case" class:now={checkRequirements(score.requireds)}>
+                    {@render sum(score)}
+                    <button class="when" title="Change when" disabled={!canCases} onclick={() => askCase(score, when)}>when {sayCondition({ id: '', requireds: when }) ?? when.map(reqSentence).join(', ')}</button>
+                    <button aria-label="Delete this case" title="Delete" disabled={!canCases} onclick={() => { dropCase(open.choice, set, score); if (open.score === score) open.score = base; }}>×</button>
+                </div>
+            {/each}
+            {#if lab('rules') && lab('price-cases') && (set.cases.length || !base.requireds.length)}
+                <button class="more" disabled={!canCases} title={canCases ? 'A discount, or a higher price, while some other card is taken' : 'Deselect the choice first'} onclick={() => askCase()}>+ Another price when…</button>
             {/if}
-            {#if lab('rules')}<button class="key" class:has={open.score.requireds.length} aria-label="When the price counts" title={open.score.requireds.length ? open.score.requireds.map(reqSentence).join('\n') : 'Counts only when…'} onclick={() => { rule.data = open.score; price.open = undefined; }}><i class="mdi mdi-key"></i></button>{/if}
-            <button aria-label="Delete price" title="Delete price" onclick={remove}><i class="mdi mdi-trash-can"></i></button>
         {/if}
     </div>
 {/if}
+{#snippet sum(score: Score)}
+    {@const isGain = gives(score)}
+    <button class="kind" title="Takes or gives; type - or + before the amount to change it" onclick={() => turn(score, !isGain)}>{isGain ? 'Gives' : 'Takes'}</button>
+    <button class="step" aria-label="Less" onclick={() => put(score, Math.max(0, Math.abs(score.value) - 1))}>−</button>
+    <input inputmode="decimal" autocomplete="off" aria-label="Amount" value={Math.abs(score.value)} {@attach (input) => { if (score === untrack(() => open?.score)) focus(input); }} oninput={(e) => type(score, e)}
+        onkeydown={(e) => { if (e.key === 'Enter' || e.key === 'Escape') { e.stopPropagation(); price.open = undefined; } }} />
+    <button class="step" aria-label="More" onclick={() => put(score, Math.abs(score.value) + 1)}>+</button>
+{/snippet}
 
 <script lang="ts">
+    import { untrack } from 'svelte';
+    import { checkRequirements } from '$core/store/engine/requirements';
     import { app } from '$core/store/state/app.svelte';
+    import type { Requireds, Score } from '$core/store/types';
     import { canReprice, dropPrice, repriceScore } from '$lib/store/editor/objects';
+    import { addCase, canChangeCases, changeCase, dropCase, moveSet, priceSet } from '$lib/store/editor/price-cases';
+    import { sayCondition } from '$lib/store/editor/text-marks';
     import { endEditingWithClick } from './card-click';
     import { lab } from './flags.svelte';
-    import { price } from './price.svelte';
+    import { price, priceWhen, PRICE_RULE } from './price.svelte';
     import { reqSentence } from './req-sentence';
     import { rule } from './rule.svelte';
 
@@ -34,33 +55,58 @@
     let node = $state<HTMLElement>();
     let x = $state(0);
     let y = $state(0);
-    // A price of 0 has no sign: it stays what it was.
-    let isGain = $state(false);
-    $effect.pre(() => {
-        if (open && open.score.value !== 0) isGain = open.score.value < 0;
-    });
+    const set = $derived(open && (priceSet(open.choice, open.score) ?? { base: open.score, cases: [] }));
+    const base = $derived(set?.base);
+    const canCases = $derived(open && canChangeCases(open.choice, set));
 
-    const amount = $derived(open ? Math.abs(open.score.value) : 0);
-    const set = (value: number) => repriceScore(open.choice, open.score, isGain ? -value : value);
-    function turn(toGain: boolean) {
-        const value = amount;
-        isGain = toGain;
-        set(value);
+    // A price of 0 has no sign: it stays what it was.
+    let signs = $state<Record<string, boolean>>({});
+    const gives = (score: Score) => (score.value ? score.value < 0 : signs[score.idx] ?? false);
+    function put(score: Score, amount: number, isGain = gives(score)) {
+        signs[score.idx] = isGain;
+        repriceScore(open.choice, score, isGain ? -amount : amount);
     }
-    function oninput(e: Event & { currentTarget: HTMLInputElement }) {
+    const turn = (score: Score, toGain: boolean) => put(score, Math.abs(score.value), toGain);
+    function type(score: Score, e: Event & { currentTarget: HTMLInputElement }) {
         const [, sign, digits] = e.currentTarget.value.replace(',', '.').match(/^\s*([-−+]?)\s*(.*)$/)!;
         if (sign) {
-            turn(sign === '+');
+            turn(score, sign === '+');
             e.currentTarget.value = digits;
         }
         const value = parseFloat(digits);
-        if (value >= 0) set(value);
+        if (value >= 0) put(score, value);
     }
     function remove() {
-        const { choice, score } = open;
+        const { choice } = open, { cases } = set, first = base;
         price.open = undefined;
-        dropPrice(choice, score);
+        for (const { score } of cases) dropCase(choice, priceSet(choice, first)!, score);
+        dropPrice(choice, first);
     }
+
+    /** The condition is chosen by clicking cards; then the amount for it is written here. */
+    function askCase(score?: Score, when: Requireds[] = []) {
+        priceWhen.ask = { choice: open.choice, base, score, at: open.at };
+        rule.data = { id: PRICE_RULE, requireds: $state.snapshot(when) } as never;
+        price.open = undefined;
+    }
+    $effect(() => {
+        const asked = rule.data as { id?: string; requireds: Requireds[] } | undefined;
+        if (asked?.id === PRICE_RULE) return () => { chosen = $state.snapshot(asked.requireds) as Requireds[]; };
+        untrack(() => {
+            const { ask } = priceWhen;
+            priceWhen.ask = undefined;
+            if (!ask) return;
+            const { choice, at } = ask, now = priceSet(choice, ask.base);
+            if (!now || !choice.scores.includes(ask.base)) return;
+            let { score } = ask;
+            if (chosen.length && score) changeCase(choice, now, score, chosen);
+            else if (chosen.length) score = addCase(choice, now, chosen);
+            chosen = [];
+            const card = document.querySelector<HTMLElement>(`[data-card="${CSS.escape(choice.id)}"]`);
+            if (!rule.data) price.open = { choice, score: score ?? ask.base, at: at.isConnected ? at : card ?? at };
+        });
+    });
+    let chosen: Requireds[] = [];
 
     function place() {
         if (!open || !node) return;
@@ -87,11 +133,18 @@
 
 <style>
     .price-editor {
-        position:fixed; z-index:62; display:flex; align-items:center; gap:2px; padding:4px; border-radius:10px;
+        position:fixed; z-index:62; display:flex; flex-direction:column; align-items:stretch; gap:2px; padding:4px; border-radius:10px;
         color:var(--ink, #202127); background:var(--panel, #d5d6da); border:1px solid #80838b66; box-shadow:0 4px 16px #0004; font:14px/1.4 system-ui;
     }
+    .line { display:flex; align-items:center; gap:2px; }
+    .case { border-radius:6px; }
+    .case.now { background:#85889426; }
+    .line button:last-child { margin-left:auto; }
+    button.when { max-width:210px; padding:0 8px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:left; }
+    .more { opacity:.75; }
+    button:disabled { opacity:.45; }
     button { min-width:34px; height:34px; border:0; border-radius:6px; background:transparent; color:inherit; font:inherit; }
-    button:not(.kind, .key, :last-child) { font-size:20px; }
+    .step { font-size:20px; }
     .key { opacity:.6; }
     .key.has { opacity:1; background:#85889430; }
     button:hover { background:#85889438; }

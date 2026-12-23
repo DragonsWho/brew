@@ -261,6 +261,13 @@ export const NOTES: LabNote[] = [
         why: 'A text for each case took a card or an addon for each: one game in seven has cards with three and more texts by condition, and a dialogue was spread over dozens of cards with requirements.',
     },
     {
+        id: 'price-cases',
+        group: 'Choice card',
+        title: 'Another price when…',
+        what: 'Double-click a price → "+ Another price when…", click the card it depends on, write the amount: 5 coins, but 3 with the Elf. The first case that holds counts. Pairs made by hand in older projects open the same way.',
+        why: 'Three games in ten do this with two prices and opposite requirements on each, set one by one; the ready discount feature is used by one in eleven. The file still holds plain prices with requirements, so every viewer plays them.',
+    },
+    {
         id: 'loose-cards',
         group: 'Cards',
         title: 'Cards and pictures anywhere',

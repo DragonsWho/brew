@@ -176,6 +176,19 @@ async function startOfGame(base) {
     assert.match(await demo.evaluate(() => document.activeElement.getAttribute('aria-label')), /title/);
     await demo.keyboard.press('Escape');
     assert.match((await item('gives')).text, /<span data-not="if-1">Nothing <span data-if="if-2">at all<\/span><\/span>$/);
+    // Another price while some card is taken: chosen by a click, then the amount.
+    const costs = demo.locator('[data-card=costs]'), amounts = async () => (await item('costs')).scores.map((one) => [one.value, one.requireds.map((req) => (req.required ? '' : 'not ') + req.reqId).join()]);
+    const plainPrice = await amounts();
+    await costs.locator('.price p').first().dblclick();
+    await demo.getByRole('button', { name: '+ Another price when…' }).click();
+    await demo.locator('[data-card=gives]').click({ position: { x: 20, y: 60 } });
+    await demo.getByRole('dialog', { name: 'Requirements' }).getByRole('button', { name: 'Done' }).click();
+    await demo.getByRole('dialog', { name: 'Price' }).waitFor();
+    await demo.keyboard.type('3');
+    assert.deepEqual(await amounts(), [[5, 'not gives'], [3, 'gives']]);
+    await demo.getByRole('button', { name: 'Delete this case' }).click();
+    await demo.keyboard.press('Escape');
+    assert.deepEqual(await amounts(), plainPrice);
     // A text is a step of undo like all else; copied words keep their conditions; the cursor gets out behind a condition.
     const its1 = (await item('gives')).text;
     await words('Gives').dblclick();

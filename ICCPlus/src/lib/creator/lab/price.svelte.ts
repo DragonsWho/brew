@@ -6,6 +6,10 @@ import type { Stamp } from '$lib/store/editor/stamps';
 import { lab } from './flags.svelte';
 
 type Open = { score: Score; choice: Choice; at: HTMLElement };
+/** The condition of a case of a price while it is chosen on the page (RuleEditor.svelte); `score`: a case that is there already. */
+export const priceWhen = $state<{ ask?: { choice: Choice; base: Score; score?: Score; at: HTMLElement } }>({});
+export const PRICE_RULE = 'price';
+
 export const price = $state<{ open: Open | undefined; fresh: Score | undefined; /** A hidden price on its way to or from the pocket of this card. */ moving: Choice | undefined; lastPoint: string | undefined }>({ open: undefined, fresh: undefined, moving: undefined, lastPoint: undefined });
 
 /** Random and calculated scores have more to them than a number: they are changed in the form. */

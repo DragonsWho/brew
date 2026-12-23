@@ -189,4 +189,8 @@ The test uses a fresh browser context and a generated example. It needs no catal
     - `lab/presets.json`: 26 frames made after descriptions of catalog games, with palette and fonts (`Preset`). A frame that stands out
       over its card moves the cards apart to 10 px.
 46. Living text (`docs/text.md`): marked words get a bar (`lab/TextTools.svelte`), the same can be typed; a dialogue is one text of one card.
-
+47. **Another price when… (flag `price-cases`).** `store/editor/price-cases.ts` reads and writes "5, but 3 with the Elf" as plain prices of one
+    point type whose requirements exclude each other: the common one says "not" to every case, a case says "not" to the cases before it. No new
+    fields, every viewer plays it. All 6173 pairs made by hand in 239 of 1065 real games are read; three and more prices without such an order
+    (`not A, not B | A | B`) stay separate prices, because with both cards taken they charge twice. The condition is picked in RuleEditor on a
+    draft (`PRICE_RULE`), written when it closes.
