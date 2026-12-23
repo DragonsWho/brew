@@ -326,9 +326,9 @@
     .marks button { display:flex; justify-content:space-between; align-items:baseline; gap:10px; padding:7px 10px; margin-top:5px; }
     .group { display:flex; gap:4px; }
     .group > :global(button:first-child) { flex:1; min-width:0; }
-    .marks .one { flex:none; align-items:center; font-size:12px; opacity:.65; }
+    .marks .one { flex:none; width:auto; align-items:center; white-space:nowrap; font-size:12px; opacity:.65; }
     .marks .one[aria-pressed=true] { opacity:1; background:var(--action); color:#fff; }
-    .marks em { font-size:12px; font-style:normal; opacity:.7; text-align:right; }
+    .marks em { flex:none; font-size:12px; font-style:normal; opacity:.7; text-align:right; }
     .marks { max-height:70vh; overflow:auto; }
     .marks input { width:100%; height:34px; margin-top:5px; padding:0 10px; border:0; border-radius:6px; background:var(--input); color:inherit; font:inherit; }
     aside, .hint { position:fixed; z-index:62; display:flex; align-items:center; }
