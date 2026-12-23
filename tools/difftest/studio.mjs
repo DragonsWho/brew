@@ -563,7 +563,8 @@ async function undoing(base) {
     const card = (at) => page.locator('[data-card]').nth(at);
     const write = async (at, text) => { await card(at).hover(); await card(at).locator('[aria-label="Choice title"]').click(); await page.locator('[data-card] [contenteditable=true]').waitFor(); await page.keyboard.type(text); await page.keyboard.press('Escape'); };
     await page.keyboard.type('Classes');
-    // Inside the field the browser's own undo, letter by letter or word by word.
+    // Inside the field the browser's own undo, letter by letter or word by word. A click in it does not end the writing.
+    await page.locator('[aria-label="Heading title"]').click();
     await page.keyboard.press('Control+z');
     assert.notEqual(await page.locator('[aria-label="Heading title"]').textContent(), 'Classes');
     await page.keyboard.press('Control+Shift+z');

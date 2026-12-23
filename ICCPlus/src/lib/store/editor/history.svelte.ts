@@ -115,8 +115,10 @@ function wait() {
     clearTimeout(timer);
     timer = window.setTimeout(() => { if (isPressed || isWriting()) return; keep(); }, MOMENT);
 }
-/** What happened by itself after a step belongs to it: a font that arrives, the CSS made of the frames. */
-const LATE = new Set(['customFonts', 'googleFonts']);
+/** A font chosen a moment ago is here and moves into the project (embedFont): not an edit, whatever is clicked meanwhile. */
+const FONTS = ['customFonts', 'googleFonts'];
+const isFontHere = (was: Tree, tree: Tree) => tree.customFonts !== was.customFonts && Object.keys(tree).every((key) => tree[key] === was[key] || FONTS.includes(key))
+    && tree.customFonts?.every((address: string) => was.customFonts?.includes(address) || address.startsWith('data:'));
 function keep() {
     clearTimeout(timer);
     if (!isOn || isLoading || isRestoring) return;
@@ -127,7 +129,8 @@ function keep() {
     if (tree === last.tree) return;
     if (equal(tree, last.tree)) return void (last.tree = tree);
     const at = Date.now(), control = document.activeElement;
-    const isLate = !isTouched && (isQuiet || Object.keys(tree).every((key) => tree[key] === last.tree[key] || LATE.has(key)));
+    if (isFontHere(last.tree, tree)) return void (last.tree = tree);
+    const isLate = !isTouched && isQuiet;
     const by = control instanceof HTMLInputElement && ['range', 'color'].includes(control.type) ? control : undefined;
     const isMore = by && last.by === by && at - last.at < SAME_CONTROL && now > 0;
     isTouched = false;
@@ -329,12 +332,13 @@ export const treeAtStart = (): Tree => start;
 export function watchHistory() {
     isOn = true;
     // Back from the player's view: the same project goes on with its steps.
-    if (!steps.length || !equal(look(), steps[now].tree)) forgetSteps();
+    const tree = steps.length && look();
+    if (tree && equal(tree, steps[now].tree)) steps[now].tree = tree;
+    else forgetSteps();
 
     const down = () => {
-        // The press may end the writing: what the field still does then belongs to it.
-        if (isWriting()) setTimeout(() => { keep(); field = undefined; });
-        else keep();
+        // A press that ends the writing: what the field still does then belongs to it (left).
+        if (!isWriting()) keep();
         isPressed = isTouched = true;
     };
     const up = () => { isPressed = false; if (dirty.size) wait(); };

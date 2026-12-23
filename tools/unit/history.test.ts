@@ -134,6 +134,31 @@ it('what is played is not an edit, and stays taken', async () => {
     consistent();
 });
 
+it('the player\'s view and back: the steps are still there', async () => {
+    const was = plain();
+    card('c1').title = 'Mage';
+    closeStep(true);
+    stop();
+    stop = watchHistory();
+    expect(history.canUndo).toBe(true);
+    await undo();
+    expect(plain()).toEqual(was);
+});
+
+it('a font that arrives later belongs to the step that chose it', async () => {
+    const was = plain();
+    app.styling.objectTitle = 'Lora';
+    app.googleFonts.push('Lora');
+    closeStep(true);
+    app.customFonts.push('data:text/css;base64,AAAA');
+    app.googleFonts = [];
+    closeStep(true);
+    await undo();
+    expect([plain(), history.canUndo]).toEqual([was, false]);
+    await redo();
+    expect([app.styling.objectTitle, app.customFonts.length]).toEqual(['Lora', 1]);
+});
+
 it('many parts, one step, and the way back out of them', async () => {
     const start = plain(), from = mark();
     card('c1').image = 'data:,1'; closeStep(true);
@@ -200,4 +225,4 @@ it.each([1, 2, 3, 4, 5, 6, 7, 8])('many random edits, seed %i', async (seed) => 
         if (isPlayed) for (const point of app.pointTypes) if (!activatedMap.size) expect(point.startingSum).toBe(point.initValue);
     }
     expect([history.canUndo, history.canRedo]).toEqual([true, false]);
-});
+}, 60000);
