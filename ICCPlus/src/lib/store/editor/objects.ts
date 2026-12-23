@@ -155,8 +155,10 @@ type Priced = Choice | SelectableAddon;
 /** A price of a selected choice can change with it still selected: the old points go back, the new ones are taken.
  *  Not when a discount works on the price, nor for uses below zero. */
 export const canReprice = (obj: Priced, score?: Score) => !obj.isActive || !(score?.discounts?.length || score?.appliedDiscount) && !(isCounted(obj) && obj.multipleUseVariable < 0);
+/** How many times a selected choice has paid this price. */
+export const timesPaid = (obj: Priced, score: Score) => isCounted(obj) ? (score.isActiveMul ?? []).reduce((sum, isOn, use) => sum + (isOn ? score.multiplyByTimes ? use + 1 : 1 : 0), 0) : Number(!!score.isActive);
 function chargeAgain(obj: Priced, score: Score, change: () => void) {
-    const times = isCounted(obj) ? (score.isActiveMul ?? []).reduce((sum, isOn, use) => sum + (isOn ? score.multiplyByTimes ? use + 1 : 1 : 0), 0) : Number(!!score.isActive);
+    const times = timesPaid(obj, score);
     const move = (sign: 1 | -1) => {
         const point = pointTypeMap.get(score.id);
         if (point && times) point.startingSum += sign * times * rounded(point, score.value);

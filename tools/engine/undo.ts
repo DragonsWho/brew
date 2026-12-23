@@ -15,7 +15,7 @@ import type { Choice, Score } from '$core/store/types';
 import { installEditorHooks } from '$lib/store/editor/install';
 import { closeStep, history, mark, redo, undo, watchHistory } from '$lib/store/editor/history.svelte';
 import { addChoice } from '$lib/store/editor/rows';
-import { putPrice, removeChoice, repriceScore, setStart } from '$lib/store/editor/objects';
+import { canReprice, putPrice, removeChoice, repriceScore, setStart } from '$lib/store/editor/objects';
 import { prng } from './random-game.mjs';
 
 const o = JSON.parse(process.env.UNDO_JOB!) as { files: string[]; out: string; clicks: number };
@@ -87,12 +87,14 @@ function differ(x: any, y: any, at = '', out: string[] = []): string[] {
 }
 
 const all = () => [...app.rows].flatMap((row) => row.objects.map((choice) => ({ row, choice })));
+/** Its first price is a number of the author's: not rolled, not counted by a formula. */
+const isPriced = (x: Choice) => !!x.scores.length && !x.scores[0].isRandom && !x.scores[0].useExpression;
 const EDITS: Record<string, (rnd: () => number) => unknown> = {
     'new card': () => { const row = app.rows.at(-1)!; addChoice(row); row.objects.at(-1)!.title = 'New'; },
     'rule of another card': (rnd) => { const c = of(rnd, (x) => !x.isActive); if (c) c.choice.requireds.push({ type: 'id', reqId: 'nothing', required: true, requireds: [] } as never); return c; },
     'another card deleted': (rnd) => { const c = of(rnd, (x) => !x.isActive && !x.addons.some((y) => (y as any).isActive)); if (c) removeChoice(c.row, c.row.objects.indexOf(c.choice)); return c; },
-    'price of another card': (rnd) => { const c = of(rnd, (x) => !x.isActive && !!x.scores.length && !x.scores[0].isRandom); if (c) repriceScore(c.choice, c.choice.scores[0], Number(c.choice.scores[0].value) + 3); return c; },
-    'price of a taken card': (rnd) => { const c = of(rnd, (x) => x.isActive && !!x.scores.length && !x.scores[0].isRandom); if (c) repriceScore(c.choice, c.choice.scores[0] as Score, Number(c.choice.scores[0].value) + 3); return c; },
+    'price of another card': (rnd) => { const c = of(rnd, (x) => !x.isActive && isPriced(x)); if (c) repriceScore(c.choice, c.choice.scores[0], Number(c.choice.scores[0].value) + 3); return c; },
+    'price of a taken card': (rnd) => { const c = of(rnd, (x) => x.isActive && isPriced(x) && canReprice(x, x.scores[0] as Score)); if (c) repriceScore(c.choice, c.choice.scores[0] as Score, Number(c.choice.scores[0].value) + 3); return c; },
     'new price of a taken card': (rnd) => { const c = of(rnd, (x) => x.isActive); if (c && app.pointTypes[0]) putPrice(c.choice, app.pointTypes[0].id, 2); return c; },
     'start of a point': () => { if (app.pointTypes[0]) setStart(app.pointTypes[0], Number(app.pointTypes[0].initValue) + 7); },
 };
@@ -116,11 +118,14 @@ it('undoes', async () => {
             const stop = watchHistory();
             closeStep(true);
             const ids = [...choiceMap.keys()], first = mark(), clicks: [string, boolean][] = [];
+            // What is taken after each click: another price may open or shut a card, from there on it is another play.
+            let path: string[] = [];
             const click = async (id: string, isLess: boolean) => {
                 const at = choiceMap.get(id), c = at?.choice as any;
                 if (!c) return;
                 await settle((c.isSelectableMultiple ? isLess ? selectedOneLess : selectedOneMore : c.isActive ? deselectObject : selectObject)(c, at!.row, { linkedObjects: [] } as never)).catch((e) => { result.error = String(e).slice(0, 100); });
                 closeStep(true);
+                path.push(JSON.stringify([...activatedMap].map(([id, how]) => [id, how.multiple]).sort()));
             };
             const play = async (n: number) => {
                 for (let i = 0; i < n && ids.length; i++) {
@@ -154,13 +159,16 @@ it('undoes', async () => {
                 closeStep(true);
                 if (mark() !== was) {
                     await play(3);
+                    const edited = path;
                     await settle(undo());
                     const seen = brief();
+                    path = [];
                     stop();
                     await settle(initializeApp(readProject(JSON.parse(source)).project));
                     for (const one of clicks) await click(...one);
                     const d = differ(brief(), seen);
-                    if (d.length) result['played on'] = d;
+                    if (d.length && path.join() === edited.join()) result['played on'] = d;
+                    else if (d.length) result.elsewhere = true;
                 }
             }
             stop();

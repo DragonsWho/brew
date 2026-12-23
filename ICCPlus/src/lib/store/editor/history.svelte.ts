@@ -11,7 +11,7 @@ import { talks } from '$core/store/engine/talk';
 import { getSelectedObjectId } from '$core/store/text/labels';
 import type { Choice, Row, SelectableAddon } from '$core/store/types';
 import { listFonts } from './fonts';
-import { isCopy, LISTS, matters, onlyEdit, playNow, putCopies, putPlay, takeCopies, type Play } from './kept-play';
+import { isCopy, LISTS, matters, onlyEdit, onlyPrices, playNow, putCopies, putPlay, takeCopies, type Play } from './kept-play';
 import { renumber } from './objects';
 import { categoryMap } from './state.svelte';
 import { change, equal, isOfGame, read, readRow, readTop, weight, type Tree } from './tree';
@@ -182,7 +182,8 @@ export function closeStep(isAuthor = false) {
 async function restore(cur: Tree, next: Tree, kept: Play | false, lost: Tree[]) {
     isRestoring = true;
     try {
-        const isAgain = !kept && (lost.length > 0 || matters(cur, next));
+        const isPlayed = !kept && (lost.length > 0 || matters(cur, next));
+        const pay = isPlayed && !lost.length ? onlyPrices(cur, next) : undefined, isAgain = isPlayed && !pay;
         let taken = isAgain ? [getSelectedObjectId(), ...lost.map(([id, { multiple }]) => multiple ? `${id}/ON#${multiple}` : id)].filter(Boolean).join(',') : '';
         const places = isAgain ? [...activatedMap.keys()].map((id) => [id, choiceMap.get(id)?.choice] as const) : [];
         const forms = isAgain ? [...app.rows, ...app.backpack].flatMap((row) => [row, ...row.objects]).filter((x) => x.isEditModeOn || x.isSimpleEditMode).map((x) => [x, x.isEditModeOn, x.isSimpleEditMode] as const) : [];
@@ -194,6 +195,7 @@ async function restore(cur: Tree, next: Tree, kept: Play | false, lost: Tree[]) 
         if (isAgain) await cleanActivated(false);
         const copies = kept || isAgain || LISTS.some((name) => cur[name] !== next[name]) ? takeCopies() : [];
         const isMoved = change(app, cur, next);
+        pay?.();
         if (kept) putPlay(kept, next);
         else if (!isAgain) putCopies(copies);
         if (isMoved || copies.length || kept && kept.copies.length) index();

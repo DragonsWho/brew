@@ -42,7 +42,9 @@ that fits:
    fields name, was changed): play is not touched.
 2. It was not played on since the step: each step keeps what play had written into the project before and after it (`Play`), and that is put
    back as it was. A card deleted while it was taken comes back taken.
-3. Else what is taken is taken anew by the functions that open a draft, once before the edit goes and once after; only the difference between
+3. Only amounts of prices differ (`onlyPrices`): the cards that have paid pay the other amount, a discount on it is counted again. Nothing is
+   taken anew.
+4. Else what is taken is taken anew by the functions that open a draft, once before the edit goes and once after; only the difference between
    the two counts (`onlyEdit`), the rest stays as the clicks have left it.
 
 A build code holds what is taken, not in which order, so taking it anew alone changed something in every ninth real game.

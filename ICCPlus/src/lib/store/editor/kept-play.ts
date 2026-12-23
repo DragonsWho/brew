@@ -1,10 +1,14 @@
 // The game being played while the author edits it, as history.svelte.ts keeps it with a step: what play has written into the project,
 // found by comparing it with the author's tree. Put back as it was: a build code says only what is taken, not in which order.
-import { activatedMap, app, tmpActivatedMap } from '$core/store/state/app.svelte';
+import { activatedMap, app, choiceMap, pointTypeMap, tmpActivatedMap } from '$core/store/state/app.svelte';
 import { playRecords, putPlayRecords } from '$core/store/engine/play-state';
+import { expDiscount } from '$core/store/engine/discount';
+import { rounded } from '$core/store/engine/recalculate';
+import { isCounted } from '$core/store/engine/targets';
 import { talks } from '$core/store/engine/talk';
 import type { Row } from '$core/store/types';
 import { PLAYED, STYLE } from '$lib/compat/patch';
+import { timesPaid } from './objects';
 import { copyTree, equal, isObj, type Tree } from './tree';
 
 type Obj = Record<string, any>;
@@ -137,6 +141,39 @@ export function putCopies(copies: Copy[]) {
 const PLAIN = /^(title|text|titleText|debugTitle|image|imageLink|textRules|isPrivateStyling|private\w+|editor\w*|customCSS|custom\w*Fonts|googleFonts|styling|textStyles|beforeText|afterText|name)$/;
 const differ = (cur: Obj, next: Obj) => [...new Set([...Object.keys(cur), ...Object.keys(next)])].filter((key) => cur[key] !== next[key] && !equal(cur[key], next[key]));
 const isPlain = (cur: Obj, next: Obj, but: string[] = []) => differ(cur, next).every((key) => but.includes(key) || PLAIN.test(key));
+
+/** When amounts of prices are all that differs: what is to be done once they are written, each card that has paid pays the other amount.
+ *  Nothing is taken anew, so the order of the clicks does not matter. undefined: there is more to the edit. */
+export function onlyPrices(cur: Tree, next: Tree): (() => void) | undefined {
+    const pairs: [Obj, Obj][] = [], INSIDE: Record<string, string[]> = { rows: ['objects'], backpack: ['objects'], objects: ['scores', 'addons'], addons: ['scores'] };
+    /** The two hold the same things in the same order, and nothing else than amounts differs in them. */
+    const isAlike = (a: Obj, b: Obj, lists: string[]): boolean => isPlain(a, b, lists) && lists.every((key) => {
+        const x = a[key], y = b[key];
+        if (x === y) return true;
+        if (!Array.isArray(x) || !Array.isArray(y) || x.length !== y.length) return false;
+        return x.every((one: Obj, i: number) => {
+            if (one === y[i]) return true;
+            if (key === 'scores') return one.idx === y[i].idx && isPlain(one, y[i], ['value']);
+            if (one.id !== y[i].id) return false;
+            pairs.push([one, y[i]]);
+            return isAlike(one, y[i], INSIDE[key]);
+        });
+    });
+    if (!isAlike(cur, next, [...LISTS]) || LISTS.some((name) => app[name].some(isCopy))) return undefined;
+    const paid: (() => void)[] = [];
+    for (const [a, b] of pairs) for (const [i, was] of listed(a.scores).entries()) {
+        const card = choiceMap.get(a.id)?.choice, score = card?.scores[i];
+        if (was.value === b.scores[i].value || !card?.isActive) continue;
+        const point = score && pointTypeMap.get(score.id), isLess = !!score?.appliedDiscount && !!score.discounts;
+        if (!point || score.isRandom || score.useExpression || Number(score.value) !== Number(was.value) || isCounted(card) && (isLess || card.multipleUseVariable < 0)) return undefined;
+        const amount = () => rounded(point, isLess ? score.discountScore! : score.value), before = amount(), times = timesPaid(card, score);
+        paid.push(() => {
+            if (isLess) expDiscount(point, score);
+            point.startingSum += times * (before - amount());
+        });
+    }
+    return () => paid.forEach((pay) => pay());
+}
 
 type Place = { card: Obj; row: Obj };
 export function matters(cur: Tree, next: Tree): boolean {
