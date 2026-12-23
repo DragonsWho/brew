@@ -21,7 +21,7 @@
                     </button>
                 {/each}
             </div>
-            {#if !isButton}<PicturePlace {kind} template={item.template} onpick={(template) => { remember(); item.template = template; }} />{/if}
+            {#if !isButton}<PicturePlace {kind} template={item.template} onpick={(template) => { item.template = template; }} />{/if}
             <label><span>Picture</span> <input type="range" aria-label="Width of the picture" min="10" max={isBeside ? 90 : 100} value={pictureWidth(sized)} oninput={(e) => setPictureWidth(sized, e.currentTarget.valueAsNumber)} /><output>{pictureWidth(sized)}%</output></label>
             {#if kind === 'row' && !isBeside}<label><span>Text</span> <input type="range" aria-label="Width of the text" min="20" max="100" value={textWidth(sized)} oninput={(e) => setTextWidth(sized, e.currentTarget.valueAsNumber)} /><output>{textWidth(sized)}%</output></label>{/if}
             <label><span>Zoom</span> <input type="range" min="0" max="100" value={Math.log(view.zoom) / Math.log(8) * 100} oninput={(e) => set({ zoom: 8 ** (e.currentTarget.valueAsNumber / 100) })} /></label>
@@ -45,7 +45,7 @@
     import { snackbarVariables } from '$core/store/state/ui.svelte';
     import type { Choice, Row } from '$core/store/types';
     import { clampView, cut, frameIn, keepWhole, moveView, openPicture, WHOLE, wholeOf, type View } from '$lib/store/editor/crop';
-    import { joinSteps, mark, rememberPicture, undoTo } from '$lib/store/editor/paint.svelte';
+    import { holdUndo, joinSteps, mark, undoTo } from '$lib/store/editor/history.svelte';
     import { pictureWidth, setPictureWidth, setTextWidth, textWidth } from '$lib/store/editor/picture-size';
     import PicturePlace from './PicturePlace.svelte';
 
@@ -66,12 +66,6 @@
     let at = img;
     // svelte-ignore state_referenced_locally
     const back = from ? from.step : mark();
-    // svelte-ignore state_referenced_locally
-    let isRemembered = !!from;
-    function remember() {
-        if (!isRemembered) rememberPicture([item, ...alike]);
-        isRemembered = true;
-    }
     const kind = $derived('objects' in item ? 'row' : 'choice');
     const isButton = $derived('objects' in item && item.isButtonRow);
     const isBeside = $derived(item.template === 2 || item.template === 3);
@@ -89,6 +83,7 @@
         return `width:${w}px;height:${h}px;left:${rect.width / 2 - w * view.x}px;top:${rect.height / 2 - h * view.y}px;transform-origin:${view.x * 100}% ${view.y * 100}%;transform:rotate(${view.angle}deg)`;
     });
 
+    onMount(holdUndo); // Cancel is the way back here
     onMount(() => {
         const wasRatio = at.naturalWidth / at.naturalHeight;
         openPicture(src).then((image) => {
@@ -165,7 +160,6 @@
                 left++;
             }
         }
-        remember();
         for (const [to, image] of [[item, result] as const, ...others]) {
             to.image = image;
             if (isForAll) to.template = item.template;

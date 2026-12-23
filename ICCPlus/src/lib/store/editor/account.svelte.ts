@@ -5,8 +5,9 @@ import { app } from '$core/store/state/app.svelte';
 import { AppSchema, removeNulls } from '$core/store/format/schema';
 import { initializeApp } from '$core/store/format/load';
 import { compatSource } from '$lib/compat/session.svelte';
-import { draftHooks, drafts, forgetDraft, gameId, isBefore, keepDraft, newVisit, readDraft, readDrafts, type Draft } from './drafts.svelte';
+import { draftHooks, drafts, forgetDraft, gameId, keepDraft, newVisit, readDraft, readDrafts, type Draft } from './drafts.svelte';
 import { lighten } from './lighten';
+import { toldThisHour } from './versions';
 import { pack, unpack, unzip, zip, type Packed } from './pack';
 
 const SITE = 'https://cyoa.cafe';
@@ -16,7 +17,7 @@ export const site = isLocal ? new URLSearchParams(location.search).get('site') ?
 /** The server gives keys only to the editor on its own subdomains. */
 export const hasAccounts = isLocal ? !!site : location.hostname.endsWith('.cyoa.cafe');
 
-export type AccountDraft = Draft & { rev: number; older: { rev: number; time: number }[] };
+export type AccountDraft = Draft & { rev: number; older: { rev: number; time: number; /** What changed since the one before it. */ what?: string }[] };
 export const account = $state<{ name: string; isOn: boolean; list: AccountDraft[]; time: number; step: string; error: string; /** The account has a newer state of the open game. */ isBehind: boolean }>(
     { name: '', isOn: false, list: [], time: 0, step: '', error: '', isBehind: false });
 
@@ -105,7 +106,8 @@ export function connect() {
 export async function refresh() {
     if (!kept) return;
     try {
-        const { projects, name } = await (await ask('')).json();
+        const { projects, name, history } = await (await ask('')).json();
+        hasHistory = !!history;
         account.list = projects.map(({ game, ...rest }: any) => ({ id: game, ...rest, colors: rest.colors ?? [] }));
         account.name = name;
         checkOpen();
@@ -122,7 +124,7 @@ function checkOpen() {
 async function sendAll() {
     for (const draft of drafts.list) {
         const there = inAccount(draft.id);
-        if (isBefore(draft) || !canGo(draft.id) || waiting.has(draft.id) || kept?.bases[draft.id]?.time === draft.time || there && isNewer(there)) continue;
+        if (!canGo(draft.id) || waiting.has(draft.id) || kept?.bases[draft.id]?.time === draft.time || there && isNewer(there)) continue;
         const project = await readDraft(draft.id);
         if (project) send(draft, project);
     }
@@ -130,21 +132,25 @@ async function sendAll() {
 
 /** A game with its own engine is known by its address and stays in the browser. */
 const canGo = (id: string) => /^[A-Za-z0-9-]{8,64}$/.test(id);
-const waiting = new Map<string, { draft: Draft; project: Blob }>();
+type Turn = { draft: Draft; project: Blob; /** What has changed, for the list of versions. */ what?: string };
+const waiting = new Map<string, Turn>();
 const last = new Map<string, { time: number; doc: string }>();
-const GAP = 60000;
+const MINUTE = 60000;
+/** The server keeps versions of hours, days and weeks (docs/history.md); those of minutes are in the browser. Then it need not hear of every minute. */
+let hasHistory = false;
+const gap = () => hasHistory ? 3 * MINUTE : MINUTE;
 let isSending = false, isOpening = false, timer = 0;
-/** The newest state of each game waits for its turn: a minute after the one before it, at once if asked. */
-function send(draft: Draft, project: Blob, isAsked = false) {
+/** The newest state of each game waits for its turn: a few minutes after the one before it, at once if asked. */
+function send(draft: Draft, project: Blob, isAsked = false, what = '') {
     if (!kept || !canGo(draft.id)) return;
-    waiting.set(draft.id, { draft, project });
+    waiting.set(draft.id, { draft, project, what });
     if (isAsked && last.has(draft.id)) last.get(draft.id)!.time = 0;
     void pump();
 }
 async function pump() {
     clearTimeout(timer);
     if (isSending || !kept) return;
-    const due = (id: string) => (last.get(id)?.time ?? 0) + GAP - Date.now();
+    const due = (id: string) => (last.get(id)?.time ?? 0) + gap() - Date.now();
     const next = [...waiting.values()].sort((a, b) => due(a.draft.id) - due(b.draft.id))[0];
     if (!next) return;
     const wait = due(next.draft.id);
@@ -152,13 +158,13 @@ async function pump() {
     waiting.delete(next.draft.id);
     isSending = true;
     try {
-        await put(next.draft, next.project);
+        await put(next);
         account.error = '';
     } catch (error) {
         if (error instanceof Refused && error.code === 'newer') await refresh();
         else if (error instanceof Refused && error.code === 'slow_down') {
             if (!waiting.has(next.draft.id)) waiting.set(next.draft.id, next);
-            last.set(next.draft.id, { time: Date.now() - GAP + 6000, doc: last.get(next.draft.id)?.doc ?? '' });
+            last.set(next.draft.id, { time: Date.now() - gap() + 6000, doc: last.get(next.draft.id)?.doc ?? '' });
             return;
         }
         else {
@@ -173,7 +179,7 @@ async function pump() {
     }
 }
 
-async function put(draft: Draft, blob: Blob) {
+async function put({ draft, project: blob, what }: Turn) {
     const { id } = draft;
     account.step = 'Saving…';
     const project = JSON.parse(await blob.text());
@@ -184,7 +190,7 @@ async function put(draft: Draft, blob: Blob) {
     account.step = 'Saving…';
     await sendFiles(packed);
     const form = new FormData();
-    form.set('meta', JSON.stringify({ base: kept?.bases[id]?.rev ?? 0, name: draft.name, rows: draft.rows, cards: draft.cards, colors: draft.colors, pics: [...packed.files.keys()] }));
+    form.set('meta', JSON.stringify({ base: kept?.bases[id]?.rev ?? 0, name: draft.name, rows: draft.rows, cards: draft.cards, colors: draft.colors, pics: [...packed.files.keys()], ...hasHistory && { what } }));
     form.set('project', await zip(packed.doc), 'project.gz');
     const { rev, time } = await (await ask(`/game/${id}`, { body: form })).json();
     setBase(id, rev, draft.time);
@@ -233,23 +239,22 @@ async function loadFiles(hashes: string[]) {
     return files;
 }
 
-/** Opens a game from the account; what this browser had of it becomes its last visit. */
-export async function openFromAccount(id: string, rev = inAccount(id)?.rev ?? 0): Promise<true> {
+/** Opens a game from the account; what this browser had of it stays among its versions. `isCopy`: an earlier state, as a game of its own. */
+export async function openFromAccount(id: string, rev = inAccount(id)?.rev ?? 0, isCopy = false): Promise<true> {
     account.step = 'Opening…';
     isOpening = true; // what comes from the account does not go back to it
     try {
         const doc = await unzip(await (await ask(`/game/${id}?rev=${rev}`)).blob());
         const { project, lost } = await unpack(doc, loadFiles);
         await initializeApp(AppSchema.parse(removeNulls(project)));
-        app.editorGameId = id;
-        waiting.delete(id);
+        app.editorGameId = isCopy ? crypto.randomUUID() : id;
         account.isBehind = false;
         account.error = lost ? `${lost} pictures of this draft are missing in the account.` : '';
+        if (isCopy) return true;
+        waiting.delete(id);
         newVisit();
         await keepDraft();
-        // An earlier state counts as a change made now.
-        const newest = inAccount(id)?.rev ?? rev;
-        setBase(id, newest, newest === rev ? drafts.saved : 0);
+        setBase(id, rev, drafts.saved);
         return true;
     } catch (error) {
         if (error instanceof Refused || error instanceof TypeError) throw new Error(explain(error));
@@ -284,8 +289,16 @@ export function watchAccount() {
     if (!hasAccounts) return;
     load();
     void readDrafts().then(refresh).then(sendAll).catch(console.error);
-    draftHooks.onKept = (draft, project, isAsked) => { if (!isOpening && !account.isBehind && !compatSource.value) send(draft, project, isAsked); };
-    const back = () => { if (document.visibilityState === 'visible') void refresh(); };
+    draftHooks.onKept = (draft, project, isAsked) => {
+        const what = toldThisHour(draft.id, draft.time);
+        if (!isOpening && !account.isBehind && !compatSource.value) send(draft, project, isAsked || document.hidden, what);
+    };
+    const back = () => {
+        if (!document.hidden) return void refresh();
+        // The other device may be next.
+        for (const id of waiting.keys()) if (last.has(id)) last.get(id)!.time = 0;
+        void pump();
+    };
     document.addEventListener('visibilitychange', back);
     return () => {
         draftHooks.onKept = undefined;

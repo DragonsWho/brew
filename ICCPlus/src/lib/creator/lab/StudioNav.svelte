@@ -3,6 +3,7 @@
     import { lab, labEnabled, labPanel } from './flags.svelte';
     import { saveToDisk } from '../../store/editor/download';
     import { rowName } from '../../store/editor/labels';
+    import { history, redo, undo } from '../../store/editor/history.svelte';
 
     type Action = { text: string; icon: string; action: () => void };
     let { primary, secondary, focus = $bindable(), onpreview }: {
@@ -40,7 +41,11 @@
         </svg>
     </button>
     <div class="items" inert={!expanded}>
-        <button class="brand" onclick={() => run(() => currentComponent.value = 'appMain')}>CYOA Brew · Home</button>
+        <div class="top">
+            <button class="brand" onclick={() => run(() => currentComponent.value = 'appMain')}>CYOA Brew · Home</button>
+            <button class="back" disabled={!history.canUndo} title="Undo (Ctrl+Z)" aria-label="Undo" onclick={undo}><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3L4 8L9 13M4 8H14a6 6 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+            <button class="back" disabled={!history.canRedo} title="Redo (Ctrl+Shift+Z)" aria-label="Redo" onclick={redo}><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3L20 8L15 13M20 8H10a6 6 0 0 0 0 12" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+        </div>
         {#each primary as item, i}
             <button title={item.text} onclick={() => run(item.action)}>
                 <i class={item.icon}></i>{labels[i]}
@@ -86,7 +91,11 @@
     button:hover { background:#84848f36; }
     i, small { width:20px; font-size:19px; }
     small { font-size:12px; opacity:.75; }
-    .brand { font-weight:700; font-size:16px; margin:0 0 12px; width:auto; color:var(--accent); }
+    .top { display:flex; margin:0 0 12px; }
+    .brand { flex:1; font-weight:700; font-size:16px; width:auto; white-space:nowrap; color:var(--accent); }
+    .top .brand { padding-right:0; }
+    .back { flex:none; justify-content:center; width:30px; padding:0; }
+    .back:disabled { opacity:.35; background:none; }
     h3 { margin:17px 12px 6px; font:650 11px system-ui; letter-spacing:1.3px; text-transform:uppercase; opacity:.8; }
     .outline { overflow:auto; min-height:42px; }
     span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }

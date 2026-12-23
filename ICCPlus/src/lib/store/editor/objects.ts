@@ -75,6 +75,7 @@ export function addScore(obj: Choice | SelectableAddon) {
         afterText: app.defaultAfterPoint,
         showScore: app.defaultUseShowScore
     });
+    scoreSet.add(obj.scores[obj.scores.length - 1].idx);
 }
 const nameOf = (point: PointType) => point.name.trim() || 'points';
 /** The words around a new price. An amount given instead of taken does not say "Cost:". */

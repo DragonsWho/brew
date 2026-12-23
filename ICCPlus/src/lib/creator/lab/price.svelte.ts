@@ -1,6 +1,6 @@
 // What is open next to the cards and the point bar: a price (PriceEditor.svelte), a point type (PointEditor.svelte).
 import { isScoreShown } from '$core/store/engine/requirements';
-import { pointTypeMap } from '$core/store/state/app.svelte';
+import { app, pointTypeMap } from '$core/store/state/app.svelte';
 import type { Choice, PointType, Row, Score } from '$core/store/types';
 import type { CardList } from '$lib/store/editor/deeds';
 import type { Stamp } from '$lib/store/editor/stamps';
@@ -42,5 +42,16 @@ export function openForm(row: Row, choice?: Choice) {
 /** Cards for another card to take or drop, clicked on the page (PickCards.svelte). */
 export const cardPick = $state<{ open: { row: Row; choice: Choice; at: HTMLElement; key: CardList } | undefined }>({ open: undefined });
 export const cardEdit = $state<{ open: { row: Row; choice: Choice; at: HTMLElement } | undefined }>({ open: undefined });
+/** Undo may take away what a panel is open for. An effect; what is looked at is there by object, its id may be half typed. */
+export function closeGone() {
+    const rows = [...app.rows, ...app.backpack], isRow = (row: Row) => rows.includes(row), isCard = (choice: Choice) => rows.some((row) => row.objects.includes(choice));
+    if (rowEdit.open && !isRow(rowEdit.open.row)) rowEdit.open = undefined;
+    if (cardPick.open && !isCard(cardPick.open.choice)) cardPick.open = undefined;
+    if (priceWhen.ask && !priceWhen.ask.choice.scores.includes(priceWhen.ask.base)) priceWhen.ask = undefined;
+    if (cardEdit.open && !isCard(cardEdit.open.choice)) cardEdit.open = undefined;
+    if (form.open && !(form.open.choice ? isCard(form.open.choice) : isRow(form.open.row))) form.open = undefined;
+    if (price.open && !price.open.choice.scores.includes(price.open.score)) price.open = undefined;
+    if (pointEdit.open && !app.pointTypes.includes(pointEdit.open.point)) pointEdit.open = undefined;
+}
 /** Asks the toolbar to put this on the cards that are clicked (InsertTools.svelte). */
 export const stampOn = $state<{ ask: Stamp | undefined }>({ ask: undefined });

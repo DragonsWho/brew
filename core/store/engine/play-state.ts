@@ -16,6 +16,12 @@ export function playSet(kind: Kind, target: any, key: string, value: unknown) {
     else target[key] = value;
 }
 
+/** The value the author has set, whatever play has made of it since. */
+export function beforePlay(kind: Kind, target: any, key: string) {
+    const rec = written.size ? written.get(`${kind}\n${target.id}\n${key}`) : undefined;
+    return rec && rec.last === target[key] ? rec.before : target[key];
+}
+
 /** Puts the values from before play into a copy of the project (in place). */
 export function undoPlay<T>(copy: T): T {
     for (const { kind, id, key, before, last } of written.values()) {

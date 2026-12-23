@@ -275,7 +275,7 @@
 <script lang="ts">
     import { clean } from '$core/store/text/html';
     import { showPlacement } from './lab/placement-motion';
-    import { lab } from './lab/flags.svelte';
+    import { lab, labEnabled } from './lab/flags.svelte';
     import InsertTools from './lab/InsertTools.svelte';
     import PickCards from './lab/PickCards.svelte';
     import PriceEditor from './lab/PriceEditor.svelte';
@@ -315,8 +315,9 @@
     import GamePanel from './lab/GamePanel.svelte';
     import SaveWindow from './lab/SaveWindow.svelte';
     import { watchAccount } from '$lib/store/editor/account.svelte';
+    import { forgetSteps, watchHistory } from '$lib/store/editor/history.svelte';
     import { watchDrafts } from '$lib/store/editor/drafts.svelte';
-    import { cardEdit, cardPick, form, rowEdit } from './lab/price.svelte';
+    import { cardEdit, cardPick, closeGone, form, rowEdit } from './lab/price.svelte';
     import { SvelteSet } from 'svelte/reactivity';
 
     const folded = new SvelteSet<Row>();
@@ -354,7 +355,8 @@
         if (lab('studio') && app.styling.barBackgroundColor === defaultApp.styling.barBackgroundColor) {
             app.styling.barBackgroundColor = '#9DA3AEFF';
         }
-        insertRow(-1, example);
+        void insertRow(-1, example);
+        forgetSteps(); // the game as it starts
     }
 
     // A blank game nobody has colored yet follows the theme of the editor.
@@ -387,12 +389,14 @@
     const studio = $derived(lab('studio') && !useAltMenu.value);
     const saveWindow = $derived(studio && lab('save-window'));
     watchRules();
+    $effect(closeGone);
     // Frames, effects and loose cards reach the player as CSS of the game; games without them are left alone.
     $effect(() => {
         if (!bCreatorMode) return;
         const next = gameCss();
         if (next !== (app.customCSS ?? '')) untrack(() => applyCustomCSS(next));
     });
+    $effect(() => { if (bCreatorMode && (labEnabled || lab('studio'))) return watchHistory(); });
     $effect(() => { if (bCreatorMode && saveWindow) return watchDrafts(); });
     $effect(() => { if (bCreatorMode && saveWindow) return watchAccount(); });
     function saveClosed() {

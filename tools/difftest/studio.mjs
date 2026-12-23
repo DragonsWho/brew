@@ -186,6 +186,14 @@ async function startOfGame(base) {
     await demo.getByRole('dialog', { name: 'Price' }).waitFor();
     await demo.keyboard.type('3');
     assert.deepEqual(await amounts(), [[5, 'not gives'], [3, 'gives']]);
+    await demo.keyboard.press('Enter');
+    await demo.keyboard.press('Control+z');
+    assert.equal((await amounts()).at(-1)[0], 5);
+    await demo.keyboard.press('Control+z');
+    assert.deepEqual(await amounts(), plainPrice);
+    for (const _ of [1, 2]) await demo.keyboard.press('Control+Shift+z');
+    assert.deepEqual(await amounts(), [[5, 'not gives'], [3, 'gives']]);
+    await costs.locator('.price p').first().dblclick();
     await demo.getByRole('button', { name: 'Delete this case' }).click();
     await demo.keyboard.press('Escape');
     assert.deepEqual(await amounts(), plainPrice);
@@ -229,6 +237,11 @@ async function startOfGame(base) {
     await demo.getByRole('button', { name: 'Mark cards' }).click();
     await demo.getByRole('button', { name: 'Only one of Pair' }).click();
     const bans = () => demo.evaluate(() => window.debugApp.rows.flatMap((x) => x.objects).flatMap((x) => x.requireds.filter((req) => req.editorGroup).map((req) => x.id + '-' + req.orRequireds.map((one) => one.reqId))));
+    assert.deepEqual(await bans(), ['gives-mage', 'mage-gives']);
+    // The bans that write themselves are one step with the switch, back and forth.
+    await demo.keyboard.press('Control+z');
+    assert.deepEqual(await bans(), []);
+    await demo.keyboard.press('Control+Shift+z');
     assert.deepEqual(await bans(), ['gives-mage', 'mage-gives']);
     if (process.env.SHOT) await demo.screenshot({ path: process.env.SHOT });
     await demo.getByRole('button', { name: 'Only one of Pair' }).click();
@@ -521,7 +534,7 @@ async function startOfGame(base) {
     await context.close();
 }
 
-/** Drafts keep themselves, the last visit stays beside them, and players get lighter pictures than the author has. */
+/** Drafts keep themselves, earlier states stay as versions, and players get lighter pictures than the author has. */
 async function drafts(base) {
     const context = await browser.newContext({ acceptDownloads: true });
     const page = await context.newPage(), errors = [];
@@ -554,8 +567,9 @@ async function drafts(base) {
     await page.evaluate(() => { window.debugApp.rows[0].title = 'Second'; });
     await window_();
     await drawer.getByRole('button', { name: 'Keep now' }).click();
-    await drawer.getByText(/before the last visit/).waitFor();
-    assert.deepEqual(await drawer.locator('li b').allTextContents(), ['Second', 'First']);
+    await drawer.getByText('Versions of this game').click();
+    await drawer.getByText('Before this visit').waitFor();
+    assert.deepEqual(await drawer.locator('li b').first().textContent(), 'Second');
 
     // A large picture on a card, and a card that needs itself.
     await page.evaluate(() => {
@@ -578,19 +592,80 @@ async function drafts(base) {
     assert.deepEqual(size, [640, 320]);
     assert.equal(await page.evaluate(() => window.debugApp.rows[0].objects[0].image), was);
 
-    // The visit before can be opened; the newer state then stands in its place.
-    await drawer.locator('li', { hasText: 'before the last visit' }).getByRole('button', { name: 'Open' }).click();
+    // What the visit before has left opens as a game of its own; the one it is from stays as it is.
+    await drawer.getByText('Versions of this game').click();
+    await drawer.locator('.versions li', { hasText: 'Before this visit' }).getByRole('button', { name: 'Open' }).click();
     await drawer.waitFor({ state: 'detached' });
     assert.equal(await title(), 'First');
     await window_();
     await drawer.getByRole('button', { name: 'Keep now' }).click();
-    await page.waitForFunction(() => document.querySelectorAll('.drawer li b')[0]?.textContent === 'First');
-    assert.deepEqual(await drawer.locator('li b').allTextContents(), ['First', 'Second']);
+    await page.waitForFunction(() => document.querySelectorAll('.drawer ul:not(.versions ul) li').length === 2);
+    assert.deepEqual(await drawer.locator('ul:not(.versions ul) li b').allTextContents(), ['First', 'Second']);
     await visit();
-    const remove = drawer.getByRole('button', { name: /^Delete/ }).first(); // with its last visit
-    await remove.click();
-    await remove.click();
+    const remove = drawer.getByRole('button', { name: /^Delete/ }).first(); // with its versions
+    for (const left of [1, 0]) {
+        await remove.click();
+        await remove.click();
+        await page.waitForFunction((n) => document.querySelectorAll('.drawer li').length === n, left);
+    }
+    assert.deepEqual(await page.evaluate(() => new Promise((done) => { indexedDB.open('cafeiccVersions').onsuccess = (e) => { const all = e.target.result.transaction('parts').objectStore('parts').count(); all.onsuccess = () => done(all.result); }; })), 0);
     await drawer.getByText('Nothing yet.').waitFor();
+    assert.deepEqual(errors, []);
+    await context.close();
+}
+
+/** Ctrl+Z for everything, by hand: what was done with the mouse and the keyboard comes back in the same steps, and again. */
+async function undoing(base) {
+    const context = await browser.newContext({ viewport: { width: 1400, height: 900 } }), page = await context.newPage(), errors = [];
+    page.setDefaultTimeout(30000);
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.goto(base);
+    await page.getByRole('button', { name: /New project/ }).click();
+    await page.getByRole('button', { name: 'Blank', exact: true }).click();
+    await page.locator('[aria-label="Heading title"][contenteditable=true]').waitFor();
+    const calm = () => page.waitForTimeout(450); // a step is over when nothing has changed for a moment
+    // What the author has made; which cards are taken is play. A field that went and came back stands at another place.
+    await page.evaluate(() => {
+        const PLAY = ['isActive', 'currentChoices', 'startingSum', 'isEditModeOn', 'multipleUseVariable', 'numMultipleTimesMinus'];
+        window.stateOf = () => { const { rows, pointTypes, styling } = window.debugApp; return JSON.stringify([rows, pointTypes, styling], (key, value) => PLAY.includes(key) ? undefined : value && typeof value === 'object' && !Array.isArray(value) ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => a < b ? -1 : 1)) : value); };
+    });
+    const state = () => page.evaluate(() => window.stateOf());
+    const states = [], keep = async () => { await calm(); states.push(await state()); };
+    const card = (at) => page.locator('[data-card]').nth(at);
+    const write = async (at, text) => { await card(at).hover(); await card(at).locator('[aria-label="Choice title"]').click(); await page.locator('[data-card] [contenteditable=true]').waitFor(); await page.keyboard.type(text); await page.keyboard.press('Escape'); };
+    await page.keyboard.type('Classes');
+    // Inside the field the browser's own undo, letter by letter or word by word. A click in it does not end the writing.
+    await page.locator('[aria-label="Heading title"]').click();
+    await page.keyboard.press('Control+z');
+    assert.notEqual(await page.locator('[aria-label="Heading title"]').textContent(), 'Classes');
+    await page.keyboard.press('Control+Shift+z');
+    assert.equal(await page.locator('[aria-label="Heading title"]').textContent(), 'Classes');
+    await page.keyboard.press('Escape');
+    await keep();
+    for (const [at, name] of ['Mage', 'Rogue', 'Knight'].entries()) { await write(at, name); await keep(); }
+    await useTool(page.locator('[data-card-tools]').nth(1), /Delete/);
+    await keep();
+    assert.equal(await page.evaluate(() => window.debugApp.rows[0].objects.length), 5);
+    // A take is no step, and it is still taken after an undo.
+    await card(0).click({ position: { x: 6, y: 6 } });
+    await calm();
+    assert.equal(await state(), states.at(-1));
+    assert.ok(await page.evaluate(() => window.debugApp.rows[0].objects[0].isActive));
+    const walk = async (keys, from, to) => {
+        for (let at = from; at !== to;) { await page.keyboard.press(keys); at += Math.sign(to - from); await page.waitForFunction((want) => window.stateOf() === want, states[at]); }
+    };
+    await page.keyboard.press('Control+z');
+    await page.getByText('Undone: “Rogue” deleted').waitFor();
+    await page.keyboard.press('Control+y');
+    await page.getByText('Redone: “Rogue” deleted').waitFor();
+    await walk('Control+z', states.length - 1, 0);
+    assert.ok(await page.evaluate(() => window.debugApp.rows[0].objects[0].isActive));
+    await walk('Control+Shift+z', 0, states.length - 1);
+    // The menu has them too, for those without a keyboard.
+    await page.getByRole('button', { name: 'Menu', exact: true }).hover();
+    await page.getByRole('navigation').getByRole('button', { name: 'Undo', exact: true }).click();
+    await calm();
+    assert.equal(await state(), states.at(-2));
     assert.deepEqual(errors, []);
     await context.close();
 }
@@ -598,7 +673,7 @@ async function drafts(base) {
 /** Two devices and one account: a draft goes there with lighter pictures and opens on the other one, a newer state is never written
  *  over, and what a closed page did not send is sent by the next one. The server here is a stand-in; the real one has its own tests. */
 async function accounts(base) {
-    const site = 'http://account.test', games = new Map(), pics = new Map(), errors = [];
+    const site = 'http://account.test', games = new Map(), pics = new Map(), errors = [], docs = new Map();
     let isDown = false;
     const answer = async (route) => {
         const request = route.request(), path = new URL(request.url()).pathname.replace('/api/custom/cyoa-projects', ''), headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
@@ -617,7 +692,7 @@ async function accounts(base) {
             tell({ type: 'cyoa-publish-ready' });
         </script>` });
         const game = path.split('/game/')[1];
-        if (path === '') return json({ name: 'Ann', projects: [...games].map(([id, { doc, ...rest }]) => ({ game: id, ...rest })) });
+        if (path === '') return json({ name: 'Ann', history: true, projects: [...games].map(([id, { doc, ...rest }]) => ({ game: id, ...rest })) });
         if (path === '/pics/missing') return json({ missing: request.postDataJSON().hashes.filter((hash) => !pics.has(hash)) });
         if (path === '/pics/put') {
             for (const file of (await form()).getAll('pic')) pics.set(file.name, Buffer.from(await file.arrayBuffer()));
@@ -628,10 +703,12 @@ async function accounts(base) {
             size.writeUInt32BE(pics.get(hash).length);
             return [Buffer.from(hash), size, pics.get(hash)];
         })) });
-        if (request.method() === 'GET') return route.fulfill({ headers, body: games.get(game).doc });
+        if (request.method() === 'GET') return route.fulfill({ headers, body: docs.get(`${game} ${new URL(request.url()).searchParams.get('rev')}`) });
         const data = await form(), meta = JSON.parse(data.get('meta')), rev = games.get(game)?.rev ?? 0;
         if (meta.base !== rev) return json({ code: 'newer', rev }, 409);
-        games.set(game, { doc: Buffer.from(await data.get('project').arrayBuffer()), rev: rev + 1, time: Date.now(), bytes: 1000, rows: meta.rows, cards: meta.cards, colors: meta.colors, name: meta.name, older: [] });
+        const { what: whatWas, time: timeWas, older = [] } = games.get(game) ?? {}, doc = Buffer.from(await data.get('project').arrayBuffer());
+        docs.set(`${game} ${rev + 1}`, doc);
+        games.set(game, { doc, what: meta.what, rev: rev + 1, time: Date.now(), bytes: 1000, rows: meta.rows, cards: meta.cards, colors: meta.colors, name: meta.name, older: rev ? [...older, { rev, time: timeWas - 864e5, what: whatWas }] : [] });
         return json({ rev: rev + 1, time: Date.now(), bytes: 1000 });
     };
     const device = async () => {
@@ -712,6 +789,17 @@ async function accounts(base) {
     isDown = false;
     await b.go();
     await inAccount(['Fourth', 'Third']);
+    // An earlier state that only the account has, by what was done then; it opens as a game of its own.
+    await b.start(/Open project/);
+    await b.open();
+    await b.keep('Fifth');
+    await inAccount(['Fifth', 'Third']);
+    await b.drawer.getByText('Versions of this game').click();
+    await b.drawer.locator('.versions li', { hasText: 'text of row “Second”' }).last().getByRole('button', { name: 'Open' }).click();
+    await b.drawer.waitFor({ state: 'detached' });
+    assert.equal(await b.title(), 'Second');
+    await b.keep('Sixth');
+    await inAccount(['Fifth', 'Third', 'Sixth']);
     assert.deepEqual(errors, []);
     await Promise.all([a.page.context().close(), b.page.context().close()]);
 }
@@ -726,10 +814,11 @@ try {
     assert.equal(await page.locator('.studio-home').count(), 0);
 
     url.search = 'lab=studio&without=new-page,demo-game,page-tools,features-panel,save-window'; // these start in startOfGame
-    const start = startOfGame(url.origin + url.pathname), keeping = drafts(url.origin + url.pathname), sharing = accounts(url.origin + url.pathname);
+    const start = startOfGame(url.origin + url.pathname), keeping = drafts(url.origin + url.pathname), sharing = accounts(url.origin + url.pathname), taking = undoing(url.origin + url.pathname);
     start.catch(() => {}); // told at the end
     keeping.catch(() => {});
     sharing.catch(() => {});
+    taking.catch(() => {});
     await page.goto(url.href);
     const menu = page.getByRole('button', { name: 'Menu', exact: true });
     await page.getByRole('button', { name: 'Dark theme' }).click();
@@ -1386,6 +1475,7 @@ try {
     await start;
     await keeping;
     await sharing;
+    await taking;
     assert.deepEqual(errors, []);
     console.log('same 1, DIFF 0; Studio walk-through passed');
 } catch (error) {

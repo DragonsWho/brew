@@ -36,7 +36,7 @@
 <script lang="ts">
     import { app } from '$core/store/state/app.svelte';
     import { againTask, lookTask, readLook, skinProblems } from '$lib/store/editor/agent';
-    import { joinSteps, mark, paintOver, wearSkin, type Values } from '$lib/store/editor/paint.svelte';
+    import { paintOver, wearSkin, type Values } from '$lib/store/editor/paint.svelte';
     import { paletteStyle, problems, readPalette } from '$lib/store/editor/palette';
     import { textFonts } from '$lib/store/editor/state.svelte';
     import { useFonts } from '$lib/store/editor/fonts';
@@ -81,7 +81,7 @@
         error = done = '';
         if (!answer.trim()) return;
         try {
-            const { palette, fonts, corners, skin, without = [] } = readLook(answer), before = mark();
+            const { palette, fonts, corners, skin, without = [] } = readLook(answer);
             const known = [...textFonts], next = { ...readPalette(app.styling), ...(palette.title ? { rowTitle: undefined } : {}), ...palette };
             const values: Values = Object.keys(palette).length ? paletteStyle(next, app.styling) : {};
             useFonts([fonts.title, fonts.text].filter((name) => name && !known.includes(name)) as string[]);
@@ -95,7 +95,6 @@
                 for (const part of without) delete all[part];
                 wearSkin(all as Skin);
             }
-            joinSteps(before);
             const left = Object.keys(palette).length ? problems(next).length : 0;
             done = left ? `Done, but ${left === 1 ? 'one thing is' : left + ' things are'} hard on the eyes: see Palette.` : 'Done. Undo takes it back.';
             if (skin || sheet) setTimeout(draw, 400); // after the page wears it

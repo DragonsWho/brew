@@ -4,7 +4,8 @@
 import { app, wordMap } from '$core/store/state/app.svelte';
 import type { Addon, Choice, Row, Score } from '$core/store/types';
 import { addPoint, addPrice, editWords, insertAddons, setStart } from '$lib/store/editor/objects';
-import { forgetSteps, paintOver } from '$lib/store/editor/paint.svelte';
+import { forgetSteps } from '$lib/store/editor/history.svelte';
+import { paintOver } from '$lib/store/editor/paint.svelte';
 import { nameIds } from '$lib/store/editor/readable-ids';
 import { addChoice, createNewRow } from '$lib/store/editor/rows';
 import { wordsFor } from '$lib/store/editor/requirements';

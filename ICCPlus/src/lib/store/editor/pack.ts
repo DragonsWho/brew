@@ -23,20 +23,34 @@ function texts(node: any, take: (text: string, put: (text: string) => void) => v
     }
 }
 
-/** Changes `project`. */
-export async function pack(project: any): Promise<Packed> {
-    const places = new Map<string, ((text: string) => void)[]>(), files = new Map<string, Blob>();
-    texts(project, (text, put) => {
-        if (text.length < LEAST || !/^data:(image|audio)\/[\w.+-]+;base64,/.test(text.slice(0, 60))) return;
-        places.set(text, [...places.get(text) ?? [], put]);
-    });
+const isFile = (text: string) => text.length >= LEAST && /^data:(image|audio)\/[\w.+-]+;base64,/.test(text.slice(0, 60));
+/** The pictures and sounds in a project, as they stand there. */
+export function filesIn(project: any) {
+    const urls = new Set<string>();
+    texts(project, (text) => { if (isFile(text)) urls.add(text); });
+    return urls;
+}
+/** Takes the files out of `project`: it is changed. Those in `known` (a file as it stands in the project → its hash) are not read again. */
+export async function takeOut(project: any, known?: Map<string, string>) {
+    const places = new Map<string, ((text: string) => void)[]>(), files = new Map<string, Blob>(), hashes = new Map<string, string>();
+    texts(project, (text, put) => { if (isFile(text)) places.set(text, [...places.get(text) ?? [], put]); });
     for (const [url, puts] of places) {
-        let data;
-        try { data = bytesOf(url); } catch { continue; } // not base64 after all
-        const type = url.slice(5, url.indexOf(';')), hash = await hashOf(data);
-        files.set(hash, new Blob([data], { type }));
+        const type = url.slice(5, url.indexOf(';'));
+        let hash = known?.get(url);
+        if (!hash) {
+            let data;
+            try { data = bytesOf(url); } catch { continue; } // not base64 after all
+            hash = await hashOf(data);
+            files.set(hash, new Blob([data], { type }));
+        }
+        hashes.set(url, hash);
         for (const put of puts) put(`pic:${hash}:${type}`);
     }
+    return { files, hashes };
+}
+/** Changes `project`. */
+export async function pack(project: any): Promise<Packed> {
+    const { files } = await takeOut(project);
     return { doc: JSON.stringify(project), files };
 }
 

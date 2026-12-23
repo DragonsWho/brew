@@ -1,8 +1,7 @@
-import { app, choiceMap, groupMap, rowMap } from '$core/store/state/app.svelte';
+import { app, choiceMap, groupMap } from '$core/store/state/app.svelte';
 import { dlgVariables } from '$core/store/state/ui.svelte';
 import { copyOf, insertChoice, insertRow, moveChoices, removeChoice, removeRow } from '$lib/store/editor/objects';
 import { openMenu, showSnack } from '$lib/store/editor/ui-misc';
-import { rememberEdit } from '$lib/store/editor/paint.svelte';
 import { clearClipboard, leftOut } from '$lib/store/editor/clipboard';
 import { foreignId, settle, shareClip } from '$lib/store/editor/shared-clip';
 import { exportData } from '$lib/store/editor/import-export';
@@ -18,28 +17,20 @@ export function rowContext(e: MouseEvent, row: Row, num: number) {
     });
 }
 
-const keepId = (id: string) => id;
-/** Copies are taken back, what was removed comes back with its id: requirements that name it are whole again. */
 export function cloneChoice(row: Row, choice: Choice, at: number) {
-    const copy = insertChoice(row, choice, at);
-    rememberEdit(() => { const now = choiceMap.get(copy.id); if (now) removeChoice(now.row, now.row.objects.findIndex((x) => x.id === copy.id)); });
+    insertChoice(row, choice, at);
 }
 function dropChoice(row: Row, at: number) {
-    const was = copyOf(row.objects[at]), id = row.id;
     removeChoice(row, at);
-    rememberEdit(() => { const now = rowMap.get(id); if (now && !choiceMap.has(was.id)) insertChoice(now, was, Math.min(at, now.objects.length), keepId); });
     showSnack('Deleted. Ctrl+Z brings it back.');
 }
 function dropRow(list: Row[], at: number) {
-    const was = copyOf(list[at]);
     removeRow(list, at);
-    rememberEdit(() => { if (!rowMap.has(was.id)) insertRow(list, was, Math.min(at, list.length), keepId); });
     showSnack('Deleted. Ctrl+Z brings it back.');
 }
 
 export function cloneRow(row: Row, num: number, list = app.rows) {
-    const copy = insertRow(list, row, num + 1);
-    rememberEdit(() => { const at = list.findIndex((x) => x.id === copy.id); if (at >= 0) removeRow(list, at); });
+    insertRow(list, row, num + 1);
     if (!lab('demo-game')) return;
     app.tmpRow = [copyOf(row)]; // and for another tab
     shareClip('tmpRow', app.tmpRow);

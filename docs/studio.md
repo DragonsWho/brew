@@ -141,8 +141,8 @@ The test uses a fresh browser context and a generated example. It needs no catal
 36. Design in the menu is the brush (`design-in-paint`): spacing and "Same height" on the clicked card or page; the twelve old dialogs
     under "Every detail".
 37. Save / Load is a panel (`save-window`, `SaveWindow.svelte`). Drafts (`store/editor/drafts.svelte.ts`) keep themselves: one a game
-    (`app.editorGameId`; a game with its own engine by its address, so its file gets nothing new) plus the state before this visit
-    (`/before`). Written a minute after a change, five for games over 8 MB, on leaving the page and by Ctrl+S; the open game is kept before
+    (`app.editorGameId`; a game with its own engine by its address, so its file gets nothing new); its earlier states are versions
+    ([history.md](history.md)). Written a minute after a change, five for games over 8 MB, on leaving the page and by Ctrl+S; the open game is kept before
     another one takes its place; the demo only when asked. `Place` is the interface a server would implement.
 38. Lighter pictures (`store/editor/lighten.ts`, `lighten.worker.ts`): only the copy given to players. Width = 1.5 × the place on a 1920
     page, at least 640; patterns keep their size; GIF, animated WebP / PNG, SVG and AVIF stay; so does a picture that would not get 10 %
@@ -209,3 +209,5 @@ The test uses a fresh browser context and a generated example. It needs no catal
     the others". `only-one.ts` writes it again when the group changes (an effect in InsertTools); it never writes where nothing changed.
 50. **Memory.** "Remembers [met the witch]" is a point type with `editorMemory` that the player never sees, and a price of -1. `{if met the witch: …}`
     asks for at least 1. The functions are in `deeds.ts`.
+51. Ctrl+Z for everything and versions of a game ([history.md](history.md)): `store/editor/history.svelte.ts` watches each card, row and field, so
+    no place has to tell of its edits; `versions.ts` keeps what every save leaves. Undo and redo stand in the menu and in the look panel.

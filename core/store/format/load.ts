@@ -207,4 +207,5 @@ export async function initializeApp(tempApp: any) {
     app.version = appVersion;
 
     await finishLoad();
+    appHooks.onProjectLoaded?.();
 }

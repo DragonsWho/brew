@@ -17,7 +17,8 @@
         {:else}
             <b>Look of the game</b>
         {/if}
-        <button class="undo" disabled={!canUndo()} title="Undo (Ctrl+Z)" aria-label="Undo" onclick={undo}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6L4 11L9 16M4 11H14a6 6 0 0 1 0 12" transform="translate(0 -3)"/></svg></button>
+        <button class="undo" disabled={!history.canUndo} title="Undo (Ctrl+Z)" aria-label="Undo" onclick={undo}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6L4 11L9 16M4 11H14a6 6 0 0 1 0 12" transform="translate(0 -3)"/></svg></button>
+        <button class="undo" disabled={!history.canRedo} title="Redo (Ctrl+Shift+Z)" aria-label="Redo" onclick={redo}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6L20 11L15 16M20 11H10a6 6 0 0 0 0 12" transform="translate(0 -3)"/></svg></button>
         <button class="done" onclick={() => paint.on = false}>Done</button>
     </header>
     <div class="body">
@@ -88,7 +89,7 @@
             {#if framed}<button class="all" onclick={() => { at = undefined; room = 'frames'; }}>Frame: {(app.editorSkin as Skin).name}</button>{/if}
             <button class="all" onclick={() => dialog = part}>All settings</button>
         {:else}
-            {#if app.rows.some((row) => row.isPrivateStyling || row.objects.some((choice) => choice.isPrivateStyling)) && canUndo()}
+            {#if app.rows.some((row) => row.isPrivateStyling || row.objects.some((choice) => choice.isPrivateStyling)) && history.canUndo}
                 <p class="own">Some rows or cards keep a look of their own. <button onclick={() => dropOwn(app.rows.flatMap((row) => [row, ...row.objects]).filter((item) => item.isPrivateStyling))}>Repaint them too</button></p>
             {/if}
             {#if room === 'looks'}
@@ -140,7 +141,8 @@
     import { checkRequirements } from '$core/store/engine/requirements';
     import type { Choice, Row } from '$core/store/types';
     import { contrast, hexOf } from '$lib/store/editor/color';
-    import { canUndo, dropOwn, exceptions, paintOver, scopeOf, styleFor, undo, type Place, type Scope, type Values } from '$lib/store/editor/paint.svelte';
+    import { history, redo, undo } from '$lib/store/editor/history.svelte';
+    import { dropOwn, exceptions, paintOver, scopeOf, styleFor, type Place, type Scope, type Values } from '$lib/store/editor/paint.svelte';
     import { textFonts } from '$lib/store/editor/state.svelte';
     import AppBackground from '../Design/AppBackground.svelte';
     import AppChoiceDesign from '../Design/AppChoiceDesign.svelte';
@@ -360,9 +362,6 @@
             else if (at) at = undefined;
             else if (room !== 'palette') room = 'palette';
             else paint.on = false;
-        } else if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ' && !(e.target as Element).closest('input:not([type=range]), textarea')) {
-            e.preventDefault();
-            undo();
         }
     }
 

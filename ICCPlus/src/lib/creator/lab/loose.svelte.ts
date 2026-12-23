@@ -2,7 +2,6 @@
 import { tick } from 'svelte';
 import type { Choice, Row } from '$core/store/types';
 import { freeOf, type Free } from '$lib/store/editor/free';
-import { rememberPlace } from '$lib/store/editor/paint.svelte';
 import { addChoice } from '$lib/store/editor/rows';
 
 export const cardOn = (choice: Choice) => document.querySelector<HTMLElement>(`[data-place-row] [data-card="${CSS.escape(choice.id)}"]`);
@@ -19,14 +18,12 @@ export function letLoose(row: Row, choices: Choice[]) {
     const field = fieldOf(row);
     if (!field) return;
     const { rect, unit } = field;
-    rememberPlace([row, ...choices]);
     // First all are measured: each that leaves lets the others move up.
     const places = choices.filter((choice) => !freeOf(choice)).map((choice) => [choice, (boxOf(choice) ?? cardOn(choice))?.getBoundingClientRect()] as const);
     for (const [choice, box] of places) if (box) choice.editorFree = { x: (box.left - rect.left) / unit, y: (box.top - rect.top) / unit, w: box.width / unit, text: 16 / unit, layer: 1 } satisfies Free;
     void fitHeight(row);
 }
 export function putBack(row: Row, choices: Choice[]) {
-    rememberPlace([row, ...choices]);
     for (const choice of choices) delete choice.editorFree;
     if (row.objects.some((choice) => freeOf(choice))) void fitHeight(row);
     else delete row.editorFree;

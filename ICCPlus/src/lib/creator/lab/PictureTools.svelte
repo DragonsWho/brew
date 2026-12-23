@@ -1,5 +1,5 @@
 <!-- Pictures of rows and cards on the page: edges to drag, a file to drop, a button that opens the frame (PictureFrame.svelte). -->
-<svelte:window onpointermove={move} onpointerup={drop} onpointercancel={drop} onscrollcapture={scrolled} ondblclick={open} onkeydown={keys}
+<svelte:window onpointermove={move} onpointerup={drop} onpointercancel={drop} onscrollcapture={scrolled} ondblclick={open}
     ondragover={dragOver} ondragleave={(e) => { if (!e.relatedTarget) landing = undefined; }} ondropcapture={receive} />
 {#if frame}
     {#key frame}<PictureFrame {...frame} find={() => pictureOf(frame!.item)} onreplace={(file) => put(frame!, file)} onclose={() => frame = undefined} />{/key}
@@ -34,7 +34,8 @@
     import { tick } from 'svelte';
     import { app, choiceMap } from '$core/store/state/app.svelte';
     import type { Choice, Row } from '$core/store/types';
-    import { canUndo, joinSteps, mark, paintOver, rememberPicture, undo } from '$lib/store/editor/paint.svelte';
+    import { joinSteps, mark } from '$lib/store/editor/history.svelte';
+    import { paintOver } from '$lib/store/editor/paint.svelte';
     import { bareHeading, isWholeRow, setPictureWidth, pictureWidth } from '$lib/store/editor/picture-size';
     import { lab } from './flags.svelte';
     import PictureFrame from './PictureFrame.svelte';
@@ -129,12 +130,6 @@
         const hit = lab('picture-frame') && !frame && e.target instanceof Element ? find(e.target) : undefined;
         if (hit?.img) frame = { item: hit.item, row: hit.row, img: hit.img };
     }
-    function keys(e: KeyboardEvent) {
-        if (frame || !(e.ctrlKey || e.metaKey) || e.shiftKey || e.code !== 'KeyZ' || (e.target as Element).closest('input, textarea, select, [contenteditable=true], .mdc-dialog') || !canUndo()) return;
-        e.preventDefault();
-        undo();
-        found = undefined;
-    }
 
     // A file from the computer lands on a card or on a heading.
     const hasFile = (e: DragEvent) => lab('picture-drop') && !document.querySelector('.mdc-dialog--open') && !!e.dataTransfer?.types.includes('Files');
@@ -171,7 +166,6 @@
             reader.readAsDataURL(file);
         });
         const from = frame?.from ?? { step: mark() };
-        rememberPicture([to.item]);
         to.item.image = image;
         delete (to.item as { imageLink?: string }).imageLink;
         if (!frame && isRow(to.item) && to.item.title === '' && app.editorReadableIds) bareHeading(to.item);

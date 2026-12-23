@@ -11,6 +11,8 @@ export const appHooks: {
     shortcut?: (e: KeyboardEvent) => void;
     // initializeApp, previous project being dropped (editor: clear categories).
     onProjectReset?: () => void;
+    // initializeApp, everything is in place (editor: the history of edits begins here).
+    onProjectLoaded?: () => void;
     // initializeApp, before the project's fonts are loaded (editor: reset the font picker list).
     onFontsReset?: () => void;
     // initializeApp, for each google font of the project (editor: add it to the font picker list).
