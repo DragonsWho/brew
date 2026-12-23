@@ -10,8 +10,11 @@
     <ViewSelectDialog open onclose={() => (dlgVariables.currentDialog = 'none')} submit={dlgVariables.func} changeNum={dlgVariables.choice.multipleUseVariable} minVal={dlgVariables.choice.numMultipleTimesMinus} maxVal={dlgVariables.choice.numMultipleTimesPluss} />
 {/if}
 
+<TextTip />
+
 <script lang="ts">
     // Dialogs the engine opens during play: a word or an answer, an image upload, a warning, "how many times".
+    import TextTip from './TextTip.svelte';
     import ImageUpload from '../store/ImageUpload.svelte';
     import DlgCommon from '../viewer/DlgCommon.svelte';
     import ViewSelectDialog from './ViewSelectDialog.svelte';

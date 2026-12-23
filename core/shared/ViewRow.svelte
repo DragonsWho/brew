@@ -84,6 +84,7 @@
     import { getStyling, hexToRgba } from '../store/styling/styling';
     import { checkRequirements } from '../store/engine/requirements';
     import { replaceText } from '../store/text/words';
+    import { shownText } from '$core/store/text/living';
     import { selectUpdateScore } from '../store/engine/recalculate';
     import { selectedOneMore, selectedOneLess, deselectObject, selectObject } from '../store/engine/select';
     import { activateTempChoices } from '../store/engine/selection-queue';
@@ -106,8 +107,8 @@
     let isButtonPressable = $derived(row.onlyIfNoChoices && row.currentChoices !== 0);
     // In a game started in this editor an empty heading shows where it will be.
     let isBlank = $derived(!!edit && !!app.editorReadableIds && row.titleText === '' && !row.image && !row.isButtonRow);
-    let rowTitleKey = $derived(replaceText(row.title));
-    let rowTextKey = $derived(replaceText(row.titleText));
+    let rowTitleKey = $derived(shownText(replaceText(row.title), row.textRules));
+    let rowTextKey = $derived(shownText(replaceText(row.titleText), row.textRules));
 
     let rowBackground = $derived.by(() => {
         const s = rowStyle;

@@ -14,6 +14,7 @@ import { deselectMissingReq, selectEffectProc, selectHideContent } from './effec
 import { countsInRow } from './select';
 import { duplicateRow } from '../editing/rows';
 import { type AnyChoice, isCounted, listed } from './targets';
+import { readTalkEntry } from './talk';
 
 // Build code: stored random score values of one choice, "<score index>:<value>" joined by /AND#.
 // A bad index is skipped, a bad value reads as 0.
@@ -419,6 +420,7 @@ export async function activateProc(str: string) {
     const actList = new Set(strList.map(item => item.split('/ON#')[0]));
 
     for (let i = 0; i < strList.length; i++) {
+        if (readTalkEntry(strList[i])) continue;
         const rStr = strList[i].split('/RP#');
 
         if (rStr.length > 1) {

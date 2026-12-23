@@ -690,6 +690,10 @@ export type MDObject = {
 export type Choice = {
     /** Editor only: where the card is if it was let loose from the grid (free.ts); the player gets it as customCSS. */
     editorFree?: object,
+    /** Conditions and effects that the texts name (text/living.ts, engine/talk.ts). */
+    textRules?: TextRule[],
+    /** A conversation (engine/talk.ts). */
+    talk?: string,
     [key: string]: any,
     id: string,
     index: number,
@@ -722,7 +726,9 @@ export type Choice = {
     addonJustify?: string,
     linkedObjects?: string[]
 } & ChoiceFunc;
+export type TextRule = { id: string; name?: string; requireds: Requireds[]; /** What a {take} of a conversation takes. */ activateThisChoice?: string };
 export type Row = {
+    textRules?: TextRule[],
     /** Editor only: how high the row is when its cards are let loose, percent of its width. */
     editorFree?: { height?: number, isFixed?: boolean },
     [key: string]: any,
@@ -1073,6 +1079,8 @@ export type App = {
     editorGameId?: string,
     /** Editor only: the frames and effects of the game (skin.ts); what the player sees of them is in customCSS. */
     editorSkin?: object,
+    /** Editor only: the author's text styles; the page gets them as CSS. */
+    textStyles?: object[],
     /** Editor only: how the palette of the game was made (palette.ts). */
     editorPalette?: { main: string, turns: number[], mood: string, isDark: boolean, strength: number, order: number, kept: Record<string, string> },
     variables: Variable[],

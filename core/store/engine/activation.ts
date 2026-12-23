@@ -15,9 +15,11 @@ import { clearStyles, deselectHideContent, deactivateSelf } from './effects';
 import { type AnyChoice, discountedBy, inGroup, named } from './targets';
 import { deselectQue, selectedOneMore, selectedOneLess, selectObject, deselectObject } from './select';
 import { activateProc } from './load-build';
+import { talks } from './talk';
 
 export async function cleanActivated(isReset: boolean = true) {
     const autoActiveSet = new Set<string>();
+    talks.clear();
 
     function deselectProc(cChoice: AnyChoice) {
         delete cChoice.activatedRandom;

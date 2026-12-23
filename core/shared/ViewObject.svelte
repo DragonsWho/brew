@@ -115,6 +115,10 @@
 {/snippet}
 
 {#snippet choiceText()}
+    {@render words()}
+    {#if choice.talk && !row.objectTextRemoved}<div style={objectText}><Talk {choice} {isEnabled} /></div>{/if}
+{/snippet}
+{#snippet words()}
     {#if edit && !row.objectTextRemoved}
         <p class="mb-0" style={objectText}>{@render edit.text('text')}</p>
     {:else if choice.text !== '' && !row.objectTextRemoved}
@@ -213,6 +217,8 @@
 	import { getStyling, hexToRgba, closestByClassPrefix } from '../store/styling/styling';
 	import { checkRequirements } from '../store/engine/requirements';
 	import { replaceText } from '../store/text/words';
+    import { shownText } from '$core/store/text/living';
+    import Talk from './Talk.svelte';
 	import { selectObject, deselectObject, selectedOneMore, selectedOneLess } from '../store/engine/select';
     import { tooltip } from '../custom/tooltip/store.svelte';
     
@@ -282,10 +288,10 @@
     let scoreText = $derived(css(textCss(textStyle, 'scoreText', lookColor(filterStyle, look, 'SText'))));
     let objectImage = $derived(imageCss(objectImageStyle, 'object', row.objectImgObjectFillHeight, lookColor(filterStyle, look, 'ImgBorder')));
     let oriTitleKey = $derived(replaceText(oriRow.title !== '' ? oriRow.title : oriRow.debugTitle || ''));
-    let choiceTitleKey = $derived(replaceText(choice.title));
+    let choiceTitleKey = $derived(shownText(replaceText(choice.title), choice.textRules));
     /** A title alone, like "Next": a skin gives it a frame of its own (editor: skin.ts). */
-    let isSmall = $derived(!!app.editorSkin && !choice.text && !choice.image && !choice.scores?.length && !choice.addons?.length);
-    let choiceTextKey = $derived(replaceText(choice.text));
+    let isSmall = $derived(!!app.editorSkin && !choice.text && !choice.talk && !choice.image && !choice.scores?.length && !choice.addons?.length);
+    let choiceTextKey = $derived(shownText(replaceText(choice.text), choice.textRules));
     let multiChoiceCounter = $derived.by(() => {
         if (choice.showMulInAddon) return false;
         if (choice.hideMultipleCounter) return isEnabled;
@@ -364,6 +370,7 @@
         if (row.isInfoRow) return;
 
         const target = e && e.target ? e.target as HTMLElement : null
+        if (target?.closest('.talk')) return;
         const origRow = ownRow(row, choice.id);
 
         options.isOverDlg = false;

@@ -1,3 +1,4 @@
+import { talkEntries } from '../engine/talk';
 import { plainText } from './html';
 import { type Requireds, type PointType, type Row, type ChoiceMap, type Group, type Variable, type Word, type RowDesignGroup, type ObjectDesignGroup, type GlobalRequirement } from '../types';
 import { type SvelteMap } from 'svelte/reactivity';
@@ -19,7 +20,7 @@ export function getSelectedObjectId() {
         }
     }
 
-    return result.join(',');
+    return [...result, ...talkEntries()].join(',');
 }
 function choiceEntry(id: string, choice: ChoiceMap['choice'], multiple: number) {
     const isSingle = multiple === 0;
