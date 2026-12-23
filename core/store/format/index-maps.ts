@@ -3,8 +3,13 @@
 import { pointTypeMap, rowMap, choiceMap, groupMap, globalReqMap, wordMap, variableMap, rowDesignMap, objectDesignMap, scoreSet, app } from '../state/app.svelte';
 import { generateId, checkDupId } from '../text/labels';
 
+// Written by no engine before ICC Plus 1.x began to read "not shown" together with the id: shown when the id is taken.
+// Before, points with an id waited for it whatever the switch said, and "not shown" meant never.
+const LATER = ['defaultSelReq', 'googleFonts', 'objectsPerRow', 'curVolume', 'isFadingOut'];
+
 // Point types: ids (generated / de-duplicated), old defaults, pointTypeMap.
 function indexPointTypes(tempApp: any) {
+    const isEarly = !LATER.some((key) => key in tempApp);
     for (let i = 0; i < app.pointTypes.length; i++) {
         const iPoint = app.pointTypes[i];
 
@@ -14,6 +19,7 @@ function indexPointTypes(tempApp: any) {
         if (typeof tempApp.version === 'undefined') {
             if (typeof iPoint.isNotShownObjects === 'undefined' && iPoint.activatedId !== '') iPoint.isNotShownObjects = true;
             if (typeof iPoint.isNotShownPointBar === 'undefined' && iPoint.activatedId !== '') iPoint.isNotShownPointBar = true;
+            if (iPoint.isNotShownPointBar === false && iPoint.activatedId && isEarly) iPoint.isNotShownPointBar = true;
         }
         pointTypeMap.set(iPoint.id, iPoint);
     }
