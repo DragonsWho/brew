@@ -13,7 +13,7 @@
             <b>{NAME[part]}</b>
         {:else if room !== 'palette'}
             <button aria-label="Back to the palette" title="Look of the game" onclick={() => room = 'palette'}>←</button>
-            <b>{room === 'looks' ? 'Ready looks' : room === 'agent' ? 'Ask your AI' : 'Every detail'}</b>
+            <b>{room === 'looks' ? 'Ready looks' : room === 'agent' ? 'Ask your AI' : room === 'frames' ? 'Frames and effects' : 'Every detail'}</b>
         {:else}
             <b>Look of the game</b>
         {/if}
@@ -93,6 +93,8 @@
             {#if room === 'looks'}
                 <p class="lead">A click repaints the game. Dragged onto a card or a row, a look goes only there.</p>
                 <Looks onpick={wear} current={worn} />
+            {:else if room === 'frames'}
+                <Skins />
             {:else if room === 'agent'}
                 <AskAgent />
             {:else if room === 'details'}
@@ -112,6 +114,7 @@
                 <p class="more">To change one thing, click it on the page.</p>
                 <div class="doors">
                     <button onclick={() => room = 'looks'}>Ready looks</button>
+                    <button onclick={() => room = 'frames'}>Frames and effects</button>
                     <button onclick={() => room = 'agent'}>Ask your AI</button>
                     {#if lab('design-in-paint')}<button onclick={() => room = 'details'}>Every detail</button>{/if}
                 </div>
@@ -158,6 +161,11 @@
     import { isPicture, LOOKS, styleOf, type Look } from './looks';
     import ColorPick from './ColorPick.svelte';
     import AskAgent from './AskAgent.svelte';
+    import Skins from './Skins.svelte';
+    import { skinCss, withSkin, type Skin } from '$lib/store/editor/skin';
+    import { readPalette } from '$lib/store/editor/palette';
+    import { applyCustomCSS } from '$core/store/styling/styling';
+    import { untrack } from 'svelte';
     import Palette from './Palette.svelte';
     import Looks, { LOOK } from './Looks.svelte';
     import { paint } from './paint.svelte';
@@ -178,7 +186,7 @@
     let look = $state('');
     let pulse = $state(0);
     let over = $state<{ part: Part; rect: DOMRect }>();
-    let room = $state<'palette' | 'looks' | 'agent' | 'details'>('palette');
+    let room = $state<'palette' | 'looks' | 'frames' | 'agent' | 'details'>('palette');
     let whole = $state.raw<Component<any>>(); // an old dialog, for the whole game
     let picture = $state('');
     let picking = $state(''); // the field whose color is being chosen
@@ -187,6 +195,17 @@
     const part = $derived(at?.part);
     const worn = $derived(LOOKS.find((x) => x.page === app.styling.backgroundColor && x.card.bg === app.styling.objectBgColor && x.taken.bg === app.styling.selFilterBgColor && x.fonts[0] === app.styling.objectTitle)?.name);
     const Dialog = $derived(dialog && (look && dialog !== 'image' ? AppFilter : DIALOG[dialog]));
+
+    // The skin follows the palette and the spacing; what the player gets is the CSS.
+    $effect(() => {
+        const skin = app.editorSkin as Skin | undefined, room = Number(app.styling.objectMargin) || 0;
+        const margins = Object.fromEntries(app.rows.filter((row) => row.isPrivateStyling && row.privateObjectIsOn && row.styling).map((row) => [row.id, Number(row.styling!.objectMargin) || 0]));
+        const css = skin ? skinCss(skin, readPalette(app.styling), { margin: room, margins }) : '';
+        untrack(() => {
+            const now = app.customCSS ?? '', next = withSkin(now, css);
+            if (next !== now) applyCustomCSS(next);
+        });
+    });
 
     const isCard = $derived(!!at?.choice);
     const states = $derived(isCard && part !== 'image');
@@ -397,7 +416,6 @@
     .doors { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
     .doors button { padding:9px 0; background:var(--input); }
     .doors :is(button, .file) { height:38px; padding:0; line-height:38px; text-align:center; background:var(--input); border-radius:7px; cursor:pointer; }
-    .doors > :nth-child(3) { grid-column:1 / -1; }
     .doors .file:hover { background:color-mix(in srgb, var(--input), currentColor 12%); }
     .file input { display:none; }
     .details { display:grid; gap:2px; margin:0 -8px; }

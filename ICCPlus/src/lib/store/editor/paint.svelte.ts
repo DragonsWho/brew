@@ -4,6 +4,7 @@ import { app } from '$core/store/state/app.svelte';
 import { addonImageStyling, addonStyling, backgroundStyling, filterStyling, multiChoiceStyling, objectImageStyling, objectStyling, rowImageStyling, rowStyling, textStyling } from '$core/store/state/styling-defaults';
 import { getStyling } from '$core/store/styling/styling';
 import type { Choice, Row, Styling } from '$core/store/types';
+import type { Skin } from './skin';
 
 export type Scope = 'all' | 'row' | 'one';
 export type Place = { row?: Row; choice?: Choice };
@@ -69,6 +70,13 @@ export function paintOver(scope: Scope, place: Place, values: Values, also: Hold
     for (const other of also) for (const [field, value] of Object.entries(values)) if (isOwn(other, partOf.get(field) ?? '')) other.styling![field] = value;
 }
 
+/** Frames and effects for the whole game, or none. Changes with one `key` that follow each other are one step. */
+export function wearSkin(skin: Skin | undefined, key?: string) {
+    remember([], [], key && `skin ${key}`);
+    if (skin) app.editorSkin = skin;
+    else delete app.editorSkin;
+}
+
 /** Back to the look around it. With no fields: in everything. */
 export function dropOwn(items: Holder[], fields?: string[]) {
     remember(items, []);
@@ -84,7 +92,7 @@ export function dropOwn(items: Holder[], fields?: string[]) {
 }
 
 type Before = { item?: Holder; values: Values };
-const steps = $state<{ list: Before[]; palette: typeof app.editorPalette; game: Styling; key?: string; at: number }[]>([]);
+const steps = $state<{ list: Before[]; palette: typeof app.editorPalette; skin: typeof app.editorSkin; game: Styling; key?: string; at: number }[]>([]);
 const FLAGS = ['isPrivateStyling', 'styling', 'image', 'imageLink', 'template', ...Object.keys(PARTS)];
 // Steps of a project that has been closed are not for this one.
 export const canUndo = () => steps.at(-1)?.game === app.styling;
@@ -100,7 +108,7 @@ function remember(items: (Holder | undefined)[], fields: string[], key?: string)
         return;
     }
     if (!canUndo()) steps.length = 0;
-    steps.push({ game: app.styling, palette: $state.snapshot(app.editorPalette), key, at: now, list: items.map((item) => ({ item, values: Object.fromEntries((item ? FLAGS : fields).map((name) => [name, $state.snapshot((item ?? app.styling)[name])])) })) });
+    steps.push({ game: app.styling, palette: $state.snapshot(app.editorPalette), skin: $state.snapshot(app.editorSkin), key, at: now, list: items.map((item) => ({ item, values: Object.fromEntries((item ? FLAGS : fields).map((name) => [name, $state.snapshot((item ?? app.styling)[name])])) })) });
     if (steps.length > 60) steps.shift();
 }
 /** The last step; `undoTo` takes back everything after it. */
@@ -117,9 +125,11 @@ export function joinSteps(step: ReturnType<typeof mark>) {
 }
 export function undo() {
     if (!canUndo()) return;
-    const { list, palette } = steps.pop()!;
+    const { list, palette, skin } = steps.pop()!;
     if (palette) app.editorPalette = palette;
     else delete app.editorPalette;
+    if (skin) app.editorSkin = skin;
+    else delete app.editorSkin;
     for (const { item, values } of list) {
         const at = (item ?? app.styling) as Values;
         for (const [name, value] of Object.entries(values)) {

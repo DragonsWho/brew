@@ -1067,6 +1067,8 @@ export type App = {
     editorReadableIds?: boolean,
     /** Names the game among the drafts of its author. */
     editorGameId?: string,
+    /** Editor only: the frames and effects of the game (skin.ts); what the player sees of them is in customCSS. */
+    editorSkin?: object,
     /** Editor only: how the palette of the game was made (palette.ts). */
     editorPalette?: { main: string, turns: number[], mood: string, isDark: boolean, strength: number, order: number, kept: Record<string, string> },
     variables: Variable[],
