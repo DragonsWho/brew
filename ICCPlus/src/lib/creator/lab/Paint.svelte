@@ -134,7 +134,7 @@
 {/if}
 
 <script lang="ts">
-    import type { Component } from 'svelte';
+    import { tick, type Component } from 'svelte';
     import ImageUpload from '$core/store/ImageUpload.svelte';
     import { app, choiceMap } from '$core/store/state/app.svelte';
     import { checkRequirements } from '$core/store/engine/requirements';
@@ -162,6 +162,8 @@
     import ColorPick from './ColorPick.svelte';
     import AskAgent from './AskAgent.svelte';
     import type { Skin } from '$lib/store/editor/skin';
+    import { pieceUnder } from '$lib/store/editor/piece-at';
+    import { showPiece } from './made-of.svelte';
     import Skins from './Skins.svelte';
     import Palette from './Palette.svelte';
     import Looks, { LOOK } from './Looks.svelte';
@@ -335,6 +337,13 @@
         const found = dialog || picture || whole || isMine(el) ? undefined : find(e);
         if (!found) return;
         hold(e);
+        // With the frames open a click on a sticker or a line opens it in the list.
+        const piece = room === 'frames' && !part && app.editorSkin ? pieceUnder(app.editorSkin as Skin, e) : undefined;
+        if (piece) {
+            showPiece(...piece);
+            void tick().then(() => node.querySelector('li.open')?.scrollIntoView({ block: 'nearest' }));
+            return;
+        }
         at = { part: found.part, row: found.row, choice: found.choice };
         picking = '';
         look = !found.choice || found.part === 'image' ? '' : found.choice.isActive ? 'sel' : checkRequirements(found.choice.requireds) ? '' : 'req';

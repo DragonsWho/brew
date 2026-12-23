@@ -15,7 +15,7 @@ type Whens = NonNullable<Ornament['when']>;
 /** On which cards: small ones hold a title alone, large ones are wide. Nothing said: on all. */
 export const SIZES = ['usual', 'small', 'large'] as const;
 type Size = (typeof SIZES)[number];
-type Sized = { on?: Size | Size[] };
+type Sized = { on?: Size | Size[]; /** Of the panel, never kept: the author points at another piece. */ isFaint?: boolean };
 export const isOn = (piece: Sized, size: Size) => !piece.on || [piece.on].flat().includes(size);
 
 /** All lengths are px. */
@@ -80,11 +80,12 @@ const DANCE: Record<string, string> = {
     twinkle: '<animate attributeName="opacity" values="1;.5;1" dur="1.400s" repeatCount="indefinite"/>', spin: '<animateTransform attributeName="transform" type="rotate" values="0;360" dur="6s" repeatCount="indefinite" additive="sum"/>',
 };
 /** A sticker as an SVG of its own; its room is a little larger than the drawing, for the edge and the turn. */
-export function stickerSvg(art: string, color: Tint, { edge = 0, edgeColor, turn = 0, flip = [1, 1], dance, size = 30 }: { edge?: number; edgeColor?: Tint; turn?: number; flip?: [number, number]; dance?: string; size?: number } = {}) {
+export function stickerSvg(art: string, color: Tint, { edge = 0, edgeColor, turn = 0, flip = [1, 1], dance, size = 30, isFaint }: { isFaint?: boolean; edge?: number; edgeColor?: Tint; turn?: number; flip?: [number, number]; dance?: string; size?: number } = {}) {
     const content = isOwnPicture(art) ? `<image href="${art}" width="40" height="40"/>` : artOf(art, color, edge * 40 / size, edgeColor);
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -6 52 52" width="52" height="52"><g transform="translate(20 20)"><g transform="scale(${flip[0]} ${flip[1]}) rotate(${f(turn)})"><g>${DANCE[dance ?? ''] ?? ''}<g transform="translate(-20 -20)">${content}</g></g></g></g></svg>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -6 52 52" width="52" height="52"${isFaint ? ' opacity=".1"' : ''}><g transform="translate(20 20)"><g transform="scale(${flip[0]} ${flip[1]}) rotate(${f(turn)})"><g>${DANCE[dance ?? ''] ?? ''}<g transform="translate(-20 -20)">${content}</g></g></g></g></svg>`;
 }
-const ROOM = 52 / 40;
+/** The picture of a sticker is so much larger than its drawing. */
+export const ROOM = 52 / 40;
 
 /** Numbers that look like chance and are the same for the same seed. */
 function dice(seed: number) {
@@ -94,23 +95,23 @@ function dice(seed: number) {
 const OTHER: Record<string, string> = { left: 'right', right: 'left', top: 'bottom', bottom: 'top' };
 const mirrored = (at: Ornament['at'], across: boolean, down: boolean) => at.split(' ').map((side) => ((side === 'left' || side === 'right' ? across : down) ? OTHER[side] : side)).join(' ') as Ornament['at'];
 /** The stickers of a piece. `twist` tells cards apart: 0 as it was made, then mirrored one way and the other, a sprinkle thrown anew. */
-export function ornamentsOf(piece: Sticker | Sprinkle, twist = 0): Ornament[] {
-    const { edge, edgeColor, when, dance, size } = piece;
+export function ornamentsOf(piece: (Sticker | Sprinkle) & Sized, twist = 0): Ornament[] {
+    const { edge, edgeColor, when, dance, size, isFaint } = piece;
     if (piece.kind === 'sticker') return piece.at.map((place) => {
         const at = mirrored(place, twist % 2 === 1, twist % 4 > 1);
         // Mirrored from side to side; upside down only what is made for a corner: a heart stands on its point everywhere.
         const isUpright = ARTS[piece.art]?.group !== 'Corners' && !/leaf|fern/.test(piece.art);
         const flip: [number, number] = piece.isSame ? [1, 1] : [at.includes('right') ? -1 : 1, at.includes('bottom') && !isUpright ? -1 : 1];
-        // A sign or a picture is turned with its corner, but never written backwards.
-        const isReadable = piece.art.startsWith('text:') || isOwnPicture(piece.art);
-        const svg = stickerSvg(piece.art, piece.color, { edge, edgeColor, dance, size, flip: isReadable ? [1, 1] : flip, turn: (piece.turn ?? 0) * (isReadable ? flip[0] * flip[1] : 1) });
+        // A sign, a tick or a picture is turned with its corner, but never written backwards.
+        const isReadable = piece.art === 'tick' || piece.art.startsWith('text:') || isOwnPicture(piece.art);
+        const svg = stickerSvg(piece.art, piece.color, { isFaint, edge, edgeColor, dance, size, flip: isReadable ? [1, 1] : flip, turn: (piece.turn ?? 0) * (isReadable ? flip[0] * flip[1] : 1) });
         // A corner piece is drawn from its edges inwards, everything else stands on the corner with its middle.
         const inwards = ARTS[piece.art]?.group === 'Corners' && at.includes(' ') ? size * .35 : 0;
         return { svg, at, size: size * ROOM, x: (piece.x ?? 0) + inwards, y: (piece.y ?? 0) + inwards, when };
     });
     const look = dice(piece.seed), roll = dice(piece.seed + twist * 97), corners: Ornament['at'][] = ['top left', 'top right', 'bottom right', 'bottom left'];
     // A handful of drawings, each used a few times at different sizes: they look like many and weigh little.
-    const drawings = Array.from({ length: Math.min(7, Math.max(3, piece.arts.length, piece.colors.length)) }, (_, i) => stickerSvg(piece.arts[i % piece.arts.length] ?? 'heart', piece.colors[(i + Math.floor(i / piece.arts.length)) % piece.colors.length] ?? 'line', { edge, edgeColor, turn: look() * 50 - 25, dance, size }));
+    const drawings = Array.from({ length: Math.min(7, Math.max(3, piece.arts.length, piece.colors.length)) }, (_, i) => stickerSvg(piece.arts[i % piece.arts.length] ?? 'heart', piece.colors[(i + Math.floor(i / piece.arts.length)) % piece.colors.length] ?? 'line', { edge, edgeColor, turn: look() * 50 - 25, dance, size, isFaint }));
     return Array.from({ length: Math.min(24, piece.count) }, (_, i) => {
         // The first ones gather at the corners, the rest go along the edges, mostly above and below.
         const big = size * (i % 3 === 0 ? 1.15 : i % 3 === 1 ? .75 : .5) * (.85 + roll() * .3), far = roll() < .5;
@@ -132,8 +133,8 @@ const block = (name: string, size: number, color: string): string | undefined =>
     if (name === 'halftone') return svg(s, `<g fill="${color}"><circle cx="${h}" cy="${h}" r="${f(s * .24)}"/>${[[0, 0], [s, 0], [0, s], [s, s]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="${f(s * .24)}"/>`).join('')}</g>`);
     if (name === 'leopard') return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60" width="60" height="60"><g fill="none" stroke="${color}" stroke-width="4.500" stroke-linecap="round"><path d="M8 14Q8 6 16 7M20 12Q21 18 14 19M34 8Q42 3 47 10M46 16Q40 20 35 15M26 30Q24 38 32 40M38 36Q39 28 31 27M50 36Q57 34 56 42M50 48Q45 45 46 41M10 42Q3 40 6 33M15 35Q19 40 15 45M22 54Q28 48 34 54M54 24L56 26M4 56L6 54M42 55L44 57"/></g></svg>`;
 };
-export function textureOf({ art, size, gap, color, opacity }: Pattern): Skin['texture'] {
+export function textureOf({ art, size, gap, color, opacity, isFaint }: Pattern & Sized): Skin['texture'] {
     const own = (BLOCKS as readonly string[]).includes(art), step = own ? size : size + gap;
     const inner = own ? block(art, size, tint(color))! : `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${f(step)} ${f(step)}">${[[.25, .25, -12], [.75, .75, 12]].map(([x, y, turn]) => `<g transform="translate(${f(step * x)} ${f(step * y)}) rotate(${turn}) scale(${f(size / 80)}) translate(-20 -20)">${isOwnPicture(art) ? `<image href="${art}" width="40" height="40"/>` : artOf(art, color)}</g>`).join('')}</svg>`;
-    return { size: step, svg: inner.replace(/(<svg\b[^>]*)>/, `$1 opacity="${f(opacity / 100)}">`) };
+    return { size: step, svg: inner.replace(/(<svg\b[^>]*)>/, `$1 opacity="${f(opacity / (isFaint ? 800 : 100))}">`) };
 }

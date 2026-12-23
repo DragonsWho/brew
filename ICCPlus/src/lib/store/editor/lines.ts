@@ -111,7 +111,7 @@ function weaveOf(line: Line): Weave {
             + `<g fill="none" stroke="${light}" stroke-width="${f(w * .1)}" stroke-linecap="round">` + range(from + period / 2, to - period / 2, period).map((u) => `<path d="${pathOf([bend(u + w * .14, -h * .55), bend(u - w * .1, h * .1)])}"/>`).join('') + '</g>' };
     }
     if (line.style === 'barbed') {
-        const period = w * 2.4, turn = period / 3, wire = (sign: number, bend: Bend, from: number, to: number) => stroke(range(from - .5, to + .5, turn / 8).map((u) => bend(u, sign * w * .09 * Math.sin(2 * Math.PI * u / turn))), Math.max(.8, w * .1), color, 'stroke-linejoin="round"');
+        const period = w * 2.4, turn = period / 3, wire = (sign: number, bend: Bend, from: number, to: number) => stroke(range(from - .5, to + .5, turn / 6).map((u) => bend(u, sign * w * .09 * Math.sin(2 * Math.PI * u / turn))), Math.max(.8, w * .1), color, 'stroke-linejoin="round"');
         const barb = (bend: Bend, u: number) => [stroke([bend(u - w * .32, -h), bend(u + w * .32, h)], w * .11, color), stroke([bend(u + w * .32, -h), bend(u - w * .32, h)], w * .11, color), stroke([bend(u - w * .15, 0), bend(u + w * .15, 0)], w * .4, dark), stroke([bend(u - w * .1, 0), bend(u + w * .1, 0)], w * .3, color)].join('');
         // One barb at a corner. Those of the sides are dashes that lean both ways, for a drawing of one would be cut in two in the middle.
         const dash = (thick: number, long: number, lean: number, paint: string) => ({ lean, extra: `stroke="${paint}" stroke-width="${f(w * thick)}" stroke-dasharray="${f(w * long)} ${f(period - w * long)}" stroke-dashoffset="${f(w * long / 2 - period / 2)}"` });
@@ -120,17 +120,17 @@ function weaveOf(line: Line): Weave {
     const isWave = line.style === 'wave', period = w * (isWave ? 2.2 : 1.5), thick = w * (isWave ? .3 : .28), high = h - thick * (isWave ? .5 : .7);
     const at = (u: number) => { const t = (u / period % 1 + 1) % 1; return isWave ? Math.sin(2 * Math.PI * t) : t < .25 ? t * 4 : t < .75 ? 2 - t * 4 : t * 4 - 4; };
     return { period, draw: (bend, from, to) => {
-        const knots = isWave ? range(from - .4, to + .4, period / 14) : [from - .4, ...range(Math.ceil((from / period - .25) * 2) / 2 * period + period / 4, Math.floor((to / period - .25) * 2) / 2 * period + period / 4, period / 2), to + .4];
+        const knots = isWave ? range(from - .4, to + .4, period / 10) : [from - .4, ...range(Math.ceil((from / period - .25) * 2) / 2 * period + period / 4, Math.floor((to / period - .25) * 2) / 2 * period + period / 4, period / 2), to + .4];
         return stroke(knots.map((u) => bend(u, high * at(u))), thick, color, `stroke-linejoin="${isWave ? 'round' : 'miter'}"`);
     } };
 }
 /** Drops of a hanging line: where, how long, in widths of the line. */
-const DROPS = [[.38, 1], [1, .5], [1.55, .82], [2.1, .36]], DROPS_LONG = 2.5, FILM = .24;
+const DROPS = [[.42, 1], [1.02, .42], [1.85, .74], [2.5, .3], [3.05, .56]], DROPS_LONG = 3.55, FILM = .3;
 /** The lower edge of drops from u = 0 to one period, below a film `film` px thick. */
 function hang(w: number, film: number, isIce: boolean): string {
     const more = w - film;
     return DROPS.map(([at, long]) => {
-        const x = at * w, y = film + more * long, r = w * (isIce ? .3 : .16), wide = w * .28;
+        const x = at * w, y = film + more * long, r = w * .18, wide = w * .29;
         return isIce ? `L${f(x - wide)} ${f(film)}Q${f(x - wide * .25)} ${f(film + 1)} ${f(x)} ${f(y)}Q${f(x + wide * .25)} ${f(film + 1)} ${f(x + wide)} ${f(film)}`
             : `L${f(x - wide)} ${f(film)}Q${f(x - r)} ${f(film)} ${f(x - r)} ${f(Math.min(film + r, y - r))}V${f(y - r)}A${f(r)} ${f(r)} 0 0 0 ${f(x + r)} ${f(y - r)}V${f(Math.min(film + r, y - r))}Q${f(x + r)} ${f(film)} ${f(x + wide)} ${f(film)}`;
     }).join('');
@@ -145,11 +145,11 @@ function run(id: string, period: number, content: string, long: number): string 
 }
 
 /** The lines of a frame. The picture is `out` px larger than the card at each side. */
-export function linesSvg(given: Line[], corner: Corner, least = 0): { svg: string; out: number } | undefined {
+export function linesSvg(given: (Line & { isFaint?: boolean })[], corner: Corner, least = 0): { svg: string; out: number } | undefined {
     const isFolded = corner.shape === 'fold' && corner.size > 0;
     if (!given.length && !isFolded) return;
     // A double line is two thin ones.
-    const lines = given.flatMap((line): Line[] => (line.style === 'double' ? [-1, 1].map((side) => ({ ...line, style: 'solid', at: line.at + side * line.width * .34, width: line.width * .32 })) : [line]));
+    const lines = given.flatMap((line): typeof given => (line.style === 'double' ? [-1, 1].map((side) => ({ ...line, style: 'solid', at: line.at + side * line.width * .34, width: line.width * .32 })) : [line]));
     const out = Math.ceil(Math.max(least, 0, ...lines.map((line) => reachOf(line) - line.at + 1)));
     const drop = shoulder(corner), isAlike = !['fold', 'arch', 'tab'].includes(corner.shape), isTicket = corner.shape === 'ticket';
     const drawn = lines.map((line, i) => {
@@ -169,7 +169,7 @@ export function linesSvg(given: Line[], corner: Corner, least = 0): { svg: strin
             if (!isAlike) return all.map((n) => put(content(n), n)).join('');
             return all.map((n, k) => put(k ? `<use href="#c${i}"/>` : `<g id="c${i}">${content(n)}</g>`, n)).join('');
         };
-        const wrap = (inner: string) => (line.x || line.y ? `<g transform="translate(${f(line.x ?? 0)} ${f(line.y ?? 0)})">${inner}</g>` : inner);
+        const wrap = (inner: string) => (line.x || line.y || line.isFaint ? `<g transform="translate(${f(line.x ?? 0)} ${f(line.y ?? 0)})"${line.isFaint ? ' opacity=".1"' : ''}>${inner}</g>` : inner);
         const sideOf = (n: number): Point[] => [[a, starts[n].y], ...path(n), [starts[n].x, path(n).at(-1)![1]]];
 
         if (PATTERNED.includes(line.style)) return wrap(patterned(i, line, { on, has, a, topOf, starts, path, bite: isTicket ? corner.size + line.at : 0, edge: out, isAlike }));
@@ -256,11 +256,13 @@ function patterned(i: number, line: Line, { on, has, a, topOf, starts, path, bit
         const gleam = (thin: number) => DROPS.filter(([, much]) => much > .45).map(([at, much]) => `M${f((at - .05) * w)} ${f(thin + w * .06)}V${f(thin + (w - thin) * much * (isIce ? .45 : .68))}`).join('');
         const tile = (thin: number) => `<path d="M-.5 0V${f(thin)}${hang(w, thin, isIce)}L${f(period + .5)} ${f(thin)}V0Z" fill="${color}"/><path d="${gleam(thin)}" fill="none" stroke="${shine}" stroke-width="${f(w * .07)}" stroke-linecap="round"/>`;
         let all = '', defs = '';
-        const row = (id: string, s: number, y: number) => view(`<use href="#${id}" y="${f(y)}"/>`, false, s, -.5, true, y + w + 2, s);
+        const row = (id: string, s: number, y: number) => view(`<use href="#${id}" y="${f(y)}"/>`, false, s, 0, true, y + w + 2, s);
         if (on.includes('top')) {
             defs += run('r' + i, period, tile(film), LONG[0]);
             const ends = [0, 1].map((n) => ({ x: Math.max(path(n).at(-1)![0], path(n, line.at + film).at(-1)![0]) + 1, y: 0 }));
             meet(ends[0], ends[1], 'x', period);
+            // The film once more from end to end: its two halves would show where they meet.
+            all += nest(`<line x1="${f(ends[0].x + ends[1].x - 1)}" y1="${f(topOf + film / 2)}" x2="100%" y2="${f(topOf + film / 2)}" stroke="${color}" stroke-width="${f(film)}"/>`, `x="${f(1 - ends[1].x)}" width="100%"`);
             all += [0, 1].map((n) => {
                 // The film goes around the corner and ends in a drop down the side.
                 const outer = path(n), inner = path(n, line.at + film), { x } = ends[n], y = Math.max(outer[0][1], inner[0][1]) + w * .3, tip = isIce ? `L${f(a + film * .4)} ${f(y + w * .45)}L` : `A${f(film / 2)} ${f(film / 2)} 0 0 1 `;
@@ -296,7 +298,7 @@ function patterned(i: number, line: Line, { on, has, a, topOf, starts, path, bit
         return { x: second + more, y: first + more, drawing: cut(id, [...curve(-h), ...curve(h).toReversed()], weave.draw((u, v) => bend(u - late, v), late, total + late)) };
     };
     // Around the card clockwise: at the second and the last corner that is from the level side to the upright one.
-    const bend = (n: number, ends?: { x: number; y: number }) => (has[n] ? fit(`k${i}${n}`, (v) => path(n, line.at + v), false, !!weave.isLeaning && n % 2 === 1, ends) : { ...starts[n], drawing: '' });
+    const bend = (n: number, ends?: { x: number; y: number }) => (has[n] ? fit(`k${i}${isAlike ? n % 2 : n}`, (v) => path(n, line.at + v), false, !!weave.isLeaning && n % 2 === 1, ends) : { ...starts[n], drawing: '' });
     let bent = [0, 1, 2, 3].map((n) => bend(n));
     if (!isAlike && !weave.isLeaning) {
         // Two halves meet in the middle of a side only if they begin whole periods apart; the corners stretch a little for it.
@@ -321,5 +323,8 @@ function patterned(i: number, line: Line, { on, has, a, topOf, starts, path, bit
         left: () => (isWhole && !bitten ? whole(3, true, bl.y, tl.y) : halves(0, 3, true) + (bitten ? '' : dashed(0, true, tl.y, bl.y))) + hole(`<use href="#t${i}"/>`),
     };
     const defs = `<defs>${run('r' + i, period, weave.draw((u, v) => [u, v], 0, period), long)}${bitten ? `<g id="t${i}">${bitten.drawing}</g>` : ''}</defs>`;
-    return defs + on.map((side) => part[side]()).join('') + bent.map((one, n) => one.drawing && put(one.drawing, n)).join('');
+    return defs + on.map((side) => part[side]()).join('') + bent.map((one, n) => {
+        const same = bent.findIndex(({ drawing }) => drawing === one.drawing);
+        return one.drawing && put(same < n ? `<use href="#e${i}${same}"/>` : `<g id="e${i}${n}">${one.drawing}</g>`, n);
+    }).join('');
 }

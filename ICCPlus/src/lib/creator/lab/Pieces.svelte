@@ -1,15 +1,16 @@
 <!-- Build it yourself: the pieces of a frame as a list; a click on one opens its knobs. The last one lies on top. -->
 <ul>
     {#each pieces as piece, i (i)}
-        <li class:open={open === i}>
-            <div class="head">
-                <button class="name" aria-expanded={open === i} onclick={() => open = open === i ? -1 : i}><img alt="" src={picture(piece)} />{nameOf(piece)}{#if piece.on}<small>{[piece.on].flat().join(', ')}</small>{/if}</button>
+        <li class:open={madeOf.open === i}>
+            <!-- svelte-ignore a11y_no_static_element_interactions -->
+            <div class="head" onpointerenter={(e) => { if (e.pointerType === 'mouse') madeOf.seen = i; }} onpointerleave={() => madeOf.seen = -1}>
+                <button class="name" aria-expanded={madeOf.open === i} onclick={() => madeOf.open = madeOf.open === i ? -1 : i}><img alt="" src={picture(piece)} />{nameOf(piece)}{#if piece.on}<small>{[piece.on].flat().join(', ')}</small>{/if}</button>
                 <button class="small" aria-label="Lower" title="Lower" disabled={!i} onclick={() => move(i, -1)}>↑</button>
                 <button class="small" aria-label="Higher" title="Higher" disabled={i === pieces.length - 1} onclick={() => move(i, 1)}>↓</button>
-                <button class="small" aria-label="One more like it" title="One more like it" onclick={() => { put(pieces.toSpliced(i + 1, 0, structuredClone($state.snapshot(piece)) as Piece)); open = i + 1; }}>⧉</button>
-                <button class="small" aria-label="Take it off" title="Take it off" onclick={() => { put(pieces.toSpliced(i, 1)); open = -1; }}>✕</button>
+                <button class="small" aria-label="One more like it" title="One more like it" onclick={() => { put(pieces.toSpliced(i + 1, 0, structuredClone($state.snapshot(piece)) as Piece)); madeOf.open = i + 1; }}>⧉</button>
+                <button class="small" aria-label="Take it off" title="Take it off" onclick={() => { put(pieces.toSpliced(i, 1)); madeOf.open = madeOf.seen = -1; }}>✕</button>
             </div>
-            {#if open === i}
+            {#if madeOf.open === i}
                 <div class="knobs">
                     {#if piece.kind === 'line'}
                         {@render choice('Kind', piece.style, STYLES, (style) => set(i, { style, width: Math.max(LEAST[style] ?? 0, Math.min(MOST[style] ?? 40, piece.width)), ...(isHanging(style) ? { sides: undefined } : {}), second: style === 'stripe' ? piece.second ?? 'card' : undefined }), { barbed: 'Barbed wire' })}
@@ -64,7 +65,7 @@
 </ul>
 <div class="add" role="group" aria-label="Add a piece">
     {#each NEW as [label, piece] (label)}
-        <button disabled={pieces.length > 15 || label === 'Pattern' && pieces.some((x) => x.kind === 'pattern')} onclick={() => { open = pieces.length; put([...pieces, piece()]); }}>+ {label}</button>
+        <button disabled={pieces.length > 15 || label === 'Pattern' && pieces.some((x) => x.kind === 'pattern')} onclick={() => { madeOf.open = pieces.length; put([...pieces, piece()]); }}>+ {label}</button>
     {/each}
 </div>
 
@@ -88,12 +89,12 @@
     import { BLOCKS, DANCES, isOn, isOwnPicture, SIDES, SIZES, stickerSvg, STYLES, tint, type Line, type Piece, type Sprinkle, type Sticker } from '$lib/store/editor/pieces';
     import { linesOf, paintSvg, PLACES, WHENS, type Skin } from '$lib/store/editor/skin';
     import { ARTS } from '$lib/store/editor/stickers';
+    import { madeOf } from './made-of.svelte';
     import ArtPick from './ArtPick.svelte';
     import Tints from './Tints.svelte';
 
     let { skin, pieces, onchange }: { skin: Skin; pieces: Piece[]; onchange: (pieces: Piece[], key?: string) => void } = $props();
     const palette = $derived(readPalette(app.styling)), lines = $derived(linesOf(palette, skin.lines));
-    let open = $state(-1);
     const GRID: ((typeof PLACES)[number] | '')[] = ['top left', 'top', 'top right', 'left', '', 'right', 'bottom left', 'bottom', 'bottom right'];
     const NEW: [string, () => Piece][] = [
         ['Line', () => ({ kind: 'line', style: 'solid', at: 6, width: 1.5, color: 'second' })],
@@ -119,7 +120,8 @@
         const next = [...pieces];
         [next[i], next[i + by]] = [next[i + by], next[i]];
         put(next);
-        open = open === i ? i + by : open === i + by ? i : open;
+        madeOf.open = madeOf.open === i ? i + by : madeOf.open === i + by ? i : madeOf.open;
+        madeOf.seen = -1;
     }
     const seen = (color: string) => (color.startsWith('#') ? color : paintSvg(tint(color), palette, lines));
     const asImage = (svg: string) => 'data:image/svg+xml,' + encodeURIComponent(paintSvg(svg, { ...palette, card: 'currentColor' }, { ...lines, usual: '#8f93a3', second: '#8f93a3' }));

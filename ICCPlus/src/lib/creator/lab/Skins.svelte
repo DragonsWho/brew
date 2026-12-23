@@ -1,8 +1,10 @@
 <!-- Frames and effects of the cards: ready ones, and everything they are made of. Every knob is a field of the skin (store/editor/skin.ts). -->
 <svelte:element this={'style'}>{tiles}</svelte:element>
+<!-- The piece pointed at in the list, alone on the page; the game keeps its own CSS. -->
+<svelte:element this={'style'}>{lit}</svelte:element>
 <div class="first">
     <button aria-pressed={!skin} onclick={() => { keepMine(); wearSkin(undefined); }}>None</button>
-    <button aria-pressed={skin?.name === EMPTY.name} onclick={() => { if (skin?.name === EMPTY.name) return; keepMine(); version = 0; wearSkin(structuredClone(EMPTY)); }}>+ Build your own</button>
+    <button aria-pressed={skin?.name === EMPTY.name} onclick={() => { if (skin?.name === EMPTY.name) return; keepMine(); showPiece(0, -1); wearSkin(structuredClone(EMPTY)); }}>+ Build your own</button>
 </div>
 <details bind:open={isListed}>
     <summary>Ready frames{#if skin}<small>{skin.name}</small>{/if}</summary>
@@ -48,7 +50,7 @@
 
     <h4>Made of</h4>
     <div class="tabs" role="group" aria-label="Versions">
-        {#each sets as _, n (n)}<button aria-pressed={at === n} title="Version {n + 1}" onclick={() => version = n}>{n + 1}</button>{/each}
+        {#each sets as _, n (n)}<button aria-pressed={at === n} title="Version {n + 1}" onclick={() => showPiece(n, -1)}>{n + 1}</button>{/each}
         {#if sets.length < 10}<button title="One more version: the cards of a row take turns" aria-label="One more version" onclick={addVersion}>+</button>{/if}
         {#if sets.length > 1}<button class="off" onclick={dropVersion}>Take this version off</button>{:else}<small>Add a version, and the cards of a row take turns</small>{/if}
     </div>
@@ -128,11 +130,12 @@
     import { joinSteps, mark, paintOver, wearSkin, type Values } from '$lib/store/editor/paint.svelte';
     import { huesOf, paletteStyle, readPalette, recipe } from '$lib/store/editor/palette';
     import { useFonts } from '$lib/store/editor/fonts';
-    import { reachOf, sidesOf } from '$lib/store/editor/lines';
-    import { COLORS, isOn, tint, type Piece } from '$lib/store/editor/pieces';
+    import { COLORS, tint, type Piece } from '$lib/store/editor/pieces';
     import { colorsOf, recolor } from '$lib/store/editor/recolor';
-    import { HOVERS, linesOf, LOCKEDS, paintSvg, PICTURES, SHAPES, skinCss, TAKENS, usesAmount, type Lines, type Skin } from '$lib/store/editor/skin';
+    import { HOVERS, lightUp, linesOf, LOCKEDS, paintSvg, PICTURES, roomFor, SHAPES, skinCss, TAKENS, usesAmount, type Lines, type Skin } from '$lib/store/editor/skin';
     import { readCss, readSvg } from '$lib/store/editor/skin-read';
+    import { skinOnPage } from '$lib/store/editor/game-css';
+    import { madeOf, showPiece } from './made-of.svelte';
     import ColorPick from './ColorPick.svelte';
     import Pieces from './Pieces.svelte';
     import { shrink } from './shrink';
@@ -155,8 +158,10 @@
     let isListed = $derived(view.isListed), group = $derived(view.group), withColors = $derived(view.withColors);
     $effect(() => { Object.assign(view, { isListed, group, withColors }); });
     const colors = $derived(skin ? colorsOf($state.snapshot(skin) as Skin) : []), sets = $derived([skin?.pieces ?? [], ...skin?.variants ?? []]), fills = $derived(skin?.fills ?? []);
-    let version = $state(0), swapping = $state('');
-    const at = $derived(Math.min(version, sets.length - 1));
+    let swapping = $state('');
+    const at = $derived(Math.min(madeOf.version, sets.length - 1));
+    const lit = $derived(skin && sets[at][madeOf.seen] ? skinOnPage(lightUp($state.snapshot(skin) as Skin, at, madeOf.seen)) : '');
+    $effect(() => () => showPiece(0, -1));
     const seen = (color: string) => (color.startsWith('#') ? color : paintSvg(tint(color), palette, lines));
 
     function change(part: Partial<Skin>, key?: string) {
@@ -176,23 +181,14 @@
     }
     function addVersion() {
         change({ variants: [...$state.snapshot(skin!.variants ?? []) as Piece[][], $state.snapshot(sets[at]) as Piece[]] });
-        version = sets.length - 1;
+        showPiece(sets.length - 1, -1);
     }
     function dropVersion() {
         const [first, ...rest] = ($state.snapshot(sets) as Piece[][]).toSpliced(at, 1);
         change({ pieces: first, variants: rest.length ? rest : undefined });
-        version = Math.max(0, at - 1);
+        showPiece(Math.max(0, at - 1), -1);
     }
     const putFills = (next: string[]) => change({ fills: next.length ? next : undefined });
-    /** Half of what the two cards beside each other put over their edges, 10 px at least where anything does. */
-    function roomFor(frame: Skin): number {
-        const outs = [frame.pieces, ...frame.variants ?? []].flat().flatMap((piece) => {
-            if (piece?.kind === 'line') return [sidesOf(piece).some((side) => side === 'left' || side === 'right') ? reachOf(piece) - piece.at : 0];
-            if (piece?.kind === 'sprinkle') return [piece.size / 2];
-            return piece?.kind === 'sticker' && isOn(piece, 'usual') && piece.at.some((at) => /left|right/.test(at)) ? [piece.size / 2 - (piece.x ?? 0)] : [];
-        }), out = Math.max(frame.frame?.out ?? 0, ...outs, ...(frame.ornaments ?? []).map((one) => (/left|right/.test(one.at) ? one.size / 2 - (one.x ?? 0) : 0)));
-        return out > 1 ? Math.round(Math.min(18, Math.max(10, out * .75))) : 0;
-    }
     /** A frame the author has changed is kept before another takes its place. */
     function keepMine() {
         if (!skin || skin.name === EMPTY.name && !skin.variants && skin.pieces?.length === EMPTY.pieces?.length) return;
@@ -206,7 +202,7 @@
     function wear({ group: _, palette: own, fonts, ...frame }: Preset) {
         keepMine();
         const before = mark(), needed = roomFor(frame as Skin);
-        version = 0;
+        showPiece(0, -1);
         swapping = '';
         // What stands out over the edge needs room, or the cards of a row grow into one.
         if (Number(app.styling.objectMargin) < needed) paintOver('all', {}, { objectMargin: needed });
