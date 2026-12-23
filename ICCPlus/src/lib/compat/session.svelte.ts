@@ -4,7 +4,7 @@ import { app } from '$core/store/state/app.svelte';
 import { appVersion } from '$core/store/constants';
 import { undoPlay } from '$core/store/engine/play-state';
 import { initializeApp } from '$core/store/format/load';
-import { removeNulls, AppSchema } from '$core/store/format/schema';
+import { readProject } from '$core/store/format/read';
 import type { Detected } from './detect';
 import { absolutizePaths, compatPaths, exportCopy } from './paths';
 import { newerBaseline, type NewerBaseline } from './newer-fields';
@@ -32,9 +32,7 @@ export function closeCompat() {
 }
 
 async function load(project: any) {
-    const parsed = AppSchema.safeParse(removeNulls(project));
-    if (!parsed.success) throw new Error('The project.json of this game could not be read.');
-    await initializeApp(parsed.data);
+    await initializeApp(readProject(project).project);
 }
 
 /** Opens a game's own project.json in compatibility mode. */

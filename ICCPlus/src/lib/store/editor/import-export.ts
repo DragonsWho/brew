@@ -1,10 +1,11 @@
 import { z } from 'zod';
 import JSZip from 'jszip';
-import { removeNulls, AppSchema, RowSchema, ChoiceSchema, AddonSchema, ScoreSchema, RequiredSchema } from '$core/store/format/schema';
+import { removeNulls, RowSchema, ChoiceSchema, AddonSchema, ScoreSchema, RequiredSchema } from '$core/store/format/schema';
 import { rowMap, app, choiceMap } from '$core/store/state/app.svelte';
 import { appVersion } from '$core/store/constants';
 import { getTimestamp, checkDupId, generateId } from '$core/store/text/labels';
 import { initializeApp } from '$core/store/format/load';
+import { NotAProject, readProject } from '$core/store/format/read';
 import { migrateReq } from '$core/store/format/migrate';
 import { type Row, type Choice, type Addon, type Score, type Requireds } from '$core/store/types';
 import { compatMark, engineName, openCompat } from '$lib/compat/session.svelte';
@@ -23,8 +24,10 @@ async function openProject(raw: any) {
         showSnack(`This game was made for ${engineName(src)}. It keeps its own engine.`);
         return;
     }
-    await initializeApp(AppSchema.parse(removeNulls(raw)));
-    showSnack('Data loaded successfully.');
+    const { project, mended } = readProject(raw);
+    await initializeApp(project);
+    if (mended.length) console.warn('Mended in this project:', mended);
+    showSnack(!mended.length ? 'Data loaded successfully.' : `Opened. ${mended.length > 1 ? `${mended.length} broken places in the file were mended, the first: ` : 'One broken place in the file was mended: '}${mended[0]}.`);
 }
 
 /** True if a project was opened. */
@@ -43,7 +46,7 @@ export async function loadFromDisk(files: FileList | null): Promise<boolean> {
         else showSnack('There is no project.json in this archive.');
         return !!raw;
     } catch (error) {
-        showSnack('Failed to load data.');
+        showSnack(error instanceof NotAProject ? error.message : 'Failed to load data.');
         console.error(error);
         return false;
     }

@@ -48,6 +48,7 @@ map `tools/refactor/maps/store.json`); importers import from the module directly
 | `format/load.ts` | `initializeApp`: the load as a list of named steps (editor reset → `normaliseProject` → clear maps → editor state reset → `applyToApp` → viewer settings → fonts → `buildMaps` → `finishLoad`) |
 | `format/normalise.ts` | step 1: the parsed file normalised in place – old shapes → current (`normaliseRows`/`normaliseChoice`/…, `normaliseReqList`) |
 | `format/index-maps.ts` | ids (generated, de-duplicated) and lookup maps (`rowMap`, `choiceMap`, …); dangling group / design-group ids dropped |
+| `format/read.ts` | `readProject`: every way into the editor; mends broken places, refuses files of other programs |
 | `format/migrate.ts` | `compareVersion`, `migrateReq` (<2.11 requirement shape) |
 | `persist/saves.svelte.ts`, `persist/idb.ts` | save slots and auto save in IndexedDB (`createSlots`): the player's builds; the editor's projects in `project-slots.ts` |
 | `media/bgm.svelte.ts`, `media/sfx.ts` | background music (YouTube / audio), sound effects |

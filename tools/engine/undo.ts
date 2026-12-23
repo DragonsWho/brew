@@ -5,7 +5,7 @@ import { gunzipSync } from 'node:zlib';
 import { it } from 'vitest';
 import { app, activatedMap, choiceMap, tmpActivatedMap } from '$core/store/state/app.svelte';
 import { imgDialog, wordDialog } from '$core/store/state/ui.svelte';
-import { AppSchema, removeNulls } from '$core/store/format/schema';
+import { NotAProject, readProject } from '$core/store/format/read';
 import { initializeApp } from '$core/store/format/load';
 import { checkRequirements } from '$core/store/engine/requirements';
 import { deselectObject, selectedOneLess, selectedOneMore, selectObject } from '$core/store/engine/select';
@@ -33,6 +33,9 @@ Date.now = () => now;
 const silent: any = new Proxy(function () {}, { get: (_, k) => (k === 'then' || typeof k === 'symbol' ? undefined : silent), apply: () => silent, construct: () => silent, set: () => true });
 g.AudioContext = silent;
 process.on('unhandledRejection', () => {});
+// happy-dom does not know an escaped quote in a selector ([data-card="\\"Head\\""]); nothing is drawn here, so nothing is found either way.
+const find = document.querySelector.bind(document);
+document.querySelector = ((selector: string) => { try { return find(selector); } catch { return null; } }) as never;
 // An endless loop of the engine (known-issues) becomes an error, as in play.ts.
 let lookups = 0;
 for (const map of [choiceMap, activatedMap] as any[]) {
@@ -109,7 +112,7 @@ it('undoes', async () => {
             timers.clear();
             const rnd = prng(parseInt(file.split('/').at(-1)!.slice(0, 6), 16));
             Math.random = prng(7);
-            await settle(initializeApp(AppSchema.parse(removeNulls(project))));
+            await settle(initializeApp(readProject(project).project));
             const stop = watchHistory();
             closeStep(true);
             const ids = [...choiceMap.keys()], first = mark(), clicks: [string, boolean][] = [];
@@ -154,14 +157,14 @@ it('undoes', async () => {
                     await settle(undo());
                     const seen = brief();
                     stop();
-                    await settle(initializeApp(AppSchema.parse(removeNulls(JSON.parse(source)))));
+                    await settle(initializeApp(readProject(JSON.parse(source)).project));
                     for (const one of clicks) await click(...one);
                     const d = differ(brief(), seen);
                     if (d.length) result['played on'] = d;
                 }
             }
             stop();
-        } catch (e: any) { result.crash = String(e?.stack ?? e).slice(0, 300); }
+        } catch (e: any) { if (e instanceof NotAProject) result.foreign = true; else result.crash = String(e?.stack ?? e).slice(0, 300); }
         fs.appendFileSync(o.out, JSON.stringify(result) + '\n');
         if (result.crash) process.exit(); // what is left of it would spoil the next game
     }

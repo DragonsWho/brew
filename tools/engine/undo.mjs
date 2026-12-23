@@ -41,9 +41,9 @@ const all = (await Promise.all(Array.from({ length: jobs }, (_, i) => share(file
 fs.rmSync(run, { recursive: true, force: true });
 if (o.out) fs.writeFileSync(o.out, JSON.stringify(all, null, 1));
 const count = {};
-for (const { file, taken, error, ...rest } of all) for (const name of Object.keys(rest)) (count[name] ??= []).push(path.basename(file, '.json.gz'));
+for (const { file, taken, error, foreign, ...rest } of all) for (const name of Object.keys(rest)) (count[name] ??= []).push(path.basename(file, '.json.gz'));
 const played = all.filter((x) => x.taken).length;
 for (const [name, list] of Object.entries(count)) console.log(`${name}: ${list.length} (${list.slice(0, 6).join(', ')}${list.length > 6 ? ', …' : ''})`);
-const bad = new Set(all.filter(({ file, taken, error, crash, ...rest }) => Object.keys(rest).length).map((x) => x.file)).size;
-console.log(`${all.length} games, ${played} with cards taken, ${bad} not the same`);
+const bad = new Set(all.filter(({ file, taken, error, crash, foreign, ...rest }) => Object.keys(rest).length).map((x) => x.file)).size;
+console.log(`${all.length} games, ${played} with cards taken, ${bad} not the same, ${all.filter((x) => x.foreign).length} files of other programs`);
 process.exit(bad ? 1 : 0);

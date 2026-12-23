@@ -3,7 +3,7 @@
 // before, and any of them can go without touching the others. The older, the fewer are kept.
 import { app } from '$core/store/state/app.svelte';
 import { done, openDB, write } from '$core/store/persist/idb';
-import { AppSchema, removeNulls } from '$core/store/format/schema';
+import { readProject } from '$core/store/format/read';
 import { initializeApp } from '$core/store/format/load';
 import { resumeCompat } from '$lib/compat/session.svelte';
 import { treeAtStart, treeNow } from './history.svelte';
@@ -162,7 +162,7 @@ export async function openVersion(game: string, { head, rows, compat }: Version)
     });
     if (compat) await resumeCompat(project, JSON.parse(others.at(-1)!));
     else {
-        await initializeApp(AppSchema.parse(removeNulls(project)));
+        await initializeApp(readProject(project).project);
         app.editorGameId = crypto.randomUUID();
     }
     return true;

@@ -2,7 +2,7 @@
 // lighter pictures. The server (site repo, cyoa_projects.go) takes a save only if it was made from its newest state, so two devices
 // never write over each other.
 import { app } from '$core/store/state/app.svelte';
-import { AppSchema, removeNulls } from '$core/store/format/schema';
+import { readProject } from '$core/store/format/read';
 import { initializeApp } from '$core/store/format/load';
 import { compatSource } from '$lib/compat/session.svelte';
 import { draftHooks, drafts, forgetDraft, gameId, keepDraft, newVisit, readDraft, readDrafts, type Draft } from './drafts.svelte';
@@ -247,7 +247,7 @@ export async function openFromAccount(id: string, rev = inAccount(id)?.rev ?? 0,
     try {
         const doc = await unzip(await (await ask(`/game/${id}?rev=${rev}`)).blob());
         const { project, lost } = await unpack(doc, loadFiles);
-        await initializeApp(AppSchema.parse(removeNulls(project)));
+        await initializeApp(readProject(project).project);
         app.editorGameId = isCopy ? crypto.randomUUID() : id;
         account.isBehind = false;
         account.error = lost ? `${lost} pictures of this draft are missing in the account.` : '';

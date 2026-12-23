@@ -110,7 +110,7 @@
     import { projectSlots } from '../store/editor/project-slots';
 	import { lastPages } from '$core/store/state/app.svelte';
 	import { snackbarVariables } from '$core/store/state/ui.svelte';
-	import { removeNulls, AppSchema } from '$core/store/format/schema';
+	import { readProject } from '$core/store/format/read';
 	import OpenFromCafe from './lab/OpenFromCafe.svelte';
 	import { initializeApp } from '$core/store/format/load';
     import { loadFromDisk } from '$lib/store/editor/import-export';
@@ -134,7 +134,7 @@
         try {
             const saved = await projectSlots.load(slot);
             if (saved.compat) await resumeCompat(saved.app, saved.compat);
-            else await initializeApp(AppSchema.parse(removeNulls(saved.app)));
+            else await initializeApp(readProject(saved.app).project);
             snackbarVariables.labelText = 'Data loaded successfully.';
         } catch (error) {
             snackbarVariables.labelText = 'Failed to load data.';

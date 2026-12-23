@@ -2,7 +2,8 @@
 // They live in this browser; account.svelte.ts sends each of them on to the author's account, if there is one.
 import { app, defaultApp } from '$core/store/state/app.svelte';
 import { deleteDB, done, openDB, write } from '$core/store/persist/idb';
-import { AppSchema, removeNulls } from '$core/store/format/schema';
+import { readProject } from '$core/store/format/read';
+import { AppSchema } from '$core/store/format/schema';
 import { initializeApp } from '$core/store/format/load';
 import { getSelectedObjectId } from '$core/store/text/labels';
 import { compatSlot, compatSource, projectForSlot, resumeCompat } from '$lib/compat/session.svelte';
@@ -105,7 +106,7 @@ export async function openDraft(id: string): Promise<true> {
     if (!content) throw new Error('This draft is gone.');
     const project = JSON.parse(await content.project.text());
     if (content.compat) await resumeCompat(project, content.compat as never);
-    else await initializeApp(AppSchema.parse(removeNulls(project)));
+    else await initializeApp(readProject(project).project);
     drafts.saved = drafts.list.find((draft) => draft.id === id)?.time ?? 0;
     newVisit();
     return true;
