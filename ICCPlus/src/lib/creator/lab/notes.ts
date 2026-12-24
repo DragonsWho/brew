@@ -306,7 +306,7 @@ export const NOTES: LabNote[] = [
     },
     // ---- Proposals (?lab=next): off until decided ----
     {
-        id: 'top-bar', isNext: true, group: '1. The frame', title: 'One bar on top',
+        id: 'top-bar', isNext: true, startOff: true, group: '1. The frame', title: 'One bar on top',
         what: 'Menu, name of the game and whether it is kept, undo and redo, Look / Lists / Check / Save, Play. On a phone: menu, name, undo, redo, play. The tab at the left edge goes, the menu is the new one.',
         why: 'Where every editor has it (Docs, Figma, Canva). Undo and Play are used most and took two clicks through the menu; the tab lay over the cards.',
     },
@@ -321,12 +321,12 @@ export const NOTES: LabNote[] = [
         why: 'Design closed the left panel and opened the right one in the same moment. Another way than the bar: with the bar on, the panels at the right do not flicker either, and the toolbar moves aside for them.',
     },
     {
-        id: 'tool-names', isNext: true, group: '2. The toolbar', title: 'Words under the icons',
+        id: 'tool-names', isNext: true, startOff: true, group: '2. The toolbar', title: 'Words under the icons',
         what: 'Row, Card, Price, Marks: a small word under each icon.',
         why: 'An icon alone is a riddle until the mouse waits on it. The phone has the words already.',
     },
     {
-        id: 'tools-short', isNext: true, group: '2. The toolbar', title: 'Only what is of use now',
+        id: 'tools-short', isNext: true, startOff: true, group: '2. The toolbar', title: 'Only what is of use now',
         what: 'The clipboard is there when something is in it. Look goes if the menu or the bar has it.',
         why: 'An empty clipboard is a button that does nothing.',
     },
@@ -359,5 +359,25 @@ export const NOTES: LabNote[] = [
         id: 'calm-cards', isNext: true, group: '4. Phone', title: 'Cards without tools at rest',
         what: 'The pencil and the grip are there only on the card whose settings are open. A long press opens them.',
         why: 'A pencil on each card is a pencil on every second line of a phone, and it is in the way of a tap.',
+    },
+    {
+        id: 'own-bar', isNext: true, group: '5. Arranged by you', title: 'A toolbar and a menu you arrange',
+        what: 'The toolbar has any tools in any order. Drag it by its handle to an edge; at the bottom it becomes a part of the bar with the points, tools at the left, points at the right. A click on the handle, a right click on the toolbar or Arrange in the menu: which tools, what the menu has, where the panels open (left, top, right; also in the head of each panel). On a phone: the menu and one plus in the bar.',
+        why: 'Every author works in another way, and serious editors let them. The player still sees only the points. It takes the place of the groups 1 and 2: with it on they change nothing.',
+    },
+    {
+        id: 'quiet-page', isNext: true, group: '5. Arranged by you', title: 'Nothing on the page until the mouse is there',
+        what: 'The handle, the pencil and the key of a card or a section are there only while the mouse is on it. Notes stay.',
+        why: 'Twenty little plates with six dots are on the page all the time, and one of them is needed. That a card needs something is written on it anyway.',
+    },
+    {
+        id: 'calm-places', isNext: true, group: '5. Arranged by you', title: 'Small signs where a card can go',
+        what: 'While a card or a section is put somewhere, a small plus marks each place; the words are only at the one under the mouse.',
+        why: 'Twenty times “After choice” lay over the names of the cards one looks for.',
+    },
+    {
+        id: 'find-window', isNext: true, group: '5. Arranged by you', title: 'Ctrl+K finds everything',
+        what: 'One window for sections, cards and tools: type, arrows, Enter. Find can also be put on the toolbar and into the menu.',
+        why: 'The usual shortcut (Notion, Figma, VS Code). In a long game it is faster than any list.',
     },
 ];

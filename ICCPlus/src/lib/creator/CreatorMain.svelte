@@ -10,9 +10,10 @@
             <ProjectMenu {panel} {show} hasBar={hasBar} onplay={() => startPreview(true)} onnew={() => insertRow(-1)} />
             {#if hasBar}<TopBar {panel} {show} onplay={() => startPreview(true)} />{/if}
         {:else}<StudioNav onpreview={() => startPreview(true)} ontest={lab('test-panel') ? () => currentDialog = 'test' : undefined} primary={upperMenuCompoenet} secondary={lowerMenuCompoenet} />{/if}
-        {#if floating && mainDiv && !paint.on}
-            <InsertTools canvas={mainDiv} {insertRow} />
+        {#if floating && mainDiv && (!paint.on || isOwn())}
+            <InsertTools canvas={mainDiv} {insertRow} {panel} {show} onplay={() => startPreview(true)} />
         {/if}
+        {#if lab('find-window')}<FindWindow {show} onplay={() => startPreview(true)} onnew={() => insertRow(-1)} />{/if}
     {:else if useAltMenu.value}
         <TopAppBar style={creatorMenu} variant="fixed">
             <div bind:clientHeight={altMenuHeight}>
@@ -99,7 +100,7 @@
         {#if pointBarIsOn() || barEdit}
             <PointBar place="creator" position="max-width: {useAltMenu.value ? '100%' : 'calc(100% - 56px)'}; bottom: 0;" openBackpack={() => currentDialog = 'dlgBackpack'} edit={barEdit}>
                 {#snippet start(iconStyle)}
-                    {#if app.importedChoicesIsOpen && (!studio || preview || !isNarrow())}
+                    {#if app.importedChoicesIsOpen && (!studio || preview || !isNarrow() && !isOwn())}
                         <IconButton class="pointbar-icons" onclickcapture={() => currentDialog = 'appBuildForm'} aria-label="Open Import Window" style={iconStyle}>
                             <i class="mdi mdi-format-list-checks"></i>
                         </IconButton>
@@ -215,6 +216,8 @@
     {#if !paint.on && !form.open}<GamePanel onclose={() => currentDialog = 'none'} />{/if}
 {:else if currentDialog === 'appFeature'}
     <AppFeature open={currentDialog === 'appFeature'} onclose={() => (currentDialog = 'none')} />
+{:else if currentDialog === 'arrange'}
+    {#if !paint.on && !form.open}<Arrange onclose={() => currentDialog = 'none'} />{/if}
 {:else if currentDialog === 'appDesign'}
     <AppDesign open={currentDialog === 'appDesign'} onclose={() => (currentDialog = 'none')} />
 {:else if currentDialog === 'appSaveLoad' && saveWindow}
@@ -314,6 +317,9 @@
     import { useFonts } from '$lib/store/editor/fonts';
     import { receive } from '$lib/store/editor/shared-clip';
     import * as barPoints from './lab/BarPoints.svelte';
+    import Arrange from './lab/Arrange.svelte';
+    import FindWindow from './lab/FindWindow.svelte';
+    import { isOwn } from './lab/bar.svelte';
     import ProjectMenu from './lab/ProjectMenu.svelte';
     import { shell, type Panel } from './lab/shell.svelte';
     import StudioNav from './lab/StudioNav.svelte';
@@ -419,8 +425,8 @@
 
     const studio = $derived(lab('studio') && !useAltMenu.value);
     // The frame: a menu, one panel at a time, a bar on top (lab/shell.svelte.ts).
-    const hasBar = $derived(lab('top-bar')), nextMenu = $derived(lab('next-menu') || hasBar);
-    const DIALOGS = { lists: 'appFeature', check: 'test', save: 'appSaveLoad', settings: 'appGlobalSettings' } as const;
+    const hasBar = $derived(lab('top-bar') && !isOwn()), nextMenu = $derived(lab('next-menu') || hasBar || isOwn());
+    const DIALOGS = { lists: 'appFeature', check: 'test', save: 'appSaveLoad', settings: 'appGlobalSettings', arrange: 'arrange' } as const;
     const panel = $derived(paint.on ? 'look' : (Object.keys(DIALOGS) as (keyof typeof DIALOGS)[]).find((id) => DIALOGS[id] === currentDialog));
     function show(next: Panel) {
         const isSame = panel === next;
@@ -586,7 +592,7 @@
         icon: 'mdi mdi-clipboard-list'
     }]);
     
-    let currentDialog = $state<'none' | 'test' | 'appFeature' | 'appDesign' | 'appSaveLoad' | 'appBuildForm' | 'appIdSearch' | 'dlgBackpack' | 'appRowList' | 'appGlobalSettings' | 'appSearchForm'>('none');
+    let currentDialog = $state<'none' | 'test' | 'arrange' | 'appFeature' | 'appDesign' | 'appSaveLoad' | 'appBuildForm' | 'appIdSearch' | 'dlgBackpack' | 'appRowList' | 'appGlobalSettings' | 'appSearchForm'>('none');
     let { bCreatorMode }: { bCreatorMode: boolean } = $props();
     $effect.pre(takeOver);
     const barEdit = $derived(bCreatorMode && !preview && lab('point-bar') ? { isOnBar: barPoints.isOnBar, point: barPoints.barPoint, end: barPoints.barEnd } : undefined);

@@ -1,20 +1,24 @@
 <!-- The menu of the project (lab next-menu): where to go in the game, and the four things that are about all of it. Each opens one panel. -->
 <svelte:window onkeydown={(e) => { if (e.key === 'Escape' && shell.isMenu) shell.isMenu = false; }} />
-{#if !hasBar}<button class="tab" aria-label="Menu" aria-expanded={shell.isMenu} onclick={() => shell.isMenu = !shell.isMenu}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>{/if}
+{#if hasTab}<button class="tab menu-tab" class:own={isOwn()} aria-label="Menu" aria-expanded={shell.isMenu} onclick={() => shell.isMenu = !shell.isMenu}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>{/if}
 {#if shell.isMenu}
     <button class="behind" tabindex="-1" aria-label="Close the menu" onclick={() => shell.isMenu = false}></button>
     <nav class="project-menu" class:finding={isFinding} aria-label="Project">
         <header>
             <button class="home" onclick={() => { shell.isMenu = false; currentComponent.value = 'appMain'; }}>CYOA <span>Brew</span></button>
-            {#if !hasBar}
+            {#if hasUndo}
                 <button class="small" disabled={!history.canUndo} title="Undo (Ctrl+Z)" aria-label="Undo" onclick={undo}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4L4 9L9 14M4 9H14a5.500 5.500 0 0 1 0 11h-3"/></svg></button>
                 <button class="small" disabled={!history.canRedo} title="Redo (Ctrl+Shift+Z)" aria-label="Redo" onclick={redo}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4L20 9L15 14M20 9H10a5.500 5.500 0 0 0 0 11h3"/></svg></button>
             {/if}
         </header>
-        <button class="item play" onclick={() => { shell.isMenu = false; onplay(); }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>Play as a reader</button>
-        {#each PANELS as { id, name, what, path } (id)}
-            <button class="item" aria-pressed={panel === id} onclick={() => show(id)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={path}/></svg><span>{name}<small>{what}</small></span></button>
+        {#each items as id (id)}
+            {#if id === 'play'}<button class="item play" onclick={() => { shell.isMenu = false; onplay(); }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={TOOLS.play.path}/></svg>Play as a reader</button>
+            {:else if id !== 'sections'}
+                {@const { name, what, path } = PANELS.find((one) => one.id === id) ?? TOOLS[id]}
+                <button class="item" aria-pressed={panel === id} onclick={() => { if (id === 'find') { shell.isMenu = false; shell.isFinding = true; } else show(id as Panel); }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={path}/></svg><span>{name}<small>{what}</small></span></button>
+            {/if}
         {/each}
+        {#if items.includes('sections')}
         <h3>Sections</h3>
         <input type="search" placeholder="Find a section or a card…" aria-label="Find a section or a card" bind:value={query} onfocus={() => isFinding = isNarrow()} onblur={() => isFinding = !!query.trim() && isNarrow()} />
         <div class="list">
@@ -30,11 +34,13 @@
                 <button class="new" onclick={() => { shell.isMenu = false; onnew(); }}><small>+</small><span>New section</span></button>
             {/if}
         </div>
+        {:else}<div class="list"></div>{/if}
         <footer>
             {#if taken}<button onclick={clearPlay} title="What you took while trying the game out">{taken} taken: clear</button>{/if}
             <button onclick={() => open(location.pathname + '?demo', '_blank')} title="The demo in a new tab: copy a section there, paste it here">Examples</button>
             <button onclick={toggleTheme}>{currentTheme.value === 'dark' ? 'Light' : 'Dark'} editor</button>
             <button onclick={() => show('settings')}>Settings</button>
+            {#if isOwn()}<button onclick={() => show('arrange')} title="The toolbar, this menu, the side of the panels">Arrange</button>{/if}
             {#if labEnabled && !isNext}<button onclick={() => { shell.isMenu = false; labPanel.isOpen = true; }}>Lab</button>{/if}
         </footer>
     </nav>
@@ -43,42 +49,34 @@
 <script lang="ts">
     import { app, currentComponent, currentTheme } from '$core/store/state/app.svelte';
     import { toggleTheme } from '$core/store/styling/styling';
-    import { plainText } from '$core/store/text/html';
     import { history, redo, undo } from '$lib/store/editor/history.svelte';
-    import { choiceName, rowName } from '$lib/store/editor/labels';
+    import { rowName } from '$lib/store/editor/labels';
     import { moveRow } from '$lib/store/editor/rows';
     import { clearPlay, countTaken } from '$lib/store/editor/test-play.svelte';
+    import { bar, isOwn, TOOLS } from './bar.svelte';
+    import { findPlaces, goTo } from './find';
     import { isNext, labEnabled, labPanel } from './flags.svelte';
     import { isNarrow } from './phone.svelte';
-    import { showCard } from './rule.svelte';
     import { PANELS, shell, type Panel } from './shell.svelte';
 
     let { panel, show, onplay, onnew, hasBar }: { panel?: Panel; show: (panel: Panel) => void; onplay: () => void; onnew: () => void; hasBar: boolean } = $props();
     let query = $state(''), isFinding = $state(false); // on a phone the list needs the room
     let from = $state<number>(), over = $state<number>();
     const taken = $derived(shell.isMenu ? countTaken() : 0);
-    type Hit = { id: string; name: string; where?: string; isRow?: boolean };
-    const found = $derived.by((): Hit[] | undefined => {
-        const wish = query.trim().toLowerCase();
-        if (!wish) return;
-        const has = (...texts: string[]) => texts.some((text) => plainText(text ?? '').toLowerCase().includes(wish)), hits: Hit[] = [];
-        for (const row of app.rows) {
-            if (has(row.title, row.titleText) || row.id.toLowerCase() === wish) hits.push({ id: row.id, name: rowName(row), isRow: true });
-            for (const choice of row.objects) if (has(choice.title, choice.text) || choice.id.toLowerCase() === wish) hits.push({ id: choice.id, name: choiceName(choice), where: rowName(row) });
-        }
-        return hits;
-    });
+    const found = $derived(query.trim() ? findPlaces(query) : undefined);
     function go(id: string) {
         shell.isMenu = false;
-        const at = app.rows.findIndex((row) => row.id === id);
-        if (at >= 0) document.getElementById('studio-row-' + at)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
-        else showCard(id);
+        goTo(id);
     }
+    // What it has; with a toolbar of one's own that is chosen, too.
+    const items = $derived(isOwn() ? bar.menu : ['play', ...PANELS.map(({ id }) => id), 'sections']);
+    const hasTab = $derived(isOwn() ? !bar.tools.includes('menu') : !hasBar), hasUndo = $derived(isOwn() ? !bar.tools.includes('undo') : !hasBar);
 </script>
 
 <style>
     * { box-sizing:border-box; }
     .tab { position:fixed; z-index:50; left:0; top:calc(50% - 22px); display:grid; place-items:center; width:33px; height:44px; border:0; border-radius:0 9px 9px 0; color:var(--ink); background:var(--panel); box-shadow:1px 1px 6px #0003; }
+    @media (max-width:650px) { .tab.own { display:none; } } /* the bar with the points has the button */
     .behind { position:fixed; inset:0; z-index:64; border:0; background:#0003; }
     nav { position:fixed; z-index:65; inset:0 auto var(--under, 0px) 0; width:min(300px, 88vw); display:flex; flex-direction:column; padding:10px 10px 0; color:var(--ink); background:var(--panel); box-shadow:4px 0 18px #0003; font:500 14px/1.35 system-ui; overflow:auto; overscroll-behavior:contain; }
     nav button { border:0; border-radius:8px; background:transparent; color:inherit; font:inherit; }

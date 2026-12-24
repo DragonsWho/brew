@@ -1,6 +1,8 @@
 <script lang="ts">
     import { onMount } from 'svelte';
     import { app } from '$core/store/state/app.svelte';
+    import { lab } from './flags.svelte';
+    import { isTouch } from './phone.svelte';
     import { finishPlacement, showPlacement } from './placement-motion';
     import { addChoice, moveChoice, moveRow } from '$lib/store/editor/rows';
 
@@ -11,6 +13,8 @@
         drag?: { x:number; y:number };
         placeRow?: (index: number) => void;
     } = $props();
+    const isCalm = lab('calm-places') && !isTouch();
+    const WORDS = 84; // half of a label
     const source = $derived(moving?.index === undefined ? undefined : app.rows[moving.row]?.objects[moving.index]);
     let lifted = $state<HTMLDivElement>();
     const cardTitle = $derived(source?.title?.replace(/<[^>]*>/g, '').trim() || (moving ? 'Untitled choice' : 'New choice'));
@@ -152,7 +156,7 @@
                         continue;
                     }
                     const seam = left && right ? (left.rect.right + right.rect.left) / 2 : left ? left.rect.right : first.left;
-                    const pad = Math.min(84, box.width / 2);
+                    const pad = Math.min(isCalm ? 14 : WORDS, box.width / 2);
                     const x = vertical ? box.width / 2 : Math.max(pad, Math.min(box.width - pad, seam - box.left));
                     next.push({ row, index, box, x, y:vertical ? (left ? tall / 4 : shown + tall / 4) : shown + Math.min(96, tall / 2), vertical, before:left?.el, after:right?.el,
                         label: left ? 'After choice ' + (left.at + 1) : 'Before choice ' + (index + 1) });
@@ -222,7 +226,7 @@
     }
 </script>
 
-<div class="veil" class:dragging={!!drag}></div>
+<div class="veil" class:calm={isCalm} class:dragging={!!drag}></div>
 {#each slots as slot (key(slot))}
     {@const empty = !placeRow && !slot.before && !slot.after}
     {@const same = unchanged(slot)}
@@ -235,9 +239,11 @@
         onclick={() => insert(slot)}>
         {#if slot.box.height >= 38 && slot.box.width >= 36}
         <span class="ghost" class:short={slot.box.height < 86}
-            style:left={slot.x+'px'} style:top={Math.max(19, Math.min(slot.box.height - 19, slot.y))+'px'}>
+            style:left={(slot === active ? Math.max(Math.min(WORDS, slot.box.width / 2), Math.min(slot.box.width - Math.min(WORDS, slot.box.width / 2), slot.x)) : slot.x)+'px'} style:top={Math.max(19, Math.min(slot.box.height - 19, slot.y))+'px'}>
             <svg viewBox="0 0 32 30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
-                {#if placeRow && !moving}
+                {#if isCalm && slot !== active && !empty && !same}
+                    <path d="M16 6v18M7 15h18" stroke-width="3"/>
+                {:else if placeRow && !moving}
                     <rect x="2" y="3" width="28" height="11" rx="2"/><path d="M3 22h12m8-5v10m-5-5h10"/>
                 {:else if moving}
                     <path d="M3 15h26M8 10l-5 5 5 5m16-10 5 5-5 5M16 2v26M11 7l5-5 5 5M11 23l5 5 5-5"/>
@@ -299,7 +305,13 @@
     @container (max-width:146px) {
         .ghost > span { display:none; }
     }
-    .hint { position:fixed; z-index:63; top:calc(var(--bar, 0px) + 10px); left:50%; transform:translateX(-50%); width:max-content; max-width:90vw; padding:5px 6px 5px 16px; gap:14px; }
+    .hint { position:fixed; z-index:63; top:calc(var(--bar, 0px) + var(--bar-hint, 0px) + var(--room-top, 0px) + 10px); left:50%; transform:translateX(-50%); width:max-content; max-width:90vw; padding:5px 6px 5px 16px; gap:14px; }
+    /* calm-places: a small plus where something can go, the words only under the mouse. */
+    .calm { background:#20232e24; }
+    @media (hover:hover) {
+        .calm ~ .slot:not(.active, .same, .empty) .ghost { min-width:0; width:26px; height:26px; padding:0; border-radius:50%; opacity:.75; }
+        .calm ~ .slot:not(.active, .same, .empty) .ghost > span { display:none; }
+    }
     kbd { font:inherit; }
     @media (max-width:650px) { kbd { display:none; } }
     /* A finger that misses a label must not put the card somewhere. */

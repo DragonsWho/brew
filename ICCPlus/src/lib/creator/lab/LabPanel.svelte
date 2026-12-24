@@ -1,7 +1,7 @@
 <!-- Floating, collapsible panel of UI lab flags (only mounted when labEnabled). Plain HTML: it must not
      depend on the SMUI components it is used to evaluate. -->
 {#if labEnabled && (isNext || labPanel.isOpen || !lab('studio'))}
-    <div class="lab-panel" class:next={isNext} class:lab-panel--open={labPanel.isOpen}>
+    <div class="lab-panel" class:next={isNext} class:aside={isOwn()} class:lab-panel--open={labPanel.isOpen}>
         <button type="button" class="lab-panel__toggle" onclick={() => (labPanel.isOpen = !labPanel.isOpen)} title="UI lab">
             {labPanel.isOpen ? '×' : `Lab ${onCount}/${SHOWN.length}`}
         </button>
@@ -59,6 +59,7 @@
 {/if}
 
 <script lang="ts">
+    import { isOwn } from './bar.svelte';
     import { NOTES } from './notes';
     import { isNext, lab, labEnabled, labFlags, labPanel, setFlag, setAll, SHOWN, studioPreset } from './flags.svelte';
     import './lab.css';
@@ -81,6 +82,8 @@
 
 <style>
     .next { left:8px; right:auto !important; bottom:68px !important; }
+    .next.aside { left:auto; right:26px !important; }
+    .next.aside .lab-panel__toggle { float:right; }
     .next .lab-panel__toggle { float:left; }
     em { font-style:normal; opacity:.6; }
     .advanced { display: block; padding: 9px; background: #ebebef; border-radius: 8px; }

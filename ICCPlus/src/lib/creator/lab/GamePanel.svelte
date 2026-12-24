@@ -1,5 +1,5 @@
 <!-- What the whole game has: points, words, groups… Short lists that are changed where they stand, at the side of the page. -->
-<SideDrawer title={here?.title ?? (lab('next-menu') || lab('top-bar') ? 'Points and lists' : 'Features')} width={400} onback={here && (() => open(undefined))} {onclose}>
+<SideDrawer title={here?.title ?? (isNewFrame() ? 'Points and lists' : 'Features')} width={400} onback={here && (() => open(undefined))} {onclose}>
     {#if !here}
         <div class="menu">
             {#each SECTIONS as s (s.id)}
@@ -104,6 +104,7 @@
     import { pointEdit, stampOn } from './price.svelte';
     import { reqSentence } from './req-sentence';
     import { rule } from './rule.svelte';
+    import { isNewFrame } from './shell.svelte';
     import SideDrawer from './SideDrawer.svelte';
 
     let { onclose }: { onclose: () => void } = $props();

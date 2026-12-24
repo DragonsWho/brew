@@ -248,5 +248,9 @@ The test uses a fresh browser context and a generated example. It needs no catal
     - `shell.svelte.ts`: the frame. One menu (`ProjectMenu`), one bar (`TopBar`), one panel at a time (`PANELS`); `roomFor` moves the page aside, `--bar` is the height of the bar.
     - `Fields.svelte` shows every settings table: `fields.ts` (cards, parts, prices, rows, points, the game) and `look-fields.ts` (what the design windows had). A new setting is a line there:
       `on` / `clear` / `after` say what else changes in the project, `under` whose child it is, `when` if it makes sense now, `lock` that it waits while the card is taken.
+    - `bar.svelte.ts` (`own-bar`): what the toolbar and the menu have, where the toolbar and the panels stand; kept in `brew-frame` of the browser, never in the project. `TOOLS` is the list of
+      tools: a new one is a line there and a case in `run` of `InsertTools`. `START` is what everybody begins with; "Copy this setup" in `Arrange` gives it as text. At the bottom the toolbar lies
+      over the left end of the point bar (`--tools-width` keeps the points off it), so `core/shared/PointBar` knows nothing about it. `--room-<side>` is the room an open panel takes.
+    - `FindWindow` (`find-window`): Ctrl+K; `find.ts` searches for it and for the menu.
     - `AllSettings`, `SettingsPanel`, the drawer in `PointEditor` and "Every detail" in `Paint` are made of it.
 57. The keyboard of a phone (`phone.svelte.ts`): what is written on the page is kept between the bar and the tools over the keyboard (`keepInSight`), Enter in a lone field closes it.

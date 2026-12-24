@@ -6,7 +6,7 @@
     <div class="over" style:left={over.rect.x + 'px'} style:top={over.rect.y + 'px'} style:width={over.rect.width + 'px'} style:height={over.rect.height + 'px'}><span>{NAME[over.part]}</span></div>
 {/if}
 
-<aside bind:this={node} class="paint" class:left={isLeft()} style:--width="{widthOf(330)}px" aria-label="Paint">
+<aside bind:this={node} class="paint" class:left={isLeft()} class:top={panelSide() === 'top'} style:--width="{widthOf(330)}px" aria-label="Paint">
     <header>
         {#if part}
             <button aria-label="Back to the palette" title="Look of the game" onclick={() => at = undefined}>←</button>
@@ -18,8 +18,9 @@
             {#if isLeft()}<button aria-label="Back to the menu" onclick={() => { paint.on = false; shell.isMenu = true; }}>←</button>{/if}
             <b>Look of the game</b>
         {/if}
-        {#if !lab('top-bar')}<button class="undo" disabled={!history.canUndo} title="Undo (Ctrl+Z)" aria-label="Undo" onclick={undo}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6L4 11L9 16M4 11H14a6 6 0 0 1 0 12" transform="translate(0 -3)"/></svg></button>
-        <button class="undo" disabled={!history.canRedo} title="Redo (Ctrl+Shift+Z)" aria-label="Redo" onclick={redo}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6L20 11L15 16M20 11H10a6 6 0 0 0 0 12" transform="translate(0 -3)"/></svg></button>{/if}
+        {#if !lab('top-bar')}<button class="undo" class:twice={isOwn() && bar.tools.includes('undo')} disabled={!history.canUndo} title="Undo (Ctrl+Z)" aria-label="Undo" onclick={undo}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6L4 11L9 16M4 11H14a6 6 0 0 1 0 12" transform="translate(0 -3)"/></svg></button>
+        <button class="undo" class:twice={isOwn() && bar.tools.includes('redo')} disabled={!history.canRedo} title="Redo (Ctrl+Shift+Z)" aria-label="Redo" onclick={redo}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6L20 11L15 16M20 11H10a6 6 0 0 0 0 12" transform="translate(0 -3)"/></svg></button>{/if}
+        <PanelSide />
         <button class="done" onclick={() => paint.on = false}>Done</button>
     </header>
     <div class="body">
@@ -151,7 +152,9 @@
     import { history, redo, undo } from '$lib/store/editor/history.svelte';
     import { dropOwn, exceptions, paintOver, scopeOf, styleFor, type Place, type Scope, type Values } from '$lib/store/editor/paint.svelte';
     import { textFonts } from '$lib/store/editor/state.svelte';
-    import { isLeft, roomFor, shell, widthOf } from './shell.svelte';
+    import { bar, isOwn } from './bar.svelte';
+    import PanelSide from './PanelSide.svelte';
+    import { isLeft, panelSide, roomFor, shell, widthOf } from './shell.svelte';
     import AppBackground from '../Design/AppBackground.svelte';
     import AppChoiceDesign from '../Design/AppChoiceDesign.svelte';
     import AppChoiceImage from '../Design/AppChoiceImage.svelte';
@@ -453,7 +456,9 @@
     .over { position:fixed; z-index:61; pointer-events:none; outline:2px solid #2f8be6; outline-offset:1px; border-radius:3px; }
     .over span { position:absolute; top:-22px; left:-2px; padding:1px 8px; border-radius:4px; background:#2f8be6; color:#fff; font:12px/19px system-ui; white-space:nowrap; }
     .left { left:0; right:auto; box-shadow:3px 0 18px #0003; animation:none !important; }
-    @media (max-width:999px) { .paint { top:auto; left:0; width:auto; height:46vh; } }
+    @media (max-width:999px) { .paint { top:auto; left:0; right:0; width:auto; height:46vh; } }
+    @media (min-width:651px) { .twice { display:none; } } /* the toolbar has them */
+    @media (min-width:651px) { .top { top:0; left:0; bottom:auto; width:auto; height:min(44vh, 400px); box-shadow:0 3px 18px #0003; animation:none !important; } .top > .body { columns:320px; column-gap:28px; } .top > .body > :global(*) { break-inside:avoid; } }
     @media (prefers-reduced-motion:no-preference) {
         .paint { animation:slide .2s ease-out; }
         .over { transition:left .1s, top .1s, width .1s, height .1s; }

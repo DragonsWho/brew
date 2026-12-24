@@ -21,7 +21,7 @@
                 </div>
             </div>
         {/if}
-        <button aria-label="New points" title="New points" onclick={(e) => { const at = e.currentTarget.getBoundingClientRect(); pointEdit.open = { point: addPoint(), at, isNew: true }; }}><i class="mdi mdi-plus"></i></button>
+        <button class="new" aria-label="New points" title="New points" onclick={(e) => { const at = e.currentTarget.getBoundingClientRect(); pointEdit.open = { point: addPoint(), at, isNew: true }; }}><i class="mdi mdi-plus"></i></button>
     </div>
 {/snippet}
 {#snippet name(point: PointType)}<span>{point.name || point.id}</span><b>{point.startingSum}</b>{/snippet}

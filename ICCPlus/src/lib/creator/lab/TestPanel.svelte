@@ -1,5 +1,5 @@
 <!-- Test and balance: what is broken, the play on the page section by section, test builds (test-play.svelte.ts). -->
-<SideDrawer title={lab('next-menu') || lab('top-bar') ? 'Check' : 'Test and balance'} width={420} {onclose}>
+<SideDrawer title={isNewFrame() ? 'Check' : 'Test and balance'} width={420} {onclose}>
     <div class="tabs" role="tablist" bind:this={tabs}>{#each TABS as [id, name] (id)}<button role="tab" aria-selected={view.tab === id} onclick={() => view.tab = id}>{name}</button>{/each}</div>
     <div class="test">
     {#if view.tab === 'check'}<Hints />
@@ -55,8 +55,8 @@
     import { app } from '$core/store/state/app.svelte';
     import { rowName } from '$lib/store/editor/labels';
     import { bringBack, clearPlay, countTaken, dropBuild, isPlayed, keepBuild, loadPlay, play, sections, stageTo, testBuilds, unknownIn, type TestBuild } from '$lib/store/editor/test-play.svelte';
-    import { lab } from './flags.svelte';
     import Hints from './Hints.svelte';
+    import { isNewFrame } from './shell.svelte';
     import SideDrawer from './SideDrawer.svelte';
 
     let { onclose, onpreview }: { onclose: () => void; onpreview: () => void } = $props();
