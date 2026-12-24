@@ -26,6 +26,11 @@ export function canLighten(src: string) {
 export function pictures(project: any): Job[] {
     const jobs: Job[] = [];
     const take = (node: any, key: string, width: number) => { if (typeof node?.[key] === 'string' && canLighten(node[key])) jobs.push({ node, key, src: node[key], width }); };
+    // A picture of the scenes is as large as the largest place it has; pixel art stays as it is drawn.
+    const wide = new Map<string, number>();
+    const layers = (scene: any, share: number) => {
+        for (const layer of scene?.layers ?? []) for (const { picture } of layer.pictures ?? []) wide.set(picture, Math.max(wide.get(picture) ?? 0, scene.isPixel ? Infinity : layer.isCover ? PAGE * share : widthFor(share * (layer.w ?? 100) / 100)));
+    };
     const backdrops = (styling: any, card: number) => {
         // A pattern is laid at its own size.
         const isPattern = Object.keys(styling ?? {}).some((key) => /^is\w*BackgroundRepeat$/.test(key) && styling[key]);
@@ -33,18 +38,22 @@ export function pictures(project: any): Job[] {
         for (const key of ['objectBackgroundImage', 'addonBackgroundImage']) take(styling, key, isPattern ? Infinity : card);
     };
     backdrops(project.styling, PAGE);
+    layers(project.scene, 1);
     for (const group of [...project.rowDesignGroups ?? [], ...project.objectDesignGroups ?? []]) backdrops(group.styling, PAGE);
     for (const row of [...project.rows ?? [], ...project.backpack ?? []]) {
         take(row, 'image', PAGE);
+        layers(row.scene, 1);
         const own = (choice: any) => widthFor(widthToNum((row.overrideWidth ? '' : choice.objectWidth) || row.objectWidth));
         backdrops(row.styling, widthFor(widthToNum(row.objectWidth)));
         for (const choice of row.objects ?? []) {
             take(choice, 'image', own(choice));
+            layers(choice.scene, Math.min(1, own(choice) / PAGE));
             take(choice, 'bgImage', PAGE);
             backdrops(choice.styling, own(choice));
             for (const addon of choice.addons ?? []) take(addon, 'image', own(choice));
         }
     }
+    for (const one of project.pictures ?? []) if (wide.get(one.id) !== Infinity) take(one, 'image', wide.get(one.id) ?? PAGE);
     return jobs;
 }
 

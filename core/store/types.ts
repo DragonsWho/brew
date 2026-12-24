@@ -1,3 +1,4 @@
+import type { Picture, Scene } from './layout/scene';
 export type filterStyling = {
     selFilterBlurIsOn?: boolean,
     selFilterBlur?: number,
@@ -479,6 +480,8 @@ export type Score = {
 export type ChoiceFunc = {
     hideMultipleCounter?: boolean,
     allowSelectByClick?: boolean,
+    /** Taken several times: every click on the card is one time more, not only the first. */
+    isAction?: boolean,
     hideCounterUntilSelect?: boolean,
     isSelectableMultiple?: boolean,
     isMultipleUseVariable?: boolean,
@@ -693,6 +696,8 @@ export type Choice = {
     /** Editor only: where the card is if it was let loose from the grid (free.ts); the player gets it as customCSS. */
     editorFree?: object,
     /** Conditions and effects that the texts name (text/living.ts, engine/talk.ts). */
+    /** Stands where the picture of the card would (layout/scene.ts). */
+    scene?: Scene,
     textRules?: TextRule[],
     /** A conversation (engine/talk.ts). */
     talk?: string,
@@ -731,6 +736,8 @@ export type Choice = {
 export type TextRule = { id: string; name?: string; requireds: Requireds[]; /** What a {take} of a conversation takes. */ activateThisChoice?: string };
 export type Row = {
     textRules?: TextRule[],
+    /** Pictures in layers and weather behind the row (layout/scene.ts). */
+    scene?: Scene,
     /** Editor only: how high the row is when its cards are let loose, percent of its width. */
     editorFree?: { height?: number, isFixed?: boolean },
     /** Editor only: over which rows it lies, where cards let loose overlap those of others (free.ts). */
@@ -1085,6 +1092,10 @@ export type App = {
     editorReadableIds?: boolean,
     /** Names the game among the drafts of its author. */
     editorGameId?: string,
+    /** Behind the whole page. */
+    scene?: Scene,
+    /** The pictures of all scenes, each kept once: layers name them by id. */
+    pictures?: Picture[],
     /** Editor only: the frames and effects of the game (skin.ts); what the player sees of them is in customCSS. */
     editorSkin?: object,
     /** Editor only: frames of the author that others have replaced. */

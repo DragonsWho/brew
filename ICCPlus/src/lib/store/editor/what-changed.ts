@@ -6,12 +6,12 @@ type Kind = 'added' | 'deleted' | 'moved' | string;
 type Change = { kind: Kind; row?: Tree; card?: Tree };
 
 const CARD: [RegExp, string][] = [
-    [/^(title|text|titleText|textRules|debugTitle)$/, 'text'], [/^talk$/, 'dialogue'], [/^image/, 'picture'], [/^scores$/, 'price'], [/^requireds$/, 'requirement'],
+    [/^(title|text|titleText|textRules|debugTitle)$/, 'text'], [/^talk$/, 'dialogue'], [/^image/, 'picture'], [/^scene$/, 'scene'], [/^scores$/, 'price'], [/^requireds$/, 'requirement'],
     [/^addons$/, 'parts'], [/^editor(Free|Lift)$/, 'place'], [/^(styling|isPrivateStyling|private\w+|template|objectWidth|\w*esignGroups|\w*IsOn)$/, 'look'],
 ];
 const GAME: [RegExp, string][] = [
     [/^(styling|editorPalette|editorSkin|editorMySkins|customCSS|textStyles|googleFonts|customFonts|\w*DesignGroups)$/, 'look of the game'], [/^pointTypes$/, 'points'], [/^groups$/, 'groups'],
-    [/^words$/, 'words'], [/^variables$/, 'variables'], [/^globalRequirements$/, 'shared requirements'], [/^soundEffects$/, 'sounds'],
+    [/^(scene|pictures)$/, 'scene'], [/^words$/, 'words'], [/^variables$/, 'variables'], [/^globalRequirements$/, 'shared requirements'], [/^soundEffects$/, 'sounds'],
 ];
 const nameOf = (list: [RegExp, string][], key: string) => list.find(([test]) => test.test(key))?.[1] ?? 'settings';
 function keysOf(a: Tree, b: Tree, but: string[]) {

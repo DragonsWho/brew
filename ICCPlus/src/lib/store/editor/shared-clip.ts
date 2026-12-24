@@ -1,16 +1,17 @@
 // What is copied in one tab of the editor can be pasted in another: a row or a card from the demo, from another game.
 import { app, choiceMap, pointTypeMap, rowMap, wordMap, groupMap, objectDesignMap, rowDesignMap } from '$core/store/state/app.svelte';
 import { copyOf, randomId, type NewId } from './objects';
+import type { Picture, Scene } from '$core/store/layout/scene';
 import type { Choice, PointType, Requireds, Row, Score, Word } from '$core/store/types';
 
 const KEY = 'cafeicc-clip';
-type Clip = { key: 'tmpRow' | 'tmpChoice' | 'tmpRequired' | 'tmpScore'; list: unknown[]; points: PointType[]; words: Word[] };
+type Clip = { key: 'tmpRow' | 'tmpChoice' | 'tmpRequired' | 'tmpScore'; list: unknown[]; points: PointType[]; words: Word[]; pictures?: Picture[] };
 let foreign: Clip | undefined;
 
 export function shareClip(key: string, list: unknown[]) {
     foreign = undefined;
     const text = JSON.stringify(list);
-    const clip = { key, list, points: app.pointTypes.filter((point) => text.includes(JSON.stringify(point.id))), words: app.words.filter((word) => word.id && text.includes(JSON.stringify(word.id).slice(1, -1))) };
+    const clip = { key, list, points: app.pointTypes.filter((point) => text.includes(JSON.stringify(point.id))), words: app.words.filter((word) => word.id && text.includes(JSON.stringify(word.id).slice(1, -1))), pictures: app.pictures?.filter((one) => text.includes(JSON.stringify(one.id))) };
     // Large pictures may not fit in there: then the copy works in this tab only.
     try { localStorage.setItem(KEY, JSON.stringify(clip)); } catch { try { localStorage.removeItem(KEY); } catch { /* storage off */ } }
 }
@@ -39,6 +40,7 @@ export function settle(items: (Row | Choice)[]): number {
         app.words.push(copyOf(word));
         wordMap.set(word.id, app.words[app.words.length - 1]);
     }
+    for (const one of foreign.pictures ?? []) if (!app.pictures?.some(({ id }) => id === one.id)) (app.pictures ??= []).push(copyOf(one));
     let left = 0;
     const known = (req: Requireds): boolean => {
         if (req.type === 'id' && !own.has(req.reqId.split('/ON#')[0]) && !choiceMap.has(req.reqId.split('/ON#')[0])) return false;
@@ -52,6 +54,7 @@ export function settle(items: (Row | Choice)[]): number {
         if (x.requireds) x.requireds = keep(x.requireds);
         for (const score of x.scores ?? []) if (score.requireds) score.requireds = keep(score.requireds);
         if (x.groups) x.groups = x.groups.filter((id) => groupMap.has(id));
+        for (const layer of (x as { scene?: Scene }).scene?.layers ?? []) for (const one of layer.pictures) one.requireds = keep(one.requireds);
     };
     for (const item of items) {
         if (!('objects' in item)) continue;
