@@ -88,7 +88,8 @@
     ];
 
     function autoModeWatcher() {
-		const t = localStorage.getItem('theme') as string;
+		// Brew is dark until its author wants it light; ?classic follows the system, as ICC does.
+		const t = localStorage.getItem('theme') ?? (lab('studio') ? 'dark' : '');
         const themeDarkLink: HTMLLinkElement | null = document.head.querySelector('#theme-dark');
         const themeLightLink: HTMLLinkElement | null = document.head.querySelector('#theme-light');
         const isSupport = isMediaSupport();
@@ -131,6 +132,7 @@
 
     // Studio offers explicit light/dark choices independent of the system palette.
     $effect(() => {
+        document.documentElement.classList.remove('dark-first'); // index.html
         if (!lab('studio')) return;
         const dark = currentTheme.value === 'dark';
         document.body.classList.toggle('studio-dark', dark);

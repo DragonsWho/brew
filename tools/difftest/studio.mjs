@@ -888,6 +888,7 @@ try {
     taking.catch(() => {});
     await page.goto(url.href);
     const menu = page.getByRole('button', { name: 'Menu', exact: true });
+    await page.getByRole('button', { name: 'Light theme' }).click(); // dark from the start, one press makes it light
     await page.getByRole('button', { name: 'Dark theme' }).click();
     await page.getByRole('button', { name: 'Light theme' }).waitFor();
     await page.reload();

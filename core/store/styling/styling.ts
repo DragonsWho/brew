@@ -102,7 +102,7 @@ export function initPrivateStyling(data: any, isRow: boolean) {
     }
 }
 export function toggleTheme() {
-    currentTheme.value = localStorage.getItem('theme') === 'dark' ? 'light' : 'dark';
+    currentTheme.value = (localStorage.getItem('theme') ?? currentTheme.value) === 'dark' ? 'light' : 'dark';
     const isDark = currentTheme.value === 'dark';
     // Both sheets follow the system; the toggle swaps them. Without support for the query one of them is off.
     const media = (on: boolean) => isMediaSupport() ? `screen and (prefers-color-scheme: ${on ? 'light' : 'dark'})` : on ? 'all' : 'not all';

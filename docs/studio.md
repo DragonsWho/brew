@@ -18,7 +18,7 @@ experiment.
 5. Move the pointer to the left edge or tap the tab. Preview game
    renders player rows without changing which rows are open for editing. Press Escape
    to return. Choices made during preview remain selected until cleared.
-6. Switch theme from home or the menu. Light uses a grey desk and cool grey headers.
+6. The editor is dark until its author switches the theme, at home or in the menu. Light uses a grey desk and cool grey headers.
    Dark uses charcoal surfaces and a red accent. New Studio projects start with a grey background.
    Switching editor themes leaves the game colours alone.
 7. Rename a row in its header. Aa toggles formatting for one field. The arrow folds

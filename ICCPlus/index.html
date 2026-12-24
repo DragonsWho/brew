@@ -2,6 +2,9 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <!-- Dark from the first moment, not only when the editor is there (App.svelte takes the class away). -->
+    <style>html.dark-first, html.dark-first body { background:#121213 !important; }</style>
+    <script>try { if (localStorage.getItem('theme') !== 'light' && !/[?&]classic\b/.test(location.search)) document.documentElement.className = 'dark-first'; } catch (e) {}</script>
     <meta http-equiv=X-UA-Compatible content="IE=edge">
 	  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
