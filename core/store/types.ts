@@ -480,7 +480,7 @@ export type Score = {
 export type ChoiceFunc = {
     hideMultipleCounter?: boolean,
     allowSelectByClick?: boolean,
-    /** Taken several times: every click on the card is one time more, not only the first. */
+    /** Taken several times: every click on the card is one time more, not only the first. A button: no counter, no look of a taken card. */
     isAction?: boolean,
     hideCounterUntilSelect?: boolean,
     isSelectableMultiple?: boolean,

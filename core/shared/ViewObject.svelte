@@ -284,7 +284,7 @@
     let canClickMore = $derived(!!choice.isAction || !!choice.allowSelectByClick && choice.multipleUseVariable === 0);
     let hasPicture = $derived(!!choice.image || isAlive(choice.scene));
     let oriRow = $derived(row.isResultRow ? ownRow(row, choice.id) : row);
-    let look: Look = $derived(!isEnabled ? 'req' : isActive ? 'sel' : 'unsel');
+    let look: Look = $derived(!isEnabled ? 'req' : isActive && !choice.isAction ? 'sel' : 'unsel');
     let padding = $derived(`padding: ${objectStyle.objectTextPadding}px;`);
     let objectTitle = $derived(css({
         ...textCss(textStyle, 'objectTitle', lookColor(filterStyle, look, 'CTitle')),
@@ -299,7 +299,7 @@
     let isSmall = $derived(!!app.editorSkin && !choice.text && !choice.talk && !hasPicture && !choice.scores?.length && !choice.addons?.length);
     let choiceTextKey = $derived(shownText(replaceText(choice.text), choice.textRules));
     let multiChoiceCounter = $derived.by(() => {
-        if (choice.showMulInAddon) return false;
+        if (choice.showMulInAddon || choice.isAction) return false;
         if (choice.hideMultipleCounter) return isEnabled;
         return true;
     });
