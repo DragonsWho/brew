@@ -282,6 +282,10 @@ The test uses a fresh browser context and a generated example. It needs no catal
     - Ctrl while a card or a row is dragged: a copy. `PageKeys.svelte`: Ctrl+C / X / V by the events of the browser (or the author's own keys), the red bin while Shift is held.
     - `one-price`: points dropped on a card that has a price in them open that price (`price.look`).
 59. The keys: `lab/keys.svelte.ts` is the list, `Keys.svelte` changes them (Arrange), kept in `brew-keys`. A new one is a line in `DEEDS` and `START`, and `isKey(e, id)` where it is heard.
-60. The loading screen (`LoaderPanel.svelte`, from Save and Settings): ten drawings in `core/loader/styles.ts`, one table for the export, the preview and the viewer's build. A drawing knows one number, `--part`
-    (0 to 1), set by `core/loader/progress.ts` in the viewer; a new one is an entry in `LOADERS`. `loaderOf()` says which one a game has: `viewerConfig.loadingStyle`, and where nobody has touched the fields of ICC,
-    `FIRST_LOADER`. A ring its author has colored stays that ring. The tab of the browser: `tabTitle()`, the author's title or the first heading. Test: `tools/difftest/loader.mjs`.
+60. The loading screen (`LoaderSettings.svelte`): a tab of the settings, a panel from Save (`LoaderPanel.svelte`). One table in `core/loader/styles.ts` for the export, the preview and the viewer's build. A drawing knows one
+    number, `--part` (0 to 1), set by `core/loader/progress.ts` in the viewer; a new one is an entry in `LOADERS`, a new background one in `BACKS`. `loaderOf()` says which one a game has: `viewerConfig.loadingStyle`,
+    and where nobody has touched the fields of ICC, `FIRST_LOADER`, the dots of cyoa.cafe. A ring its author has colored stays that ring.
+    - Only CSS moves the drawings, by transform and opacity where it can be: the page is busy with the project while they run. The dots follow a formula, written down as keyframes by `wave()`.
+    - `own`: a picture (`loadingArtImage`, a file of the packed game), or SVG / HTML (`loadingArt`); `loadingCss` goes after the CSS of every style. Take a loader for a page from `core/loader/art.ts`, it cleans that code.
+    - `LoaderStage.svelte` shows what `writeLoader()` writes, in a frame without scripts: the preview is the page of the player, and the author's CSS cannot reach the editor.
+    - The tab of the browser: `tabTitle()`, the author's title or the first heading. Test: `tools/difftest/loader.mjs`.

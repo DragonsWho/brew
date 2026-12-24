@@ -6,7 +6,7 @@ export function loadedText(type: string, loaded: number, total: number): string 
     if (type === 'ind0') return '';
     if (type === 'ind2' && total > 0) return `${(loaded / total * 100).toFixed(1)} %`;
     if (type === 'ind3' && total > 0) return `${mega(loaded)}/${mega(total)} MB`;
-    return `${mega(loaded)} MB`;
+    return loaded < 1e5 ? `${Math.round(loaded / 1e3)} KB` : `${mega(loaded)} MB`;
 }
 /** Without a total it comes nearer and nearer to the end. */
 export const loadedPart = (loaded: number, total: number) => total > 0 ? Math.min(1, loaded / total) : 1 - Math.exp(-loaded / 5e6);

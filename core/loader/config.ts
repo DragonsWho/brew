@@ -1,6 +1,6 @@
 // Which loading screen a game has, by its `viewerConfig`.
 import type { ViewerConfig } from '../store/types';
-import { FIRST_LOADER, loaderById, loaderClass, loaderCss, loaderHtml, loaderVars, type Loader, type LoaderColors } from './styles';
+import { BACKS, FIRST_LOADER, loaderById, loaderClass, loaderCss, loaderHtml, loaderVars, OWN, PICTURE, pictureArt, type Loader, type LoaderColors, type Words } from './styles';
 
 /** What ICC Plus 2 writes into every new game: who has only this has chosen nothing. */
 export const STOCK_RING = {
@@ -11,29 +11,60 @@ export const STOCK_TITLE = 'CYOA Brew';
 const STOCK_TITLES = ['', STOCK_TITLE, 'CYOA Plus 2'];
 export const hasOwnTitle = (title: string | undefined) => !STOCK_TITLES.includes((title ?? '').trim());
 
-/** `loader` is missing for the ring of ICC, which stays as its author made it. */
-export type GameLoader = { loader?: Loader; colors: LoaderColors; font: string; type: string; text: string; image: string };
+export type GameLoader = {
+    /** Missing for the ring of ICC, which stays as its author made it. */ loader?: Loader;
+    colors: LoaderColors; font: string; type: string; words: Words; /** HTML. */ text: string;
+    /** An id of BACKS, `picture`, or nothing for a ring of ICC: its picture is stretched as it was there. */ back?: string;
+    /** The second color of the background. */ second: string; image: string; dim: number; blur: number;
+    isLow: boolean; zoom: number; /** The author's CSS, after all others. */ css: string;
+};
 
-/** `title`: of the game; the loader that is only a title shows it where the author wrote nothing else. */
+const escaped = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+const isHex = (color: string) => /^#[\da-f]{6}/i.test(color);
+/** `share` of the second color in the first. */
+function mix(first: string, second: string, share: number) {
+    if (!isHex(first) || !isHex(second)) return first;
+    const part = (color: string, i: number) => parseInt(color.slice(i, i + 2), 16);
+    return `#${[1, 3, 5].map((i) => Math.round(part(first, i) * (1 - share) + part(second, i) * share).toString(16).padStart(2, '0')).join('')}`;
+}
+const ownLoader = (config: ViewerConfig): Loader => ({ ...OWN, art: config.loadingArtImage ? pictureArt(config.loadingArtImage, !!config.loadingArtFills) : config.loadingArt || OWN.art });
+
+/** `title`: of the game, plain text. For a page take it from art.ts: there the author's drawing is cleaned. */
 export function loaderOf(config: ViewerConfig, title: string): GameLoader {
     const isStock = !config.loadingStyle && Object.entries(STOCK_RING).every(([key, value]) => config[key as keyof typeof STOCK_RING] === value);
-    const loader = loaderById(isStock ? FIRST_LOADER : config.loadingStyle);
-    const text = loader && !loader.art && config.loadingText === STOCK_RING.loadingText ? title : config.loadingText;
-    if (isStock && loader) return { loader, colors: loader.colors, font: loader.font, type: 'ind2', text, image: '' };
+    const loader = isStock ? loaderById(FIRST_LOADER) : config.loadingStyle === OWN.id ? ownLoader(config) : loaderById(config.loadingStyle);
+    const words = config.loadingWords ?? (loader && config.loadingText === STOCK_RING.loadingText ? loader.words : 'own');
+    const colors = isStock && loader ? loader.colors
+        : { bg: config.loadingBgColor, track: config.loadingTrackColor, circle: config.loadingCircleColor, color: config.loadingTextColor, shadow: config.loadingTextShadow };
     return {
-        loader, text, font: config.loadingTextFont, type: config.loadingType, image: config.loadingBgImage,
-        colors: { bg: config.loadingBgColor, track: config.loadingTrackColor, circle: config.loadingCircleColor, color: config.loadingTextColor, shadow: config.loadingTextShadow },
+        loader, colors, words, text: words === 'none' ? '' : words === 'title' ? escaped(title) : config.loadingText,
+        font: isStock && loader ? loader.font : config.loadingTextFont, type: isStock && loader ? loader.type : config.loadingType,
+        back: config.loadingBack ?? (loader ? config.loadingBgImage ? PICTURE : 'plain' : undefined),
+        second: config.loadingBgColor2 ?? mix(colors.bg, colors.circle, .24), image: config.loadingBgImage, dim: config.loadingBgDim ?? 35, blur: config.loadingBgBlur ?? 0,
+        isLow: config.loadingPlace === 'low', zoom: (config.loadingSize ?? 100) / 100, css: config.loadingCss ?? '',
     };
 }
 /** The fields a style brings along. */
-export const fieldsOf = ({ id, colors, font }: Loader) => ({
+export const fieldsOf = ({ id, colors, font, words, type }: Loader) => ({
     loadingStyle: id, loadingBgColor: colors.bg, loadingTrackColor: colors.track, loadingCircleColor: colors.circle,
-    loadingTextColor: colors.color, loadingTextShadow: colors.shadow, loadingTextFont: font,
+    loadingTextColor: colors.color, loadingTextShadow: colors.shadow, loadingTextFont: font, loadingWords: words, loadingType: type,
 });
 
-/** For the page of the game: the element and css/loading.css (`css`, as the viewer has it). `text` of `it` is clean by now. */
-export function writeLoader(element: Element, css: string, it: GameLoader): string {
-    element.className = it.loader ? loaderClass(it.loader, it.type) : it.type;
-    element.innerHTML = it.loader ? loaderHtml(it.loader, it.text) : `<div>${it.text}</div>`;
-    return loaderCss(css, `${loaderVars(it)} --bgImg:${it.image ? `url("../${it.image}")` : 'none'};`, it.loader);
+const urlOf = (image: string, base: string) => image ? `url("${/^([a-z]+:|\/\/)/i.test(image) ? '' : base}${image.replace(/"/g, '%22')}")` : 'none';
+/** The ground of the page. It lies over the game until it has faded away, so nothing may be caught by it. */
+function backCss({ back, colors, image, dim, blur }: GameLoader, base: string) {
+    if (!back) return '';
+    const edge = Math.ceil(blur * 2.5), veil = isHex(colors.bg) ? colors.bg.slice(0, 7) + Math.round(dim * 2.55).toString(16).padStart(2, '0') : 'transparent';
+    const isPicture = back === PICTURE && !!image;
+    const ground = isPicture ? `linear-gradient(${veil}, ${veil}), ${urlOf(image, base)} 50% 50% / cover no-repeat` : BACKS.find(({ id }) => id === back)?.css ?? 'none';
+    return `body:before { position:fixed; inset:${-edge}px; width:auto; height:auto; pointer-events:none; background:${ground}; background-color:var(--bg);${isPicture && blur ? ` filter:blur(${blur}px);` : ''} }\n`;
+}
+
+/** For the page of the game: the element and css/loading.css (`css`, as the viewer has it). `base`: from that file to the folder of the game. */
+export function writeLoader(element: Element, css: string, it: GameLoader, base = '../'): string {
+    const { loader, type, words, isLow } = it;
+    element.className = loader ? loaderClass(loader, type) + (words === 'title' && loader.id !== 'title' ? ' loader-named' : '') + (isLow ? ' loader-low' : '') : type;
+    element.innerHTML = loader ? loaderHtml(loader, it.text) : `<div>${it.text}</div>`;
+    const vars = `${loaderVars(it)} --bg2:${it.second}; --zoom:${it.zoom}; --bgImg:${it.back ? 'none' : urlOf(it.image, base)};`;
+    return loaderCss(css, vars, loader, backCss(it, base) + it.css);
 }

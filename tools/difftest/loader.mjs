@@ -1,4 +1,4 @@
-// The loading screen from the panel to the page of the game: node tools/difftest/loader.mjs [<editor dist>] [<folder for screenshots>] [?lab=next]
+// The loading screen from the panel to the page of the game: node tools/difftest/loader.mjs [<editor dist>] [<folder for screenshots>] [<search of the editor>]
 // Every style is chosen, packed and opened with a project that comes slowly.
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -8,7 +8,7 @@ import JSZip from 'jszip';
 import { chromium } from 'playwright-core';
 import { CHROME, CHROME_ARGS, MIME, ROOT } from './lib.mjs';
 
-const dist = path.resolve(process.argv[2] || path.join(ROOT, 'ICCPlus/dist')), shots = process.argv[3], search = process.argv[4] ?? '';
+const dist = path.resolve(process.argv[2] || path.join(ROOT, 'ICCPlus/dist')), shots = process.argv[3], search = process.argv[4] ?? '?lab=next&next=next-menu,settings-panel';
 const games = new Map(); // name → files of the packed game
 const server = http.createServer(async (req, res) => {
     const name = decodeURIComponent(new URL(req.url, 'http://x').pathname).replace(/\/$/, '/index.html'), [, , game, ...rest] = name.split('/');
@@ -68,18 +68,18 @@ try {
     const plain = await pack(), first = await look('untouched', plain);
     assert.equal(first.title, 'The lighthouse');
     assert.match(plain.name, /^The lighthouse_/);
-    assert.match(first.class, /loader-mark/);
-    assert.match(first.text, /\d+ %/);
+    assert.match(first.class, /loader-dots/);
+    assert.match(first.text, /^\s*\d+ KB\s*$/);
     assert(Math.abs(Number(first.part) - .6) < .02, first.part);
     assert.equal((await config()).loadingStyle, undefined);
 
     const open = () => press('Loading screen and tab'), panel = page.getByRole('complementary', { name: 'Loading screen and tab' });
-    const names = ['The mark', 'Potion', 'Cauldron', 'Cards', 'Paths', 'Magic circle', 'Book', 'Die', 'Constellation', 'Title', 'Ring'], made = [];
+    const names = ['Cafe', 'Line', 'Blocks', 'Stripes', 'The mark', 'Potion', 'Cauldron', 'Cards', 'Paths', 'Magic circle', 'Book', 'Die', 'Constellation', 'Title', 'Ring', 'Your own'], made = [];
     await open();
     for (const name of names) {
         await press(name, panel);
         const { loadingStyle: id, loadingCircleColor } = await config();
-        if (shots && ['Potion', 'Ring'].includes(name)) { await page.waitForTimeout(1500); await page.screenshot({ path: path.join(shots, `panel-${id}.png`) }); }
+        if (shots && ['Cafe', 'Line', 'Ring', 'Your own'].includes(name)) { await page.waitForTimeout(1500); await page.screenshot({ path: path.join(shots, `panel-${id}.png`) }); }
         await press('Done', panel);
         made.push([id, loadingCircleColor, await pack()]);
         await open();
@@ -88,7 +88,7 @@ try {
         const seen = await look(id, game), css = await game.zip.file('css/loading.css').async('string');
         assert(css.includes(`--circle:${color}`), id);
         assert.deepEqual(seen.middle, [500, 325], id);
-        assert.match(seen.text, id === 'ring' ? /LOADING\s+60\.\d %/ : id === 'title' ? /The lighthouse\s+\d+ %/ : /Loading\s+\d+ %/, id);
+        assert.match(seen.text, id === 'ring' ? /LOADING\s+\d+ KB/ : id === 'dots' ? /^\s*\d+ KB/ : id === 'own' ? /^\s*\d+ %/ : ['line', 'blocks', 'stripes', 'title'].includes(id) ? /The lighthouse\s+\d+ %/ : /Loading\s+\d+ %/, id);
     }));
 
     // A color of the author's own stays when the style changes; the game's colors; a title of one's own.
@@ -100,6 +100,41 @@ try {
     assert.notEqual((await config()).loadingCircleColor, '#ff00aa');
     await press('Colors of the game', panel);
     assert.equal((await config()).loadingBgColor.toLowerCase(), await page.evaluate(() => window.debugApp.styling.backgroundColor.slice(0, 7).toLowerCase()));
+    // Code of the author's: the drawing with its styles comes through, nothing that runs or calls another site.
+    await press('Your own', panel);
+    await panel.getByLabel('SVG', { exact: true }).fill('<svg viewBox="0 0 9 9" onload="hacked=1"><script>hacked=1</script><path class="my-line" pathLength="1" style="--i:1" d="M0 0H9"/><animate attributeName="href" values="javascript:1"/><use href="https://a.example/c.svg#d"/></svg><style>.my-line { stroke:var(--circle); }</style><img src="x" onerror="hacked=1">');
+    await panel.locator('summary', { hasText: 'CSS' }).click();
+    await panel.getByLabel('CSS', { exact: true }).fill('.my-line { opacity:calc(.5 + var(--part) / 2); }');
+    await page.waitForTimeout(600);
+    await press('Done', panel);
+    const code = await pack(), index = await code.zip.file('index.html').async('string');
+    for (const part of [/class="my-line"/, /pathLength="1"/, /--i:\s*1/, /<style>\s*\.my-line/]) assert.match(index, part);
+    for (const part of [/hacked/, /a\.example/, /javascript:/]) assert.doesNotMatch(index, part);
+    assert.match(await code.zip.file('css/loading.css').async('string'), /\.my-line \{ opacity/);
+    await look('code', code);
+    await open();
+    // A drawing of ours as code looks as it did.
+    await press('Potion', panel);
+    await panel.locator('summary', { hasText: 'CSS' }).click();
+    await press('Change this drawing as code', panel);
+    await press('Done', panel);
+    await look('potion-as-code', await pack());
+    await open();
+    await panel.getByRole('button', { name: 'Begin again' }).click();
+    await page.evaluate(() => { delete window.debugApp.viewerConfig.loadingCss; });
+    // A picture behind it, and one in place of the drawing: both are files of the game.
+    const png = await page.screenshot({ clip: { x: 0, y: 0, width: 400, height: 260 } }), logo = await page.screenshot({ clip: { x: 340, y: 40, width: 220, height: 50 } });
+    await press('Picture', panel);
+    await panel.locator('label.file', { hasText: 'Choose a picture' }).locator('input').setInputFiles({ name: 'back.png', mimeType: 'image/png', buffer: png });
+    await press('Your own', panel);
+    await panel.locator('label.file', { hasText: 'Picture or SVG' }).locator('input').setInputFiles({ name: 'logo.png', mimeType: 'image/png', buffer: logo });
+    await panel.getByLabel('It fills up while the game loads').check();
+    if (shots) { await page.waitForTimeout(1500); await page.screenshot({ path: path.join(shots, 'panel-pictures.png') }); }
+    await press('Done', panel);
+    const pictures = await pack();
+    assert.deepEqual(Object.keys(pictures.zip.files).filter((file) => /images\/Loading/.test(file)).sort(), ['images/Loading.webp', 'images/LoadingArt.webp']);
+    await look('pictures', pictures);
+    await open();
     await panel.getByLabel('Title', { exact: true }).first().fill('Keeper of the light');
     if (shots) { await page.waitForTimeout(400); await page.screenshot({ path: path.join(shots, 'panel-tab.png') }); }
     await press('On the whole page', panel);
@@ -112,6 +147,14 @@ try {
     assert(await page.getByRole('button', { name: /Make the web page/ }).isVisible());
     const last = await look('own', await pack());
     assert.equal(last.title, 'Keeper of the light');
+    // In the settings it is a tab.
+    await page.keyboard.press('Escape');
+    await press('Menu');
+    await page.locator('.project-menu footer button').filter({ hasText: /^Settings$/ }).click();
+    await page.getByRole('tab', { name: 'Loading screen' }).click();
+    await page.getByRole('button', { name: 'Light', exact: true }).last().click();
+    if (shots) { await page.waitForTimeout(1500); await page.screenshot({ path: path.join(shots, 'settings-tab.png') }); await page.getByLabel('Background', { exact: true }).first().scrollIntoViewIfNeeded(); await page.screenshot({ path: path.join(shots, 'settings-tab-2.png') }); }
+    assert.equal((await config()).loadingBack, 'glow');
     assert.deepEqual(errors, []);
     console.log(`loader: PASS ${names.length + 2} games`);
 } finally { await browser.close(); server.close(); }

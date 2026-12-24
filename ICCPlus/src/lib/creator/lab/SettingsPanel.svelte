@@ -1,12 +1,13 @@
 <!-- Settings of the game (lab settings-panel): what many games need first, the rest one click away. Fonts and colors are in the look. -->
 <SideDrawer title="Settings" width={384} {onclose}>
-    <div class="settings">
+    {#if !compatSource.value}<div class="tabs" role="tablist">{#each TABS as [id, name] (id)}<button role="tab" aria-selected={tab === id} onclick={() => tab = id}>{t(name)}</button>{/each}</div>{/if}
+    {#if tab === 'loader' && !compatSource.value}<LoaderSettings />
+    {:else}<div class="settings">
         <input type="search" placeholder="Find a setting…" aria-label="Find a setting" bind:value={query} />
         <Fields of={app} fields={query.trim() ? [...GAME, ...GAME_MORE] : GAME} {query} isAllOpen />
         {#if !query.trim()}
             <Language />
             <button class="wide" onclick={() => { onclose(); paint.on = true; }}>Colors and fonts are in the look of the game</button>
-            {#if !compatSource.value}<button class="wide" onclick={() => isLoader = true}>Loading screen and tab</button>{/if}
             <details bind:open={isMore}>
                 <summary>Advanced</summary>
                 {#if isMore}
@@ -35,9 +36,8 @@
                 {/if}
             </details>
         {/if}
-    </div>
+    </div>{/if}
 </SideDrawer>
-{#if isLoader}<LoaderPanel onclose={() => isLoader = false} />{/if}
 
 <script lang="ts">
     import { t } from '$lib/store/editor/words.svelte';
@@ -51,13 +51,15 @@
     import { GAME, GAME_MORE } from './fields';
     import Language from './Language.svelte';
     import Fields from './Fields.svelte';
-    import LoaderPanel from './LoaderPanel.svelte';
+    import LoaderSettings from './LoaderSettings.svelte';
     import { paint } from './paint.svelte';
     import SideDrawer from './SideDrawer.svelte';
 
     let { onclose }: { onclose: () => void } = $props();
     let query = $state(''), done = $state('');
-    let isMore = $state(false), isSure = $state(false), isLoader = $state(false);
+    let isMore = $state(false), isSure = $state(false);
+    const TABS = [['game', 'Game'], ['loader', 'Loading screen']] as const;
+    let tab = $state<'game' | 'loader'>('game');
     const ownLooks = $derived([...app.rows, ...app.backpack].flatMap((row) => [row, ...row.objects]).filter((item) => item.isPrivateStyling));
     let later: ReturnType<typeof setTimeout>;
     function readable() {
@@ -72,6 +74,9 @@
 <style>
     * { box-sizing:border-box; }
     .settings { padding:0 16px 40px; font:14px/1.4 system-ui; }
+    .tabs { display:flex; gap:4px; margin:0 16px 14px; padding:3px; border-radius:10px; background:#85889430; }
+    .tabs button { flex:1; min-height:30px; padding:0 8px; border:0; border-radius:8px; background:transparent; color:inherit; font:14px system-ui; }
+    .tabs [aria-selected=true] { background:var(--input); font-weight:600; }
     input { width:100%; height:36px; margin-bottom:10px; padding:0 10px; border:0; border-radius:8px; background:var(--input); color:inherit; font:inherit; }
     summary { display:flex; align-items:center; min-height:44px; font-weight:600; cursor:pointer; }
     .settings > details { margin-top:14px; border-top:1px solid #8883; }

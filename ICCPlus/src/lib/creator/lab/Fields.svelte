@@ -22,6 +22,8 @@
             <label for={id}>{t(field.name)}</label>
             {#if field.kind === 'number'}
                 <span class="number"><input {id} type="number" step="any" min={field.min} disabled={isShut} value={value} oninput={(e) => { const n = e.currentTarget.valueAsNumber; if (!Number.isNaN(n)) put(field, Math.max(field.min ?? -Infinity, n)); }} />{t(field.unit ?? '')}</span>
+            {:else if field.kind === 'range'}
+                <span class="number"><input {id} type="range" min={field.min} max={field.max} disabled={isShut} value={value} oninput={(e) => put(field, e.currentTarget.valueAsNumber)} /><output for={id}>{value} {t(field.unit ?? '')}</output></span>
             {:else if field.kind === 'text'}
                 <input {id} disabled={isShut} value={value ?? ''} oninput={(e) => put(field, e.currentTarget.value)} />
             {:else if field.kind === 'long' || field.kind === 'code'}
@@ -134,10 +136,12 @@
     .is-check input { flex:none; width:18px; height:18px; margin:1px 0 0; accent-color:var(--action); }
     small { grid-column:1 / -1; font-size:12.5px; opacity:.72; }
     .is-check small { margin-left:28px; }
-    input:not([type=checkbox], [type=file]), select, textarea { width:100%; min-width:0; min-height:34px; padding:0 9px; border:0; border-radius:8px; background:var(--input); color:inherit; font:inherit; }
+    input:not([type=checkbox], [type=file], [type=range]), select, textarea { width:100%; min-width:0; min-height:34px; padding:0 9px; border:0; border-radius:8px; background:var(--input); color:inherit; font:inherit; }
     textarea { padding:7px 9px; resize:vertical; }
     .number { display:flex; align-items:center; gap:7px; }
-    .number input:not([type=file]) { width:96px; }
+    .number input:not([type=file], [type=range]) { width:96px; }
+    [type=range] { flex:1; min-width:0; min-height:34px; accent-color:var(--action); }
+    output { min-width:46px; text-align:right; font-variant-numeric:tabular-nums; opacity:.8; }
     .many { display:flex; flex-wrap:wrap; gap:5px; }
     .many select { width:auto; max-width:100%; flex:0 1 92px; }
     .chip { display:inline-flex; align-items:center; max-width:100%; min-height:30px; padding-left:11px; border-radius:15px; background:var(--action); color:#fff; }
@@ -152,7 +156,7 @@
     :disabled, .file:has(:disabled) { opacity:.5; }
     @media (max-width:650px) {
         .field { padding:6px 0; }
-        input:not([type=checkbox], [type=file]), select, textarea, .file { min-height:42px; font-size:16px; }
+        input:not([type=checkbox], [type=file], [type=range]), select, textarea, .file { min-height:42px; font-size:16px; }
         .is-check label { min-height:34px; padding-top:7px; } .is-check input { width:21px; height:21px; }
         summary { min-height:48px; }
     }

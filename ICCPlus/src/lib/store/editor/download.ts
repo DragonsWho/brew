@@ -3,7 +3,8 @@ import { app } from '$core/store/state/app.svelte';
 import { appVersion } from '$core/store/constants';
 import { snackbarVariables } from '$core/store/state/ui.svelte';
 import { getTimestamp, getSelectedObjectId } from '$core/store/text/labels';
-import { loaderOf, writeLoader } from '$core/loader/config';
+import { safeLoader } from '$core/loader/art';
+import { writeLoader } from '$core/loader/config';
 import { tabTitle } from './drafts.svelte';
 import { nameIds } from './readable-ids';
 import { nameGroups } from './requirements';
@@ -14,7 +15,6 @@ import type { App } from '$core/store/types';
 import { ownViewerPackage } from '$lib/compat/open-link';
 import { compatSource, engineName, projectToSave } from '$lib/compat/session.svelte';
 import beautify from 'js-beautify';
-import DOMPurify from 'dompurify';
 import JSZip from 'jszip';
 import { lighten, type Lightened, type Progress } from './lighten';
 import { imagesToZip, NEW_IMAGES } from './zip-images';
@@ -165,9 +165,7 @@ export async function packWithViewer({ isLight = false, onprogress }: Pictures =
     if (sizeEl) {
         sizeEl.textContent = `${blob.size}`;
     }
-    const loader = loaderOf(tempApp.viewerConfig, title);
-    loader.text = DOMPurify.sanitize(loader.text);
-    const newCss = indEl ? writeLoader(indEl, css, loader) : css;
+    const newCss = indEl ? writeLoader(indEl, css, safeLoader(tempApp.viewerConfig, title)) : css;
 
     const modHtml = beautify.html(`<!doctype html>\n${doc.documentElement.outerHTML}`);
 

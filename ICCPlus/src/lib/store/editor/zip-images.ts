@@ -63,6 +63,7 @@ export function imagesToZip(zip: JSZip, project: App, { folder = 'images/', only
         project.objectDesignGroups?.forEach((group, i) => moveStyle(group.styling, CHOICE, `OD${i + 1}_`));
     }
     move(project.viewerConfig, 'loadingBgImage', 'Loading'); // an old engine's file has no viewerConfig
+    move(project.viewerConfig, 'loadingArtImage', 'LoadingArt');
     move(project.viewerConfig, 'favicon', 'favi');
 }
 

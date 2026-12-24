@@ -7,7 +7,7 @@ const loader = loaderById(FIRST_LOADER);
 for (const dir of ['dist', 'dist/local']) {
     const index = path.join(import.meta.dirname, dir, 'index.html'), css = path.join(import.meta.dirname, dir, 'css/loading.css');
     const html = fs.readFileSync(index, 'utf8');
-    const made = html.replace(/<div id="indicator"[^>]*><div>[^<]*<\/div><\/div>/, () => `<div id="indicator" class="${loaderClass(loader, 'ind2')}">${loaderHtml(loader, 'Loading')}</div>`);
+    const made = html.replace(/<div id="indicator"[^>]*><div>[^<]*<\/div><\/div>/, () => `<div id="indicator" class="${loaderClass(loader, loader.type)}">${loaderHtml(loader, '')}</div>`);
     if (made === html) throw new Error(`No #indicator in ${index}`);
     fs.writeFileSync(index, made);
     fs.writeFileSync(css, loaderCss(fs.readFileSync(css, 'utf8'), `${loaderVars(loader)} --bgImg:none;`, loader));

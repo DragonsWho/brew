@@ -80,7 +80,7 @@ editor's canvas; `Toggle` = one yes/no option.
 `.choice-selected/-unselected`, `.choice-enabled/-disabled`, `.addon-<id>`, `.pointBar`, `.row-<id>`.
 
 ## Loading screen
-`core/loader/`: `styles.ts` (the drawings), `config.ts` (which one a game has, written into the page by the export), `progress.ts` (what it shows while the project comes). `ICCPlus_Viewer/build-loader.js` puts the first one into the built viewer.
+`core/loader/`: `styles.ts` (the drawings), `config.ts` (which one a game has, written into the page by the export), `art.ts` (the same, with the author's code cleaned: use this one for a page), `progress.ts` (what it shows while the project comes). `ICCPlus_Viewer/build-loader.js` puts the first one into the built viewer.
 
 ## Viewer chrome
 `core/viewer/`: `AppSaveLoad` (build saves), `DlgBackpack`, `AppRow`, `AppObject`, `AppSearchForm`, `DlgCommon`.
