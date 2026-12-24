@@ -37,7 +37,7 @@ beforeEach(async () => {
 afterEach(() => stop());
 
 /** Without what play and the editor keep on the same objects. */
-const plain = () => JSON.parse(JSON.stringify(app, (key, value) => ['activated', 'tmpRow'].includes(key) ? undefined : value));
+const plain = () => JSON.parse(JSON.stringify(app, (key, value) => ['activated', 'tmpRow', 'tmpChoice'].includes(key) ? undefined : value));
 const card = (id: string) => choiceMap.get(id)!.choice as Choice;
 function consistent() {
     const choices: string[] = [], scores: string[] = [];
