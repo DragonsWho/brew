@@ -776,9 +776,14 @@ async function undoing(base) {
  *  over, and what a closed page did not send is sent by the next one. The server here is a stand-in; the real one has its own tests. */
 async function accounts(base) {
     const site = 'http://account.test', games = new Map(), pics = new Map(), errors = [], docs = new Map();
-    let isDown = false;
+    let isDown = false, who = '', keys = 0;
     const answer = async (route) => {
-        const request = route.request(), path = new URL(request.url()).pathname.replace('/api/custom/cyoa-projects', ''), headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
+        const request = route.request();
+        if (request.url() === site + '/oauth2/editor-key') {
+            keys++;
+            return route.fulfill({ status: who && who !== 'out' ? 200 : 401, headers: { 'access-control-allow-origin': new URL(base).origin, 'access-control-allow-credentials': 'true' }, json: who === 'out' ? { code: 'signed_out' } : who ? { key: 'k', name: who, user: who } : { code: 'sign_in' } });
+        }
+        const path = new URL(request.url()).pathname.replace('/api/custom/cyoa-projects', ''), headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
         const json = (body, status = 200) => route.fulfill({ status, headers, json: body });
         if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
         if (isDown) return route.abort();
@@ -794,7 +799,7 @@ async function accounts(base) {
             tell({ type: 'cyoa-publish-ready' });
         </script>` });
         const game = path.split('/game/')[1];
-        if (path === '') return json({ name: 'Ann', history: true, projects: [...games].map(([id, { doc, ...rest }]) => ({ game: id, ...rest })) });
+        if (path === '') return json({ name: who || 'Ann', history: true, projects: [...games].map(([id, { doc, ...rest }]) => ({ game: id, ...rest })) });
         if (path === '/pics/missing') return json({ missing: request.postDataJSON().hashes.filter((hash) => !pics.has(hash)) });
         if (path === '/pics/put') {
             for (const file of (await form()).getAll('pic')) pics.set(file.name, Buffer.from(await file.arrayBuffer()));
@@ -921,8 +926,61 @@ async function accounts(base) {
     for (let i = 0; i < 100 && games.get('brew-shelf').rev < 2; i++) await new Promise((done) => setTimeout(done, 100));
     await shelf(a);
     await a.page.getByText('Nothing here yet.').waitFor();
-    assert.deepEqual(errors, []);
     await Promise.all([a.page.context().close(), b.page.context().close()]);
+
+    // Signed in on the site: connected without a window; signed out there: here too; the next person does not get the drafts of the first.
+    games.clear();
+    who = 'Ann';
+    const context = await browser.newContext(), page = await context.newPage(), home = page.locator('.studio-home');
+    page.setDefaultTimeout(15000);
+    page.on('popup', () => errors.push('a window'));
+    page.on('pageerror', (error) => errors.push(error.message));
+    await context.route(site + '/**', answer);
+    const go = () => page.goto(`${base}?site=${encodeURIComponent(site)}`);
+    const write = async (title) => {
+        await page.getByRole('button', { name: /New project/ }).click();
+        await page.getByRole('button', { name: 'Blank', exact: true }).click();
+        await page.locator('[aria-label="Heading title"][contenteditable=true]').waitFor();
+        await page.keyboard.type(title);
+        await page.keyboard.press('Escape');
+        await page.keyboard.press('Control+s');
+    };
+    await go();
+    await home.getByText('account: Ann').waitFor();
+    await write('Of Ann');
+    await inAccount(['Of Ann']);
+    who = 'out';
+    await go();
+    await home.getByRole('button', { name: /connect your cyoa.cafe account/ }).waitFor();
+    who = 'Bob';
+    const [ofAnn] = games;
+    games.clear();
+    await go();
+    await home.getByText('account: Bob').waitFor();
+    await write('Of Bob');
+    await inAccount(['Of Bob']);
+    await page.waitForTimeout(1500);
+    await inAccount(['Of Bob']);
+    // Ann again: her game is known, nothing is "newer".
+    who = 'Ann';
+    games.clear();
+    games.set(...ofAnn);
+    await go();
+    await home.getByText('account: Ann').waitFor();
+    await home.getByRole('button', { name: /Of Ann/ }).click();
+    await choose(page, /^Save and open/);
+    await page.locator('.drawer').getByRole('button', { name: 'Keep now' }).click();
+    await page.waitForTimeout(500);
+    assert.equal(await page.getByText('newer state of this game').count(), 0);
+    await inAccount(['Of Ann']);
+    // Disconnected by hand: it stays so.
+    await page.locator('.drawer').getByRole('button', { name: 'Disconnect' }).click();
+    const asked = keys;
+    await go();
+    await home.getByRole('button', { name: /connect your cyoa.cafe account/ }).waitFor();
+    assert.equal(keys, asked);
+    assert.deepEqual(errors, []);
+    await context.close();
 }
 
 /** A new game with one row of two cards, the rest of the page is the window of the browser. */

@@ -77,7 +77,7 @@
                         <i class="mdi mdi-chevron-right"></i>
                     </button>
                 {/if}
-                {#if others.length || hasAccounts && !account.isOn}
+                {#if others.length || hasAccounts && !account.isLooking}
                     <div class="others" role="group" aria-label="Other projects">
                         {#each others.slice(0, SHOWN) as game (game.id)}
                             <button disabled={isLoading} title="Open “{game.name}”" onclick={() => open(game.id)}>
@@ -86,7 +86,8 @@
                             </button>
                         {/each}
                         {#if others.length > SHOWN}<button class="link" onclick={load}>All {games.length + (resume ? 1 : 0)} projects</button>{/if}
-                        {#if hasAccounts && !account.isOn}<button class="link" onclick={connect}>From your other devices: connect your cyoa.cafe account</button>{/if}
+                        {#if account.isOn}<p class="where">Kept in your cyoa.cafe account: {account.name}</p>
+                        {:else if hasAccounts && !account.isLooking}<button class="link" onclick={connect}>From your other devices: connect your cyoa.cafe account</button>{/if}
                     </div>
                 {/if}
                 <button onclick={() => isChoosing = true}>
@@ -146,6 +147,7 @@
     .others b { flex:1; min-width:0; overflow:hidden; font-weight:600; text-overflow:ellipsis; white-space:nowrap; }
     time { flex:none; font-size:13px; font-weight:400; color:var(--muted); }
     .others .link { padding:5px 8px; background:transparent; border-color:transparent; font-size:14px; text-decoration:underline; }
+    .where { margin:0; padding:5px 8px; font-size:14px; }
     .look, .look span { display:grid; place-items:center; }
     .look { flex:none; width:44px; height:34px; border-radius:7px; box-shadow:inset 0 0 0 1px #8886; font:600 12px system-ui; }
     .look span { width:29px; height:21px; border-radius:4px; }

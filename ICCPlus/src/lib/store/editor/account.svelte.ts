@@ -21,12 +21,18 @@ export const site = isLocal ? new URLSearchParams(location.search).get('site') ?
 export const hasAccounts = isLocal ? !!site : location.hostname.endsWith('.cyoa.cafe');
 
 export type AccountDraft = Draft & { rev: number; older: { rev: number; time: number; /** What changed since the one before it. */ what?: string; /** Saved by hand. */ mine?: boolean }[] };
-export const account = $state<{ name: string; isOn: boolean; list: AccountDraft[]; time: number; step: string; error: string; /** The account has a newer state of the open game. */ isBehind: boolean }>(
-    { name: '', isOn: false, list: [], time: 0, step: '', error: '', isBehind: false });
+export const account = $state<{ name: string; isOn: boolean; list: AccountDraft[]; time: number; step: string; error: string; /** The account has a newer state of the open game. */ isBehind: boolean; /** The site has not said yet who is signed in. */ isLooking: boolean }>(
+    { isLooking: false, name: '', isOn: false, list: [], time: 0, step: '', error: '', isBehind: false });
 
 /** The key; of each game here the state of the account it was made from, and the time of the draft that is in it. */
-type Kept = { site: string; key: string; name: string; bases: Record<string, { rev: number; time: number }> };
-const KEY = 'cafeiccAccount';
+type Bases = Record<string, { rev: number; time: number }>;
+type Kept = { site: string; key: string; name: string; /** Unknown with a key from before Brew followed the site. */ user?: string; bases: Bases };
+const KEY = 'cafeiccAccount', OFF = 'brew-account-off', KNOWN = 'brew-accounts';
+/** What the accounts that were connected here have, by user. */
+const known = (): Record<string, Bases> => { try { return JSON.parse(localStorage.getItem(KNOWN) ?? '{}'); } catch { return {}; } };
+/** Another person's in this browser: it does not go to this account by itself. */
+const isOthers = (id: string) => !kept?.bases[id] && Object.entries(known()).some(([user, bases]) => user !== kept?.user && id in bases);
+const isOff = () => { try { return !!localStorage.getItem(OFF); } catch { return false; } };
 let kept: Kept | undefined;
 function load() {
     try {
@@ -76,18 +82,51 @@ async function ask(path: string, { json, body, method = json || body ? 'POST' : 
     throw new Refused(more.code ?? '', more);
 }
 function forget() {
+    if (kept?.user) try { localStorage.setItem(KNOWN, JSON.stringify({ ...known(), [kept.user]: kept.bases })); } catch { /* as above */ }
     kept = undefined;
     store();
     Object.assign(account, { isOn: false, list: [], isBehind: false });
 }
+/** By the author: Brew does not follow the site again until they connect. */
 export function disconnect() {
+    try { localStorage.setItem(OFF, '1'); } catch { /* as above */ }
+    leave();
+}
+function leave() {
     forget();
     waiting.clear();
+    last.clear();
     Object.assign(account, { name: '', error: '', step: '', time: 0 });
 }
 
-/** A window of cyoa.cafe asks the author; its answer is a key for the drafts alone. */
+type Answer = { key: string; name: string; user?: string };
+function take({ key, name, user }: Answer) {
+    const isSame = !!kept && (kept.user ? kept.user === user : kept.name === name);
+    if (kept && !isSame) leave();
+    kept = { site, key, name, user, bases: isSame ? kept!.bases : user ? known()[user] ?? {} : {} };
+    store();
+    Object.assign(account, { isOn: true, name, error: '' });
+}
+/** Whoever is signed in on cyoa.cafe is connected, without a window or a question; who signs out there or changes the account, here too.
+ *  The site knows them by the cookie the forum uses (site repo, cpSilentKey). No clear answer changes nothing. */
+async function follow() {
+    if (isOff()) return;
+    account.isLooking = !kept;
+    try {
+        const res = await fetch(`${site}/oauth2/editor-key`, { method: 'POST', credentials: 'include', signal: AbortSignal.timeout(10000) });
+        const answer = await res.json() as Answer & { code?: string };
+        if (isOff()) return;
+        const isBusy = isSending || isShelving || isOpening; // half a game must not go to another account
+        if (res.ok && answer.key && answer.user) { if (!isBusy || !kept || kept.user === answer.user) take(answer); }
+        else if (res.status === 401 && answer.code === 'signed_out' && kept?.user && !isBusy) leave();
+    } catch { /* no connection, or a site without this route */ } finally {
+        account.isLooking = false;
+    }
+}
+
+/** For those who are not signed in: a window of cyoa.cafe where they do that; its answer is a key for the drafts alone. */
 export function connect() {
+    try { localStorage.removeItem(OFF); } catch { /* as above */ }
     const state = crypto.randomUUID(), url = `${site}/connect-editor?${new URLSearchParams({ origin: location.origin, state })}`;
     account.error = '';
     if (!window.open(url, 'connect-editor', 'width=560,height=680')) {
@@ -97,10 +136,7 @@ export function connect() {
     const answer = ({ origin, data }: MessageEvent) => {
         if (origin !== site || data?.type !== 'cyoa-projects-key' || data.state !== state) return;
         removeEventListener('message', answer);
-        kept = { site, key: data.key, name: data.name, bases: {} };
-        store();
-        account.isOn = true;
-        account.name = data.name;
+        take(data);
         void refresh().then(sendAll);
     };
     addEventListener('message', answer);
@@ -129,7 +165,7 @@ function checkOpen() {
 async function sendAll() {
     for (const draft of drafts.list) {
         const there = inAccount(draft.id);
-        if (!canGo(draft.id) || waiting.has(draft.id) || kept?.bases[draft.id]?.time === draft.time || there && isNewer(there)) continue;
+        if (!canGo(draft.id) || isOthers(draft.id) || waiting.has(draft.id) || kept?.bases[draft.id]?.time === draft.time || there && isNewer(there)) continue;
         const project = await readDraft(draft.id);
         if (project) send(draft, project);
     }
@@ -147,7 +183,7 @@ const gap = () => hasHistory ? 3 * MINUTE : MINUTE;
 let isSending = false, isOpening = false, timer = 0;
 /** The newest state of each game waits for its turn: a few minutes after the one before it, at once if asked. */
 function send(draft: Draft, project: Blob, isAsked = false, what = '') {
-    if (!kept || !canGo(draft.id)) return;
+    if (!kept || !canGo(draft.id) || !isAsked && isOthers(draft.id)) return;
     waiting.set(draft.id, { draft, project, what, isMine: isAsked || !!waiting.get(draft.id)?.isMine });
     if (isAsked && last.has(draft.id)) last.get(draft.id)!.time = 0;
     void pump();
@@ -347,7 +383,7 @@ function soon(wait: number) {
 export function watchAccount() {
     if (!hasAccounts) return;
     load();
-    void readDrafts().then(refresh).then(sendAll).catch(console.error);
+    void Promise.all([readDrafts(), follow()]).then(refresh).then(sendAll).catch(console.error);
     draftHooks.onKept = (draft, project, isAsked) => {
         const what = toldThisHour(draft.id, draft.time);
         if (!isOpening && !account.isBehind && !compatSource.value) send(draft, project, isAsked || document.hidden, what);
@@ -359,7 +395,7 @@ export function watchAccount() {
         soon(3000);
     };
     const back = () => {
-        if (!document.hidden) return void refresh();
+        if (!document.hidden) return void follow().then(refresh).then(sendAll).catch(console.error);
         // The other device may be next.
         for (const id of waiting.keys()) if (last.has(id)) last.get(id)!.time = 0;
         void pump();
