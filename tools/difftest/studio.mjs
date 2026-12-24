@@ -605,6 +605,41 @@ async function startOfGame(base) {
 
 /** Drafts keep themselves, earlier states stay as versions, and players get lighter pictures than the author has. */
 async function drafts(base) {
+    { // Written and left at once: nothing is asked and nothing is lost, neither of a new game nor of an older one.
+        const context = await browser.newContext(), page = await context.newPage(), asked = [];
+        page.setDefaultTimeout(15000);
+        page.on('dialog', (dialog) => { asked.push(dialog.type()); void dialog.accept(); });
+        const heading = page.locator('[aria-label="Heading title"]').first(), kept = () => page.evaluate(() => new Promise((ok) => {
+            const open = indexedDB.open('cafeiccDrafts');
+            open.onsuccess = () => { const all = open.result.transaction('about').objectStore('about').getAll(); all.onsuccess = () => { open.result.close(); ok(all.result.map(({ name }) => name)); }; };
+        }));
+        await page.goto(base);
+        await page.getByRole('button', { name: /New project/ }).click();
+        await page.getByRole('button', { name: 'Blank', exact: true }).click();
+        await page.locator('[aria-label="Heading title"][contenteditable=true]').waitFor();
+        await page.keyboard.type('Written and gone');
+        await page.reload();
+        await page.getByRole('button', { name: /Written and gone/ }).click();
+        await heading.waitFor();
+        assert.equal(await heading.textContent(), 'Written and gone');
+        assert.deepEqual(await kept(), ['Written and gone']);
+        await heading.dblclick();
+        await page.keyboard.press('End');
+        await page.keyboard.type(' again');
+        await page.reload();
+        await page.getByRole('button', { name: /Written and gone again/ }).waitFor();
+        assert.deepEqual(await kept(), ['Written and gone again']);
+        assert.equal(await page.evaluate(() => Object.keys(localStorage).some((key) => key.startsWith('brew-rescue'))), false);
+        // A moment after a change it is in the database, without the clock.
+        await page.getByRole('button', { name: /Written and gone again/ }).click();
+        await heading.dblclick();
+        await page.keyboard.press('End');
+        await page.keyboard.type('!');
+        await page.waitForTimeout(2500);
+        assert.deepEqual(await kept(), ['Written and gone again!']);
+        assert.deepEqual(asked, []);
+        await context.close();
+    }
     const context = await browser.newContext({ acceptDownloads: true });
     const page = await context.newPage(), errors = [];
     page.setDefaultTimeout(30000);

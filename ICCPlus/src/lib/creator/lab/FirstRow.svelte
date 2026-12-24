@@ -35,13 +35,14 @@
         isLoading = false;
     }
     /** The open game stays among the drafts. */
-    async function begin(look?: Look) {
+    async function begin(look?: Look, isDemo = false) {
         error = '';
         if (resume && !await beginAnew()) {
             isChoosing = false;
             error = t('There is no room to keep the open game. Save it as a file first.');
-        } else start(false, look);
+        } else start(isDemo, look);
     }
+    const demo = () => begin(undefined, true);
 </script>
 
 <main class="studio-home" class:night={currentTheme.value === 'dark'}>
@@ -68,7 +69,6 @@
                 <Looks onpick={(look) => void begin(look)} blank={() => void begin()} />
             </div>
         {:else}
-        <div class="workspace">
             <div class="actions">
                 {#if resume || last}
                     <button disabled={isLoading} onclick={goOn}>
@@ -99,6 +99,11 @@
                     <span>Open project<small>From a file or a draft</small></span>
                     <i class="mdi mdi-chevron-right"></i>
                 </button>
+                <button disabled={isLoading} onclick={demo}>
+                    <i class="mdi mdi-play"></i>
+                    <span>Try the demo<small>One page: every card says and does its own thing.</small></span>
+                    <i class="mdi mdi-chevron-right"></i>
+                </button>
                 <button onclick={() => currentComponent.value = 'appInformation'}>
                     <i class="mdi mdi-format-list-bulleted"></i>
                     <span>Help &amp; instructions<small>Editor guide and changelog</small></span>
@@ -106,44 +111,10 @@
                 </button>
                 {#if error}<p role="alert">{error}</p>{/if}
             </div>
-            {#if !resume}
-                <button class="demo" onclick={() => start(true)}>
-                    <svg viewBox="0 0 360 160" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-                        <defs>
-                            <linearGradient id="dusk" x2="0" y2="1">
-                                <stop stop-color="#171529"/><stop offset=".55" stop-color="#81394f"/><stop offset=".85" stop-color="#ff9571"/>
-                            </linearGradient>
-                            <path id="pine" d="M0 0L-4 15L-2 14L-8 26L-4 25L-12 40H12L4 25L8 26L2 14L4 15Z"/>
-                        </defs>
-                        <rect width="360" height="160" fill="url(#dusk)"/>
-                        {#each Array(65) as _, i}
-                            <circle cx={i * 83 % 360} cy={i * i * 23 % 93} r={i % 5 ? .55 : 1} fill="#ffeadd"/>
-                        {/each}
-                        <circle cx="217" cy="69" r="47" fill="#ffac91" opacity=".13"/>
-                        <circle cx="217" cy="69" r="38" fill="#ffd6b7"/>
-                        <path fill="#a14e61" d="M0 63L69 89L119 59L165 91L189 79L215 95L287 54L360 80V120H0Z"/>
-                        <path fill="#512a46" d="M0 67L56 55L145 106L184 96L218 109L301 73L360 42V124H0Z"/>
-                        <path fill="#e18b86" d="M0 115H360V160H0Z"/>
-                        <path fill="#ffdcc3" d="M180 118H240L201 121L252 127L189 128L230 136L134 146L195 133L161 128L221 126Z"/>
-                        {#each [0,1] as side}
-                            <g transform={side ? 'translate(360 0) scale(-1 1)' : ''} fill="#201a31">
-                                <path d="M0 90L170 117L64 127L144 141L210 160H0Z"/>
-                                {#each Array(24) as _, i}
-                                    {@const size = (25 - i) * (1 + i % 4) / 40}
-                                    <use href="#pine" transform={'translate(' + i*6 + ' ' + (110 + i*.3 - size*40) + ') scale(' + size + ')'}/>
-                                {/each}
-                            </g>
-                        {/each}
-                        <path fill="#131321" d="M0 108L84 134L208 160H0ZM360 113L293 142L202 160H360Z"/>
-                    </svg>
-                    <span>Try the demo <i class="mdi mdi-play"></i><small>One page: every card says and does its own thing.</small></span>
-                </button>
-            {/if}
-        </div>
         {/if}
         <footer>
             <span>Made by <a href="https://www.patreon.com/c/DragonsWhore" target="_blank" rel="noreferrer">DragonsWhore</a>, with Claude<br />Based on ICC+ {appVersion} · MeanDelay &amp; Wahaha303</span>
-            <a href="https://github.com/dragonswho/cafeicc" target="_blank" rel="noreferrer">GitHub ↗</a>
+            <a href="https://github.com/DragonsWho/brew" target="_blank" rel="noreferrer">GitHub ↗</a>
         </footer>
     </section>
 </main>
@@ -163,10 +134,9 @@
     header svg, h1 span { color:var(--accent); }
     h1 { font:750 46px/1.1 system-ui; letter-spacing:-2.5px; margin:0; }
     p { margin:3px 0 0; font-size:16px; }
-    .workspace { display:flex; gap:18px; }
-    .actions { flex:1; display:grid; gap:10px; }
-    .actions button, .theme, .demo, .back { font:600 17px/1.35 system-ui; text-align:left; color:inherit; background:var(--tile); border:1px solid #83838940; border-radius:12px; padding:15px 20px; gap:16px; box-shadow:0 2px 5px #15121b10; transition:background .15s, border-color .15s; }
-    .actions button:hover, .theme:hover, .demo:hover, .back:hover { background:color-mix(in srgb,var(--tile),white 8%); border-color:var(--accent); }
+    .actions { display:grid; gap:10px; }
+    .actions button, .theme, .back { font:600 17px/1.35 system-ui; text-align:left; color:inherit; background:var(--tile); border:1px solid #83838940; border-radius:12px; padding:15px 20px; gap:16px; box-shadow:0 2px 5px #15121b10; transition:background .15s, border-color .15s; }
+    .actions button:hover, .theme:hover, .back:hover { background:color-mix(in srgb,var(--tile),white 8%); border-color:var(--accent); }
     button:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
     .actions i { font-size:24px; }
     .actions i:last-child { margin-left:auto; color:var(--muted); font-size:19px; }
@@ -179,25 +149,18 @@
     .look, .look span { display:grid; place-items:center; }
     .look { flex:none; width:44px; height:34px; border-radius:7px; box-shadow:inset 0 0 0 1px #8886; font:600 12px system-ui; }
     .look span { width:29px; height:21px; border-radius:4px; }
-    .demo { width:44%; display:grid; grid-template-rows:1fr auto; overflow:hidden; padding:0; gap:0; }
-    .demo svg { width:100%; height:100%; min-height:142px; }
-    .demo span { padding:14px 19px 17px; }
-    .demo i { float:right; font-size:21px; }
     .corner { position:absolute; top:18px; right:22px; display:flex; align-items:center; gap:6px; }
     .theme { font-size:14px; padding:8px 13px; gap:8px; background:transparent; border-color:transparent; box-shadow:none; }
     footer { margin-top:22px; justify-content:space-between; gap:15px; font-size:13px; }
     .night footer, .night p { color:var(--muted); }
     a { color:inherit; text-decoration:none; }
     footer span a { font-weight:600; text-decoration:underline; }
-    .name { max-width:260px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .name { max-width:min(560px, 60vw); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     a:hover { text-decoration:underline; }
     @media(max-width:680px) {
         section { max-width:420px; }
         .lead { flex-wrap:wrap; gap:4px 12px; }
         .lead span { flex-basis:100%; }
-        .workspace { flex-direction:column; }
-        .demo { width:100%; }
-        .demo svg { height:122px; min-height:0; }
         .actions button { padding:13px; gap:10px; }
         h1 { font-size:36px; }
         header svg { width:54px; }

@@ -7,6 +7,8 @@ import ResizeObserver from 'resize-observer-polyfill';
 import { startWords } from '$lib/store/editor/words.svelte';
 import { installEditorHooks } from '$lib/store/editor/install';
 import { forgetOldBrewKeys } from '$lib/store/editor/old-brew';
+import { saveOnLeaving } from '$lib/store/editor/drafts.svelte';
+import { isStudio } from '$lib/creator/lab/studio';
 
 installEditorHooks();
 forgetOldBrewKeys();
@@ -16,6 +18,7 @@ if (typeof window.ResizeObserver === 'undefined') {
 }
 
 const beforeunloadHandler = (e: BeforeUnloadEvent) => {
+    if (isStudio && saveOnLeaving()) return;
     e.preventDefault();
     e.returnValue = '';
 };

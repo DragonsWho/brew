@@ -88,3 +88,8 @@ are up to 60 saves instead of 180, 2–9 MB sent instead of 6–27 MB, 0.3–1.5
 
 Sending patches instead of whole projects would save perhaps nine tenths of the bytes sent, but the server would have to put chains
 together or refuse to thin them out; at these sizes it is not worth it.
+
+## Nothing is lost between two saves
+The draft is written 1.5 s after a change (`keepDraft(false, true)`: only the draft, its version and the account wait for the minute). A page that
+is closed has no time for the database, so `saveOnLeaving` puts the game into `localStorage` (`brew-rescue <id>`) and the next start makes it
+the draft (`takeRescued`). Only a game too large for that, or one with its own engine, makes the browser ask before leaving.
