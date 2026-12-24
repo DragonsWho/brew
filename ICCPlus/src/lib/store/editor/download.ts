@@ -3,9 +3,9 @@ import { app } from '$core/store/state/app.svelte';
 import { appVersion } from '$core/store/constants';
 import { snackbarVariables } from '$core/store/state/ui.svelte';
 import { getTimestamp, getSelectedObjectId } from '$core/store/text/labels';
-import { safeLoader } from '$core/loader/art';
 import { writeLoader } from '$core/loader/config';
 import { tabTitle } from './drafts.svelte';
+import { loaderOfGame } from './loader-colors';
 import { nameIds } from './readable-ids';
 import { nameGroups } from './requirements';
 import { tidyFonts } from './fonts';
@@ -165,7 +165,7 @@ export async function packWithViewer({ isLight = false, onprogress }: Pictures =
     if (sizeEl) {
         sizeEl.textContent = `${blob.size}`;
     }
-    const newCss = indEl ? writeLoader(indEl, css, safeLoader(tempApp.viewerConfig, title)) : css;
+    const newCss = indEl ? writeLoader(indEl, css, loaderOfGame(tempApp)) : css;
 
     const modHtml = beautify.html(`<!doctype html>\n${doc.documentElement.outerHTML}`);
 

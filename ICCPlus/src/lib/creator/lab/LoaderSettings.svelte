@@ -8,7 +8,7 @@
     <div class="styles" role="group" aria-label="Loading screens">
         {#each LOADERS as loader (loader.id)}
             <button aria-pressed={now.loader?.id === loader.id} title={t(loader.what)} onclick={() => take(loader)}>
-                <span class="thumb" aria-hidden="true" class:big={!loader.art} style="{loaderVars(loader)}"><span class={loaderClass(loader, 'ind0')} style="--part:.68">{@html loaderHtml(loader, loader.art ? '' : 'Aa')}</span></span>{t(loader.name)}
+                <span class="thumb" aria-hidden="true" class:big={!loader.art} style={loaderVars({ colors: colorsIn(loader), font: loader.font })}><span class={loaderClass(loader, 'ind0')} style="--part:.68">{@html loaderHtml(loader, loader.art ? '' : 'Aa')}</span></span>{t(loader.name)}
             </button>
             {#if loader.id === 'title'}<button aria-pressed={isOwn} title={t(OWN.what)} onclick={() => take(OWN)}><span class="thumb code" aria-hidden="true">&lt;/&gt;</span>Your own</button>{/if}
         {/each}
@@ -26,7 +26,7 @@
 
     {#if now.loader?.id === 'wheel'}
         <h4>The wheel</h4>
-        <Fields of={wheel} fields={WHEEL_FIELDS} flat write={writeWheel} />
+        <Fields of={wheel} fields={WHEEL_FIELDS} flat write={(values) => write({ loadingWheel: { ...wheel, ...values } })} />
     {/if}
 
     <h4>Words</h4>
@@ -40,11 +40,14 @@
     {#if now.back === PICTURE}
         <div class="under"><label class="file">{now.image ? t('Another picture…') : t('Choose a picture…')}<input type="file" accept="image/*" onchange={(e) => { void takeBack(e.currentTarget.files?.[0]); e.currentTarget.value = ''; }} /></label>{#if ofGame && ofGame !== now.image}<button onclick={() => write({ loadingBgImage: ofGame })}>First one of the game</button>{/if}</div>
     {/if}
-    <Fields of={shown} fields={GROUND} flat {write} />
+    <Fields of={shown} fields={GROUND} flat write={paint} />
 
     <h4>Colors and place</h4>
-    <div class="under"><button onclick={likeGame}>Colors of the game</button>{#if now.loader}<button onclick={() => write(colorsOf(isCat() ? { ...now.loader!, colors: CAT_COLORS } : now.loader!))}>Colors of the style</button>{/if}</div>
-    <Fields of={shown} fields={LOOK} flat {write} />
+    {#if now.loader}
+        <div class="under of">{#each [['game', 'Colors of the game'], ['style', 'Colors of the style']] as const as [of, name] (of)}<button aria-pressed={now.of === of} onclick={() => write({ loadingColors: of, loadingBgColor2: undefined })}>{t(name)}</button>{/each}</div>
+        {#if now.of === 'game'}<p>{fit(now.loader) ? t('They change with the look of the game.') : t('The game has no colors yet: until then the style has its own.')}</p>{/if}
+    {/if}
+    <Fields of={shown} fields={LOOK} flat write={paint} />
 
     <details>
         <summary>CSS{#if config.loadingCss}<b title="Set here">1</b>{/if}</summary>
@@ -70,12 +73,10 @@
 <script lang="ts">
     import { onDestroy } from 'svelte';
     import { app } from '$core/store/state/app.svelte';
-    import { safeLoader } from '$core/loader/art';
-    import { fieldsOf, hasOwnTitle, STOCK_TITLE, wheelIn } from '$core/loader/config';
-    import { BACKS, CAT_COLORS, LIMITS, LOADER_BASE, loaderClass, loaderHtml, LOADERS, loaderVars, OWN, PICTURE, type Loader, type LoaderColors } from '$core/loader/styles';
-    import { readable } from '$lib/store/editor/color';
+        import { colorFields, fieldsOf, hasOwnTitle, STOCK_TITLE, wheelIn } from '$core/loader/config';
+    import { BACKS, LIMITS, LOADER_BASE, loaderClass, loaderHtml, LOADERS, loaderVars, OWN, PICTURE, type Loader } from '$core/loader/styles';
     import { tabTitle } from '$lib/store/editor/drafts.svelte';
-    import { readPalette } from '$lib/store/editor/palette';
+    import { fitTo, loaderOfGame } from '$lib/store/editor/loader-colors';
     import { textFonts } from '$lib/store/editor/state.svelte';
     import { t } from '$lib/store/editor/words.svelte';
     import Fields from './Fields.svelte';
@@ -84,18 +85,25 @@
     import { shrink } from './shrink';
 
     const config = $derived(app.viewerConfig);
-    const now = $derived(safeLoader(config, tabTitle()));
+    const now = $derived(loaderOfGame());
     const isOwn = $derived(now.loader?.id === OWN.id);
     /** The fields as they count: a game nobody has touched holds those of ICC and shows ours. */
     const filled = $derived<Item>({
-        loadingStyle: now.loader?.id, loadingType: now.type, loadingWords: now.words, loadingBgImage: now.image, loadingBgColor: now.colors.bg, loadingTrackColor: now.colors.track,
+        loadingStyle: now.loader?.id, loadingColors: now.of, loadingType: now.type, loadingWords: now.words, loadingBgImage: now.image, loadingBgColor: now.colors.bg, loadingTrackColor: now.colors.track,
         loadingCircleColor: now.colors.circle, loadingTextColor: now.colors.color, loadingTextShadow: now.colors.shadow, loadingTextFont: now.font,
     });
     const shown = $derived<Item>({
         ...filled, loadingText: config.loadingText, loadingBack: now.back, loadingBgColor2: now.second, loadingBgDim: now.dim, loadingBgBlur: now.blur,
         loadingPlace: config.loadingPlace ?? 'middle', loadingSize: config.loadingSize ?? 100,
     });
-    const write = (values: Item) => Object.assign(app.viewerConfig, filled, values);
+    function write(values: Item) {
+        Object.assign(app.viewerConfig, filled, values);
+        if (now.of !== 'own') Object.assign(app.viewerConfig, colorFields(now.colors)); // what is seen, for who reads the file without us
+    }
+    /** A color chosen by hand: from now on all of them are the author's. */
+    const paint = (values: Item) => write(now.loader && Object.keys(colorFields(now.colors)).some((key) => key in values) ? { loadingColors: 'own', ...values } : values);
+    const fit = $derived(fitTo(app.styling));
+    const colorsIn = (loader: Loader) => now.of === 'game' && fit(loader) || loader.colors;
     /** What is typed as code counts when the typing stops. */
     const waiting: Record<string, ReturnType<typeof setTimeout>> = {}, unsaved: Item = {};
     const flush = () => { for (const key in unsaved) { clearTimeout(waiting[key]); write({ [key]: unsaved[key] || undefined }); delete unsaved[key]; } };
@@ -138,13 +146,6 @@
         { key: 'isFilling', name: 'It fills up while the game loads', group: GROUP },
     ];
     const wheel = $derived<Item>(wheelIn(config));
-    /** The cat comes with its fur, unless the author has chosen colors. */
-    function writeWheel(values: Item) {
-        const next = { ...wheel, ...values }, plain = LOADERS.find(({ id }) => id === 'wheel')!.colors;
-        const [before, after] = [wheel.shape, next.shape].map((shape) => shape === 'cat' ? CAT_COLORS : plain);
-        const isUntouched = before !== after && (Object.keys(before) as (keyof LoaderColors)[]).every((key) => now.colors[key] === before[key]);
-        write({ ...isUntouched ? colorsOf({ ...now.loader!, colors: after }) : {}, loadingWheel: next });
-    }
     const FILLS: Field[] = [{ key: 'loadingArtFills', name: 'It fills up while the game loads', group: GROUP }];
     const ICON: Field[] = [{ key: 'favicon', name: 'Icon', group: GROUP, kind: 'picture', help: 'Square, 32 × 32 is enough.' }];
     const PACKING: Field[] = [
@@ -152,21 +153,12 @@
         { key: 'useLocalViewer', name: 'Opens without the internet', group: GROUP, help: 'The game is inside the page: it can be played from a folder.', also: (isOn) => isOn ? { useSeparateImages: false } : {} },
     ];
 
-    /** What the author has chosen stays; what came with the style before goes with it. Colors only all together. */
+    /** What the author has chosen stays; what came with the style before goes with it. */
     function take(loader: Loader) {
         flush();
-        const before: Item = now.loader ? { ...fieldsOf(now.loader), ...isCat() ? colorsOf({ ...now.loader, colors: CAT_COLORS }) : {} } : {}, next: Item = fieldsOf(loader);
-        const isColor = (key: string) => /Color$|Shadow$/.test(key), hasColors = Object.keys(before).some((key) => isColor(key) && filled[key] !== before[key]);
-        const values: Item = {};
-        for (const key in next) if (key === 'loadingStyle' || (isColor(key) ? !hasColors : !now.loader || filled[key] === before[key])) values[key] = next[key];
-        write(values);
+        const before: Item = now.loader ? fieldsOf(now.loader) : {}, next: Item = fieldsOf(loader);
+        write({ ...Object.fromEntries(['loadingTextFont', 'loadingWords', 'loadingType'].filter((key) => !now.loader || filled[key] === before[key]).map((key) => [key, next[key]])), loadingStyle: loader.id });
         play();
-    }
-    const isCat = () => now.loader?.id === 'wheel' && wheel.shape === 'cat';
-    const colorsOf = (loader: Loader): Item => ({ ...Object.fromEntries(Object.entries(fieldsOf(loader)).filter(([key]) => /Color$|Shadow$/.test(key))), loadingBgColor2: undefined });
-    function likeGame() {
-        const { page, accent, border, title, rowTitle } = readPalette(app.styling);
-        write({ loadingBgColor: page, loadingBgColor2: undefined, loadingCircleColor: readable(accent, [page], 3), loadingTrackColor: readable(border, [page], 1.4), loadingTextColor: readable(rowTitle ?? title, [page]), loadingTextShadow: accent });
     }
 
     const asURL = (file: Blob) => new Promise<string>((done, fail) => { const reader = new FileReader(); reader.onload = () => done(reader.result as string); reader.onerror = () => fail(reader.error); reader.readAsDataURL(file); });
@@ -231,6 +223,7 @@ What I want to see: `;
     .under { display:flex; gap:8px; margin:8px 0 14px; }
     .under > * { flex:1; min-height:36px; padding:0 8px; border-radius:8px; background:#85889430; }
     :is(.under > *, .wide):hover { background:#85889450; }
+    .of [aria-pressed=true] { background:var(--action); color:#fff; }
     .file { display:grid; place-items:center; text-align:center; cursor:pointer; }
     .file input { display:none; }
     .wide { width:100%; min-height:38px; margin-top:8px; border-radius:9px; background:#85889430; }

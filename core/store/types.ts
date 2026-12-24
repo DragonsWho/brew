@@ -986,6 +986,7 @@ export type ViewerConfig = {
     title: string,
     favicon: string,
     /** Which drawing (core/loader/styles.ts), 'own' for loadingArt; missing: see loaderOf(). */ loadingStyle?: string,
+    /** Whose colors: 'game' follows the palette, 'own' are the fields below; missing: see loaderOf(). */ loadingColors?: 'game' | 'style' | 'own',
     loadingWords?: 'none' | 'title' | 'own',
     /** An id of BACKS or 'picture' (loadingBgImage). */ loadingBack?: string,
     loadingBgColor2?: string,

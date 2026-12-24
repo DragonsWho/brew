@@ -10,6 +10,7 @@ export type Words = 'none' | 'title' | 'own';
 export type Loader = {
     id: string; name: string; what: string; colors: LoaderColors; font: string;
     /** What it says until the author says otherwise; `type`: which number, as in ICC, and ind0 for none. */ words: Words; type: string;
+    /** In the colors of a game: what `shadow` is, if not the accent. */ glow?: 'second' | 'none'; isCat?: boolean;
     /** The drawing; none: the words are the drawing. */ art: string;
     css: string;
 };
@@ -54,20 +55,29 @@ function pieceOf({ shape, count, width, length }: Wheel) {
     const [a, b, c, d] = [[far - inset, -1], [far - inset, 1], [near + inset, 1], [near + inset, -1]].map(([r, side]) => at(r, side * Math.max(.5, half - turn(r))).join(' '));
     return `<path stroke-width="${round(inset * 2)}" d="M${a}A${round(far - inset)} ${round(far - inset)} 0 0 1 ${b}L${c}A${round(near + inset)} ${round(near + inset)} 0 0 0 ${d}Z"/>`;
 }
-// It runs after its own tail; with `isFilling` it grows longer and longer. Up is away from the middle, it runs to the right.
-const body = (name: string) => `<circle class="${name}" pathLength="360" cx="100" cy="100" r="64" transform="rotate(-90 100 100)"/>`;
-const limb = (d: string) => `<path class="line" d="${d}"/><path class="fur" d="${d}"/>`;
-const CAT = svg(`${limb('M98 38C78 38 62 46 51 58')}${limb('M104 26L88 14')}${limb('M104 46L88 52')}${body('long line')}${body('long fur')}${body('long belly')}${times(9, (i) => `<path class="stripe" style="--at:${22 + i * 28}" transform="rotate(${22 + i * 28} 100 100)" d="M100 19V31"/>`)}<g class="head">${limb('M100 54L126 58')}${limb('M104 28L130 20')}<path class="face" d="M82 24L84 2 97 10Q106 7 115 10L128 2 130 24Q134 52 106 54 78 52 82 24Z"/><path class="ear" d="M87 9L88 17 93 12ZM125 9L124 17 119 12Z"/><path class="mark" d="M100 11V18M106 10V20M112 11V18M81 34L70 32M81 40L71 42M131 34L142 32M131 40L141 42M106 39V42M106 42Q102 47 98 43M106 42Q110 47 114 43"/><circle class="eye" cx="96" cy="31" r="3.2"/><circle class="eye" cx="116" cy="31" r="3.2"/><path class="nose" d="M103 36H109L106 40Z"/></g>`);
-const catCss = ({ speed, isFilling }: Wheel) => `.loader-wheel .loader-art { --len:${isFilling ? 'calc(.12 + var(--part) * .88)' : 1}; animation:loader-chase ${fine(speed * 1.5)}s linear infinite; }
+// It runs after its own tail; with `isFilling` it grows longer and longer. Up is away from the middle, it runs to the right; its back end is at the top.
+const LONG = 264, HALF = 66;
+const body = (name: string) => `<circle class="${name}" pathLength="360" cx="100" cy="100" r="${HALF - 2}" transform="rotate(-90 100 100)"/>`;
+const limb = (d: string, more = '') => `<path class="line${more}" d="${d}"/><path class="fur${more}" d="${d}"/>`;
+const TAIL = 'M96 37C80 34 72 50 58 46S44 24 58 19';
+const CAT = svg(`${limb('M104 25L90 14', ' leg')}${limb(TAIL, ' tail')}<path class="tip" d="M50.500 38C47 31 49 22 58 19"/>${body('long line')}${body('long fur')}${body('long belly')}${times(7, (i) => `<path class="stripe" style="--at:${58 + i * 28}" transform="rotate(${58 + i * 28} 100 100)" d="M100 19.500V30M106 20.500V27"/>`)}<path class="thigh" d="M121 24C132 36 128 54 110 55"/>${limb('M112 53L93 56', ' leg')}<path class="toes" d="M89.500 53.500H93M89.500 58.500H93"/><g class="head">${limb('M100 54L126 58', ' leg')}${limb('M104 28L130 20', ' leg')}<path class="face" d="M82 24L84 2 97 10Q106 7 115 10L128 2 130 24Q134 52 106 54 78 52 82 24Z"/><path class="ear" d="M87 9L88 17 93 12ZM125 9L124 17 119 12Z"/><path class="mark" d="M100 11V18M106 10V20M112 11V18M81 34L70 32M81 40L71 42M131 34L142 32M131 40L141 42M106 39V42M106 42Q102 47 98 43M106 42Q110 47 114 43"/><circle class="eye" cx="96" cy="31" r="3.2"/><circle class="eye" cx="116" cy="31" r="3.2"/><path class="nose" d="M103 36H109L106 40Z"/></g>`);
+const catCss = ({ speed, isFilling }: Wheel) => `.loader-wheel .loader-art { --len:${isFilling ? 'calc(.16 + var(--part) * .84)' : 1}; animation:loader-chase ${fine(speed * 1.5)}s linear infinite; }
 .loader-wheel path, .loader-wheel circle { fill:none; stroke-linecap:round; stroke-linejoin:round; }
-.loader-wheel .line { stroke:var(--track); stroke-width:17; }
-.loader-wheel .fur { stroke:var(--circle); stroke-width:10; }
-.loader-wheel .long { stroke-dasharray:calc(var(--len) * 285px) 720px; }
+.loader-wheel .line { stroke:var(--track); }
+.loader-wheel .fur { stroke:var(--circle); }
+.loader-wheel .line.leg { stroke-width:18; }
+.loader-wheel .fur.leg { stroke-width:11; }
+.loader-wheel .line.tail { stroke-width:18; }
+.loader-wheel .fur.tail { stroke-width:11; }
+.loader-wheel .tip { stroke:var(--shadow); stroke-width:11; }
+.loader-wheel .long { stroke-dasharray:calc(var(--len) * ${LONG}px) 720px; }
 .loader-wheel .long.line { stroke-width:43; }
 .loader-wheel .long.fur { stroke-width:36; }
-.loader-wheel .belly { stroke:var(--shadow); stroke-width:11; }
-.loader-wheel .stripe { stroke:var(--track); stroke-width:4; opacity:clamp(0, calc(var(--len) * 285 - var(--at) - 10), .6); }
-.loader-wheel .head { transform-origin:100px 100px; transform:rotate(calc(var(--len) * 285deg)); }
+.loader-wheel .belly { stroke:var(--shadow); stroke-width:10; stroke-dasharray:calc(var(--len) * ${LONG}px - 34px) 720px; stroke-dashoffset:-34px; }
+.loader-wheel .stripe { stroke:var(--track); stroke-width:3.5; opacity:clamp(0, calc(var(--len) * ${LONG} - var(--at) - 16), .55); }
+.loader-wheel .thigh, .loader-wheel .toes { stroke:var(--track); stroke-width:3; }
+.loader-wheel .toes { stroke-width:2; }
+.loader-wheel .head { transform-origin:100px 100px; transform:rotate(calc(var(--len) * ${LONG}deg)); }
 .loader-wheel .face { fill:var(--circle); stroke:var(--track); stroke-width:4; }
 .loader-wheel .ear { fill:var(--shadow); }
 .loader-wheel .mark { stroke:var(--track); stroke-width:2.2; }
@@ -112,7 +122,7 @@ ${wave('tint', (f) => `opacity:${fine(f)}`)}`,
     },
     {
         id: 'line', name: 'Line', what: 'The name of the game over a thin bar',
-        colors: { bg: '#16181d', track: '#30343d', circle: '#e9eaee', color: '#f2f3f5', shadow: '#8f96a6' }, font: 'Arial', words: 'title', type: 'ind2',
+        colors: { bg: '#16181d', track: '#30343d', circle: '#e9eaee', color: '#f2f3f5', shadow: '#8f96a6' }, font: 'Arial', words: 'title', type: 'ind2', glow: 'second',
         art: `<div class="bar"><i></i></div>`,
         css: `.loader-line .loader-art { ${BAR}; height:max(4px, calc(var(--size) * .022)); }
 .loader-line .bar { height:100%; border-radius:99px; background:var(--track); overflow:hidden; }
@@ -133,7 +143,7 @@ ${OVER('blocks')}`,
     },
     {
         id: 'stripes', name: 'Stripes', what: 'A thick bar, its stripes run',
-        colors: { bg: '#fbf3e4', track: '#3a2a20', circle: '#e8553d', color: '#3a2a20', shadow: '#f4a340' }, font: 'Georgia', words: 'title', type: 'ind2',
+        colors: { bg: '#fbf3e4', track: '#3a2a20', circle: '#e8553d', color: '#3a2a20', shadow: '#f4a340' }, font: 'Georgia', words: 'title', type: 'ind2', glow: 'second',
         art: `<div class="bar"><i></i></div>`,
         css: `.loader-stripes .loader-art { ${BAR}; height:calc(var(--size) * .12); }
 .loader-stripes .bar { box-sizing:border-box; height:100%; padding:calc(var(--size) * .014); border:calc(var(--size) * .014) solid var(--track); border-radius:99px; overflow:hidden; }
@@ -143,12 +153,12 @@ ${OVER('stripes')}
     },
     {
         id: 'wheel', name: 'Wheel', what: 'It turns; its shape is yours to set',
-        colors: { bg: '#f7f7f8', track: '#dfdfe3', circle: '#222226', color: '#55555c', shadow: '#f7f7f8' }, font: 'Arial', words: 'none', type: 'ind2',
+        colors: { bg: '#f7f7f8', track: '#dfdfe3', circle: '#222226', color: '#55555c', shadow: '#f7f7f8' }, font: 'Arial', words: 'none', type: 'ind2', glow: 'none',
         ...wheelOf(WHEEL),
     },
     {
         id: 'title', name: 'Title', what: 'Only the name of the game, large, filling with color',
-        colors: { bg: '#f7f5f1', track: '#d9d4cb', circle: '#1b1a19', color: '#5d5852', shadow: '#f7f5f1' }, font: 'Georgia', words: 'title', type: 'ind2',
+        colors: { bg: '#f7f5f1', track: '#d9d4cb', circle: '#1b1a19', color: '#5d5852', shadow: '#f7f5f1' }, font: 'Georgia', words: 'title', type: 'ind2', glow: 'none',
         art: '',
         css: `.loader-title { width:min(86%, 900px); }
 .loader-title .loader-text { max-width:100%; font-size:var(--title, clamp(34px, 8vmin, 84px)); line-height:1.1; font-weight:700; letter-spacing:-.02em; text-shadow:none; color:var(--circle); background:linear-gradient(90deg, var(--circle) calc(var(--part) * 100%), var(--track) calc(var(--part) * 100%)); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; box-decoration-break:clone; }

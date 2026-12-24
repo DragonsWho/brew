@@ -93,7 +93,7 @@ try {
 
     // A color of the author's own stays when the style changes; the game's colors; a title of one's own.
     await press('The mark', panel);
-    await page.evaluate(() => { window.debugApp.viewerConfig.loadingCircleColor = '#ff00aa'; });
+    await page.evaluate(() => { Object.assign(window.debugApp.viewerConfig, { loadingCircleColor: '#ff00aa', loadingColors: 'own' }); });
     await press('Cards', panel);
     assert.deepEqual([(await config()).loadingStyle, (await config()).loadingCircleColor], ['cards', '#ff00aa']);
     await press('Colors of the style', panel);
@@ -127,9 +127,16 @@ try {
     await press('Colors of the style', panel);
     await panel.getByLabel('Made of').selectOption({ label: 'Cat' });
     assert.equal((await config()).loadingCircleColor, '#dc9d58');
+    // In the colors of the game it follows them, also when they change later.
+    await press('Colors of the game', panel);
+    await page.evaluate(() => Object.assign(window.debugApp.styling, { backgroundColor: '#dcebf7', scoreTextColor: '#3f7fd0', objectTitleColor: '#17324f', rowTitleColor: '#17324f' }));
     await press('Done', panel);
-    await look('cat', await pack());
+    const cat = await pack(), catCss = await cat.zip.file('css/loading.css').async('string');
+    assert.match(catCss, /--bg:#dcebf7/);
+    assert.doesNotMatch(catCss, /#dc9d58/);
+    await look('cat', cat);
     await open();
+    await press('Colors of the style', panel);
     await panel.getByLabel('Made of').selectOption({ label: 'Petals' });
     assert.equal((await config()).loadingCircleColor, '#222226');
     // A picture behind it, and one in place of the drawing: both are files of the game.

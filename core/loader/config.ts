@@ -1,6 +1,6 @@
 // Which loading screen a game has, by its `viewerConfig`.
 import type { ViewerConfig } from '../store/types';
-import { BACKS, FIRST_LOADER, LIMITS, loaderById, loaderClass, loaderCss, loaderHtml, loaderVars, OWN, PICTURE, pictureArt, SHAPES, WHEEL, wheelOf, type Loader, type LoaderColors, type Wheel, type Words } from './styles';
+import { BACKS, CAT_COLORS, FIRST_LOADER, LIMITS, loaderById, loaderClass, loaderCss, loaderHtml, loaderVars, OWN, PICTURE, pictureArt, SHAPES, WHEEL, wheelOf, type Loader, type LoaderColors, type Wheel, type Words } from './styles';
 
 /** What ICC Plus 2 writes into every new game: who has only this has chosen nothing. */
 export const STOCK_RING = {
@@ -13,7 +13,7 @@ export const hasOwnTitle = (title: string | undefined) => !STOCK_TITLES.includes
 
 export type GameLoader = {
     /** Missing for a ring of ICC its author has changed: it stays as it was, but is no style to choose here. */ loader?: Loader;
-    colors: LoaderColors; font: string; type: string; words: Words; /** HTML. */ text: string;
+    colors: LoaderColors; /** Whose colors; nothing for a ring. */ of?: 'game' | 'style' | 'own'; font: string; type: string; words: Words; /** HTML. */ text: string;
     /** An id of BACKS, `picture`, or nothing for a ring of ICC: its picture is stretched as it was there. */ back?: string;
     /** The second color of the background. */ second: string; image: string; dim: number; blur: number;
     isLow: boolean; zoom: number; /** The author's CSS, after all others. */ css: string;
@@ -39,18 +39,26 @@ export function wheelIn(config: ViewerConfig): Wheel {
 function styleOf(config: ViewerConfig): Loader {
     if (config.loadingStyle === OWN.id) return ownLoader(config);
     const loader = loaderById(config.loadingStyle) ?? loaderById(FIRST_LOADER)!;
-    return loader.id === 'wheel' ? { ...loader, ...wheelOf(wheelIn(config)) } : loader;
+    return loader.id === 'wheel' ? { ...loader, ...wheelOf(wheelIn(config)), ...wheelIn(config).shape === 'cat' ? { isCat: true, colors: CAT_COLORS } : {} } : loader;
 }
 
-/** `title`: of the game, plain text. For a page take it from art.ts: there the author's drawing is cleaned. */
-export function loaderOf(config: ViewerConfig, title: string): GameLoader {
+const FIELD: Record<keyof LoaderColors, 'loadingBgColor' | 'loadingTrackColor' | 'loadingCircleColor' | 'loadingTextColor' | 'loadingTextShadow'> =
+    { bg: 'loadingBgColor', track: 'loadingTrackColor', circle: 'loadingCircleColor', color: 'loadingTextColor', shadow: 'loadingTextShadow' };
+const ROLES = Object.keys(FIELD) as (keyof LoaderColors)[];
+export const colorFields = (colors: LoaderColors) => Object.fromEntries(ROLES.map((role) => [FIELD[role], colors[role]]));
+
+/** `title`: of the game, plain text. `fit`: the colors a style has in this game, if the game has any (loader-colors.ts of the editor).
+ *  For a page take it from art.ts: there the author's drawing is cleaned. */
+export function loaderOf(config: ViewerConfig, title: string, fit?: (loader: Loader) => LoaderColors | undefined): GameLoader {
     const isStock = !config.loadingStyle && Object.entries(STOCK_RING).every(([key, value]) => config[key as keyof typeof STOCK_RING] === value);
     const loader = isStock || config.loadingStyle ? styleOf(config) : undefined;
     const words = config.loadingWords ?? (loader && config.loadingText === STOCK_RING.loadingText ? loader.words : 'own');
-    const colors = isStock && loader ? loader.colors
-        : { bg: config.loadingBgColor, track: config.loadingTrackColor, circle: config.loadingCircleColor, color: config.loadingTextColor, shadow: config.loadingTextShadow };
+    const chosen = Object.fromEntries(ROLES.map((role) => [role, config[FIELD[role]]])) as LoaderColors;
+    // Without a word about it the colors are the author's own if they are not those of the style.
+    const of = loader && (config.loadingColors ?? (isStock || ROLES.every((role) => chosen[role] === loader.colors[role]) ? 'game' : 'own'));
+    const colors = !loader || of === 'own' ? chosen : of === 'game' && fit?.(loader) || loader.colors;
     return {
-        loader, colors, words, text: words === 'none' ? '' : words === 'title' ? escaped(title) : config.loadingText,
+        loader, colors, of, words, text: words === 'none' ? '' : words === 'title' ? escaped(title) : config.loadingText,
         font: isStock && loader ? loader.font : config.loadingTextFont, type: isStock && loader ? loader.type : config.loadingType,
         back: config.loadingBack ?? (loader ? config.loadingBgImage ? PICTURE : 'plain' : undefined),
         second: config.loadingBgColor2 ?? mix(colors.bg, colors.circle, .24), image: config.loadingBgImage, dim: config.loadingBgDim ?? 35, blur: config.loadingBgBlur ?? 0,
@@ -58,10 +66,7 @@ export function loaderOf(config: ViewerConfig, title: string): GameLoader {
     };
 }
 /** The fields a style brings along. */
-export const fieldsOf = ({ id, colors, font, words, type }: Loader) => ({
-    loadingStyle: id, loadingBgColor: colors.bg, loadingTrackColor: colors.track, loadingCircleColor: colors.circle,
-    loadingTextColor: colors.color, loadingTextShadow: colors.shadow, loadingTextFont: font, loadingWords: words, loadingType: type,
-});
+export const fieldsOf = ({ id, colors, font, words, type }: Loader) => ({ loadingStyle: id, ...colorFields(colors), loadingTextFont: font, loadingWords: words, loadingType: type });
 
 const urlOf = (image: string, base: string) => image ? `url("${/^([a-z]+:|\/\/)/i.test(image) ? '' : base}${image.replace(/"/g, '%22')}")` : 'none';
 /** The ground of the page. It lies over the game until it has faded away, so nothing may be caught by it. */

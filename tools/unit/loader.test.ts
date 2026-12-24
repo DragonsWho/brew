@@ -65,6 +65,15 @@ describe('the loading screen of a game', () => {
         expect(css.trimEnd().endsWith('.my { opacity:.5; }')).toBe(true);
         expect(own({ loadingArtImage: 'images/LoadingArt.png', loadingArtFills: true }).html.match(/<img/g)).toHaveLength(2);
     });
+    it('wears the colors of the game until the author chooses others', () => {
+        const game = { bg: '#010101', track: '#020202', circle: '#030303', color: '#040404', shadow: '#050505' }, of = (more: Partial<ViewerConfig>, fit: any = () => game) => loaderOf(config(more), 'Game', fit);
+        expect(of({}).colors).toBe(game);
+        expect(of({}, () => undefined).colors).toBe(LOADERS[0].colors); // a game without colors
+        expect(of(fieldsOf(LOADERS[1])).colors).toBe(game);
+        expect(of({ ...fieldsOf(LOADERS[1]), loadingColors: 'style' }).colors).toBe(LOADERS[1].colors);
+        expect(of({ ...fieldsOf(LOADERS[1]), loadingCircleColor: '#123456' })).toMatchObject({ of: 'own', colors: { circle: '#123456' } });
+        expect(of({ loadingCircleColor: '#123456' })).toMatchObject({ loader: undefined, colors: { circle: '#123456' } }); // a ring of ICC
+    });
     it('does not pile up when a page is written twice', () => {
         const [a, b] = LOADERS, twice = loaderCss(loaderCss(CSS, '--bg:#000;', a), '--bg:#111;', b);
         expect(twice).toBe(loaderCss(CSS, '--bg:#111;', b));

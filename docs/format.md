@@ -163,6 +163,7 @@ TS types: `ViewerConfig`.
 | `title` * | `string` | "CYOA Brew" ("CYOA Plus 2" in ICC; both mean: no title) | v2.0.0 (generic - not dated) | 34 | AppViewerConfig › Loading Preview › Tab Title | UI: Tab Title |
 | `favicon` * | `string` | "" | v2.9.0 | 9 | – | ? |
 | `loadingStyle` | `string` | – | CYOA Brew | 0 | LoaderSettings | the drawing, an id of `core/loader/styles.ts` or `own`. Missing: ours if the loading fields are those ICC writes by itself, else the author's ring |
+| `loadingColors` | `game, style, own` | see `loaderOf()` | CYOA Brew | 0 | LoaderSettings | whose colors: of the palette of the game, of the style, or the fields below |
 | `loadingWords` | `none, title, own` | of the style | CYOA Brew | 0 | LoaderSettings | nothing, the name of the game, or `loadingText` |
 | `loadingBack` | `string` | "plain" | CYOA Brew | 0 | LoaderSettings | an id of `BACKS`, or `picture` for `loadingBgImage` |
 | `loadingBgColor2` | `string` | mixed | CYOA Brew | 0 | LoaderSettings | second color of the background |

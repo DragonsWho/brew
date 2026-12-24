@@ -80,7 +80,7 @@ export function readPalette(s: Styling): Palette {
     const own = s.rowTitleColor && hex(s.rowTitleColor);
     return own && own !== readable(p.title, [headOf(p, s)], 5) ? { ...p, rowTitle: own } : p;
 }
-const mix = (a: string, b: string, share: number): string => {
+export const mix = (a: string, b: string, share: number): string => {
     const [x, y]: Lch[] = [lchOf(a), lchOf(b)];
     return hexFrom([x[0] + (y[0] - x[0]) * share, x[1] + (y[1] - x[1]) * share, x[1] < .015 ? y[2] : x[2]]);
 };

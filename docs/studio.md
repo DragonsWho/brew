@@ -287,6 +287,8 @@ The test uses a fresh browser context and a generated example. It needs no catal
     and where nobody has touched the fields of ICC, `FIRST_LOADER`, the dots of cyoa.cafe. A ring of ICC its author has colored stays that ring, but it cannot be chosen: a game of Brew should not look like one of ICC.
     - `wheel` is drawn by its settings (`wheelOf()`). The cat is a joke and stays hidden there, not among the styles.
     - Only CSS moves the drawings, by transform and opacity where it can be: the page is busy with the project while they run. The dots follow a formula, written down as keyframes by `wave()`.
+    - Colors: `loadingColors` `game` (nothing said) follows the palette of the game (`store/editor/loader-colors.ts`), in the preview and when the page is packed; a blank game has none, there the style keeps its own.
+      `style`, or `own` as soon as a color is chosen by hand. The fields hold what was seen last.
     - `own`: a picture (`loadingArtImage`, a file of the packed game), or SVG / HTML (`loadingArt`); `loadingCss` goes after the CSS of every style. Take a loader for a page from `core/loader/art.ts`, it cleans that code.
     - `LoaderStage.svelte` shows what `writeLoader()` writes, in a frame without scripts: the preview is the page of the player, and the author's CSS cannot reach the editor.
     - The tab of the browser: `tabTitle()`, the author's title or the first heading. Test: `tools/difftest/loader.mjs`.
