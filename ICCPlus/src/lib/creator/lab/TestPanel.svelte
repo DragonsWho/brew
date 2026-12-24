@@ -1,6 +1,6 @@
 <!-- Test and balance: what is broken, the play on the page section by section, test builds (test-play.svelte.ts). -->
 <SideDrawer title={isNewFrame() ? 'Check' : 'Test and balance'} width={420} {onclose}>
-    <div class="tabs" role="tablist" bind:this={tabs}>{#each TABS as [id, name] (id)}<button role="tab" aria-selected={view.tab === id} onclick={() => view.tab = id}>{name}</button>{/each}</div>
+    <div class="tabs" role="tablist" bind:this={tabs}>{#each TABS as [id, name] (id)}<button role="tab" aria-selected={view.tab === id} onclick={() => view.tab = id}>{t(name)}</button>{/each}</div>
     <div class="test">
     {#if view.tab === 'check'}<Hints />
     {:else}
@@ -52,6 +52,7 @@
     export const view = $state({ tab: 'check' });
 </script>
 <script lang="ts">
+    import { many, t } from '$lib/store/editor/words.svelte';
     import { app } from '$core/store/state/app.svelte';
     import { rowName } from '$lib/store/editor/labels';
     import { bringBack, clearPlay, countTaken, dropBuild, isPlayed, keepBuild, loadPlay, play, sections, stageTo, testBuilds, unknownIn, type TestBuild } from '$lib/store/editor/test-play.svelte';
@@ -72,7 +73,7 @@
     let isPasting = $state(false), note = $state('');
     function told(code: string) {
         const lost = unknownIn(code);
-        note = lost ? `${lost} ${lost === 1 ? 'card of it is' : 'cards of it are'} not in this game any more.` : '';
+        note = lost ? t('{} {} not in this game any more.', lost, many(lost, 'card of it is', 'cards of it are')) : '';
     }
     function load(build: TestBuild) {
         told(build.code);
@@ -81,7 +82,7 @@
     async function paste(text: string) {
         const code = text.trim();
         if (!code) return;
-        if (unknownIn(code) === code.split(',').length) return void (note = 'This is not a build of this game.');
+        if (unknownIn(code) === code.split(',').length) return void (note = t('This is not a build of this game.'));
         told(code);
         await loadPlay(code);
         keepBuild();

@@ -2,15 +2,15 @@
 {#each PLACES as [place, label] (place)}
     {@const one = strips[place]}
     <div class="place">
-        <label class="check"><input type="checkbox" checked={!!one} onchange={(e) => put(place, e.currentTarget.checked ? first(place) : undefined)} /> {label}</label>
+        <label class="check"><input type="checkbox" checked={!!one} onchange={(e) => put(place, e.currentTarget.checked ? first(place) : undefined)} /> {t(label)}</label>
         {#if one}
-            <button class="look" aria-label="{label}: how it looks" onclick={() => open = open === place ? '' : place} style:background="{svgUrl(paintSvg(stripSvg({ ...one, size: 24 }), palette, lines))} center / 100% 24px no-repeat"></button>
-            <button class="small" aria-expanded={open === place} aria-label="Change: {label}" onclick={() => open = open === place ? '' : place}>{open === place ? '▴' : '▾'}</button>
+            <button class="look" aria-label="{t(label)}: how it looks" onclick={() => open = open === place ? '' : place} style:background="{svgUrl(paintSvg(stripSvg({ ...one, size: 24 }), palette, lines))} center / 100% 24px no-repeat"></button>
+            <button class="small" aria-expanded={open === place} aria-label="Change: {t(label)}" onclick={() => open = open === place ? '' : place}>{open === place ? '▴' : '▾'}</button>
         {/if}
     </div>
     {#if one && open === place}
         <div class="knobs">
-            <label class="line"><span>Line</span><select value={one.line} onchange={(e) => set(place, { line: e.currentTarget.value as Strip['line'] })}>{#each STRIPS as name (name)}<option value={name}>{name[0].toUpperCase() + name.slice(1)}</option>{/each}</select></label>
+            <label class="line"><span>Line</span><select value={one.line} onchange={(e) => set(place, { line: e.currentTarget.value as Strip['line'] })}>{#each STRIPS as name (name)}<option value={name}>{t(name[0].toUpperCase() + name.slice(1))}</option>{/each}</select></label>
             {#if one.line === 'beads'}<ArtPick label="Beads" value={one.bead ?? 'heart'} onpick={(bead) => set(place, { bead })} />{/if}
             <label class="line"><span>Height</span><span class="amount"><input type="range" min="6" max="70" value={one.size} oninput={(e) => set(place, { size: e.currentTarget.valueAsNumber })} /><output>{one.size}</output></span></label>
             <label class="line"><span>Width, %</span><span class="amount"><input type="range" min="10" max="100" value={one.width} oninput={(e) => set(place, { width: e.currentTarget.valueAsNumber })} /><output>{one.width}</output></span></label>
@@ -23,6 +23,7 @@
 {/each}
 
 <script lang="ts">
+    import { t } from '$lib/store/editor/words.svelte';
     import { app } from '$core/store/state/app.svelte';
     import { readPalette } from '$lib/store/editor/palette';
     import { STRIPS, stripSvg, type Strip } from '$lib/store/editor/pieces';

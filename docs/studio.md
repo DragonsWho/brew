@@ -109,6 +109,21 @@ experiment.
   A future cafe account integration should distinguish private drafts from publishing,
   show the saved revision and handle conflicting edits before replacing a draft.
 
+## Languages
+
+The source is plain English, and English texts are the keys. `tools/words/plugin.mjs` runs before the Svelte compiler and looks up every text in the markup of
+`creator/lab` (and of `CreatorMain`, `AppRow`, `AppObject`): texts with their `{values}` as one sentence, and `title`, `placeholder`, `label`, `aria-label`, `data-hint`.
+Nothing has to be written for that. What markup gets from a table or a script is wrapped by hand: `t(field.name)`, `showSnack(t('Kept.'))`, `many(n, 'card', 'cards')`
+(`store/editor/words.svelte.ts`). `translate="no"` leaves an element alone.
+
+- `src/lib/words/<id>.json` – English text → translation, loaded only when chosen. A missing one is shown in English.
+- `node tools/words/words.mjs` says what each language misses; `… fill ko ja` lets Claude translate the missing ones and drops the old ones; a new language is a line in
+  `LANGUAGES` and in `NAMES`. Look a changed file over before the commit.
+- `… pseudo` and `localStorage['brew-language'] = 'xx'`: a text without ⟦ ⟧ on the page is not translated yet.
+- Find elements by a class or a data attribute, never by `aria-label`: it is translated.
+- Not translated: what goes into the game (`Cost:`, `Required:` and the other defaults), texts for an AI, the rule language, the old windows, the notes of the lab (only
+  Russian has them).
+
 ## Local regression test
 
 Run the editor locally, then run

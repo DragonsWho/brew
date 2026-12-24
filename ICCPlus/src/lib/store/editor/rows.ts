@@ -1,3 +1,4 @@
+import { t } from './words.svelte';
 import { app, choiceMap, groupMap, objectWidths } from '$core/store/state/app.svelte';
 import { dlgVariables } from '$core/store/state/ui.svelte';
 import { copyOf, insertChoice, insertRow, moveChoices, removeChoice, removeRow, renumber } from '$lib/store/editor/objects';
@@ -22,11 +23,11 @@ export function cloneChoice(row: Row, choice: Choice, at: number) {
 }
 function dropChoice(row: Row, at: number) {
     removeChoice(row, at);
-    showSnack('Deleted. Ctrl+Z brings it back.');
+    showSnack(t('Deleted. Ctrl+Z brings it back.'));
 }
 function dropRow(list: Row[], at: number) {
     removeRow(list, at);
-    showSnack('Deleted. Ctrl+Z brings it back.');
+    showSnack(t('Deleted. Ctrl+Z brings it back.'));
 }
 
 export function cloneRow(row: Row, num: number, list = app.rows) {
@@ -69,7 +70,7 @@ export function createNewRow(index: number, list = app.rows) {
 export function copyRow(row: Row) {
     app.tmpRow = [copyOf(row)];
     shareClip('tmpRow', app.tmpRow);
-    showSnack('Copied to clipboard.');
+    showSnack(t('Copied to clipboard.'));
 }
 
 export function pasteAction(e: MouseEvent, num: number) {
@@ -80,7 +81,7 @@ export function pasteAction(e: MouseEvent, num: number) {
 
 /** `at`: the place it takes; what is there moves down. */
 export function pasteRow(at: number) {
-    if (!app.tmpRow?.length) return showSnack('The clipboard is empty.');
+    if (!app.tmpRow?.length) return showSnack(t('The clipboard is empty.'));
     const rows = copyOf(app.tmpRow);
     leftOut(settle(rows));
     insertRow(app.rows, rows[0], at, foreignId());

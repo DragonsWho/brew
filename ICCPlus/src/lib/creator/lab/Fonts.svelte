@@ -1,16 +1,16 @@
 <!-- The fonts of the game: one for titles, one for texts, each shown in its own letters. They are kept in the project (fonts.ts). -->
 {#each [['title', 'Titles'], ['text', 'Texts']] as [what, label] (what)}
     <button class="now" aria-expanded={open === what} aria-label="Font of the {label.toLowerCase()}" onclick={() => open = open === what ? '' : what}>
-        <small>{label}</small><span style:font-family="'{of(what)}'">{of(what)}</span>
+        <small>{t(label)}</small><span style:font-family="'{of(what)}'">{of(what)}</span>
     </button>
     {#if open === what}
         <div class="list">
             <div class="kinds" role="group" aria-label="Kind of font">
-                {#each kinds as name (name)}<button aria-pressed={kind === name} onclick={() => kind = name}>{name}</button>{/each}
+                {#each kinds as name (name)}<button aria-pressed={kind === name} onclick={() => kind = name}>{t(name)}</button>{/each}
             </div>
             <div class="fonts">
                 {#each shown as { name, cyr } (name)}
-                    <button aria-pressed={of(what) === name} aria-label={name} onclick={() => choose(what, name)}><span style:font-family="'sample {name}', system-ui">{name}</span>{#if cyr}<i title="Has Cyrillic letters">Аа</i>{/if}</button>
+                    <button aria-pressed={of(what) === name} aria-label={t(name)} onclick={() => choose(what, name)}><span style:font-family="'sample {name}', system-ui">{name}</span>{#if cyr}<i title="Has Cyrillic letters">Аа</i>{/if}</button>
                 {/each}
             </div>
             <form onsubmit={(e) => { e.preventDefault(); void other(what); }}>
@@ -31,6 +31,7 @@
 {/each}
 
 <script lang="ts">
+    import { t } from '$lib/store/editor/words.svelte';
     import { app } from '$core/store/state/app.svelte';
     import { FONTS, fontNameIn, useFonts } from '$lib/store/editor/fonts';
     import { paintOver } from '$lib/store/editor/paint.svelte';
@@ -55,8 +56,8 @@
     }
     async function other(what: string) {
         const typed = fontNameIn(wish);
-        if (!/^\w[\w -]*$/.test(typed)) return void (note = typed ? 'That is not the name of a font.' : '');
-        note = 'Looking…';
+        if (!/^\w[\w -]*$/.test(typed)) return void (note = typed ? t('That is not the name of a font.') : '');
+        note = t('Looking…');
         for (const name of new Set([typed, typed.replace(/\b[a-z]/g, (x) => x.toUpperCase())])) {
             const answer = await fetch(`https://fonts.googleapis.com/css2?family=${name.replace(/ /g, '+')}&display=swap`).catch(() => undefined);
             if (!answer?.ok) continue;
@@ -65,7 +66,7 @@
             isAsking = false;
             return;
         }
-        note = `Google Fonts has no “${typed}”.`;
+        note = t('Google Fonts has no “{}”.', typed);
     }
     // The names alone, a few letters each, under names of their own: the whole fonts would be megabytes.
     onMount(() => {
@@ -80,7 +81,7 @@
     button { color:inherit; background:transparent; border:0; border-radius:7px; font:inherit; text-align:left; }
     button:hover { background:#85889438; }
     .now { display:flex; align-items:baseline; gap:10px; width:100%; padding:7px 10px; margin-top:6px; background:var(--input); font-size:18px; white-space:nowrap; overflow:hidden; }
-    small { width:48px; font:13px system-ui; }
+    small { flex:none; min-width:48px; margin-right:8px; font:13px system-ui; }
     .list { margin:6px 0 10px; }
     .kinds { display:flex; flex-wrap:wrap; gap:3px; }
     .kinds button { padding:3px 8px; font-size:13px; }

@@ -126,6 +126,7 @@ accordion, chip-input, `svelte-awesome-color-picker`. Not ours; type errors here
 ## Tools, CI
 - `tools/difftest/zoo-game.mjs` – one small game with every mechanic and odd case, each with its clicks and results; played by `zoo.mjs` (`docs/testing.md`).
 - `tools/difftest/roundtrip.mjs` – compat probe: does a game play the same on its own viewer after our editor opened and saved it; `tools/difftest/lib.mjs` has `play()` and `firstDiff()`.
+- `tools/words/` – the editor in other languages: the build plugin and the tool that lists and translates texts (`docs/studio.md`, Languages).
 - `tools/fieldver/changelog_logic.py` – upstream changelog → `docs/compat-changelog.md` (fixes that can change play).
 - `.github/workflows/build.yml` – CI on push (build, unit tests, types); main is published to GitHub Pages (`/` editor, `/viewer/`).
 

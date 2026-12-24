@@ -2,6 +2,7 @@
 // 95 % of the rows, choices and prices with requirements in real games are nothing but these (146 games, 36 380 lists).
 // Everything else keeps its own form (EditRequired.svelte) and is shown as a sentence.
 
+import { t } from './words.svelte';
 import { app, choiceMap, groupMap } from '$core/store/state/app.svelte';
 import { NUMBER } from '$core/store/constants';
 import { getReqText } from '$core/store/text/labels';
@@ -67,6 +68,11 @@ export const modesFor = (size: number): Mode[] => {
     return ['any', 'all', ...between.map((n) => `least ${n}` as Mode), ...(size > 1 ? [1, ...between] : []).map((n) => `most ${n}` as Mode), 'none'];
 };
 export const modeText = (mode: Mode) => ({ any: 'Any of', all: 'All of', none: 'None of' })[mode as string] ?? mode.replace('least', 'At least').replace('most', 'At most') + ' of';
+/** For the editor; `modeText` can become words of the game. */
+export function modeName(mode: Mode) {
+    const [kind, number] = mode.split(' ');
+    return number ? t(kind === 'least' ? 'At least {} of' : 'At most {} of', number) : t(modeText(mode));
+}
 /** The number follows when one more or one less is in the group: "all" stays "all". */
 function resize(group: Requireds, change: () => void) {
     const mode = modeOf(group), isAlone = group.orRequireds!.length < 2 && group.required;

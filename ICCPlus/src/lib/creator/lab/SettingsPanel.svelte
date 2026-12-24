@@ -4,6 +4,7 @@
         <input type="search" placeholder="Find a setting…" aria-label="Find a setting" bind:value={query} />
         <Fields of={app} fields={query.trim() ? [...GAME, ...GAME_MORE] : GAME} {query} isAllOpen />
         {#if !query.trim()}
+            <Language />
             <button class="wide" onclick={() => { onclose(); paint.on = true; }}>Colors and fonts are in the look of the game</button>
             <details bind:open={isMore}>
                 <summary>Advanced</summary>
@@ -37,6 +38,7 @@
 </SideDrawer>
 
 <script lang="ts">
+    import { t } from '$lib/store/editor/words.svelte';
     import { app } from '$core/store/state/app.svelte';
     import { applyCustomCSS } from '$core/store/styling/styling';
     import { compatSource } from '$lib/compat/session.svelte';
@@ -45,6 +47,7 @@
     import { withSkin } from '$lib/store/editor/skin';
     import { idsAsCsv, nameIds } from '$lib/store/editor/readable-ids';
     import { GAME, GAME_MORE } from './fields';
+    import Language from './Language.svelte';
     import Fields from './Fields.svelte';
     import { paint } from './paint.svelte';
     import SideDrawer from './SideDrawer.svelte';
@@ -57,7 +60,7 @@
     function readable() {
         if (isSure) {
             const count = nameIds(true);
-            done = count ? `${count} ids changed.` : 'All ids are readable already.';
+            done = count ? t('{} ids changed.', count) : t('All ids are readable already.');
         }
         isSure = !isSure;
     }

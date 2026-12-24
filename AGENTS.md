@@ -39,6 +39,7 @@ UI is being rebuilt and simplified (`docs/studio.md`, plan phase 5); what the pl
 - Rows, choices, addons: add, move, rename, remove only through `store/editor/objects.ts`; never write to `choiceMap` /
   `rowMap` or `index` in a component.
 - Unused code fails the type check (`noUnusedLocals`).
+- Texts of the editor: English in the source, other languages in `src/lib/words` (`docs/studio.md`, Languages). In scripts wrap them with `t()`.
 - Format first: any `project.json` that loads today must load the same. Unknown fields are kept.
 - Moves before rewrites. A rewrite of logic needs difftest coverage of that logic first.
 - Do not fix upstream bugs silently: test + a line in `docs/known-issues.md`.

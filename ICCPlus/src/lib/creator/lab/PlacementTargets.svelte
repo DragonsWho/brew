@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { t } from '$lib/store/editor/words.svelte';
     import { onMount } from 'svelte';
     import { app } from '$core/store/state/app.svelte';
     import { lab } from './flags.svelte';
@@ -17,11 +18,9 @@
     const WORDS = 84; // half of a label
     const source = $derived(moving?.index === undefined ? undefined : app.rows[moving.row]?.objects[moving.index]);
     let lifted = $state<HTMLDivElement>();
-    const cardTitle = $derived(source?.title?.replace(/<[^>]*>/g, '').trim() || (moving ? 'Untitled choice' : 'New choice'));
+    const cardTitle = $derived(source?.title?.replace(/<[^>]*>/g, '').trim() || (moving ? t('Untitled choice') : t('New choice')));
     const selected = $derived(source?.isActive || source?.addons.some(a => a.isSelectable && a.isActive));
-    const instruction = $derived(placeRow ? (moving ? 'Choose where to move the row' : 'Choose where to insert a row') : moving
-        ? selected ? 'Move within this row. Deselect first to change rows.' : 'Choose where to move the card'
-        : 'Choose where to add a card');
+    const instruction = $derived(placeRow ? (moving ? t('Choose where to move the row') : t('Choose where to insert a row')) : moving ? selected ? t('Move within this row. Deselect first to change rows.') : t('Choose where to move the card') : t('Choose where to add a card'));
     type Slot = {
         row: number; index: number; label: string; box: DOMRect; x: number; y: number;
         before?: HTMLElement; after?: HTMLElement; vertical?: boolean;
@@ -55,7 +54,7 @@
             const top = Math.max(0, rect.top);
             const base = Math.min(bottom, rect.bottom);
             if (moving?.row === row) {
-                next.push({ row, index:row, label:'Current position', before:section, vertical:true,
+                next.push({ row, index:row, label:t('Current position'), before:section, vertical:true,
                     box:new DOMRect(rect.left, top, rect.width, base-top), x:rect.width / 2, y:(base-top)/2 });
                 continue;
             }
@@ -67,14 +66,14 @@
                 prev.y = Math.min(prev.box.height - 24, Math.max(24, top - prev.box.top));
                 prev.after = section;
             } else if (mid > top) {
-                next.push({ row, index:row, label:'Before row ' + (row+1), after:section, vertical:true,
+                next.push({ row, index:row, label:t('Before row {}', row+1), after:section, vertical:true,
                     box:new DOMRect(rect.left, top, rect.width, mid-top), x:rect.width / 2, y:(mid-top)/2 });
             }
             const end = row === app.rows.length - 1 ? bottom : base;
-            if (end > mid) next.push({ row, index:row+1, label:'After row ' + (row+1), before:section, vertical:true,
+            if (end > mid) next.push({ row, index:row+1, label:t('After row {}', row+1), before:section, vertical:true,
                 box:new DOMRect(rect.left, mid, rect.width, end-mid), x:rect.width / 2, y:(end-mid)/2 });
         }
-        if (!sections.length) next.push({ row:0, index:0, label:'Add first row',
+        if (!sections.length) next.push({ row:0, index:0, label:t('Add first row'),
             box:new DOMRect(0, 0, window.innerWidth, bottom), x:window.innerWidth/2, y:bottom/2 });
         return next;
     }
@@ -103,7 +102,7 @@
                 if (!section.nextElementSibling) area.height = Math.max(area.height, bottom - area.top);
                 const top = Math.max(0, area.top);
                 const height = Math.min(bottom, area.bottom) - top;
-                next.push({ row, index: 0, label: moving ? 'Move to empty row' : 'Add first choice',
+                next.push({ row, index: 0, label: moving ? t('Move to empty row') : t('Add first choice'),
                     box:new DOMRect(area.left, top, area.width, height), x:area.width / 2, y:height / 2 });
                 continue;
             }
@@ -130,7 +129,7 @@
                 const origin = place < 0 ? undefined : place;
                 if (origin !== undefined && origin >= start && origin < end) {
                     const card = cards[origin];
-                    next.push({ row, index:card.at, before:card.el, label:'Current position',
+                    next.push({ row, index:card.at, before:card.el, label:t('Current position'),
                         box:new DOMRect(card.rect.left, top, card.rect.width, base-top),
                         x:card.rect.width/2, y:Math.min(96, (base-top)/2) });
                 }
@@ -152,14 +151,14 @@
                         above.y = (above.before.getBoundingClientRect().bottom + first.top) / 2 - above.box.top;
                         above.box.height = box.bottom - above.box.top;
                         above.after = right!.el;
-                        above.label = `Between ${index} and ${index + 1}`;
+                        above.label = t('Between {} and {}', index, index + 1);
                         continue;
                     }
                     const seam = left && right ? (left.rect.right + right.rect.left) / 2 : left ? left.rect.right : first.left;
                     const pad = Math.min(isCalm ? 14 : WORDS, box.width / 2);
                     const x = vertical ? box.width / 2 : Math.max(pad, Math.min(box.width - pad, seam - box.left));
                     next.push({ row, index, box, x, y:vertical ? (left ? tall / 4 : shown + tall / 4) : shown + Math.min(96, tall / 2), vertical, before:left?.el, after:right?.el,
-                        label: left ? 'After choice ' + (left.at + 1) : 'Before choice ' + (index + 1) });
+                        label: left ? t('After choice {}', left.at + 1) : t('Before choice {}', index + 1) });
                 }
             }
         }
@@ -232,7 +231,7 @@
     {@const same = unchanged(slot)}
     {@const label = slot.label}
     <button class="slot" class:empty class:row-slot={!!placeRow} class:same class:active={slot === active}
-        aria-label={placeRow ? label : label + ' in row ' + (slot.row+1)}
+        aria-label={placeRow ? label : `${label} in row ${slot.row + 1}`}
         style:left={slot.box.left+'px'} style:top={slot.box.top+'px'} style:width={slot.box.width+'px'} style:height={slot.box.height+'px'}
         onpointerenter={() => hovered = key(slot)} onpointerleave={() => hovered = ''}
         onfocus={() => hovered = key(slot)} onblur={() => hovered = ''}
@@ -265,7 +264,7 @@
     </div>
 {/if}
 <div class="hint">
-    <span>{active && unchanged(active) ? 'Already here' : active ? (placeRow ? active.label : 'Row ' + (active.row + 1) + ' · ' + active.label) :
+    <span>{active && unchanged(active) ? 'Already here' : active ? (placeRow ? active.label : `Row ${active.row + 1} · ${active.label}`) :
         slots.length || placeRow ? instruction : available ? 'Scroll to the cards' : 'Open a row first'}</span>
     <button aria-label="Cancel placement" onclick={close}><kbd>Esc</kbd> ×</button>
 </div>

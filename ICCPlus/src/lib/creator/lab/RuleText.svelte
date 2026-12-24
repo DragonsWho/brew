@@ -5,7 +5,7 @@
     {#if names.length}
         <div class="names" role="listbox" aria-label="Names">
             {#each names as name, i}
-                <button role="option" aria-selected={i === picked} class:picked={i === picked} onclick={() => complete(i)}>{name.text}<small>{name.kind}</small></button>
+                <button role="option" aria-selected={i === picked} class:picked={i === picked} onclick={() => complete(i)}>{name.text}<small>{t(name.kind)}</small></button>
             {/each}
         </div>
     {/if}
@@ -15,11 +15,12 @@
         <p>Each line is needed. Click a card or points on the page to put in the name.</p>
     {/if}
     <div class="samples">
-        {#each SAMPLES as [sample, title]}<button {title} onclick={() => insert(sample)}>{sample}</button>{/each}
+        {#each SAMPLES as [sample, title]}<button title={t(title)} onclick={() => insert(sample)}>{sample}</button>{/each}
     </div>
 </div>
 
 <script lang="ts">
+    import { t } from '$lib/store/editor/words.svelte';
     import { tick, untrack } from 'svelte';
     import type { Choice, Requireds } from '$core/store/types';
     import { idOf, isTakeable, type Target } from '$lib/store/editor/requirements';

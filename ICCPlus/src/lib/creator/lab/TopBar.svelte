@@ -5,11 +5,12 @@
     <button disabled={!history.canUndo} title="Undo (Ctrl+Z)" aria-label="Undo" onclick={undo}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4L4 9L9 14M4 9H14a5.500 5.500 0 0 1 0 11h-3"/></svg></button>
     <button disabled={!history.canRedo} title="Redo (Ctrl+Shift+Z)" aria-label="Redo" onclick={redo}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4L20 9L15 14M20 9H10a5.500 5.500 0 0 0 0 11h3"/></svg></button>
     <i></i>
-    {#each PANELS as { id, name, what, path } (id)}<button class="panel" aria-pressed={panel === id} title={what} onclick={() => show(id)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={path}/></svg><span>{SHORT[id] ?? name}</span></button>{/each}
+    {#each PANELS as { id, name, what, path } (id)}<button class="panel" aria-pressed={panel === id} title={t(what)} onclick={() => show(id)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={path}/></svg><span>{t(SHORT[id] ?? name)}</span></button>{/each}
     <button class="play" title="Play as a reader" aria-label="Play" onclick={onplay}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg><span>Play</span></button>
 </header>
 
 <script lang="ts">
+    import { t } from '$lib/store/editor/words.svelte';
     import { drafts, gameName } from '$lib/store/editor/drafts.svelte';
     import { history, redo, undo } from '$lib/store/editor/history.svelte';
     import { PANELS, shell, type Panel } from './shell.svelte';

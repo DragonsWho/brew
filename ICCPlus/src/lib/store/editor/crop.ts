@@ -1,5 +1,6 @@
 // A picture moved, enlarged and turned inside a frame, and the cut made of it. The cut replaces the picture, so the game looks the
 // same in every viewer; the whole picture stays in memory until the editor is closed.
+import { t } from './words.svelte';
 
 export type Size = { width: number; height: number };
 /** The point of the picture in the middle of the frame (0 … 1), how much larger than needed to fill it, degrees. */
@@ -47,13 +48,13 @@ export function cut(image: HTMLImageElement, shape: Shape, view: View): string {
 
 /** Loaded for cutting; an error if it moves, or if its site does not give it away. */
 export async function openPicture(src: string): Promise<HTMLImageElement> {
-    const blob = await fetch(src).then((res) => res.ok ? res.blob() : Promise.reject()).catch(() => { throw new Error('This picture is on another site that does not allow changing it. Save it and add the file.'); });
-    if (blob.type === 'image/gif') throw new Error('A moving picture would stop moving when it is cut. Change its width instead.');
+    const blob = await fetch(src).then((res) => res.ok ? res.blob() : Promise.reject()).catch(() => { throw new Error(t('This picture is on another site that does not allow changing it. Save it and add the file.')); });
+    if (blob.type === 'image/gif') throw new Error(t('A moving picture would stop moving when it is cut. Change its width instead.'));
     const url = URL.createObjectURL(blob);
     const image = new Image();
     image.src = url;
-    try { await image.decode(); } catch { throw new Error('This file is not a picture.'); } finally { URL.revokeObjectURL(url); }
-    if (!image.naturalWidth) throw new Error('This picture has no size of its own.');
+    try { await image.decode(); } catch { throw new Error(t('This file is not a picture.')); } finally { URL.revokeObjectURL(url); }
+    if (!image.naturalWidth) throw new Error(t('This picture has no size of its own.'));
     return image;
 }
 

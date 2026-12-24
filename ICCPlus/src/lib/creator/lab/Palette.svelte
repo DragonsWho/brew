@@ -21,33 +21,33 @@
 </div>
 <div class="harmonies" role="group" aria-label="Harmony">
     {#each HARMONIES as { name, hint, turns } (name)}
-        <button title={hint} aria-pressed={isMade && String(how.turns) === String(turns)} onclick={() => make({ turns: [...turns], order: 0 })}>
-            <span>{#each [0, ...turns] as turn (turn)}<i style:background={hexFrom([.68, Math.max(chroma, .03), hue + turn])}></i>{/each}</span>{name}
+        <button title={t(hint)} aria-pressed={isMade && String(how.turns) === String(turns)} onclick={() => make({ turns: [...turns], order: 0 })}>
+            <span>{#each [0, ...turns] as turn (turn)}<i style:background={hexFrom([.68, Math.max(chroma, .03), hue + turn])}></i>{/each}</span>{t(name)}
         </button>
     {/each}
 </div>
 <div class="moods" role="group" aria-label="Mood">
     {#each MOODS as { name, hint } (name)}
         {@const p = makePalette({ ...how, mood: name })}
-        <button title={hint} aria-pressed={isMade && how.mood === name} onclick={() => make({ mood: name })}>
-            <span style:background={p.page}><b style="background:{p.card}; color:{p.title}">Aa</b><b style="background:{p.taken}"></b></span>{name}
+        <button title={t(hint)} aria-pressed={isMade && how.mood === name} onclick={() => make({ mood: name })}>
+            <span style:background={p.page}><b style="background:{p.card}; color:{p.title}">Aa</b><b style="background:{p.taken}"></b></span>{t(name)}
         </button>
     {/each}
 </div>
-{#if isMade}<p class="hint">{MOODS.find((x) => x.name === how.mood)?.hint}</p>{/if}
+{#if isMade}<p class="hint">{t(MOODS.find((x) => x.name === how.mood)?.hint ?? '')}</p>{/if}
 <div class="roles">
     {#each ROLES as role (role)}
         <div class="role">
-            <button class="chip" style:background={now[role]} title="Change by hand" aria-label={ROLE_NAMES[role]} aria-expanded={open === role} onclick={() => open = open === role ? undefined : role}></button>
-            {#if how.kept[role]}<button class="lock" title="Stays while you try others. Click to let it follow again" aria-label="{ROLE_NAMES[role]}: let it follow" onclick={() => { const { [role]: _, ...kept } = how.kept; make({ kept }); }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3"/></svg></button>{/if}
-            <span>{ROLE_NAMES[role]}</span>
+            <button class="chip" style:background={now[role]} title="Change by hand" aria-label={t(ROLE_NAMES[role])} aria-expanded={open === role} onclick={() => open = open === role ? undefined : role}></button>
+            {#if how.kept[role]}<button class="lock" title="Stays while you try others. Click to let it follow again" aria-label="{t(ROLE_NAMES[role])}: let it follow" onclick={() => { const { [role]: _, ...kept } = how.kept; make({ kept }); }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3"/></svg></button>{/if}
+            <span>{t(ROLE_NAMES[role])}</span>
         </div>
     {/each}
 </div>
 {#if open}
     {@const role = open}
     {#key role}
-        <ColorPick value={now[role]} label={ROLE_NAMES[role]} hues={huesOf(how)} least={role === 'text' ? 4.5 : 3}
+        <ColorPick value={now[role]} label={t(ROLE_NAMES[role])} hues={huesOf(how)} least={role === 'text' ? 4.5 : 3}
             against={ON[role]?.filter((x) => how.kept[x]).map((x) => now[x]) ?? (BEHIND[role] && [now[BEHIND[role]]])} onpick={(hex) => keep({ [role]: hex })} />
     {/key}
 {/if}
@@ -59,13 +59,14 @@
 
 <h4>Cards</h4>
 {#each SHAPES as { label, max, read, values } (label)}
-    <label class="shape"><span>{label}</span><input type="range" aria-label={label} min="0" {max} value={read()} oninput={(e) => paintOver('all', {}, values(e.currentTarget.valueAsNumber))} /><output>{read() || '–'}</output></label>
+    <label class="shape"><span>{t(label)}</span><input type="range" aria-label={t(label)} min="0" {max} value={read()} oninput={(e) => paintOver('all', {}, values(e.currentTarget.valueAsNumber))} /><output>{read() || '–'}</output></label>
 {/each}
 
 <h4>Fonts</h4>
 <Fonts />
 
 <script lang="ts">
+    import { t } from '$lib/store/editor/words.svelte';
     import { app } from '$core/store/state/app.svelte';
     import { hexFrom, lchOf } from '$lib/store/editor/color';
     import { paintOver, type Values } from '$lib/store/editor/paint.svelte';

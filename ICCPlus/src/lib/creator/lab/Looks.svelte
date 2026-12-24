@@ -1,15 +1,15 @@
 <!-- Ready looks as small pages; a click puts one on. -->
 <div class="moods" role="group" aria-label="Mood">
-    {#each ['All', 'Light', 'Dark', 'Vivid'] as name (name)}<button aria-pressed={mood === name} onclick={() => mood = name}>{name}</button>{/each}
+    {#each ['All', 'Light', 'Dark', 'Vivid'] as name (name)}<button aria-pressed={mood === name} onclick={() => mood = name}>{t(name)}</button>{/each}
 </div>
 <div class="looks">
     {#if blank && mood === 'All'}<button class="look none" onclick={blank}>Blank</button>{/if}
     {#each LOOKS.filter((look) => mood === 'All' || look.mood === mood) as look (look.name)}
         {@const { head, card, taken, bar, fonts: [titleFont, textFont] } = look}
         {@const frame = (color: string) => `border:${Math.min(card.width ?? 1, 2)}px ${card.style ?? 'solid'} ${color}; border-radius:${Math.min(look.radius, 12)}px; text-align:${look.align ?? 'center'}`}
-        <button class="look" aria-label={look.name} aria-pressed={current === look.name} draggable={!blank} ondragstart={(e) => e.dataTransfer?.setData(LOOK, look.name)} onclick={() => onpick(look)}>
+        <button class="look" aria-label={t(look.name)} aria-pressed={current === look.name} draggable={!blank} ondragstart={(e) => e.dataTransfer?.setData(LOOK, look.name)} onclick={() => onpick(look)}>
             <span class="page" style="background:{look.pattern ? `url('${look.pattern}') ` : ''}{look.page}">
-                <span class="head" style="color:{head.title}; background:{head.gradient ? `linear-gradient(${head.gradient})` : head.bg ?? 'none'}; border:{head.border ? `1px solid ${head.border}` : 0}; border-radius:{Math.min(look.radius, 8)}px; font-family:'{titleFont}'">{look.name}</span>
+                <span class="head" style="color:{head.title}; background:{head.gradient ? `linear-gradient(${head.gradient})` : head.bg ?? 'none'}; border:{head.border ? `1px solid ${head.border}` : 0}; border-radius:{Math.min(look.radius, 8)}px; font-family:'{titleFont}'">{t(look.name)}</span>
                 <span class="cards">
                     <span style="background:{card.gradient ? `linear-gradient(${card.gradient})` : card.bg}; {frame(card.border)}">
                         <b style="font-family:'{titleFont}'; color:{card.title}">Sword</b><i style="font-family:'{textFont}'; color:{card.price}">Cost: 5</i><i style="font-family:'{textFont}'; color:{card.text}">Sharp steel</i>
@@ -30,6 +30,7 @@
 </script>
 
 <script lang="ts">
+    import { t } from '$lib/store/editor/words.svelte';
     import { onMount } from 'svelte';
     import { loadFont } from '$lib/store/editor/fonts';
     import { LOOKS, type Look } from './looks';

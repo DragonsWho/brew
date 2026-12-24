@@ -1,11 +1,12 @@
 <!-- A small window beside what it changes: a row or a card. The game stays in sight and shows every change at once. -->
 <svelte:window onscrollcapture={place} onresize={place} onpointerdowncapture={outside} onkeydown={(e) => { if (e.key === 'Escape' && !isBusy()) onclose(); }} />
-<div bind:this={node} bind:clientHeight={height} class="side-panel" role="dialog" aria-label={label} style:left={x + 'px'} style:top={y + 'px'}>
-    <header><b>{title}</b>{#each tools as { name, act, isOn } (name)}<button aria-label={name} title={name} aria-pressed={isOn} onclick={act}><svg class="tool" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[name]}/></svg></button>{/each}<button aria-label="Close" onclick={onclose}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+<div bind:this={node} bind:clientHeight={height} class="side-panel" role="dialog" aria-label={t(label)} style:left={x + 'px'} style:top={y + 'px'}>
+    <header><b>{title}</b>{#each tools as { name, act, isOn } (name)}<button aria-label={t(name)} title={t(name)} aria-pressed={isOn} onclick={act}><svg class="tool" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[name]}/></svg></button>{/each}<button aria-label="Close" onclick={onclose}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
     {@render children()}
 </div>
 
 <script lang="ts">
+    import { t } from '$lib/store/editor/words.svelte';
     import type { Snippet } from 'svelte';
     import { endEditingWithClick } from './card-click';
     import { lab } from './flags.svelte';

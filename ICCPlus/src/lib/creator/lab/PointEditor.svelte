@@ -61,10 +61,11 @@
 {/if}
 
 {#snippet sees(label: string, isOn: boolean, set: (on: boolean) => void, title = '', disabled = false)}
-    <td><input type="checkbox" aria-label={label} {title} {disabled} checked={isOn} onchange={(e) => set(e.currentTarget.checked)} /></td>
+    <td><input type="checkbox" aria-label={t(label)} title={title && t(title)} {disabled} checked={isOn} onchange={(e) => set(e.currentTarget.checked)} /></td>
 {/snippet}
 
 <script lang="ts">
+    import { t } from '$lib/store/editor/words.svelte';
     import Button, { Label } from '@smui/button';
     import Dialog, { Actions, Content, Title } from '@smui/dialog';
     import { dlgVariables } from '$core/store/state/ui.svelte';

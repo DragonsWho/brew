@@ -16,8 +16,8 @@
         {:else if picture}
             <div class="shapes" role="group" aria-label="Shape">
                 {#each shapes as [name, value] (name)}
-                    <button aria-pressed={Math.abs(ratio / value - 1) < .01} title={name} onclick={() => reshape(value)}>
-                        <span style:width={Math.min(26, 20 * Math.sqrt(value)) + 'px'} style:aspect-ratio={Math.max(value, .5)}></span>{name}
+                    <button aria-pressed={Math.abs(ratio / value - 1) < .01} title={t(name)} onclick={() => reshape(value)}>
+                        <span style:width={Math.min(26, 20 * Math.sqrt(value)) + 'px'} style:aspect-ratio={Math.max(value, .5)}></span>{t(name)}
                     </button>
                 {/each}
             </div>
@@ -41,6 +41,7 @@
 </div>
 
 <script lang="ts">
+    import { many, t } from '$lib/store/editor/words.svelte';
     import { onMount, tick } from 'svelte';
     import { snackbarVariables } from '$core/store/state/ui.svelte';
     import type { Choice, Row } from '$core/store/types';
@@ -167,7 +168,7 @@
         }
         joinSteps(back);
         if (left) {
-            snackbarVariables.labelText = `${left} ${left === 1 ? 'picture' : 'pictures'} could not be cut: moving, or on another site.`;
+            snackbarVariables.labelText = t('{} {} could not be cut: moving, or on another site.', left, many(left, 'picture', 'pictures'));
             snackbarVariables.isOpen = true;
         }
         onclose();

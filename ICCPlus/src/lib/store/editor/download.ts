@@ -1,3 +1,4 @@
+import { t } from './words.svelte';
 import { app } from '$core/store/state/app.svelte';
 import { appVersion } from '$core/store/constants';
 import { snackbarVariables } from '$core/store/state/ui.svelte';
@@ -29,11 +30,11 @@ export async function saveToDisk() {
         app.activated = getSelectedObjectId().split(',');
         saveFile(JSON.stringify(projectToSave()), `project_${getTimestamp()}.json`);
         const src = compatSource.value;
-        snackbarVariables.labelText = src ? `Saved for its own engine: ${engineName(src)}.` : `The latest viewer version is ${appVersion}.`;
+        snackbarVariables.labelText = src ? t('Saved for its own engine: {}.', engineName(src)) : t('The latest viewer version is {}.', appVersion);
         snackbarVariables.isOpen = true;
     } catch (e) {
         console.error('Failed to save the file: ', e);
-        snackbarVariables.labelText = `Failed to save the file. Please check the Console tab (F12) for details.`;
+        snackbarVariables.labelText = t('Failed to save the file. Please check the Console tab (F12) for details.');
         snackbarVariables.isOpen = true;
     }
 }
@@ -50,10 +51,10 @@ export async function exportZip() {
         imagesToZip(zip, project, isOwn ? { folder: NEW_IMAGES } : {});
         zip.file('project.json', JSON.stringify(project));
         saveFile(await zip.generateAsync({ type: 'blob' }), `${app.viewerConfig.title}_${getTimestamp()}.zip`);
-        snackbarVariables.labelText = `The latest viewer version is ${appVersion}.`;
+        snackbarVariables.labelText = t('The latest viewer version is {}.', appVersion);
         snackbarVariables.isOpen = true;
     } catch (error) {
-        snackbarVariables.labelText = 'Failed to export project.';
+        snackbarVariables.labelText = t('Failed to export project.');
         snackbarVariables.isOpen = true;
         console.error(error);
     }
@@ -61,7 +62,7 @@ export async function exportZip() {
 
 // A game that keeps its own engine is packed with its own viewer files and media.
 async function packWithOwnViewer(src: NonNullable<typeof compatSource.value>): Promise<Packed> {
-    snackbarVariables.labelText = `Collecting the game's own files…`;
+    snackbarVariables.labelText = t('Collecting the game\'s own files…');
     snackbarVariables.isOpen = true;
     const zip = new JSZip();
     const project = projectToSave();
@@ -201,7 +202,7 @@ export async function exportWithViewer(pictures?: Pictures) {
         snackbarVariables.labelText = note;
         snackbarVariables.isOpen = true;
     } catch (error) {
-        snackbarVariables.labelText = 'Failed to export project.';
+        snackbarVariables.labelText = t('Failed to export project.');
         snackbarVariables.isOpen = true;
         console.error(error);
     }

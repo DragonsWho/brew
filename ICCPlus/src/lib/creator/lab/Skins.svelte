@@ -7,15 +7,15 @@
     <button aria-pressed={skin?.name === EMPTY.name} onclick={() => { if (skin?.name === EMPTY.name) return; keepMine(); showPiece(0, -1); wearSkin(structuredClone(EMPTY)); }}>+ Build your own</button>
 </div>
 <details bind:open={isListed}>
-    <summary>Ready frames{#if skin}<small>{skin.name}</small>{/if}</summary>
-    <div class="groups" role="group" aria-label="Kind">{#each ['All', ...(mine.length ? ['Mine'] : []), ...GROUPS] as name (name)}<button aria-pressed={group === name} onclick={() => group = name}>{name}</button>{/each}</div>
+    <summary>Ready frames{#if skin}<small>{t(skin.name)}</small>{/if}</summary>
+    <div class="groups" role="group" aria-label="Kind">{#each ['All', ...(mine.length ? ['Mine'] : []), ...GROUPS] as name (name)}<button aria-pressed={group === name} onclick={() => group = name}>{t(name)}</button>{/each}</div>
     <label class="check"><input type="checkbox" bind:checked={withColors} /> With their own colors and fonts</label>
     <div class="skins">
         {#each all as one, i (one.name + i)}
             {#if group === 'All' || one.group === group}
                 {@const colors = withColors && one.palette ? { ...palette, ...one.palette } : palette}
-                <button class="tile" aria-label={one.name} aria-pressed={skin?.name === one.name} style:background={colors.page} onclick={() => wear(one)}>
-                    <span class="room"><div class="d-flex"><span class="sample choice-enabled skin-tile-{i}" style:background-color={colors.card} style:color={colors.title}>{one.name}</span></div></span>
+                <button class="tile" aria-label={t(one.name)} aria-pressed={skin?.name === one.name} style:background={colors.page} onclick={() => wear(one)}>
+                    <span class="room"><div class="d-flex"><span class="sample choice-enabled skin-tile-{i}" style:background-color={colors.card} style:color={colors.title}>{t(one.name)}</span></div></span>
                 </button>
             {/if}
         {/each}
@@ -29,7 +29,7 @@
             {#each colors as color (color)}<button class="dot" style:background={seen(color)} aria-label="Color {color}" title={color.startsWith('#') ? color : `${color}: follows the palette`} aria-expanded={swapping === color} onclick={() => swapping = swapping === color ? '' : color}></button>{/each}
         </div>
         {#if swapping && colors.includes(swapping)}
-            <div class="tints">{#each COLORS as name (name)}<button class="dot little" style:background={seen(name)} aria-label={name} title="{name}: follows the palette" onclick={() => swap(name)}></button>{/each}</div>
+            <div class="tints">{#each COLORS as name (name)}<button class="dot little" style:background={seen(name)} aria-label={t(name)} title="{name}: follows the palette" onclick={() => swap(name)}></button>{/each}</div>
             <ColorPick value={seen(swapping)} label="This color everywhere" {hues} onpick={(color) => swap(color.slice(0, 7))} />
         {/if}
     {/if}
@@ -37,7 +37,7 @@
     <h4>Shape</h4>
     <div class="shapes" role="group" aria-label="Corners of the cards">
         {#each SHAPES as shape (shape)}
-            <button aria-label={shape} title={shape} aria-pressed={skin.corner?.shape === shape} onclick={() => change({ corner: { size: 14, ...skin.corner, shape } })}><svg viewBox="0 0 30 24" aria-hidden="true"><path d={ICON[shape]}/></svg></button>
+            <button aria-label={t(shape)} title={t(shape)} aria-pressed={skin.corner?.shape === shape} onclick={() => change({ corner: { size: 14, ...skin.corner, shape } })}><svg viewBox="0 0 30 24" aria-hidden="true"><path d={ICON[shape]}/></svg></button>
         {/each}
     </div>
     {#if skin.corner}{@render slider('Corners', skin.corner.size, 0, 60, (size) => ({ corner: { ...skin.corner!, size } }))}{/if}
@@ -85,7 +85,7 @@
         <h5>Colors of the lines then</h5>
         <div class="chips">
             {#each LINES as [name, label] (name)}
-                <span><button class="chip" style:background={lines[name]} aria-label={label} aria-expanded={picking === name} onclick={() => picking = picking === name ? undefined : name}></button>{label}</span>
+                <span><button class="chip" style:background={lines[name]} aria-label={t(label)} aria-expanded={picking === name} onclick={() => picking = picking === name ? undefined : name}></button>{t(label)}</span>
             {/each}
         </div>
         {#if picking}
@@ -106,7 +106,7 @@
         <p>Colors in braces follow the palette: {'{line} {line2} {glow} {card} {page} {accent}'}. A frame is 300 × 300; its corners of 100 keep their size, what is between them stretches.</p>
         {#each SOURCES as [name, label] (name)}
             {#if name === 'css' || name === 'frame.taken' ? skin.frame || name === 'css' : read(name) !== undefined}
-                <label>{label}<textarea rows="4" spellcheck="false" value={read(name) ?? ''} onchange={(e) => write(name, e.currentTarget.value)}></textarea></label>
+                <label>{t(label)}<textarea rows="4" spellcheck="false" value={read(name) ?? ''} onchange={(e) => write(name, e.currentTarget.value)}></textarea></label>
                 {#if errors[name]}<p class="error" role="alert">{errors[name]}</p>{/if}
             {/if}
         {/each}
@@ -114,11 +114,11 @@
 {/if}
 
 {#snippet slider(label: string, value: number, min: number, max: number, set: (n: number) => Partial<Skin> | undefined, step = 1)}
-    <label class="line"><span>{label}</span><span class="amount"><input type="range" {min} {max} {step} {value} oninput={(e) => { const part = set(e.currentTarget.valueAsNumber); if (part) change(part); }} /><output>{value}</output></span></label>
+    <label class="line"><span>{t(label)}</span><span class="amount"><input type="range" {min} {max} {step} {value} oninput={(e) => { const part = set(e.currentTarget.valueAsNumber); if (part) change(part); }} /><output>{value}</output></span></label>
 {/snippet}
 {#snippet list<T extends string>(label: string, value: T, options: readonly T[], set: (value: T) => Partial<Skin>)}
-    <label class="line"><span>{label}</span>
-        <select {value} onchange={(e) => change(set(e.currentTarget.value as T))}>{#each options as option (option)}<option value={option}>{option[0].toUpperCase() + option.slice(1)}</option>{/each}</select></label>
+    <label class="line"><span>{t(label)}</span>
+        <select {value} onchange={(e) => change(set(e.currentTarget.value as T))}>{#each options as option (option)}<option value={option}>{t(option[0].toUpperCase() + option.slice(1))}</option>{/each}</select></label>
 {/snippet}
 
 <script module lang="ts">
@@ -126,6 +126,7 @@
     let view = $state({ isListed: true, group: 'All', withColors: true });
 </script>
 <script lang="ts">
+    import { t } from '$lib/store/editor/words.svelte';
     import { app } from '$core/store/state/app.svelte';
     import { paintOver, wearSkin, type Values } from '$lib/store/editor/paint.svelte';
     import { huesOf, paletteStyle, readPalette, recipe } from '$lib/store/editor/palette';

@@ -2,6 +2,8 @@
     import { app, currentComponent, currentTheme } from '$core/store/state/app.svelte';
     import { appVersion } from '$core/store/constants';
     import { lab } from './flags.svelte';
+    import { t } from '$lib/store/editor/words.svelte';
+    import Language from './Language.svelte';
     import Looks from './Looks.svelte';
     import type { Look } from './looks';
     import { toggleTheme } from '$core/store/styling/styling';
@@ -27,7 +29,7 @@
         isLoading = true;
         error = '';
         try {
-            if (!await keepOpenGame()) throw new Error('There is no room to keep the open game. Save it as a file first.');
+            if (!await keepOpenGame()) throw new Error(t('There is no room to keep the open game. Save it as a file first.'));
             await openGame(id);
             start(false);
         } catch (e) { error = (e as Error).message; }
@@ -38,16 +40,19 @@
         error = '';
         if (resume && !await beginAnew()) {
             isChoosing = false;
-            error = 'There is no room to keep the open game. Save it as a file first.';
+            error = t('There is no room to keep the open game. Save it as a file first.');
         } else start(false, look);
     }
 </script>
 
 <main class="studio-home" class:night={currentTheme.value === 'dark'}>
-    <button class="theme" onclick={toggleTheme}>
-        <i class="mdi mdi-theme-light-dark"></i>
-        {currentTheme.value === 'dark' ? 'Light theme' : 'Dark theme'}
-    </button>
+    <div class="corner">
+        <Language />
+        <button class="theme" onclick={toggleTheme}>
+            <i class="mdi mdi-theme-light-dark"></i>
+            {currentTheme.value === 'dark' ? 'Light theme' : 'Dark theme'}
+        </button>
+    </div>
     <section class:wide={isChoosing}>
         <header>
             <svg viewBox="0 0 84 58" width="74" aria-hidden="true">
@@ -138,7 +143,7 @@
         </div>
         {/if}
         <footer>
-            <span>By <a href="https://www.patreon.com/c/DragonsWhore" target="_blank" rel="noreferrer">DragonsWhore</a>, with Claude<br />Based on ICC+ {appVersion} · MeanDelay &amp; Wahaha303</span>
+            <span>Made by <a href="https://www.patreon.com/c/DragonsWhore" target="_blank" rel="noreferrer">DragonsWhore</a>, with Claude<br />Based on ICC+ {appVersion} · MeanDelay &amp; Wahaha303</span>
             <a href="https://github.com/dragonswho/cafeicc" target="_blank" rel="noreferrer">GitHub ↗</a>
         </footer>
     </section>
@@ -179,7 +184,8 @@
     .demo svg { width:100%; height:100%; min-height:142px; }
     .demo span { padding:14px 19px 17px; }
     .demo i { float:right; font-size:21px; }
-    .theme { position:absolute; top:18px; right:22px; font-size:14px; padding:8px 13px; gap:8px; background:transparent; border-color:transparent; box-shadow:none; }
+    .corner { position:absolute; top:18px; right:22px; display:flex; align-items:center; gap:6px; }
+    .theme { font-size:14px; padding:8px 13px; gap:8px; background:transparent; border-color:transparent; box-shadow:none; }
     footer { margin-top:22px; justify-content:space-between; gap:15px; font-size:13px; }
     .night footer, .night p { color:var(--muted); }
     a { color:inherit; text-decoration:none; }

@@ -48,7 +48,7 @@
                         <summary>Move, copy, sort</summary>
                         <label class="pair">{choice ? 'To the row' : 'All cards to'}<select bind:value={target}><option value="">Choose a row</option>{#each others as other (other.id)}<option value={other.id}>{rowName(other)}</option>{/each}</select></label>
                         <div class="two"><button disabled={!target} onclick={() => send(false)}>Copy</button><button disabled={!target || isTaken} onclick={() => send(true)}>Move</button></div>
-                        {#if !choice}<label class="pair">Sort the cards<select value="" onchange={(e) => { sortCards(row, e.currentTarget.value); e.currentTarget.value = ''; }}><option value="" hidden>By…</option>{#each SORT as [value, text] (value)}<option {value}>{text}</option>{/each}</select></label>{/if}
+                        {#if !choice}<label class="pair">Sort the cards<select value="" onchange={(e) => { sortCards(row, e.currentTarget.value); e.currentTarget.value = ''; }}><option value="" hidden>By…</option>{#each SORT as [value, text] (value)}<option {value}>{t(text)}</option>{/each}</select></label>{/if}
                     </details>
                 {/if}
             {/key}
@@ -81,6 +81,7 @@
 {/snippet}
 
 <script lang="ts">
+    import { t } from '$lib/store/editor/words.svelte';
     import { app, pointTypeMap, rowMap } from '$core/store/state/app.svelte';
     import { plainText } from '$core/store/text/html';
     import type { Addon, Choice, Row, Score, SelectableAddon } from '$core/store/types';

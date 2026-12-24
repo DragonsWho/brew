@@ -1,6 +1,7 @@
 // Drafts in the author's account on cyoa.cafe, beside those of the browser (drafts.svelte.ts): every kept draft goes there too, with
 // lighter pictures. The server (site repo, cyoa_projects.go) takes a save only if it was made from its newest state, so two devices
 // never write over each other.
+import { t } from './words.svelte';
 import { app } from '$core/store/state/app.svelte';
 import { readProject } from '$core/store/format/read';
 import { initializeApp } from '$core/store/format/load';
@@ -48,15 +49,15 @@ class Refused extends Error {
 }
 const MB = (n: number) => `${Math.round(n / 1048576)} MB`;
 function explain(error: unknown) {
-    if (!(error instanceof Refused)) return 'cyoa.cafe did not answer. The draft is safe in this browser.';
+    if (!(error instanceof Refused)) return t('cyoa.cafe did not answer. The draft is safe in this browser.');
     const { code, more } = error;
-    if (code === 'too_big') return more.limit ? `This game takes ${MB(more.bytes)}, the account holds ${MB(more.limit)} a game. It stays in this browser.` : 'This game is too large for the account. It stays in this browser.';
-    if (code === 'too_many') return `Your account holds ${more.limit} games. Delete one there; this one stays in this browser.`;
-    if (code === 'heavy') return `${more.count === 1 ? 'A picture or sound is' : `${more.count} pictures or sounds are`} too heavy for the account (up to 4 MB each, GIF and sound included). The draft stays in this browser.`;
-    if (code === 'daily_limit') return 'Too much was sent today. The account gets this draft tomorrow, the browser has it now.';
-    if (code === 'sign_in') return 'The connection has ended. Connect again.';
-    if (code === 'gone') return 'This draft is no longer in the account.';
-    return 'The account could not take this draft. It is safe in this browser.';
+    if (code === 'too_big') return more.limit ? t('This game takes {}, the account holds {} a game. It stays in this browser.', MB(more.bytes), MB(more.limit)) : t('This game is too large for the account. It stays in this browser.');
+    if (code === 'too_many') return t('Your account holds {} games. Delete one there; this one stays in this browser.', more.limit);
+    if (code === 'heavy') return t('{} too heavy for the account (up to 4 MB each, GIF and sound included). The draft stays in this browser.', more.count === 1 ? t('A picture or sound is') : t('{} pictures or sounds are', more.count));
+    if (code === 'daily_limit') return t('Too much was sent today. The account gets this draft tomorrow, the browser has it now.');
+    if (code === 'sign_in') return t('The connection has ended. Connect again.');
+    if (code === 'gone') return t('This draft is no longer in the account.');
+    return t('The account could not take this draft. It is safe in this browser.');
 }
 
 async function ask(path: string, { json, body, method = json || body ? 'POST' : 'GET' }: { json?: unknown; body?: FormData; method?: string } = {}): Promise<Response> {
@@ -88,7 +89,7 @@ export function connect() {
     const state = crypto.randomUUID(), url = `${site}/connect-editor?${new URLSearchParams({ origin: location.origin, state })}`;
     account.error = '';
     if (!window.open(url, 'connect-editor', 'width=560,height=680')) {
-        account.error = 'The browser did not open the window of cyoa.cafe. Allow it and try again.';
+        account.error = t('The browser did not open the window of cyoa.cafe. Allow it and try again.');
         return;
     }
     const answer = ({ origin, data }: MessageEvent) => {
@@ -181,14 +182,14 @@ async function pump() {
 
 async function put({ draft, project: blob, what, isMine }: Turn) {
     const { id } = draft;
-    account.step = 'Saving…';
+    account.step = t('Saving…');
     const project = JSON.parse(await blob.text());
     // Heavy ones that could not be made lighter are refused by the server, with a word about it.
-    await lighten(project, (n, all) => account.step = `Pictures: ${n} of ${all}`).catch((error) => console.warn(error));
+    await lighten(project, (n, all) => account.step = t('Pictures: {} of {}', n, all)).catch((error) => console.warn(error));
     const packed = await pack(project);
     const before = last.get(id);
     if (packed.doc === before?.doc && !(isMine && hasHistory && !before.isMine)) return setBase(id, kept?.bases[id]?.rev ?? 0, draft.time);
-    account.step = 'Saving…';
+    account.step = t('Saving…');
     await sendFiles(packed);
     const form = new FormData();
     form.set('meta', JSON.stringify({ base: kept?.bases[id]?.rev ?? 0, name: draft.name, rows: draft.rows, cards: draft.cards, colors: draft.colors, pics: [...packed.files.keys()], ...hasHistory && { what, mine: isMine } }));
@@ -235,14 +236,14 @@ async function loadFiles(hashes: string[]) {
         }
         if (!seen) throw new Refused('');
         left = left.slice(seen);
-        account.step = `Pictures: ${hashes.length - left.length} of ${hashes.length}`;
+        account.step = t('Pictures: {} of {}', hashes.length - left.length, hashes.length);
     }
     return files;
 }
 
 /** Opens a game from the account; what this browser had of it stays among its versions. `isCopy`: an earlier state, as a game of its own. */
 export async function openFromAccount(id: string, rev = inAccount(id)?.rev ?? 0, isCopy = false): Promise<true> {
-    account.step = 'Opening…';
+    account.step = t('Opening…');
     isOpening = true; // what comes from the account does not go back to it
     try {
         const doc = await unzip(await (await ask(`/game/${id}?rev=${rev}`)).blob());
@@ -250,7 +251,7 @@ export async function openFromAccount(id: string, rev = inAccount(id)?.rev ?? 0,
         await initializeApp(readProject(project).project);
         app.editorGameId = isCopy ? crypto.randomUUID() : id;
         account.isBehind = false;
-        account.error = lost ? `${lost} pictures of this draft are missing in the account.` : '';
+        account.error = lost ? t('{} pictures of this draft are missing in the account.', lost) : '';
         if (isCopy) return true;
         waiting.delete(id);
         newVisit();

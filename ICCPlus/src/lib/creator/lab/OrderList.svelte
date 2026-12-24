@@ -1,18 +1,19 @@
 <!-- What is taken from a list, and in which order: a tick takes, the handle (or the arrow keys on it) moves. -->
 <!-- On the window: the row under the pointer is moved in the page, and would lose a capture. -->
 <svelte:window onpointermove={over} onpointerup={() => held = undefined} onpointercancel={() => held = undefined} />
-<div class="list" bind:this={node} role="list" aria-label={label}>
+<div class="list" bind:this={node} role="list" aria-label={t(label)}>
     {#each [...ids, ...all.filter((id) => !ids.includes(id))] as id (id)}
         {@const at = ids.indexOf(id)}
         <div role="listitem" data-id={at < 0 ? undefined : id} class:off={at < 0} class:held={held === id} animate:flip={{ duration: 120 }}>
-            <button class="hold" aria-label="Move {nameOf(id)}" disabled={at < 0} onkeydown={(e) => { const step = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0; if (step) { e.preventDefault(); move(id, at + step); } }}
+            <button class="hold" aria-label="Move {t(nameOf(id))}" disabled={at < 0} onkeydown={(e) => { const step = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0; if (step) { e.preventDefault(); move(id, at + step); } }}
                 onpointerdown={(e) => { if (!e.button) held = id; e.currentTarget.releasePointerCapture(e.pointerId); }}><i></i></button>
-            <label><input type="checkbox" checked={at >= 0} onchange={() => change(at < 0 ? [...ids, id] : ids.filter((other) => other !== id))} />{nameOf(id)}</label>
+            <label><input type="checkbox" checked={at >= 0} onchange={() => change(at < 0 ? [...ids, id] : ids.filter((other) => other !== id))} />{t(nameOf(id))}</label>
         </div>
     {/each}
 </div>
 
 <script lang="ts">
+    import { t } from '$lib/store/editor/words.svelte';
     import { flip } from 'svelte/animate';
 
     let { label, ids, all, nameOf, change }: { label: string; ids: string[]; all: string[]; nameOf: (id: string) => string; change: (ids: string[]) => void } = $props();

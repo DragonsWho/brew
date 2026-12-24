@@ -94,6 +94,7 @@
 {:else if dialog === 'slots'}<AppSaveLoad open={true} onclose={() => dialog = ''} />{/if}
 
 <script lang="ts">
+    import { t } from '$lib/store/editor/words.svelte';
     import { onMount, untrack } from 'svelte';
     import { app } from '$core/store/state/app.svelte';
     import { compatSource } from '$lib/compat/session.svelte';
@@ -173,15 +174,15 @@
             look();
         };
         if (await keepOpenGame()) return go();
-        error = 'The game that is open could not be kept: save its file first.';
+        error = t('The game that is open could not be kept: save its file first.');
         anyway = go;
     }
     const onCafe = async () => { published = await publishOnCafe(isLight && !compatSource.value) ?? published; };
     async function publish() {
-        step = 'Packing…';
+        step = t('Packing…');
         part = 0;
         try {
-            await exportWithViewer({ isLight: isLight && !compatSource.value, onprogress: (done, all) => { step = `Pictures: ${done} of ${all}`; part = done / all; } });
+            await exportWithViewer({ isLight: isLight && !compatSource.value, onprogress: (done, all) => { step = t('Pictures: {} of {}', done, all); part = done / all; } });
         } finally { step = ''; }
     }
 </script>
@@ -198,7 +199,7 @@
     .main input { display:none; }
     .second, .wide { background:#85889430; color:inherit !important; }
     .second:hover, .wide:hover, .small:hover { background:#85889450; }
-    .wide { display:block; width:100%; height:38px; margin-top:8px; border-radius:9px; }
+    .wide { display:block; width:100%; min-height:38px; padding:4px 10px; box-sizing:border-box; margin-top:8px; border-radius:9px; }
     .now, li { display:flex; align-items:center; gap:10px; }
     .now span, li span { flex:1; min-width:0; }
     ul { margin:6px 0 0; padding:0; list-style:none; }

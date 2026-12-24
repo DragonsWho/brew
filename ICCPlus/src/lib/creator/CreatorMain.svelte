@@ -113,7 +113,7 @@
                 {#if bCreatorMode && !preview && !app.useToolbarBtn && !floating}
                     <div class="p-2 col-12 studio-insert">
                         <Wrapper text="L: Create New Row<br>R: Paste Row">
-                            <button type="button" class="create-box col-12" style="min-height: 100px; font-size: 40px;" onclickcapture={() => insertRow(0)} oncontextmenu={(e: MouseEvent) => pasteAction(e, 0)} aria-label="Create New Row">
+                            <button type="button" class="create-box new-row col-12" data-word={t('Add row')} style="min-height: 100px; font-size: 40px;" onclickcapture={() => insertRow(0)} oncontextmenu={(e: MouseEvent) => pasteAction(e, 0)} aria-label="Create New Row">
                                 <i class="mdi mdi-plus-thick"></i>
                             </button>
                         </Wrapper>
@@ -199,7 +199,7 @@
                         {#if bCreatorMode && !preview && !app.useToolbarBtn && !floating}
                             <div class="p-2 col-12 studio-insert">
                                 <Wrapper text="L: Create New Row<br>R: Paste Row">
-                                    <button type="button" class="create-box col-12" style="min-height: 100px; font-size: 40px;" onclickcapture={() => insertRow(i + 1)} oncontextmenu={(e: MouseEvent) => pasteAction(e, i + 1)} aria-label="Create New Row">
+                                    <button type="button" class="create-box new-row col-12" data-word={t('Add row')} style="min-height: 100px; font-size: 40px;" onclickcapture={() => insertRow(i + 1)} oncontextmenu={(e: MouseEvent) => pasteAction(e, i + 1)} aria-label="Create New Row">
                                         <i class="mdi mdi-plus-thick"></i>
                                     </button>
                                 </Wrapper>
@@ -288,6 +288,7 @@
 <svelte:window onkeydown={escapeMode} onstorage={receive} />
 
 <script lang="ts">
+    import { t } from '$lib/store/editor/words.svelte';
     import { clean } from '$core/store/text/html';
     import { showPlacement } from './lab/placement-motion';
     import { lab, labEnabled } from './lab/flags.svelte';

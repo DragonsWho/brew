@@ -12,6 +12,7 @@
 {/if}
 
 <script lang="ts">
+    import { t } from '$lib/store/editor/words.svelte';
     import { onMount } from 'svelte';
     import { app } from '$core/store/state/app.svelte';
     import { plainText } from '$core/store/text/html';
@@ -43,7 +44,7 @@
                 const row = app.rows[Number(el.dataset.placeRow)];
                 if (!row) return [];
                 const { top, height } = el.getBoundingClientRect();
-                return [{ row, name: plainText(row.title) || `Row ${Number(el.dataset.placeRow) + 1}`, top: (top + scrollY) / page, size: height / page }];
+                return [{ row, name: plainText(row.title) || t('Row {}', Number(el.dataset.placeRow) + 1), top: (top + scrollY) / page, size: height / page }];
             });
             follow();
         });

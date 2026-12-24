@@ -34,6 +34,7 @@
 </details>
 
 <script lang="ts">
+    import { t } from '$lib/store/editor/words.svelte';
     import { app } from '$core/store/state/app.svelte';
     import { againTask, lookTask, readLook, skinProblems } from '$lib/store/editor/agent';
     import { paintOver, wearSkin, type Values } from '$lib/store/editor/paint.svelte';
@@ -58,7 +59,7 @@
         try {
             await navigator.clipboard.writeText(text);
             said(what);
-        } catch { error = 'The browser does not allow copying: take the text from below.'; }
+        } catch { error = t('The browser does not allow copying: take the text from below.'); }
     }
     async function draw() {
         isDrawing = true;
@@ -68,14 +69,14 @@
             URL.revokeObjectURL(sheet);
             sheet = URL.createObjectURL(picture);
         } catch (e) {
-            error = `The picture was not drawn: ${(e as Error).message || 'the browser refused'}. A screenshot of the page does as well.`;
+            error = t('The picture was not drawn: {}. A screenshot of the page does as well.', (e as Error).message || t('the browser refused'));
         } finally { isDrawing = false; }
     }
     async function copyPicture() {
         try {
             await navigator.clipboard.write([new ClipboardItem({ 'image/png': picture! })]);
             said('picture');
-        } catch { error = 'The browser does not allow copying pictures: save it and drop the file into the chat.'; }
+        } catch { error = t('The browser does not allow copying pictures: save it and drop the file into the chat.'); }
     }
     function take() {
         error = done = '';
@@ -96,7 +97,7 @@
                 wearSkin(all as Skin);
             }
             const left = Object.keys(palette).length ? problems(next).length : 0;
-            done = left ? `Done, but ${left === 1 ? 'one thing is' : left + ' things are'} hard on the eyes: see Palette.` : 'Done. Undo takes it back.';
+            done = left ? t('Done, but {} hard on the eyes: see Palette.', left === 1 ? t('one thing is') : left + ' things are') : t('Done. Undo takes it back.');
             if (skin || sheet) setTimeout(draw, 400); // after the page wears it
         } catch (e) {
             error = (e as Error).message;

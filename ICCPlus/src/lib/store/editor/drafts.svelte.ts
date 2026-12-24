@@ -1,5 +1,6 @@
 // Drafts: every game the author works on, kept without being asked. One draft a game; its earlier states are in versions.ts.
 // They live in this browser; account.svelte.ts sends each of them on to the author's account, if there is one.
+import { t } from './words.svelte';
 import { app, defaultApp } from '$core/store/state/app.svelte';
 import { deleteDB, done, openDB, write } from '$core/store/persist/idb';
 import { readProject } from '$core/store/format/read';
@@ -44,7 +45,7 @@ async function takeOldStates() {
 
 const STOCK_TITLE = 'CYOA Plus 2';
 /** What the author would call this game. */
-export const gameName = () => app.viewerConfig?.title && app.viewerConfig.title !== STOCK_TITLE ? app.viewerConfig.title : app.rows.length ? rowName(app.rows[0]) : 'Untitled';
+export const gameName = () => app.viewerConfig?.title && app.viewerConfig.title !== STOCK_TITLE ? app.viewerConfig.title : app.rows.length ? rowName(app.rows[0]) : t('Untitled');
 
 /** Page, card and a title that can be read on it, whatever pictures stand between them in the game. */
 function colorsOf() {
@@ -54,9 +55,9 @@ function colorsOf() {
 
 export function ago(time: number, now = Date.now()) {
     const minutes = Math.floor((Math.max(now, time) - time) / 60000);
-    if (minutes < 1) return 'just now';
-    if (minutes < 60) return `${minutes} min ago`;
-    if (minutes < 60 * 24) return `${Math.floor(minutes / 60)} h ago`;
+    if (minutes < 1) return t('just now');
+    if (minutes < 60) return t('{} min ago', minutes);
+    if (minutes < 60 * 24) return t('{} h ago', Math.floor(minutes / 60));
     return new Date(time).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
@@ -111,7 +112,7 @@ export async function beginAnew() {
 }
 export async function openDraft(id: string): Promise<true> {
     const content = await place.get(id);
-    if (!content) throw new Error('This draft is gone.');
+    if (!content) throw new Error(t('This draft is gone.'));
     const project = JSON.parse(await content.project.text());
     if (content.compat) await resumeCompat(project, content.compat as never);
     else await initializeApp(readProject(project).project);
@@ -152,7 +153,7 @@ export function watchDrafts() {
         if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.code !== 'KeyS') return;
         e.preventDefault();
         isTouched = false;
-        void keepDraft(true).then(() => showSnack(drafts.failed ? 'There is no room in this browser. Save the project file.' : 'Kept in this browser.'));
+        void keepDraft(true).then(() => showSnack(drafts.failed ? t('There is no room in this browser. Save the project file.') : t('Kept in this browser.')));
     };
     addEventListener('keydown', save);
     const leave = () => { if (document.visibilityState === 'hidden') keep(); };

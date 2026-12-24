@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { t } from '$lib/store/editor/words.svelte';
     import { app, objectWidths } from '$core/store/state/app.svelte';
     import { dlgVariables, imgDialog } from '$core/store/state/ui.svelte';
     import type { Row } from '$core/store/types';
@@ -52,7 +53,7 @@
             </svg>
             <select aria-label="Template" bind:value={() => row.template, template => update({ template })}>
                 {#each templates as template}
-                    <option value={template.value}>{template.text}</option>
+                    <option value={template.value}>{t(template.text)}</option>
                 {/each}
             </select>
         </span>
@@ -61,7 +62,7 @@
         Choices per row
         <select aria-label="Choices per row" bind:value={() => row.objectWidth, objectWidth => update({ objectWidth })}>
             {#each objectWidths as width}
-                <option value={width.value}>{width.text}</option>
+                <option value={width.value}>{t(width.text)}</option>
             {/each}
             {#if !objectWidths.some((width) => width.value === row.objectWidth)}<option value={row.objectWidth}>{row.objectWidth}</option>{/if}
         </select>

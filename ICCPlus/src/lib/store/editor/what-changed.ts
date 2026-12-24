@@ -1,4 +1,5 @@
 // What differs between two states of the project (tree.ts), in a few words, and where on the page it is.
+import { many, t } from './words.svelte';
 import { choiceName, rowName } from './labels';
 import { equal, type Tree } from './tree';
 
@@ -69,12 +70,12 @@ export function tell(a: Tree, b: Tree, most = 1): string {
     }
     const words = [...parts.values()].map((list) => {
         const [{ kind, card, row }] = list, n = new Set(list.map((x) => (x.card ?? x.row)?.id)).size;
-        if (!card && !row) return kind;
-        const name = n > 1 ? `${n} ${card ? 'cards' : 'rows'}` : card ? `“${short(choiceName(card))}”` : `row “${short(rowName(row))}”`;
-        return ['added', 'deleted', 'moved'].includes(kind) ? `${name} ${kind}` : `${kind} of ${name}`;
+        if (!card && !row) return t(kind);
+        const name = n > 1 ? `${n} ${card ? many(n, 'card', 'cards') : many(n, 'row', 'rows')}` : card ? `“${short(choiceName(card))}”` : t('row “{}”', short(rowName(row)));
+        return kind === 'added' ? t('{} added', name) : kind === 'deleted' ? t('{} deleted', name) : kind === 'moved' ? t('{} moved', name) : t('{1} of {2}', t(kind), name);
     });
-    if (words.length > most) return most === 1 ? words[0] : `${words.slice(0, most).join(', ')} and more`;
-    return words.join(', ') || 'a small thing';
+    if (words.length > most) return most === 1 ? words[0] : t('{} and more', words.slice(0, most).join(', '));
+    return words.join(', ') || t('a small thing');
 }
 
 /** Scrolls to the first thing that differs and is there in `now`. */

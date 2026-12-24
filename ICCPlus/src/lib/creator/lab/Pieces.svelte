@@ -4,7 +4,7 @@
         <li class:open={madeOf.open === i}>
             <!-- svelte-ignore a11y_no_static_element_interactions -->
             <div class="head" onpointerenter={(e) => { if (e.pointerType === 'mouse') madeOf.seen = i; }} onpointerleave={() => madeOf.seen = -1}>
-                <button class="name" aria-expanded={madeOf.open === i} onclick={() => madeOf.open = madeOf.open === i ? -1 : i}><img alt="" src={picture(piece)} />{nameOf(piece)}{#if piece.on}<small>{[piece.on].flat().join(', ')}</small>{/if}</button>
+                <button class="name" aria-expanded={madeOf.open === i} onclick={() => madeOf.open = madeOf.open === i ? -1 : i}><img alt="" src={picture(piece)} />{nameOf(piece)}{#if piece.on}<small>{[piece.on].flat().map((size) => t(size)).join(', ')}</small>{/if}</button>
                 <button class="small" aria-label="Lower" title="Lower" disabled={!i} onclick={() => move(i, -1)}>↑</button>
                 <button class="small" aria-label="Higher" title="Higher" disabled={i === pieces.length - 1} onclick={() => move(i, 1)}>↓</button>
                 <button class="small" aria-label="One more like it" title="One more like it" onclick={() => { put(pieces.toSpliced(i + 1, 0, structuredClone($state.snapshot(piece)) as Piece)); madeOf.open = i + 1; }}>⧉</button>
@@ -23,7 +23,7 @@
                         <div class="line"><span>Sides</span><div class="places" role="group" aria-label="Sides">
                             {#each GRID as place, n (n)}
                                 {@const side = SIDES.find((x) => x === place)}
-                                {#if side && !(isHanging(piece.style) && /left|right/.test(side))}<button aria-label={side} title={side} aria-pressed={sidesOf(piece).includes(side)} onclick={() => turnSide(i, piece, side)}></button>{:else}<i></i>{/if}
+                                {#if side && !(isHanging(piece.style) && /left|right/.test(side))}<button aria-label={t(side)} title={t(side)} aria-pressed={sidesOf(piece).includes(side)} onclick={() => turnSide(i, piece, side)}></button>{:else}<i></i>{/if}
                             {/each}
                         </div></div>
                         {#if !isHanging(piece.style)}
@@ -34,7 +34,7 @@
                         <ArtPick value={piece.art} onpick={(art) => set(i, { art })} />
                         <div class="line"><span>Where</span><div class="places" role="group" aria-label="Where">
                             {#each GRID as at (at)}
-                                {#if at}<button aria-label={at} title={at} aria-pressed={piece.at.includes(at)} onclick={() => { const next = piece.at.includes(at) ? piece.at.filter((x) => x !== at) : [...piece.at, at]; if (next.length) set(i, { at: next }); }}></button>{:else}<span></span>{/if}
+                                {#if at}<button aria-label={t(at)} title={t(at)} aria-pressed={piece.at.includes(at)} onclick={() => { const next = piece.at.includes(at) ? piece.at.filter((x) => x !== at) : [...piece.at, at]; if (next.length) set(i, { at: next }); }}></button>{:else}<span></span>{/if}
                             {/each}
                         </div></div>
                         {@render slider(i, 'Size', piece.size, 5, 120, (size) => ({ size }))}
@@ -58,7 +58,7 @@
                         {@render slider(i, 'Strength', piece.opacity, 1, 100, (opacity) => ({ opacity }))}
                         <Tints label="Color" value={[piece.color]} onpick={([color]) => set(i, { color })} />
                     {/if}
-                    {#if piece.kind !== 'pattern'}<div class="line"><span>On cards</span><div class="sizes" role="group" aria-label="On cards">{#each SIZES as size (size)}<button aria-pressed={isOn(piece, size)} title={{ usual: 'Usual ones', small: 'Small ones: a title alone', large: 'Large ones, a whole row' }[size]} onclick={() => turnSize(i, piece, size)}>{size[0].toUpperCase() + size.slice(1)}</button>{/each}</div></div>{/if}
+                    {#if piece.kind !== 'pattern'}<div class="line"><span>On cards</span><div class="sizes" role="group" aria-label="On cards">{#each SIZES as size (size)}<button aria-pressed={isOn(piece, size)} title={t({ usual: 'Usual ones', small: 'Small ones: a title alone', large: 'Large ones, a whole row' }[size])} onclick={() => turnSize(i, piece, size)}>{t(size[0].toUpperCase() + size.slice(1))}</button>{/each}</div></div>{/if}
                 </div>
             {/if}
         </li>
@@ -66,15 +66,15 @@
 </ul>
 <div class="add" role="group" aria-label="Add a piece">
     {#each NEW as [label, piece] (label)}
-        <button disabled={pieces.length > 15 || label === 'Pattern' && pieces.some((x) => x.kind === 'pattern')} onclick={() => { madeOf.open = pieces.length; put([...pieces, piece()]); }}>+ {label}</button>
+        <button disabled={pieces.length > 15 || label === 'Pattern' && pieces.some((x) => x.kind === 'pattern')} onclick={() => { madeOf.open = pieces.length; put([...pieces, piece()]); }}>+ {t(label)}</button>
     {/each}
 </div>
 
 {#snippet slider(i: number, label: string, value: number, min: number, max: number, part: (n: number) => object, step = 1)}
-    <label class="line"><span>{label}</span><span class="amount"><input type="range" {min} {max} {step} {value} oninput={(e) => set(i, part(e.currentTarget.valueAsNumber))} /><output>{value}</output></span></label>
+    <label class="line"><span>{t(label)}</span><span class="amount"><input type="range" {min} {max} {step} {value} oninput={(e) => set(i, part(e.currentTarget.valueAsNumber))} /><output>{value}</output></span></label>
 {/snippet}
 {#snippet choice<T extends string>(label: string, value: T, options: readonly T[], pick: (value: T) => void, names: Record<string, string> = {})}
-    <label class="line"><span>{label}</span><select {value} onchange={(e) => pick(e.currentTarget.value as T)}>{#each options as option (option)}<option value={option}>{names[option] ?? option[0].toUpperCase() + option.slice(1)}</option>{/each}</select></label>
+    <label class="line"><span>{t(label)}</span><select {value} onchange={(e) => pick(e.currentTarget.value as T)}>{#each options as option (option)}<option value={option}>{t(names[option] ?? option[0].toUpperCase() + option.slice(1))}</option>{/each}</select></label>
 {/snippet}
 {#snippet stuck(piece: Sticker | Sprinkle, i: number)}
     {@render slider(i, 'Edge', piece.edge ?? 0, 0, 6, (edge) => ({ edge, edgeColor: piece.edgeColor ?? '#ffffff' }), .5)}
@@ -84,6 +84,7 @@
 {/snippet}
 
 <script lang="ts">
+    import { t } from '$lib/store/editor/words.svelte';
     import { app } from '$core/store/state/app.svelte';
     import { readPalette } from '$lib/store/editor/palette';
     import { linesSvg, sidesOf } from '$lib/store/editor/lines';
@@ -141,10 +142,10 @@
     /** An emoji or a picture has colors of its own. */
     const isPainted = (art = '') => isOwnPicture(art) || art.startsWith('text:') && /\p{Emoji_Presentation}|\uFE0F/u.test(art);
     const nameOf = (piece: Piece) => {
-        const art = (name: string) => (name.startsWith('text:') ? name.slice(5) : isOwnPicture(name) ? 'Own picture' : name[0].toUpperCase() + name.slice(1));
-        if (piece.kind === 'line') return ({ solid: 'Line', beads: 'Row of ' + art(piece.art ?? 'heart').toLowerCase() + 's', pencil: 'Pencil line', double: 'Double line', barbed: 'Barbed wire' } as Record<string, string>)[piece.style] ?? art(piece.style);
-        if (piece.kind === 'sprinkle') return 'Sprinkle';
-        return piece.kind === 'pattern' ? 'Pattern: ' + piece.art.replace(/^text:|^data:.*/, '') : art(piece.art);
+        const art = (name: string) => (name.startsWith('text:') ? name.slice(5) : isOwnPicture(name) ? t('Own picture') : t(name[0].toUpperCase() + name.slice(1)));
+        if (piece.kind === 'line') return ({ solid: t('Line'), beads: t('Row of {}s', art(piece.art ?? 'heart').toLowerCase()), pencil: t('Pencil line'), double: t('Double line'), barbed: t('Barbed wire') } as Record<string, string>)[piece.style] ?? art(piece.style);
+        if (piece.kind === 'sprinkle') return t('Sprinkle');
+        return piece.kind === 'pattern' ? t('Pattern: {}', piece.art.replace(/^text:|^data:.*/, '')) : art(piece.art);
     };
 </script>
 

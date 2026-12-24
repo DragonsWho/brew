@@ -1,4 +1,5 @@
 // What is worth a look before a game goes to its players: cards nobody can take, rules that name something deleted, empty cards.
+import { t } from './words.svelte';
 import { app, choiceMap, globalReqMap, groupMap, pointTypeMap, rowMap, variableMap } from '$core/store/state/app.svelte';
 import { countsInRow } from '$core/store/engine/select';
 import type { Choice, Requireds, Row } from '$core/store/types';
@@ -44,13 +45,13 @@ function certain(list: Requireds[] | undefined, isNeeded: boolean, seen = new Se
 const isAboveZero = ({ required, operator, reqPoints, cmpType, more }: Requireds) => !!required && !cmpType && !more?.length && (operator === '1' ? Number(reqPoints) >= 0 : operator === '2' ? Number(reqPoints) > 0 : operator === '3' && Number(reqPoints) !== 0);
 /** Why it can never be met: what it names is not in the game, or nobody can take it (`closed`). An empty place in "any of these" is no harm: old engines leave them there. */
 function gone(req: Requireds, closed: Set<string>): string | undefined {
-    const missing = (id: string | undefined, what: string) => id ? `it needs “${id}”, and there is no such ${what}` : `it has a requirement that names no ${what}`;
+    const missing = (id: string | undefined, what: string) => id ? t('it needs “{}”, and there is no such {}', id, t(what)) : t('it has a requirement that names no {}', t(what));
     const lost = (ids: string[] | undefined, map: { has(id: string): boolean }) => ids?.find((id) => id && !map.has(id));
     switch (req.type) {
         case 'id': {
             const id = idOf(req);
             if (!req.required || variableMap.has(id)) return;
-            return !choiceMap.has(id) ? missing(id, 'card') : closed.has(id) ? `it needs “${choiceName(choiceMap.get(id)!.choice as Choice)}”, which nobody can take` : undefined;
+            return !choiceMap.has(id) ? missing(id, 'card') : closed.has(id) ? t('it needs “{}”, which nobody can take', choiceName(choiceMap.get(id)!.choice as Choice)) : undefined;
         }
         case 'choice': return !choiceMap.has(idOf(req)) && isAboveZero(req) ? missing(idOf(req), 'card') : undefined;
         case 'or': {
@@ -70,7 +71,7 @@ const deadIn = (list: Requireds[] | undefined, closed: Set<string>) => (list ?? 
 function lostIn(choice: Choice): string | undefined {
     const first = (ids: string[] | undefined, ...maps: { has(id: string): boolean }[]) => ids?.map((id) => id.split('/ON#')[0].trim()).find((id) => id && !maps.some((map) => map.has(id)));
     const list = (ids: string | undefined) => ids?.split(',');
-    const say = (does: string, id: string | undefined, what: string) => id && `${does} “${id}”, and there is no such ${what}`;
+    const say = (does: string, id: string | undefined, what: string) => id && t('{} “{}”, and there is no such {}', t(does), id, t(what));
     return (choice.activateOtherChoice && say('It takes', first(list(choice.activateThisChoice), choiceMap, groupMap, variableMap), 'card'))
         || (choice.deactivateOtherChoice && say('It drops', first(list(choice.deactivateThisChoice), choiceMap, groupMap, variableMap), 'card'))
         || (choice.addToAllowChoice && say('It allows more in', first(choice.idOfAllowChoice, rowMap), 'row'))
@@ -104,11 +105,11 @@ function pricesOf() {
         /** It asks for more points than there are. */
         wallOf(card: Choice): string | undefined {
             for (const [id, price] of plain.get(card.id) ?? []) if (pointTypeMap.get(id)?.belowZeroNotAllowed && !isMoved.has(id) && price > most.get(id)!) {
-                return `Nobody can pay for it: it costs ${tidy(price)} ${name(id)}, and with every card that gives some there are ${tidy(most.get(id)!)}`;
+                return t('Nobody can pay for it: it costs {} {}, and with every card that gives some there are {}', tidy(price), name(id), tidy(most.get(id)!));
             }
             for (const req of card.requireds ?? []) if (req.type === 'points' && req.required && !req.requireds?.length && !req.more?.length && !req.cmpType && ['1', '2', '3'].includes(req.operator!) && pointTypeMap.has(req.reqId) && !isMoved.has(req.reqId)) {
                 const asked = Number(req.reqPoints), have = most.get(req.reqId)!;
-                if (have < asked || (req.operator === '1' && have === asked)) return `Nobody can take it: it needs ${req.operator === '1' ? 'more than ' : ''}${tidy(asked)} ${name(req.reqId)}, and with every card that gives some there are ${tidy(have)}`;
+                if (have < asked || (req.operator === '1' && have === asked)) return t('Nobody can take it: it needs {} {}, and with every card that gives some there are {}', req.operator === '1' ? t('more than {}', tidy(asked)) : tidy(asked), name(req.reqId), tidy(have));
             }
         },
     };
@@ -135,18 +136,18 @@ export function checkGame(): Problem[] {
         if (choice.isNotSelectable || given.has(choice.id)) return;
         const all = new Set<string>(), queue = [choice.id];
         for (let id; (id = queue.pop()); ) for (const next of needsOf(id)) {
-            if (next === choice.id) return id === choice.id ? 'It needs itself' : `It needs ${name(id)}, which needs this card`;
+            if (next === choice.id) return id === choice.id ? t('It needs itself') : t('It needs {}, which needs this card', name(id));
             if (all.has(next) || given.has(next)) continue;
             all.add(next);
             queue.push(next);
         }
         // Only of the card itself: what another one forbids was asked when that one was taken. "Not itself" is how a button hides after a click.
-        for (const ban of bansOf(choice.id)) if (ban !== choice.id && needsOf(choice.id).includes(ban)) return `It needs ${name(ban)} and forbids it`;
+        for (const ban of bansOf(choice.id)) if (ban !== choice.id && needsOf(choice.id).includes(ban)) return t('It needs {} and forbids it', name(ban));
         // Two at once from a row that lets the player have fewer.
         const rows = new Map<Row, number>();
         for (const id of new Set(needsOf(choice.id))) if (!given.has(id) && countsInRow(placeOf(id).choice)) rows.set(placeOf(id).row, (rows.get(placeOf(id).row) ?? 0) + 1);
         for (const [home, count] of rows) if (home.allowedChoices > 0 && count > home.allowedChoices && !roomier.has(home.id)) {
-            return `It needs ${count} from “${rowName(home)}”, where only ${home.allowedChoices} can be taken`;
+            return t('It needs {} from “{}”, where only {} can be taken', count, rowName(home), home.allowedChoices);
         }
     }
 
@@ -161,12 +162,12 @@ export function checkGame(): Problem[] {
             if (!dead) continue;
             hidden.add(row);
             isMore = true;
-            problems.push({ kind: 'gone', id: row.id, name: rowName(row), text: `Players never see this section: ${dead}` });
+            problems.push({ kind: 'gone', id: row.id, name: rowName(row), text: t('Players never see this section: {}', dead) });
             for (const card of row.objects) if (placeOf(card.id)?.choice === card) close(card);
         }
         for (const card of cards) {
             if (closed.has(card.id) || given.has(card.id)) continue;
-            const dead = deadIn(card.requireds, closed), text = dead ? `Nobody can take it: ${dead}` : never(card) ?? price.wallOf(card);
+            const dead = deadIn(card.requireds, closed), text = dead ? t('Nobody can take it: {}', dead) : never(card) ?? price.wallOf(card);
             if (!text) continue;
             close(card);
             isMore = true;
@@ -177,15 +178,15 @@ export function checkGame(): Problem[] {
         const about = { id: choice.id, name: choiceName(choice) };
         for (const score of closed.has(choice.id) ? [] : choice.scores ?? []) {
             const why = deadIn(score.requireds, closed) ?? (score.id && !pointTypeMap.has(score.id) ? `there are no points “${score.id}”` : undefined);
-            if (why) { problems.push({ kind: 'gone', ...about, text: `One of its prices never counts: ${why}` }); break; }
+            if (why) { problems.push({ kind: 'gone', ...about, text: t('One of its prices never counts: {}', why) }); break; }
         }
         const lost = lostIn(choice);
         if (lost) problems.push({ kind: 'lost', ...about, text: lost });
         if (choice.cleanACtivatedOnSelect && !choice.notDeselectedByClean && !choice.isNotSelectable && (choice.scores?.some((score) => score.value) || cards.some((one) => needsOf(one.id).includes(choice.id)))) {
-            problems.push({ kind: 'never', ...about, text: 'It never stays taken: it clears everything, itself too. What needs it stays closed, its points are put back' });
+            problems.push({ kind: 'never', ...about, text: t('It never stays taken: it clears everything, itself too. What needs it stays closed, its points are put back') });
         }
-        if (!choice.isNotSelectable && !choice.image && !`${choice.title}${choice.text}`.replace(/<[^>]*>|&nbsp;|\s/g, '') && !choice.addons?.length) problems.push({ kind: 'empty', ...about, text: 'Empty' });
-        if (/^https?:/.test(choice.image)) problems.push({ kind: 'away', ...about, text: 'Its picture is on another site' });
+        if (!choice.isNotSelectable && !choice.image && !`${choice.title}${choice.text}`.replace(/<[^>]*>|&nbsp;|\s/g, '') && !choice.addons?.length) problems.push({ kind: 'empty', ...about, text: t('Empty') });
+        if (/^https?:/.test(choice.image)) problems.push({ kind: 'away', ...about, text: t('Its picture is on another site') });
     }
     // Spacers and linked pictures come in dozens: one line for all of them.
     for (const kind of ['empty', 'away'] as const) {

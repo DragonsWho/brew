@@ -16,7 +16,7 @@ export const widthOf = (own: number) => (isNewFrame() || isLeft() ? 384 : own);
 export function roomFor(width: number) {
     const side = panelSide();
     if (side === 'top') return '@media(min-width:651px){:root{--room-top:min(44vh, 400px)}.ab-0{padding-top:var(--room-top)}html{scroll-padding-top:var(--room-top)}}';
-    const tools = side === 'left' ? '' : `aside[aria-label="Insert tools"]:not(.own){right:${width + 20}px !important}`;
+    const tools = side === 'left' ? '' : `aside[data-insert-tools]:not(.own){right:${width + 20}px !important}`;
     return `@media(min-width:1000px){:root{--room-${side}:${width}px}.ab-0{margin-${side}:${width}px}.ab-0 .pointBar{width:calc(100% - ${width}px) !important;${side}:${width}px !important}${tools}}`;
 }
 export const shell = $state({ isMenu: false, isFinding: false });

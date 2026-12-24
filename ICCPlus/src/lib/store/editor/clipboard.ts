@@ -1,3 +1,4 @@
+import { many, t } from './words.svelte';
 import { app, groupMap, objectDesignMap } from '$core/store/state/app.svelte';
 import { deleteDiscount } from '$core/store/engine/discount';
 import type { Row, Choice, SelectableAddon, Addon } from '$core/store/types';
@@ -16,31 +17,31 @@ type Clipboard = (typeof CLIPBOARDS)[number][0];
 export function clearClipboard(type: number) {
     const [key, name] = CLIPBOARDS[type];
     app[key] = [];
-    showSnack(`${name} clipboard cleared.`);
+    showSnack(t('{} clipboard cleared.', name));
 }
 
 function copy(key: Clipboard, list: unknown[] | undefined) {
     if (!list?.length) {
-        showSnack('Nothing to copy.');
+        showSnack(t('Nothing to copy.'));
         return;
     }
     (app as Record<string, unknown>)[key] = copyOf(list);
     shareClip(key, list);
-    showSnack('Copied to clipboard.');
+    showSnack(t('Copied to clipboard.'));
 }
 
 /** What the clipboard holds, as copies of its own; says so if there is nothing. */
 function pasted<K extends Clipboard>(key: K): NonNullable<typeof app[K]> | undefined {
     const list = app[key];
     if (!list?.length) {
-        showSnack('The clipboard is empty.');
+        showSnack(t('The clipboard is empty.'));
         return undefined;
     }
     return copyOf(list) as NonNullable<typeof app[K]>;
 }
 
 export function leftOut(count: number) {
-    if (count) showSnack(`${count} ${count === 1 ? 'requirement names a choice' : 'requirements name choices'} this game does not have: left out.`);
+    if (count) showSnack(t('{} {} this game does not have: left out.', count, many(count, 'requirement names a choice', 'requirements name choices')));
 }
 
 export function pasteObject(row: Row, num: number) {

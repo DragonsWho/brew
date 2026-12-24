@@ -15,7 +15,7 @@
             {#if id === 'play'}<button class="item play" onclick={() => { shell.isMenu = false; onplay(); }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={TOOLS.play.path}/></svg>Play as a reader</button>
             {:else if id !== 'sections'}
                 {@const { name, what, path } = PANELS.find((one) => one.id === id) ?? TOOLS[id]}
-                <button class="item" aria-pressed={panel === id} onclick={() => { if (id === 'find') { shell.isMenu = false; shell.isFinding = true; } else show(id as Panel); }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={path}/></svg><span>{name}<small>{what}</small></span></button>
+                <button class="item" aria-pressed={panel === id} onclick={() => { if (id === 'find') { shell.isMenu = false; shell.isFinding = true; } else show(id as Panel); }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={path}/></svg><span>{t(name)}<small>{t(what)}</small></span></button>
             {/if}
         {/each}
         {#if items.includes('sections')}
@@ -38,8 +38,9 @@
         <footer>
             {#if taken}<button onclick={clearPlay} title="What you took while trying the game out">{taken} taken: clear</button>{/if}
             <button onclick={() => open(location.pathname + '?demo', '_blank')} title="The demo in a new tab: copy a section there, paste it here">Examples</button>
-            <button onclick={toggleTheme}>{currentTheme.value === 'dark' ? 'Light' : 'Dark'} editor</button>
+            <button onclick={toggleTheme}>{currentTheme.value === 'dark' ? 'Light editor' : 'Dark editor'}</button>
             <button onclick={() => show('settings')}>Settings</button>
+            <Language />
             {#if isOwn()}<button onclick={() => show('arrange')} title="The toolbar, this menu, the side of the panels">Arrange</button>{/if}
             {#if labEnabled && !isNext}<button onclick={() => { shell.isMenu = false; labPanel.isOpen = true; }}>Lab</button>{/if}
         </footer>
@@ -47,6 +48,8 @@
 {/if}
 
 <script lang="ts">
+    import { t } from '$lib/store/editor/words.svelte';
+    import Language from './Language.svelte';
     import { app, currentComponent, currentTheme } from '$core/store/state/app.svelte';
     import { toggleTheme } from '$core/store/styling/styling';
     import { history, redo, undo } from '$lib/store/editor/history.svelte';

@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { t } from '$lib/store/editor/words.svelte';
     import { untrack } from 'svelte';
     import PlacementTargets from './PlacementTargets.svelte';
     import { arrange, bar, isLine, isOwn, TOOLS, type Place } from './bar.svelte';
@@ -32,7 +33,7 @@
     let hidden: { choice: Choice; score: Score } | undefined;
     let hiddenText = $state('');
     let stamp = $state<Stamp>();
-    const dragged = $derived(mode === 'pocket' ? hiddenText : mode === 'stamp' && stamp ? nameOf(stamp) : mode === 'price' ? (pointTypeMap.get(pointId ?? '') ?? app.pointTypes[0])?.name || 'Points' : '');
+    const dragged = $derived(mode === 'pocket' ? hiddenText : mode === 'stamp' && stamp ? nameOf(stamp) : mode === 'price' ? (pointTypeMap.get(pointId ?? '') ?? app.pointTypes[0])?.name || t('Points') : '');
     let marks = $state(false); // the list of what can be put on cards is open
     let newGroup = $state('');
     $effect(() => { void onlyOneKey(); untrack(syncOnlyOnes); });
@@ -246,7 +247,7 @@
             const hit = locateCard(elements), card = hit?.any;
             if (!hit || !card || !stamp) return;
             const isFree = canStamp(stamp, card);
-            return { ...hit, card: isFree ? card : undefined, label: !isFree ? 'Deselect this choice first' : has(stamp, card) ? `Take off: ${nameOf(stamp)}` : `Put on: ${nameOf(stamp)}` };
+            return { ...hit, card: isFree ? card : undefined, label: !isFree ? t('Deselect this choice first') : has(stamp, card) ? t('Take off: {}', nameOf(stamp)) : t('Put on: {}', nameOf(stamp)) };
         }
         if (mode === 'pocket') return locatePocket(elements);
         const section = elements.find(el => el.hasAttribute('data-place-row'));
@@ -257,7 +258,7 @@
         const card = elements.find(el => el.matches('[data-place-choice], [data-card]')) as HTMLElement | undefined;
         const at = card && (card.dataset.card === undefined ? Number(card.dataset.placeChoice) : data.objects.findIndex((x) => x.id === card.dataset.card));
         const index = at === -1 ? undefined : at;
-        return { row, choice: index, label: index === undefined ? 'Apply to row ' + (row + 1) : 'Apply to choice ' + (index + 1),
+        return { row, choice: index, label: index === undefined ? t('Apply to row {}', row + 1) : t('Apply to choice {}', index + 1),
             rect: (card ?? section.querySelector('.studio-row-form') ?? section).getBoundingClientRect() };
     }
 
@@ -268,7 +269,7 @@
         const row = Number(el.closest<HTMLElement>('[data-place-row]')?.dataset.placeRow);
         const card = el.dataset.card === undefined ? app.rows[row]?.objects[Number(el.dataset.placeChoice)] : choiceMap.get(el.dataset.card)?.choice as Choice;
         if (!card) return;
-        return { row, any: card, card: canReprice(card) ? card : undefined, label: canReprice(card) ? 'Drop the price here' : 'Deselect this choice first', rect: el.getBoundingClientRect() };
+        return { row, any: card, card: canReprice(card) ? card : undefined, label: canReprice(card) ? t('Drop the price here') : t('Deselect this choice first'), rect: el.getBoundingClientRect() };
     }
 
     // Only on its own card: into the pocket or out of it.
@@ -276,7 +277,7 @@
         const card = elements.find((el) => el.matches('[data-card]')) as HTMLElement | undefined;
         if (!card || !hidden || choiceMap.get(card.dataset.card!)?.choice !== hidden.choice) return;
         const pocket = elements.find((el) => el.matches('[data-pocket]'));
-        return { row: 0, isPocket: !!pocket, label: pocket ? 'Put into the pocket' : 'Keep on the card', rect: (pocket ?? card).getBoundingClientRect() };
+        return { row: 0, isPocket: !!pocket, label: pocket ? t('Put into the pocket') : t('Keep on the card'), rect: (pocket ?? card).getBoundingClientRect() };
     }
 
     // The cards that have it.
@@ -362,7 +363,7 @@
 {/if}
 {#if lift && zone !== 'free'}<div class="dock at-{zone}"></div>{/if}
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-<aside bind:this={node} bind:clientWidth={size.w} bind:clientHeight={size.h} aria-label="Insert tools" class:is-open={isOpen} class:named={own ? bar.isNamed && place !== 'bottom' : lab('tool-names')} class:own class:flat={own && isFlat} class:busy={!!mode || marks || clipboard} class:lift={!!lift}
+<aside bind:this={node} bind:clientWidth={size.w} bind:clientHeight={size.h} aria-label="Insert tools" data-insert-tools class:is-open={isOpen} class:named={own ? bar.isNamed && place !== 'bottom' : lab('tool-names')} class:own class:flat={own && isFlat} class:busy={!!mode || marks || clipboard} class:lift={!!lift}
     data-place={own ? place : undefined} data-popup={own ? popup : undefined} style={own ? where : undefined} style:--at="{at}px" style:--n={tools.length}
     oncontextmenu={(e) => { if (own && !(e.target as Element).closest('section')) { e.preventDefault(); select(); if (panel !== 'arrange') show('arrange'); } }}>
     {#if own}
@@ -376,10 +377,10 @@
     {#if isLine(id)}<hr />
     {:else}
         {@const { name, label = name, what, drag } = TOOLS[id]}
-        <button data-tool={id} data-drag-tool={drag} class:step={id === 'undo' || id === 'redo'} class:play={id === 'play'} title={own ? `${name}: ${what}` : id === 'undo' || id === 'redo' ? `${name} (${what})` : label} aria-label={label}
+        <button data-tool={id} data-drag-tool={drag} class:step={id === 'undo' || id === 'redo'} class:play={id === 'play'} title={own ? `${t(name)}: ${t(what)}` : id === 'undo' || id === 'redo' ? `${t(name)} (${what})` : t(label)} aria-label={t(label)}
             disabled={id === 'undo' ? !history.canUndo : id === 'redo' && !history.canRedo} aria-expanded={id === 'marks' ? marks : id === 'clipboard' ? clipboard : undefined}
             aria-pressed={drag ? mode === drag : id === 'marks' ? mode === 'stamp' : panel && id === panel ? true : undefined} onclick={(e) => run(id, e.currentTarget)}>
-            {@render icon(id)}<b>{name}</b>
+            {@render icon(id)}<b>{t(name)}</b>
             {#if id === 'clipboard' && app.tmpRequired?.length}<small>{app.tmpRequired.length}</small>{/if}
         </button>
         {#if id === 'marks' && marks}{@render marksList()}{/if}
@@ -421,7 +422,7 @@
 {/snippet}
 
 {#snippet chip(what: Stamp, key: string, hint: string)}
-    <button data-drag-tool="stamp" data-stamp={key} onclick={() => pickStamp(what)}>{nameOf(what)}<em>{hint}</em></button>
+    <button data-drag-tool="stamp" data-stamp={key} onclick={() => pickStamp(what)}>{nameOf(what)}<em>{t(hint)}</em></button>
 {/snippet}
 {#if mode === 'stamp' && stamp}
     <svelte:element this={'style'}>{marked}</svelte:element>

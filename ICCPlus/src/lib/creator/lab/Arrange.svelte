@@ -4,7 +4,7 @@
         <section>
             <h3>Toolbar</h3>
             <div class="choice" role="group" aria-label="Where the toolbar stands">
-                {#each PLACES as [id, name] (id)}<button aria-pressed={bar.place === id} onclick={() => arrange({ place: id })}>{name}</button>{/each}
+                {#each PLACES as [id, name] (id)}<button aria-pressed={bar.place === id} onclick={() => arrange({ place: id })}>{t(name)}</button>{/each}
             </div>
             <p>Or drag it by its handle to any edge. At the bottom it is a part of the bar with the points; the player sees only the points.</p>
             {#if bar.place === 'free'}<label class="check"><input type="checkbox" checked={bar.isFlat} onchange={() => arrange({ isFlat: !bar.isFlat })} />Lying, not upright</label>{/if}
@@ -21,7 +21,7 @@
         <section>
             <h3>Panels open</h3>
             <div class="choice" role="group" aria-label="Where the panels open">
-                {#each SIDES as [id, name] (id)}<button aria-pressed={bar.panels === id} onclick={() => arrange({ panels: id })}>{name}</button>{/each}
+                {#each SIDES as [id, name] (id)}<button aria-pressed={bar.panels === id} onclick={() => arrange({ panels: id })}>{t(name)}</button>{/each}
             </div>
         </section>
         <section class="end">
@@ -33,6 +33,7 @@
 </SideDrawer>
 
 <script lang="ts">
+    import { t } from '$lib/store/editor/words.svelte';
     import { arrange, bar, MENU_IDS, nameOfTool, readSetup, startAgain, TOOL_IDS, type Place, type Side } from './bar.svelte';
     import OrderList from './OrderList.svelte';
     import SideDrawer from './SideDrawer.svelte';

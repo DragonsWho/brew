@@ -1,7 +1,7 @@
 <!-- One color, chosen among those that go with the palette: the field shows only its hues, each large. Where a text could not be read
      it is hatched – a hint, not a wall. "All colors" shows the whole circle of hues in the same way. -->
-<div class="pick" role="group" aria-label={label}>
-    <div class="field" bind:this={field} bind:clientWidth={width} role="slider" aria-label="{label}: color" aria-valuenow={Math.round(tone[0] * 100)} tabindex="0"
+<div class="pick" role="group" aria-label={t(label)}>
+    <div class="field" bind:this={field} bind:clientWidth={width} role="slider" aria-label="{t(label)}: color" aria-valuenow={Math.round(tone[0] * 100)} tabindex="0"
         onpointerdown={(e) => { if (e.button) return; e.preventDefault(); field.focus({ preventScroll: true }); field.setPointerCapture(e.pointerId); held = true; point(e); }} onpointermove={(e) => { if (held) point(e); }}
         onpointerup={() => held = false} onpointercancel={() => held = false} onkeydown={step}>
         <canvas bind:this={canvas}></canvas>
@@ -12,16 +12,17 @@
             <button aria-pressed={!isAll} title="Only what goes with the palette" onclick={() => isAll = false}>Fitting</button>
             <button aria-pressed={isAll} onclick={() => isAll = true}>All colors</button>
         </div>
-        <label>Pale <input type="range" aria-label="{label}: strength" min="0" max={LOUDEST} step=".005" value={tone[1]} oninput={(e) => give([tone[0], e.currentTarget.valueAsNumber, tone[2]])} /> strong</label>
+        <label>Pale <input type="range" aria-label="{t(label)}: strength" min="0" max={LOUDEST} step=".005" value={tone[1]} oninput={(e) => give([tone[0], e.currentTarget.valueAsNumber, tone[2]])} /> strong</label>
     </div>
     <div class="tools">
-        <input class="hex" aria-label="{label}: code" value={value} onchange={(e) => { const hex = '#' + e.currentTarget.value.trim().replace('#', '').toLowerCase(); if (/^#[0-9a-f]{6}$/.test(hex)) onpick(hex); else e.currentTarget.value = value; }} />
-        {#if 'EyeDropper' in window}<button class="drop" title="Take a color from anywhere on the screen" aria-label="{label}: take from the screen" onclick={drop}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L14.500 6.500l3 3L8 19zM13 5l6 6M16 8l3-3a2 2 0 0 0-3-3l-3 3"/></svg></button>{/if}
+        <input class="hex" aria-label="{t(label)}: code" value={value} onchange={(e) => { const hex = '#' + e.currentTarget.value.trim().replace('#', '').toLowerCase(); if (/^#[0-9a-f]{6}$/.test(hex)) onpick(hex); else e.currentTarget.value = value; }} />
+        {#if 'EyeDropper' in window}<button class="drop" title="Take a color from anywhere on the screen" aria-label="{t(label)}: take from the screen" onclick={drop}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L14.500 6.500l3 3L8 19zM13 5l6 6M16 8l3-3a2 2 0 0 0-3-3l-3 3"/></svg></button>{/if}
         {#if worst < least}<span class="warn">{against?.length ? 'Hard to read' : ''}</span>{/if}
     </div>
 </div>
 
 <script lang="ts">
+    import { t } from '$lib/store/editor/words.svelte';
     import { contrast, hexFrom, lchOf, type Lch } from '$lib/store/editor/color';
 
     let { value, label, hues, against, least = 4.5, onpick }: {

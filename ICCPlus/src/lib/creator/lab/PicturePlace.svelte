@@ -1,13 +1,14 @@
 <!-- Where the picture of a row or a card is: above, left, right, between the title and the text, below. -->
 <div class="places" role="group" aria-label="Place of the picture">
     {#each PLACES as [name, value, shape] (name)}
-        <button aria-pressed={template === value} aria-label={name} title={name} onclick={() => onpick(value)}>
+        <button aria-pressed={template === value} aria-label={t(name)} title={t(name)} onclick={() => onpick(value)}>
             <svg viewBox="0 0 26 22" aria-hidden="true"><path class="lines" d={shape[1]}/><path class="block" d={shape[0]}/></svg>
         </button>
     {/each}
 </div>
 
 <script lang="ts">
+    import { t } from '$lib/store/editor/words.svelte';
     let { kind, template, onpick }: { kind: 'row' | 'choice'; template: number; onpick: (template: number) => void } = $props();
     // ICC numbers left and right of a row and of a card the other way round.
     const PLACES = $derived([

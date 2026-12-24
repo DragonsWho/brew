@@ -1,3 +1,4 @@
+import { t } from './words.svelte';
 import { plainText } from '$core/store/text/html';
 import type { Choice, Row } from '$core/store/types';
 import { pointTypeMap, groupMap, rowMap, globalReqMap, objectDesignMap, sfxMap, wordMap, choiceMap, variableMap } from '$core/store/state/app.svelte';
@@ -66,6 +67,6 @@ export function getChoiceAndVariableLabel(str: string) {
 }
 
 /** What an author calls it: its title, else what can be read in it. */
-export const rowName = (row: Row) => plainText(row.title).trim() || row.debugTitle || shortened(plainText(row.titleText)) || shortened(row.objects.map((x) => plainText(x.title).trim()).filter(Boolean).join(', ')) || 'Untitled row';
-export const choiceName = (choice: Choice) => plainText(choice.title).trim() || choice.debugTitle || shortened(plainText(choice.text)) || 'Untitled choice';
+export const rowName = (row: Row) => plainText(row.title).trim() || row.debugTitle || shortened(plainText(row.titleText)) || shortened(row.objects.map((x) => plainText(x.title).trim()).filter(Boolean).join(', ')) || t('Untitled row');
+export const choiceName = (choice: Choice) => plainText(choice.title).trim() || choice.debugTitle || shortened(plainText(choice.text)) || t('Untitled choice');
 const shortened = (text: string) => text.trim().length > 46 ? text.trim().slice(0, 44).trimEnd() + '…' : text.trim();

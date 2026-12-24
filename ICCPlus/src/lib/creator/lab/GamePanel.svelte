@@ -1,16 +1,16 @@
 <!-- What the whole game has: points, words, groups… Short lists that are changed where they stand, at the side of the page. -->
-<SideDrawer title={here?.title ?? (isNewFrame() ? 'Points and lists' : 'Features')} width={400} onback={here && (() => open(undefined))} {onclose}>
+<SideDrawer title={here ? t(here.title) : (isNewFrame() ? 'Points and lists' : 'Features')} width={400} onback={here && (() => open(undefined))} {onclose}>
     {#if !here}
         <div class="menu">
             {#each SECTIONS as s (s.id)}
-                <button onclick={() => open(s.id)}><span>{s.title}<small>{s.what}</small></span>{#if s.count()}<b>{s.count()}</b>{/if}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+                <button onclick={() => open(s.id)}><span>{t(s.title)}<small>{t(s.what)}</small></span>{#if s.count()}<b>{s.count()}</b>{/if}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
             {/each}
             {#if rare.length}<h4>Seldom needed</h4>{/if}
-            {#each rare as [title, dialog, what] (title)}<button onclick={() => old = dialog}><span>{title}<small>{what}</small></span></button>{/each}
+            {#each rare as [title, dialog, what] (title)}<button onclick={() => old = dialog}><span>{t(title)}<small>{t(what)}</small></span></button>{/each}
         </div>
     {:else}
         <div class="section">
-            <p>{here.help}</p>
+            <p>{t(here.help)}</p>
             {#if here.id === 'backpack'}
                 <label class="check"><input type="checkbox" checked={app.backpack.length > 0} disabled={app.backpack.length > 1 || !!app.backpack[0]?.objects.length} onchange={(e) => setBackpack(e.currentTarget.checked)} /> A backpack on the bar: everything taken so far</label>
                 <label class="check"><input type="checkbox" bind:checked={app.importedChoicesIsOpen} /> A button to keep the build and bring it back</label>
@@ -30,8 +30,8 @@
                     {/each}
                 </ul>
                 {#if here.id === 'sounds'}
-                    <label class="wide">+ {here.one}<input type="file" accept=".mp3, .wav, .ogg, .m4a, .aac" onchange={async (e) => { const to = e.currentTarget; for (const file of to.files ?? []) await addSound(file); to.value = ''; }} /></label>
-                {:else}<button class="wide" onclick={add}>+ {here.one}</button>{/if}
+                    <label class="wide">+ {t(here.one)}<input type="file" accept=".mp3, .wav, .ogg, .m4a, .aac" onchange={async (e) => { const to = e.currentTarget; for (const file of to.files ?? []) await addSound(file); to.value = ''; }} /></label>
+                {:else}<button class="wide" onclick={add}>+ {t(here.one)}</button>{/if}
                 {#if app.categories.some((x) => x.type === here.old)}<button class="wide plain" onclick={() => old = here.old}>Categories</button>{/if}
             {/if}
         </div>
@@ -87,6 +87,7 @@
 {:else if old}<AppCategories open={true} onclose={() => old = ''} type={old} />{/if}
 
 <script lang="ts">
+    import { t } from '$lib/store/editor/words.svelte';
     import { tick, untrack } from 'svelte';
     import { app, choiceMap, variableMap } from '$core/store/state/app.svelte';
     import { playSfx } from '$core/store/media/sfx';

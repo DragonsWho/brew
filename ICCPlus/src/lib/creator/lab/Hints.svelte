@@ -8,7 +8,7 @@
     {#each failed as { id, link } (link + id)}<div class="hint"><button onclick={() => id && go(id)}><b>{id && choiceMap.has(id) ? choiceName(choiceMap.get(id)!.choice as Choice) : id && rowMap.has(id) ? rowName(rowMap.get(id)!) : 'The page'}</b><small>{link}</small></button></div>{/each}
 {/if}
 {#each parts as [title, groups] (title)}
-    {#if groups.length}<h4>{title}</h4>{/if}
+    {#if groups.length}<h4>{t(title)}</h4>{/if}
     {#each groups as [text, list] (text)}
         {#if list.length < 4}
             {#each list as problem, i (i)}<div class="hint" class:bad={title === BROKEN}><button onclick={() => go(problem.id)}><b>{problem.name}</b><small>{text}</small></button></div>{/each}
@@ -21,6 +21,7 @@
 {/each}
 
 <script lang="ts">
+    import { t } from '$lib/store/editor/words.svelte';
     import { app, choiceMap, rowMap } from '$core/store/state/app.svelte';
     import { checkGame, type Problem } from '$lib/store/editor/check-game';
     import { awayPictures, bringHome } from '$lib/store/editor/bring-home';
@@ -42,7 +43,7 @@
         const from = mark(), result = await bringHome(app, (done, all) => { step = `${done} of ${all}`; });
         joinSteps(from);
         failed = result.failed;
-        told = `${result.done} copied into the game${failed.length ? `. ${failed.length} could not be had: their sites do not let the editor read them, or they are gone. Copy such a picture there by hand, point at the card and press Ctrl+V` : ''}.`;
+        told = t('{} copied into the game{}.', result.done, failed.length ? t('. {} could not be had: their sites do not let the editor read them, or they are gone. Copy such a picture there by hand, point at the card and press Ctrl+V', failed.length) : '');
         isBusy = false;
     }
     function go(id: string) {

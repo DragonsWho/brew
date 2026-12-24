@@ -1,6 +1,7 @@
 // Ctrl+Z for everything (docs/history.md). Nobody has to tell of an edit: each card, each row and each field of app is watched by an
 // effect of its own that only notes "changed". When the author's gesture is over, what was noted is read again and the project as it is
 // now becomes a step, a tree (tree.ts) that shares everything unchanged with the one before.
+import { t } from './words.svelte';
 import { flushSync, untrack } from 'svelte';
 import { app, activatedMap, choiceMap, globalReqMap, groupMap, objectDesignMap, pointTypeMap, rowDesignMap, rowMap, scoreSet, sfxMap, tmpActivatedMap, variableMap, wordMap } from '$core/store/state/app.svelte';
 import { cleanActivated } from '$core/store/engine/activation';
@@ -292,7 +293,7 @@ function goTo(to: (at: number) => number, word?: string, isCut = false): Promise
         show();
         if (!word) return;
         const [older, newer] = at < from ? [next, cur] : [cur, next];
-        showSnack(`${word}: ${tell(older, newer)}`);
+        showSnack(`${t(word)}: ${tell(older, newer)}`);
         whereIs(older, newer, next);
     };
     const run: Promise<void> = (busy ? busy.then(go) : go()).finally(() => { if (busy === run) busy = undefined; });

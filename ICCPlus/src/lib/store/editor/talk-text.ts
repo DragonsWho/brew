@@ -1,5 +1,6 @@
 // A conversation as its author sees it: conditions and cards by their names, where the project has the ids of rules
 // (core/store/engine/talk.ts).
+import { t } from './words.svelte';
 import { choiceMap } from '$core/store/state/app.svelte';
 import type { TextRule } from '$core/store/types';
 import { nameFor } from './rule-text';
@@ -30,7 +31,7 @@ export function readTalkText(text: string, item: WithTexts): { line: number; err
             const requireds = readCondition(words);
             if (what === 'if') return `{if ${ruleFor(item, requireds).id}}`;
             const [{ type, reqId, required }] = requireds;
-            if (requireds.length > 1 || type !== 'id' || !required || !choiceMap.has(reqId)) throw new Error('{take} names one card');
+            if (requireds.length > 1 || type !== 'id' || !required || !choiceMap.has(reqId)) throw new Error(t('{take} names one card'));
             return `{take ${(item.textRules?.find((rule) => rule.activateThisChoice === reqId) ?? newRule(item, { activateThisChoice: reqId }, 'do')).id}}`;
         } catch (error) {
             errors.push({ line: n + 1, error: (error as Error).message });

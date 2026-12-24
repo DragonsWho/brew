@@ -53,7 +53,7 @@ body.lab-studio.studio-dark, body.lab-quiet-tools.studio-dark {
     --panel:#222224; --header:#303034; --ink:#e4e4e8; --accent:#ff4358;
     --action:#494950; --input:#19191b;
 }
-@media (min-width:651px) { body:has(.map) aside[aria-label="Insert tools"]:not(.own) { right:20px; } }
+@media (min-width:651px) { body:has(.map) aside[data-insert-tools]:not(.own) { right:20px; } }
 body .s-main.studio-main { margin-left:0 !important; }
 .studio-main :is(.pointBar,.music-player) { max-width:100% !important; }
 .studio-return { position:fixed; left:0; top:50%; z-index:50; background:var(--panel); color:var(--ink); border:0; padding:10px; border-radius:0 8px 8px 0; font:500 14px system-ui; }
@@ -71,12 +71,12 @@ body:has(.studio-return) .lab-panel { display:none; }
 .studio-advanced:hover { background:#8883; }
 .studio-edit { background:var(--action); color:#f3f3f5; align-self:center; white-space:nowrap; }
 .studio-edit:hover { background:#353641; }
-body.lab-quiet-tools .s-main button.create-box[aria-label="Create New Row"] {
+body.lab-quiet-tools .s-main button.create-box.new-row {
     min-height:34px !important; font:500 13px system-ui !important; background:var(--panel);
     color:var(--ink); border:1px dashed #888; border-radius:8px;
 }
-body.lab-quiet-tools .s-main button.create-box[aria-label="Create New Row"]:hover { background:var(--header); }
-body.lab-quiet-tools .create-box[aria-label="Create New Row"]::after { content:' Add row'; }
+body.lab-quiet-tools .s-main button.create-box.new-row:hover { background:var(--header); }
+body.lab-quiet-tools .create-box.new-row::after { content:' ' attr(data-word); }
 body.lab-quiet-tools .s-main .toolbar { flex-wrap:wrap; height:auto; background:var(--header); color:inherit; }
 body.lab-quiet-tools .s-main .toolbar__title small { font:600 12px system-ui; opacity:.7; margin-right:12px; }
 body.lab-quiet-tools .s-main .mdc-card { border-radius:10px; box-shadow:0 0 0 1px #8883,0 3px 9px #18181b12; }
@@ -84,7 +84,7 @@ body.lab-quiet-tools .s-main .mdc-button { text-transform:none; letter-spacing:n
 body.lab-quiet-tools .s-main .mdc-button--raised { background:var(--action); color:#f3f3f5; border-radius:7px; box-shadow:none; }
 body.lab-quiet-tools .s-main .tiptap-wrapper[style*="min-height: 155px"] { height:100px !important; min-height:85px !important; }
 .studio-label { font:600 13px system-ui; text-align:left; margin:8px 0; }
-body.lab-quiet-tools button.create-box[aria-label="Create New Row"] { flex-direction:row; align-items:center; justify-content:center; gap:6px; }
+body.lab-quiet-tools button.create-box.new-row { flex-direction:row; align-items:center; justify-content:center; gap:6px; }
 body.lab-studio .mdc-dialog .mdc-button { text-transform:none; letter-spacing:normal; border-radius:7px; }
 body.lab-studio .mdc-dialog .mdc-button--raised:not(:disabled) { background:var(--action); color:#f3f3f5; box-shadow:none; }
 body.lab-studio .mdc-dialog .mdc-dialog__surface { border-radius:14px; }

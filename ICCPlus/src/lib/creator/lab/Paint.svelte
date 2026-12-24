@@ -3,14 +3,14 @@
     onkeydowncapture={keys} ondragover={lookOver} ondragend={() => over = undefined} ondrop={lookDropped} />
 <svelte:element this={'style'}>{marks}</svelte:element>
 {#if over}
-    <div class="over" style:left={over.rect.x + 'px'} style:top={over.rect.y + 'px'} style:width={over.rect.width + 'px'} style:height={over.rect.height + 'px'}><span>{NAME[over.part]}</span></div>
+    <div class="over" style:left={over.rect.x + 'px'} style:top={over.rect.y + 'px'} style:width={over.rect.width + 'px'} style:height={over.rect.height + 'px'}><span>{t(NAME[over.part])}</span></div>
 {/if}
 
 <aside bind:this={node} class="paint" class:left={isLeft()} class:top={panelSide() === 'top'} style:--width="{widthOf(330)}px" aria-label="Paint">
     <header>
         {#if part}
             <button aria-label="Back to the palette" title="Look of the game" onclick={() => at = undefined}>←</button>
-            <b>{NAME[part]}</b>
+            <b>{t(NAME[part])}</b>
         {:else if room !== 'palette'}
             <button aria-label="Back to the palette" title="Look of the game" onclick={() => room = 'palette'}>←</button>
             <b>{room === 'looks' ? 'Ready looks' : room === 'agent' ? 'Ask your AI' : room === 'frames' ? 'Frames and effects' : 'Every detail'}</b>
@@ -28,7 +28,7 @@
             {#if scopes.length > 1}
                 <div class="scopes" role="group" aria-label="What to paint">
                     {#each scopes as [name, label] (name)}
-                        <button aria-pressed={scope === name} onclick={() => { scope = name; pulse++; }}>{label}</button>
+                        <button aria-pressed={scope === name} onclick={() => { scope = name; pulse++; }}>{t(label)}</button>
                     {/each}
                 </div>
             {/if}
@@ -37,25 +37,25 @@
                     {#each [['', 'Usual'], ['sel', 'Taken'], ['req', 'Locked']] as [name, label] (name)}
                         <button aria-pressed={look === name} onclick={() => look = name}>
                             <span class="mini" style={mini(name)}><span style="color:{lookValue(name, 'title')}">Title</span><small style="color:{lookValue(name, 'text')}">text</small></span>
-                            {label}
+                            {t(label)}
                         </button>
                     {/each}
                 </div>
             {/if}
             {#each controls as c (c.field)}
                 {@const value = read(c.field)}
-                <div class="line" role="group" aria-label={c.label}>
-                    <span>{c.label}</span>
+                <div class="line" role="group" aria-label={t(c.label)}>
+                    <span>{t(c.label)}</span>
                     {#if c.kind === 'color'}
                         {@const isOn = !c.on || !!read(c.on)}
                         {@const [hex, alpha] = hexOf(isOn ? value as string : fallback(c))}
                         <span class="color">
-                            <button class="chip" class:unset={!isOn} style:background={hex} aria-label={c.label} aria-expanded={picking === c.field} onclick={() => picking = picking === c.field ? '' : c.field}></button>
+                            <button class="chip" class:unset={!isOn} style:background={hex} aria-label={t(c.label)} aria-expanded={picking === c.field} onclick={() => picking = picking === c.field ? '' : c.field}></button>
                             <output class="code">{isOn ? hex : 'none'}</output>
-                            {#if c.on && isOn}<button aria-label="No {c.label.toLowerCase()}" title="None" onclick={() => set({ [c.on!]: false })}>×</button>{/if}
+                            {#if c.on && isOn}<button aria-label="None: {t(c.label)}" title="None" onclick={() => set({ [c.on!]: false })}>×</button>{/if}
                         </span>
                         <span class="swatches">{#each swatches as color (color)}<button style="background:{color}" aria-label={color} title={color} aria-pressed={isOn && hex.toLowerCase() === color} onclick={() => setColor(c, color)}></button>{/each}</span>
-                        {#if picking === c.field}<div class="wide-line"><ColorPick value={hex} label={c.label} {hues} against={c.behind ? [hexOf(c.behind)[0]] : part === 'card' && c.label === 'Fill' ? [lookValue(look, 'title'), lookValue(look, 'text')].map((x) => hexOf(x)[0]) : undefined} onpick={(color) => setColor(c, color + (isOn ? alpha : ''))} /></div>
+                        {#if picking === c.field}<div class="wide-line"><ColorPick value={hex} label={t(c.label)} {hues} against={c.behind ? [hexOf(c.behind)[0]] : part === 'card' && c.label === 'Fill' ? [lookValue(look, 'title'), lookValue(look, 'text')].map((x) => hexOf(x)[0]) : undefined} onpick={(color) => setColor(c, color + (isOn ? alpha : ''))} /></div>
                         {:else if isOn && c.behind && contrast(hex, hexOf(c.behind)[0]) < 3}<em>Hard to read on this background</em>{/if}
                     {:else if c.kind === 'font'}
                         <select aria-label="Font" value={value} style="font-family:'{value}'" onchange={(e) => setFont(c.field, e.currentTarget.value)}>
@@ -64,11 +64,11 @@
                     {:else if c.kind === 'align'}
                         <span class="align">
                             {#each ['left', 'center', 'right'] as side (side)}
-                                <button aria-label={side} aria-pressed={value === side} onclick={() => set({ [c.field]: side })}><i class="mdi mdi-format-align-{side}"></i></button>
+                                <button aria-label={t(side)} aria-pressed={value === side} onclick={() => set({ [c.field]: side })}><i class="mdi mdi-format-align-{side}"></i></button>
                             {/each}
                         </span>
                     {:else if c.kind === 'switch'}
-                        <input class="switch" type="checkbox" aria-label={c.label} checked={!!value} onchange={(e) => set({ [c.field]: e.currentTarget.checked })} />
+                        <input class="switch" type="checkbox" aria-label={t(c.label)} checked={!!value} onchange={(e) => set({ [c.field]: e.currentTarget.checked })} />
                     {:else if c.kind === 'fit'}
                         <span class="color">
                             <button class="wide" onclick={() => { set({ [c.field]: value ?? '' }); picture = c.field; }}>{value ? 'Change' : 'Choose'}</button>
@@ -77,8 +77,8 @@
                     {:else}
                         {@const shown = c.show ? c.show(value) : Number(value)}
                         <span class="amount">
-                            <input type="range" aria-label={c.label} min={c.min ?? 0} max={Math.max(c.max!, shown)} value={shown} oninput={(e) => set(c.values!(e.currentTarget.valueAsNumber))} />
-                            <output>{shown}{c.unit ?? ''}</output>
+                            <input type="range" aria-label={t(c.label)} min={c.min ?? 0} max={Math.max(c.max!, shown)} value={shown} oninput={(e) => set(c.values!(e.currentTarget.valueAsNumber))} />
+                            <output>{shown}{t(c.unit ?? '')}</output>
                         </span>
                     {/if}
                 </div>
@@ -111,7 +111,7 @@
                     <Fields of={app.styling} fields={DETAIL} {query} isFolded />
                 {:else}<div class="details">
                     {#each DETAILS as [name, what, all, picture] (name)}
-                        <span class="detail"><button onclick={() => whole = all}>{name}<small>{what}</small></button>{#if picture}<button onclick={() => whole = picture}>Pictures</button>{/if}</span>
+                        <span class="detail"><button onclick={() => whole = all}>{t(name)}<small>{t(what)}</small></button>{#if picture}<button onclick={() => whole = picture}>Pictures</button>{/if}</span>
                     {/each}
                 </div>{/if}
                 <h4>Take the look with you</h4>
@@ -143,6 +143,7 @@
 {/if}
 
 <script lang="ts">
+    import { t } from '$lib/store/editor/words.svelte';
     import { tick, type Component } from 'svelte';
     import ImageUpload from '$core/store/ImageUpload.svelte';
     import { app, choiceMap } from '$core/store/state/app.svelte';

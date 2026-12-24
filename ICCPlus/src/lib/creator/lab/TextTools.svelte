@@ -58,7 +58,7 @@
                     {#key field}<ColorPick value={hexOf(editing[field])[0]} label={field === 'color' ? 'Words' : 'Behind'} {hues} against={[field === 'color' ? editing.back ? hexOf(editing.back)[0] : behind : hexOf(editing.color ?? wornBy)[0]]} onpick={(color) => editing![field] = color} />{/key}
                 {/if}
                 <label>Size <input type="range" min="60" max="260" step="5" value={editing.size ?? 100} oninput={(e) => editing!.size = e.currentTarget.valueAsNumber} /><output>{editing.size ?? 100}%</output></label>
-                <label>Effect <select bind:value={() => editing!.effect ?? 'none', (effect) => editing!.effect = effect}>{#each EFFECTS as effect (effect)}<option value={effect}>{effect[0].toUpperCase() + effect.slice(1)}</option>{/each}</select></label>
+                <label>Effect <select bind:value={() => editing!.effect ?? 'none', (effect) => editing!.effect = effect}>{#each EFFECTS as effect (effect)}<option value={effect}>{t(effect[0].toUpperCase() + effect.slice(1))}</option>{/each}</select></label>
                 <label>Font <select bind:value={() => editing!.font ?? '', (font) => editing!.font = font || undefined}><option value="">As around it</option>{#each textFonts as font (font)}<option value={font}>{font}</option>{/each}</select></label>
                 <svelte:element this={'style'}>{styleCss(editing, '.text-tools .try')}</svelte:element>
                 <p style:background={palette.card} style:color={palette.text}><span class="try">{editing.name || 'Words'}</span></p>
@@ -69,11 +69,12 @@
 {/if}
 
 {#snippet color(label: string, field: 'color' | 'back')}
-    <label class="tick"><input type="checkbox" checked={!!editing![field]} onchange={(e) => { const isOn = e.currentTarget.checked; editing![field] = isOn ? (field === 'back' ? '#ffe066' : '#ff5fa8') : undefined; picking = isOn ? field : ''; }} /> {label}</label>
-    {#if editing![field]}<button class="chip" style:background={editing![field]} aria-label="{label}: color" aria-expanded={picking === field} onclick={() => picking = picking === field ? '' : field}></button>{/if}
+    <label class="tick"><input type="checkbox" checked={!!editing![field]} onchange={(e) => { const isOn = e.currentTarget.checked; editing![field] = isOn ? (field === 'back' ? '#ffe066' : '#ff5fa8') : undefined; picking = isOn ? field : ''; }} /> {t(label)}</label>
+    {#if editing![field]}<button class="chip" style:background={editing![field]} aria-label="{t(label)}: color" aria-expanded={picking === field} onclick={() => picking = picking === field ? '' : field}></button>{/if}
 {/snippet}
 
 <script lang="ts">
+    import { t } from '$lib/store/editor/words.svelte';
     import { app } from '$core/store/state/app.svelte';
     import { RULE, ruleOf } from '$core/store/text/living';
     import { contrast, hexOf } from '$lib/store/editor/color';

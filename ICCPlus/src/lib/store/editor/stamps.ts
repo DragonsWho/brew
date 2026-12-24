@@ -1,5 +1,6 @@
 // What can be put on cards from the palette besides prices: the switches and groups most games use (of 146 real games 67 % have
 // cards that can be taken several times, 53 % cards that are only a text, 47 % groups).
+import { t } from './words.svelte';
 import { app, groupMap, tmpActivatedMap } from '$core/store/state/app.svelte';
 import { generateId } from '$core/store/text/labels';
 import type { Choice, Group } from '$core/store/types';
@@ -9,7 +10,7 @@ export type Stamp = { kind: 'many' } | { kind: 'info' } | { kind: 'group'; id: s
 export const has = (stamp: Stamp, choice: Choice) => stamp.kind === 'many' ? !!choice.isSelectableMultiple : stamp.kind === 'info' ? !!choice.isNotSelectable : !!choice.groups?.includes(stamp.id);
 /** A selected choice counts by the rules it was selected with. */
 export const canStamp = (stamp: Stamp, choice: Choice) => stamp.kind === 'group' || !choice.isActive;
-export const nameOf = (stamp: Stamp) => stamp.kind === 'many' ? 'Several times' : stamp.kind === 'info' ? 'Only a text' : groupMap.get(stamp.id)?.name || stamp.id;
+export const nameOf = (stamp: Stamp) => stamp.kind === 'many' ? t('Several times') : stamp.kind === 'info' ? t('Only a text') : groupMap.get(stamp.id)?.name || stamp.id;
 
 const COUNTER = ['isMultipleUseVariable', 'multipleScoreId', 'hideMultipleCounter', 'numMultipleTimesMinus', 'numMultipleTimesPluss', 'allowSelectByClick', 'useSlider', 'hideCounter', 'showMulInAddon'];
 /** Puts it on the card or takes it off. */

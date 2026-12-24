@@ -1,7 +1,9 @@
 // The demo: a cheat sheet. Small cards without pictures, each says what it does and does it; the line under a heading says where
 // that is set. Built with the functions the editor uses, so it is always a valid project. Rows can be copied from here into another
 // game (shared-clip.ts).
-import { app, wordMap } from '$core/store/state/app.svelte';
+import { language, t } from '$lib/store/editor/words.svelte';
+import { app, choiceMap, wordMap } from '$core/store/state/app.svelte';
+import { plainText } from '$core/store/text/html';
 import type { Addon, Choice, Row, Score } from '$core/store/types';
 import { addPoint, addPrice, editWords, insertAddons, setStart } from '$lib/store/editor/objects';
 import { forgetSteps } from '$lib/store/editor/history.svelte';
@@ -37,7 +39,7 @@ const SECTIONS: Section[] = [
         { title: 'Any of', text: 'Warrior or Rogue.', rules: '"Warrior" or "Rogue"' },
         { title: 'Two of three', text: 'Two of “Costs”, “Gives”, “Two prices”.', rules: '2 of ("Costs", "Gives", "Two prices")' },
         { title: 'Not with', text: 'Never together.', rules: 'not "Gives"' },
-        { title: 'Enough coins', text: 'At least 12.', rules: 'Coins >= 12' },
+        { title: 'Enough coins', text: 'At least 12.', rules: '"Coins" >= 12' },
         { title: 'Opens a row', text: 'Take it and look below.' }] },
     { title: 'A row that waits', text: 'The key on the row: it is not there until “Opens a row” is taken.', rules: '"Opens a row"' },
     { title: 'Effects', text: 'The pencil on a card, “When it is taken”.', cards: [
@@ -45,13 +47,26 @@ const SECTIONS: Section[] = [
         { title: 'Lets go', text: '“Costs” is dropped.', effect: (id) => ({ deactivateOtherChoice: true, deactivateThisChoice: id('Costs') }) },
         { title: 'One more', text: '“Only one” allows two.', effect: (id) => ({ addToAllowChoice: true, idOfAllowChoice: [id('Only one')], numbAddToAllowChoice: 1 }) },
         { title: 'Sale', text: 'All prices above: 1 coin better.', effect: (id) => ({ discountOther: true, isDisChoices: true, discountRows: [id('Prices')], discountOperator: '1', discountValue: 1 }) },
-        { title: 'Asks a word', text: `Hello, ${NAME}!`, more: { textfieldIsOn: true, customTextfieldIsOn: true, idOfTheTextfieldWord: NAME, wordPromptText: 'Your name?', wordChangeSelect: '', wordChangeDeselect: 'stranger' } },
+        { title: 'Asks a word', text: 'Hello, [name]!', more: { textfieldIsOn: true, customTextfieldIsOn: true, idOfTheTextfieldWord: NAME, wordPromptText: 'Your name?', wordChangeSelect: '', wordChangeDeselect: 'stranger' } },
         { title: 'Own colors', text: 'The brush, then “This card”.', paint: { objectBgColor: '#4A2C5E', objectBorderColor: '#C89BE8', objectTitleColor: '#F6E9FF' } }] },
     { title: 'Text and parts', text: '“Mark cards” on the toolbar makes text of a card; parts are added with the pencil, All settings, Addon.', more: { objectWidth: 'col-md-6' }, cards: [
         { title: 'Only text', text: 'Nobody can take this one. For rules, notes and stories between the cards.', more: { isNotSelectable: true } },
         { title: 'A card with parts', text: 'Each part can be taken, and have a price and a key.', parts: ['A free part', 'This one appears for a mage'] }] },
     { title: 'What was taken', text: 'The pencil beside the title: this row shows what the player took.', more: { isResultRow: true, resultGroupId: '' } },
 ];
+
+/** The words around prices and requirements, which the editor writes in English, whatever its own language. */
+function sayWords() {
+    for (const { objects } of app.rows) for (const { scores, requireds } of objects) {
+        for (const score of scores) score.beforeText &&= t(score.beforeText);
+        for (const req of requireds) {
+            req.beforeText &&= t(req.beforeText);
+            if (req.type !== 'or') continue;
+            const least = Number(req.orNum ?? 1), names = (req.orRequireds ?? []).map(({ reqId }) => plainText(choiceMap.get(reqId)?.choice.title ?? ''));
+            Object.assign(req, { customTextIsOn: true, editorText: false, customText: t(least > 1 ? 'Required: {2} of {1}' : 'Required: {1}', names.join(least > 1 ? ', ' : t(' or ')), least) });
+        }
+    }
+}
 
 export function buildDemo() {
     app.editorGameId = DEMO; // kept as a draft only when asked
@@ -64,45 +79,48 @@ export function buildDemo() {
     useFonts(look.fonts);
     for (const [name, start] of [['Coins', 10], ['Karma', 0]] as const) {
         const point = addPoint();
-        editWords(point).rename(name);
+        editWords(point).rename(t(name));
         setStart(point, start);
     }
     const [coins, karma] = app.pointTypes.slice(-2);
-    app.words.push({ id: NAME, replaceText: 'stranger' });
+    app.words.push({ id: NAME, replaceText: t('stranger') });
     wordMap.set(NAME, app.words[app.words.length - 1]);
 
     // What points at other cards is set when all of them are there and have their ids.
     const later: (() => void)[] = [];
     const items: (Row | Choice)[] = [];
-    const id: Find = (title) => items.find((item) => item.title === title)!.id;
+    const id: Find = (title) => items.find((item) => item.title === t(title))!.id;
+    const read = (rules: string) => readRules(rules.replace(/"([^"]+)"/g, (_, name) => `"${t(name)}"`));
     for (const { title, text, note = '', cards = [], rules, more } of SECTIONS) {
         createNewRow(-1);
         const row = app.rows[app.rows.length - 1];
-        Object.assign(row, { title, titleText: text, editorNote: note, objectWidth: 'col-lg-2', ...more });
+        Object.assign(row, { title: t(title), titleText: t(text), editorNote: t(note), objectWidth: 'col-lg-2', ...more });
         items.push(row);
-        if (rules) later.push(() => row.requireds.push(...readRules(rules)));
+        if (rules) later.push(() => row.requireds.push(...read(rules)));
         for (const { title, text = '', prices = [], rules, more, effect, parts = [], paint } of cards) {
             addChoice(row);
             const card = row.objects[row.objects.length - 1];
-            Object.assign(card, { title, text, ...more });
+            Object.assign(card, { title: t(title), text: text && t(text), ...more });
+            for (const key of ['wordPromptText', 'wordChangeDeselect'] as const) if (card[key]) card[key] = t(card[key]);
             items.push(card);
             for (const { coins: value, karma: other, key, more } of prices) {
                 addPrice(card, value ? coins.id : karma.id, (value ?? other)!);
                 const price = card.scores[card.scores.length - 1];
                 Object.assign(price, more);
-                if (key) later.push(() => price.requireds.push(...readRules(key)));
+                if (key) later.push(() => price.requireds.push(...read(key)));
             }
-            insertAddons(row, card, parts.map((title) => ({ id: '', title, text: '', image: '', template: 1, requireds: [], scores: [], groups: [], isActive: false, isSelectable: true, parentId: '', multipleUseVariable: 0, selectedThisManyTimesProp: 0 }) as unknown as Addon));
-            if (parts.length) later.push(() => card.addons[1].requireds.push(...readRules('"Mage"')));
+            insertAddons(row, card, parts.map((title) => ({ id: '', title: t(title), text: '', image: '', template: 1, requireds: [], scores: [], groups: [], isActive: false, isSelectable: true, parentId: '', multipleUseVariable: 0, selectedThisManyTimesProp: 0 }) as unknown as Addon));
+            if (parts.length) later.push(() => card.addons[1].requireds.push(...read('"Mage"')));
             if (effect) later.push(() => Object.assign(card, effect(id)));
             if (paint) later.push(() => paintOver('one', { row, choice: card }, paint));
             if (rules) later.push(() => {
-                card.requireds.push(...readRules(rules));
+                card.requireds.push(...read(rules));
                 for (const req of card.requireds) if (req.type === 'id') Object.assign(req, wordsFor(req), { showRequired: true });
             });
         }
     }
     nameIds();
     for (const set of later) set();
+    if (language() !== 'en') sayWords();
     forgetSteps(); // the demo as it comes is not a step to take back
 }

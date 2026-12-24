@@ -1,6 +1,7 @@
 // Puts the game on the author's own subdomain of cyoa.cafe. The editor only packs it: a window of the site (/publish-from-editor in the
 // site repo) takes the file, shows the address and uploads it as the author who is logged in there. A project opened here may carry
 // somebody else's script, so nothing in the editor can publish without that click.
+import { t } from './words.svelte';
 import { site } from './account.svelte';
 import { packWithViewer } from './download';
 import { gameId, gameName } from './drafts.svelte';
@@ -16,11 +17,11 @@ export const publishedAs = (id: string): Published | undefined => readAll()[id];
 
 export async function publishOnCafe(isLight: boolean): Promise<Published | undefined> {
     const id = gameId(), state = crypto.randomUUID();
-    Object.assign(publishing, { step: 'Packing…', part: 0, error: '' });
+    Object.assign(publishing, { step: t('Packing…'), part: 0, error: '' });
     // At once: a browser opens a window only in answer to a click.
     const win = window.open(`${site}/publish-from-editor?${new URLSearchParams({ origin: location.origin, state })}`, 'publish-from-editor', 'width=600,height=720');
     if (!win) {
-        Object.assign(publishing, { step: '', error: 'The browser did not open the window of cyoa.cafe. Allow it and try again.' });
+        Object.assign(publishing, { step: '', error: t('The browser did not open the window of cyoa.cafe. Allow it and try again.') });
         return;
     }
     const tell = (message: object) => win.postMessage({ ...message, state }, site);
@@ -39,10 +40,10 @@ export async function publishOnCafe(isLight: boolean): Promise<Published | undef
         });
         const title = gameName();
         const { file } = await packWithViewer({ isLight, onprogress: (n, all) => {
-            Object.assign(publishing, { step: `Pictures: ${n} of ${all}`, part: n / all });
+            Object.assign(publishing, { step: t('Pictures: {} of {}', n, all), part: n / all });
             if (isReady) tell({ type: 'cyoa-publish-step', step: publishing.step });
         } });
-        publishing.step = 'Go on in the window of cyoa.cafe';
+        publishing.step = t('Go on in the window of cyoa.cafe');
         publishing.part = 1;
         game = { type: 'cyoa-publish-game', title, hosted: publishedAs(id)?.hosted ?? '', file };
         if (isReady) tell(game);
@@ -51,7 +52,7 @@ export async function publishOnCafe(isLight: boolean): Promise<Published | undef
         return published;
     } catch (error) {
         console.error(error);
-        publishing.error = 'The game could not be packed.';
+        publishing.error = t('The game could not be packed.');
         win.close();
     } finally {
         clearInterval(timer);

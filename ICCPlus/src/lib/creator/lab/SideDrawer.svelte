@@ -21,7 +21,7 @@
 <style>
     .drawer { position:fixed; z-index:59; top:var(--bar, 0px); right:0; bottom:0; width:min(var(--width), 100vw); display:flex; flex-direction:column; color:var(--ink); background:var(--panel); box-shadow:-3px 0 18px #0003; }
     header { display:flex; align-items:center; gap:10px; padding:12px 16px 10px; font:16px/1.4 system-ui; }
-    b { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:600; }
+    b { flex:1; min-width:0; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-clamp:2; overflow:hidden; font-weight:600; line-height:1.2; }
     button { height:34px; padding:0 16px; border:0; border-radius:8px; font:14px system-ui; }
     .done { background:var(--action); color:#fff; }
     .back { padding:0 10px; margin-left:-8px; background:transparent; color:inherit; font-size:18px; }

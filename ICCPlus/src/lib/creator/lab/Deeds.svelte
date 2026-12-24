@@ -47,9 +47,9 @@
             <button class="off" aria-label="Remove this" title="Remove" onclick={() => forgetMemory(choice, score)}>×</button>
         </div>
     {/each}
-    {#each othersOf(choice) as text (text)}<button class="deed other" onclick={openAll}>{text[0].toUpperCase() + text.slice(1)}<span>…</span></button>{/each}
+    {#each othersOf(choice) as text (text)}<button class="deed other" onclick={openAll}>{t(text[0].toUpperCase() + text.slice(1))}<span>…</span></button>{/each}
     {#if isAdding}
-        <div class="all-of-them">{#each canAdd(choice) as { kind, name } (kind)}<button onclick={() => { isAdding = false; addDeed(choice, kind); if (kind === 'takes') pickFor('activateThisChoice'); else if (kind === 'drops') pickFor('deactivateThisChoice'); }}>{name}</button>{/each}<button onclick={() => { isAdding = false; isNaming = true; }}>Remember it</button></div>
+        <div class="all-of-them">{#each canAdd(choice) as { kind, name } (kind)}<button onclick={() => { isAdding = false; addDeed(choice, kind); if (kind === 'takes') pickFor('activateThisChoice'); else if (kind === 'drops') pickFor('deactivateThisChoice'); }}>{t(name)}</button>{/each}<button onclick={() => { isAdding = false; isNaming = true; }}>Remember it</button></div>
     {:else if isNaming}
         <form class="deed" onsubmit={(e) => { e.preventDefault(); if (memory.trim()) remember(choice, memory.trim()); memory = ''; isNaming = false; }}>
             <div class="what"><span>Remembers</span><input class="wide" list="memories" aria-label="What to remember" placeholder="met the witch" bind:value={memory} {@attach (input) => input.focus()} /><button>OK</button></div>
@@ -60,8 +60,8 @@
     </fieldset>
 </section>
 {#snippet rows(label: string, value: string, onpick: (id: string) => void)}
-    <select aria-label={label} {value} onchange={(e) => { onpick(e.currentTarget.value); if (!value) e.currentTarget.value = ''; }}>
-        <option value="" hidden>{label}</option>
+    <select aria-label={t(label)} {value} onchange={(e) => { onpick(e.currentTarget.value); if (!value) e.currentTarget.value = ''; }}>
+        <option value="" hidden>{t(label)}</option>
         {#each app.rows as row (row.id)}<option value={row.id}>{rowName(row)}</option>{/each}
     </select>
 {/snippet}
@@ -73,6 +73,7 @@
 {/snippet}
 
 <script lang="ts">
+    import { t } from '$lib/store/editor/words.svelte';
     import { app, choiceMap, pointTypeMap } from '$core/store/state/app.svelte';
     import { plainText } from '$core/store/text/html';
     import type { Choice } from '$core/store/types';

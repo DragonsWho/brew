@@ -72,7 +72,7 @@
 
 {#snippet line(to: 'needs' | 'any' | 'not', label: string, items: Requireds[])}
     <div class="line" class:active={slot === to} {@attach drop(to)}>
-        <span class="label">{label}</span>
+        <span class="label">{t(label)}</span>
         {#each items as req (req)}{@render chip(req)}{/each}
         {@render more(to, label, items.length)}
     </div>
@@ -91,7 +91,7 @@
 {#snippet group(req: Requireds)}
     <span class="label" class:met={checkReq(req)}>
         {#if req.orRequireds!.length > 1 || modeOf(req) !== 'any'}
-            <select aria-label="How many of these" value={modeOf(req)} onchange={(e) => setMode(req, e.currentTarget.value as Mode)}>{#each modesFor(req.orRequireds!.length) as mode (mode)}<option value={mode}>{modeText(mode)}</option>{/each}</select>
+            <select aria-label="How many of these" value={modeOf(req)} onchange={(e) => setMode(req, e.currentTarget.value as Mode)}>{#each modesFor(req.orRequireds!.length) as mode (mode)}<option value={mode}>{modeName(mode)}</option>{/each}</select>
         {:else}Any of{/if}
     </span>
     {#each req.orRequireds! as inner (inner)}
@@ -126,20 +126,21 @@
 {/snippet}
 {#snippet amount(req: Requireds)}
     <select aria-label="Compare" value={req.operator} onchange={(e) => setOperator(req, e.currentTarget.value)}>
-        {#each OPERATORS as [value, text]}<option {value}>{text}</option>{/each}
+        {#each OPERATORS as [value, text]}<option {value}>{t(text)}</option>{/each}
     </select>
     <input class="number" type="number" aria-label="Number" bind:value={() => req.reqPoints, (n) => { if (typeof n === 'number') req.reqPoints = n; }} />
     <small>now {sidesOf(req)[0]}</small>
 {/snippet}
 
 <script lang="ts">
+    import { t } from '$lib/store/editor/words.svelte';
     import type { Attachment } from 'svelte/attachments';
     import { app, choiceMap, variableMap } from '$core/store/state/app.svelte';
     import { checkReq, sidesOf } from '$core/store/engine/requirements';
     import { dlgVariables } from '$core/store/state/ui.svelte';
     import { plainText } from '$core/store/text/html';
     import type { Addon, Choice, Requireds } from '$core/store/types';
-    import { addCount, addPoints, addShared, countIn, idOf, isMutual, isRow, isScore, isShared, isTakeable, kindOf, modeOf, modesFor, modeText, nameGroups, placeOf, putAlone, putTogether, setMode, setOperator, sortRules, takeOut, toggleChoice, type Mode, type Slot, type Target } from '$lib/store/editor/requirements';
+    import { addCount, addPoints, addShared, countIn, idOf, isMutual, isRow, isScore, isShared, isTakeable, kindOf, modeOf, modesFor, modeName, nameGroups, placeOf, putAlone, putTogether, setMode, setOperator, sortRules, takeOut, toggleChoice, type Mode, type Slot, type Target } from '$lib/store/editor/requirements';
     import { nameFor, writeRules } from '$lib/store/editor/rule-text';
     import { reqSentence } from './req-sentence';
     import RuleText from './RuleText.svelte';
@@ -156,7 +157,7 @@
     const sharedOnes = $derived((app.globalRequirements ?? []).filter((it) => it !== data && it.requireds.length));
     const owner = $derived(isScore(data) ? [...choiceMap.values()].find(({ choice }) => choice.scores?.includes(data))?.choice : undefined);
     const isPrice = $derived('id' in data && data.id === PRICE_RULE);
-    const name = $derived(isTextRule(data) ? talk.open ? 'This answer' : 'These words' : isPrice ? 'The price' : isShared(data) ? data.name || 'This requirement' : isScore(data) ? `The price of ${plainText(owner?.title ?? '') || 'this choice'}` : plainText(data.title) || (isRow(data) ? 'This row' : 'This choice'));
+    const name = $derived(isTextRule(data) ? talk.open ? t('This answer') : t('These words') : isPrice ? t('The price') : isShared(data) ? data.name || t('This requirement') : isScore(data) ? t('The price of {}', plainText(owner?.title ?? '') || t('this choice')) : plainText(data.title) || (isRow(data) ? t('This row') : t('This choice')));
     // svelte-ignore state_referenced_locally
     let slot = $state<Slot>(rules.any.length && !rules.needs.length ? rules.any[0] : rules.not.length && !rules.needs.length ? 'not' : 'needs');
 
@@ -247,7 +248,7 @@
             over?.classList.remove('over');
             over = goal !== undefined && goal !== req ? el : undefined;
             over?.classList.add('over');
-            ghost = { x: e.clientX, y: e.clientY, text: req.type === 'or' ? modeText(modeOf(req)) : nameOf(req), becomes: typeof goal === 'object' && goal !== req && kindOf(goal) !== 'any' ? `any of: ${nameOf(goal)}, ` : '' };
+            ghost = { x: e.clientX, y: e.clientY, text: req.type === 'or' ? modeName(modeOf(req)) : nameOf(req), becomes: typeof goal === 'object' && goal !== req && kindOf(goal) !== 'any' ? t('any of: {},', nameOf(goal)) + ' ' : '' };
         };
         const end = (e: Event) => {
             for (const [type, listener] of events) removeEventListener(type, listener as EventListener);
@@ -278,7 +279,7 @@
             result.push({ id, title: titleOf(id), row: plainText(row.title) });
             if (result.length === 7) return result;
         }
-        for (const id of variableMap.keys()) if (result.length < 7 && id.toLowerCase().includes(text)) result.push({ id, title: id, row: 'variable' });
+        for (const id of variableMap.keys()) if (result.length < 7 && id.toLowerCase().includes(text)) result.push({ id, title: id, row: t('variable') });
         return result;
     });
 
@@ -290,9 +291,9 @@
             + `${at(id)}::after{content:'${text}' !important;position:absolute !important;inset:auto !important;top:-9px !important;left:12px !important;width:auto !important;height:auto !important;opacity:1 !important;z-index:6;padding:1px 9px;border-radius:9px;background:${COLOR[kind]} !important;color:#fff;font:600 12px/1.5 system-ui;transform:none !important}`;
         const color = COLOR[typeof slot === 'object' ? 'any' : slot];
         return `[data-card],[data-card] *,[data-place-choice] *{cursor:copy !important}[data-card]:hover{outline:3px solid ${color} !important;outline-offset:-3px}`
-            + rules.needs.map((req) => mark(idOf(req), 'needs', 'needed')).join('')
+            + rules.needs.map((req) => mark(idOf(req), 'needs', t('needed'))).join('')
             + rules.any.flatMap(function named(req): string[] { return req.type === 'or' ? req.orRequireds!.flatMap(named) : req.type === 'id' ? [mark(idOf(req), req.required ? 'any' : 'not', req.required ? 'one of' : 'not with')] : []; }).join('')
-            + rules.when.map((req) => mark(idOf(req), req.required ? 'needs' : 'not', req.required ? 'needed' : 'not with')).join('')
+            + rules.when.map((req) => mark(idOf(req), req.required ? 'needs' : 'not', req.required ? t('needed') : t('not with'))).join('')
             + rules.not.map((req) => mark(idOf(req), 'not', 'not with')).join('')
             + (isTakeable(data) ? `${at(data.id)}{outline:3px dashed var(--action, #454955) !important;outline-offset:-3px}${at(data.id)},${at(data.id)} *{cursor:default !important}` : '');
     });

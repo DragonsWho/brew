@@ -1,3 +1,4 @@
+import { t } from './words.svelte';
 import { z } from 'zod';
 import JSZip from 'jszip';
 import { removeNulls, RowSchema, ChoiceSchema, AddonSchema, ScoreSchema, RequiredSchema } from '$core/store/format/schema';
@@ -21,13 +22,13 @@ async function openProject(raw: any) {
     const mark = compatMark(raw);
     if (mark) {
         const src = await openCompat(raw, mark);
-        showSnack(`This game was made for ${engineName(src)}. It keeps its own engine.`);
+        showSnack(t('This game was made for {}. It keeps its own engine.', engineName(src)));
         return;
     }
     const { project, mended } = readProject(raw);
     await initializeApp(project);
     if (mended.length) console.warn('Mended in this project:', mended);
-    showSnack(!mended.length ? 'Data loaded successfully.' : `Opened. ${mended.length > 1 ? `${mended.length} broken places in the file were mended, the first: ` : 'One broken place in the file was mended: '}${mended[0]}.`);
+    showSnack(!mended.length ? t('Data loaded successfully.') : t('Opened. {}{}.', mended.length > 1 ? t('{} broken places in the file were mended, the first:', mended.length) + ' ' : t('One broken place in the file was mended: '), mended[0]));
 }
 
 /** True if a project was opened. */
@@ -36,30 +37,30 @@ export async function loadFromDisk(files: FileList | null): Promise<boolean> {
     if (!file) return false;
     const isJson = file.type === 'application/json' || file.name.endsWith('.json');
     if (!isJson && !/zip/.test(file.type) && !file.name.endsWith('.zip')) {
-        showSnack('Invalid file type.');
+        showSnack(t('Invalid file type.'));
         return false;
     }
-    showSnack('Loading data...');
+    showSnack(t('Loading data...'));
     try {
         const raw = isJson ? JSON.parse(await file.text()) : await projectFromZip(await JSZip.loadAsync(await file.arrayBuffer()));
         if (raw) await openProject(raw);
-        else showSnack('There is no project.json in this archive.');
+        else showSnack(t('There is no project.json in this archive.'));
         return !!raw;
     } catch (error) {
-        showSnack(error instanceof NotAProject ? error.message : 'Failed to load data.');
+        showSnack(error instanceof NotAProject ? error.message : t('Failed to load data.'));
         console.error(error);
         return false;
     }
 }
 export function exportData(data: Row | Choice | Addon[] | Score[] | Requireds[], type: string) {
     if (Array.isArray(data) && data.length === 0) {
-        showSnack(`Cannot export empty data.`);
+        showSnack(t('Cannot export empty data.'));
 
         return;
     }
     const name = !Array.isArray(data) && 'id' in data ? data.id || type : type;
     saveFile(JSON.stringify({ version: appVersion, ...data }), `${name}_${getTimestamp()}.${type}`);
-    showSnack(`The exported ${type} has been downloaded.`);
+    showSnack(t('The exported {} has been downloaded.', type));
 }
 // Requirements of an imported element (its own, its scores', addons' and choices') in today's format.
 function migrateReqs(node: any, version: string | undefined) {
@@ -109,18 +110,18 @@ export async function importData(valueTypeFiles: FileList | null, num: number, t
     if (!valueTypeFiles) return;
     const file = valueTypeFiles[0];
     if (!(type in IMPORTS) || !file.name.endsWith(`.${type}`)) {
-        showSnack('Invalid file type.');
+        showSnack(t('Invalid file type.'));
         return;
     }
     const kind = type as keyof typeof IMPORTS;
-    showSnack('Loading data...');
+    showSnack(t('Loading data...'));
     try {
         const content = removeNulls(JSON.parse(await file.text()));
         if (kind !== 'row' && !parent) return;
         importElement(kind, content, num, parent);
-        showSnack(`${IMPORTS[kind][0]} Imported successfully.`);
+        showSnack(t('{} Imported successfully.', IMPORTS[kind][0]));
     } catch (error) {
-        showSnack('Failed to import data.');
+        showSnack(t('Failed to import data.'));
         console.error(error);
     } finally {
         menuVariables.importType = '';

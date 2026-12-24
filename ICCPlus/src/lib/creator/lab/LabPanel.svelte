@@ -37,17 +37,17 @@
                         <label class="lab-panel__group-title">
                             <input type="checkbox" checked={groupState(g) === 'all'} indeterminate={groupState(g) === 'some'}
                                 onchange={(e) => { for (const n of SHOWN.filter((x) => x.group === g)) setFlag(n.id, (e.currentTarget as HTMLInputElement).checked); }} />
-                            {g}
+                            {t(g)}
                         </label>
                         {#each SHOWN.filter((n) => n.group === g) as n (n.id)}
                             <div class="lab-panel__item">
                                 <label>
                                     <input type="checkbox" checked={!!labFlags[n.id]} onchange={(e) => setFlag(n.id, (e.currentTarget as HTMLInputElement).checked)} />
-                                    {n.title}{#if isNext && n.startOff}<em> · another way</em>{/if}
+                                    {t(n.title)}{#if isNext && n.startOff}<em> · another way</em>{/if}
                                 </label>
                                 <button type="button" class="lab-panel__more" onclick={() => (expanded[n.id] = !expanded[n.id])}>{expanded[n.id] ? '−' : '?'}</button>
                                 {#if expanded[n.id]}
-                                    <div class="lab-panel__note"><b>What:</b> {n.what}<br /><b>Why:</b> {n.why}</div>
+                                    <div class="lab-panel__note"><b>What:</b> {t(n.what)}<br /><b>Why:</b> {t(n.why)}</div>
                                 {/if}
                             </div>
                         {/each}
@@ -59,6 +59,7 @@
 {/if}
 
 <script lang="ts">
+    import { t } from '$lib/store/editor/words.svelte';
     import { isOwn } from './bar.svelte';
     import { NOTES } from './notes';
     import { isNext, lab, labEnabled, labFlags, labPanel, setFlag, setAll, SHOWN, studioPreset } from './flags.svelte';

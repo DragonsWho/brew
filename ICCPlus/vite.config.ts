@@ -1,11 +1,13 @@
 import { defineConfig } from 'vite'
 import { svelte } from '@sveltejs/vite-plugin-svelte'
 import { fileURLToPath, URL } from 'node:url'
+import { words } from '../tools/words/plugin.mjs'
 import legacy from '@vitejs/plugin-legacy'
 
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [
+    words(),
     svelte(),
     legacy({
       // The copy for old browsers is most of the build time: tools/verify.sh leaves it out, a release never does.

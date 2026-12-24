@@ -2,7 +2,7 @@
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <!-- svelte-ignore a11y_click_events_have_key_events -->
 <span bind:this={node} class="in-place-text" class:in-place={canEdit} class:tight={canEdit && !hasBlocks} class:light-text={isLight} class:ghost={(isGhost && !isMeant || isOffered) && isOn} class:offered={isOffered} contenteditable={isWriting} role={isWriting ? 'textbox' : undefined}
-    aria-label="{kind} {prop === 'title' ? 'title' : 'text'}" data-hint="{'objects' in item ? 'Row' : 'Choice'} {prop === 'title' ? 'title' : 'text'}"
+    data-prop={prop === 'title' ? 'title' : 'text'} aria-label={'objects' in item ? prop === 'title' ? 'Heading title' : 'Heading text' : prop === 'title' ? 'Choice title' : 'Choice text'} data-hint={'objects' in item ? prop === 'title' ? 'Row title' : 'Row text' : prop === 'title' ? 'Choice title' : 'Choice text'}
     title={!isOn || isWriting ? undefined : canEdit ? 'Double-click to write' : 'This text has HTML of its own: open the card for editing'}
     onclick={() => { if (canEdit && !item[prop] && (isOffered || !isTouch())) { start(); if (isOffered) cardEdit.open = rowEdit.open = undefined; } }} ondblclick={start} oninput={write} onblur={(e) => { if (!inTools(e.relatedTarget)) finish(); }} onkeydown={key} onpaste={paste} oncopy={copy} oncut={copy}></span>
 <svelte:window onpointerdowncapture={isWriting ? outside : undefined} />
@@ -23,7 +23,6 @@
     import { complain, writing } from './writing.svelte';
 
     let { item, prop, isOn }: { item: Choice | Row; prop: 'title' | 'text' | 'titleText'; isOn: boolean } = $props();
-    const kind = $derived('objects' in item ? 'Heading' : 'Choice');
     // In a game that was started here every empty title and text shows its place; the player sees nothing there. In older games
     // what is empty is meant so: the hint comes with the mouse.
     const isBlank = $derived(lab('new-page') && app.editorReadableIds && isOn && !item[prop]);
@@ -153,7 +152,7 @@
         }
         else if (e.key === 'Enter') {
             e.preventDefault();
-            const text = node.closest('[data-card], .row-header')?.querySelector('[aria-label$=" text"].in-place');
+            const text = node.closest('[data-card], .row-header')?.querySelector('.in-place[data-prop="text"]');
             if (prop === 'title' && !e.shiftKey && text) {
                 node.blur();
                 text.dispatchEvent(new Event('write'));

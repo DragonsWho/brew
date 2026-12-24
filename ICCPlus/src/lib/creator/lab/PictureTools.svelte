@@ -27,10 +27,11 @@
     {#if drag}<output style:left={drag.x + 'px'} style:top={drag.y + 'px'}>{drag.text}</output>{/if}
 {/if}
 {#if landing}
-    <div class="landing" style:left={landing.rect.x + 'px'} style:top={landing.rect.y + 'px'} style:width={landing.rect.width + 'px'} style:height={landing.rect.height + 'px'}><span>{landing.label}</span></div>
+    <div class="landing" style:left={landing.rect.x + 'px'} style:top={landing.rect.y + 'px'} style:width={landing.rect.width + 'px'} style:height={landing.rect.height + 'px'}><span>{t(landing.label)}</span></div>
 {/if}
 
 <script lang="ts">
+    import { t } from '$lib/store/editor/words.svelte';
     import { tick, untrack } from 'svelte';
     import { app, choiceMap } from '$core/store/state/app.svelte';
     import { snackbarVariables } from '$core/store/state/ui.svelte';
@@ -151,14 +152,14 @@
         if (!hasFile(e)) return;
         e.preventDefault(); // or the browser would open the file instead of the editor
         if (frame) {
-            landing = { item: frame.item, row: frame.row, rect: (pictureOf(frame.item) ?? frame.img).getBoundingClientRect(), label: 'This picture instead' };
+            landing = { item: frame.item, row: frame.row, rect: (pictureOf(frame.item) ?? frame.img).getBoundingClientRect(), label: t('This picture instead') };
             return;
         }
         const el = e.target as Element, card = el.closest<HTMLElement>('[data-card]'), section = el.closest<HTMLElement>('[data-place-row]');
         const home = card ? choiceMap.get(card.dataset.card!) : undefined, row = home?.row ?? app.rows[Number(section?.dataset.placeRow)];
         const item = home?.choice as Choice | undefined ?? row;
         const at = card ?? section?.querySelector('.row-header') ?? section;
-        landing = item && at && !row.isEditModeOn ? { item, row, rect: at.getBoundingClientRect(), label: card ? 'Picture of this card' : 'Picture of this row' } : undefined;
+        landing = item && at && !row.isEditModeOn ? { item, row, rect: at.getBoundingClientRect(), label: card ? t('Picture of this card') : t('Picture of this row') } : undefined;
     }
     async function receive(e: DragEvent) {
         if (!hasFile(e)) return;
@@ -179,7 +180,7 @@
         e.preventDefault();
         e.stopPropagation();
         if (!to) {
-            snackbarVariables.labelText = 'Point at a card, then Ctrl+V: the picture goes there.';
+            snackbarVariables.labelText = t('Point at a card, then Ctrl+V: the picture goes there.');
             snackbarVariables.isOpen = true;
             return;
         }

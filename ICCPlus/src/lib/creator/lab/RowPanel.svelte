@@ -13,12 +13,12 @@
         <div class="line" role="group" aria-label="Cards side by side">
             {#each [1, 2, 3, 4, 5, 6, 8] as n (n)}{@const value = WIDTHS[n - 1].value}<button aria-pressed={row.objectWidth === value} onclick={() => row.objectWidth = value}>{n}</button>{/each}
         </div>
-        {#if own}<small>{own} {own === 1 ? 'card has a width' : 'cards have widths'} of {own === 1 ? 'its' : 'their'} own.</small>{/if}
+        {#if own}<small>Cards with a width of their own: {own}.</small>{/if}
     </section>
     <section>
         <h4>The player takes</h4>
         <div class="line" role="group" aria-label="The player takes">
-            {#each [[0, 'Any number'], [1, '1'], [2, '2'], [3, '3']] as const as [n, name] (n)}<button aria-pressed={row.allowedChoices === n} style:flex={n ? 1 : 2.6} onclick={() => row.allowedChoices = n}>{name}</button>{/each}
+            {#each [[0, 'Any number'], [1, '1'], [2, '2'], [3, '3']] as const as [n, name] (n)}<button aria-pressed={row.allowedChoices === n} style:flex={n ? 1 : 2.6} onclick={() => row.allowedChoices = n}>{t(name)}</button>{/each}
             <input type="number" min="1" aria-label="At most" placeholder="…" value={row.allowedChoices > 3 ? row.allowedChoices : ''} oninput={(e) => row.allowedChoices = Math.max(0, Math.trunc(e.currentTarget.valueAsNumber || 0))} />
         </div>
         {#if row.allowedChoices === 1}<small>Another card takes the place of the first.</small>{/if}
@@ -50,6 +50,7 @@
 </SidePanel>
 
 <script lang="ts">
+    import { t } from '$lib/store/editor/words.svelte';
     import { app, objectWidths } from '$core/store/state/app.svelte';
     import type { Row } from '$core/store/types';
     import { rowName } from '$lib/store/editor/labels';
@@ -80,7 +81,7 @@
     }
     /** On the page, where the player will read it. */
     function writeIn(what: 'title' | 'text') {
-        const place = at.closest('[data-place-row]')?.querySelector(`.row-header [aria-label="Heading ${what}"]`);
+        const place = at.closest('[data-place-row]')?.querySelector(`.row-header .in-place-text[data-prop="${what}"]`);
         onclose();
         place?.dispatchEvent(new Event('write'));
     }

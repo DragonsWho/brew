@@ -11,6 +11,7 @@
 // What cannot be written stays as it is: `keep 1`. The engine knows nothing of this: the text is only another view of
 // the same requirements. Whatever is written the same as before keeps its object with all display settings.
 
+import { t } from './words.svelte';
 import { app, choiceMap, globalReqMap, groupMap, pointTypeMap, rowMap, variableMap, wordMap } from '$core/store/state/app.svelte';
 import { CHOICE, GROUP, NUMBER, POINT, ROW } from '$core/store/constants';
 import { plainText } from '$core/store/text/html';
@@ -171,7 +172,7 @@ function tokens(line: string) {
     while (line.slice(TOKEN.lastIndex).trim()) {
         const at = TOKEN.lastIndex;
         const match = TOKEN.exec(line);
-        if (!match) throw new RuleError(line.slice(at).trim().startsWith('"') ? 'A name is missing its closing "' : `Cannot read "${line.slice(at).trim().slice(0, 20)}"`);
+        if (!match) throw new RuleError(line.slice(at).trim().startsWith('"') ? t('A name is missing its closing "') : t('Cannot read "{}"', line.slice(at).trim().slice(0, 20)));
         const [, text, number, name, sign] = match;
         result.push(text !== undefined ? { kind: 'text', text } : number !== undefined ? { kind: 'number', text: number } : name !== undefined ? { kind: 'name', text: name } : { kind: 'sign', text: SIGNS[sign] ?? sign });
     }
@@ -179,7 +180,7 @@ function tokens(line: string) {
 }
 
 function negate(req: Requireds): Requireds {
-    if (req.requireds.length) throw new RuleError('"not" cannot stand before an "if"');
+    if (req.requireds.length) throw new RuleError(t('"not" cannot stand before an "if"'));
     if (COMPARE[req.operator ?? '']) return { ...req, operator: OPPOSITE[req.operator!] };
     if (req.type === 'or') return { ...req, required: !req.required, orNum: req.orRequireds!.length - (req.orNum ?? 1) + 1 };
     return { ...req, required: !req.required };
@@ -191,13 +192,13 @@ function parser(line: string, names: Names) {
     let at = 0;
     const is = (text: string, ahead = 0) => list[at + ahead]?.kind !== 'text' && list[at + ahead]?.text.toLowerCase() === text;
     const skip = (text: string) => is(text) && !!++at;
-    const need = (text: string) => { if (!skip(text)) throw new RuleError(list[at] ? `"${text}" is missing before "${list[at].text}"` : `"${text}" is missing at the end`); };
+    const need = (text: string) => { if (!skip(text)) throw new RuleError(list[at] ? t('"{}" is missing before "{}"', text, list[at].text) : t('"{}" is missing at the end', text)); };
     function name(kind: Kind) {
         const token = list[at];
-        if (!token || token.kind === 'sign') throw new RuleError(`The name of a ${NAMED[kind]} is missing`);
+        if (!token || token.kind === 'sign') throw new RuleError(t('The name of a {} is missing', t(NAMED[kind])));
         const ids = names.find(kind, token.text);
-        if (!ids.length) throw new RuleError(`There is no ${NAMED[kind]} "${token.text}"`);
-        if (ids.length > 1) throw new RuleError(`${ids.length} have the name "${token.text}". Use an id: ${ids.slice(0, 3).join(', ')}`);
+        if (!ids.length) throw new RuleError(t('There is no {} "{}"', t(NAMED[kind]), token.text));
+        if (ids.length > 1) throw new RuleError(t('{} have the name "{}". Use an id: {}', ids.length, token.text, ids.slice(0, 3).join(', ')));
         at++;
         return ids[0];
     }
@@ -214,7 +215,7 @@ function parser(line: string, names: Names) {
             if (is(')')) return;
             do {
                 const next = skip('row') ? 'row' : skip('group') ? 'group' : kind ?? (names.find('row', list[at]?.text ?? '').length ? 'row' : 'group');
-                if (kind && next !== kind) throw new RuleError('Rows and groups cannot be counted together: use two taken(…)');
+                if (kind && next !== kind) throw new RuleError(t('Rows and groups cannot be counted together: use two taken(…)'));
                 targets.push(name(kind = next));
             } while (skip(','));
         });
@@ -226,7 +227,7 @@ function parser(line: string, names: Names) {
         if (is('taken') && is('(', 1)) {
             at++;
             const { kind, targets } = places();
-            if (!kind) throw new RuleError('taken() of the whole game can only stand on the left');
+            if (!kind) throw new RuleError(t('taken() of the whole game can only stand on the left'));
             return { type: 'id', cmpType: kind === 'row' ? ROW : GROUP, selTargets: targets };
         }
         return { type: 'id', cmpType: POINT, id: name('point') };
@@ -234,11 +235,11 @@ function parser(line: string, names: Names) {
     const signHere = () => list[at]?.kind === 'sign' ? codeOf(COMPARE, list[at].text) : undefined;
     function compared(left: Partial<Requireds> & { type: string }) {
         const operator = signHere();
-        if (!operator) throw new RuleError('Compare it with a number: >=, <=, =, <, >');
+        if (!operator) throw new RuleError(t('Compare it with a number: >=, <=, =, <, >'));
         at++;
         const minus = skip('-');
         const first = value();
-        if (minus && first.cmpType !== NUMBER) throw new RuleError('Write 0 - … instead of a minus in front');
+        if (minus && first.cmpType !== NUMBER) throw new RuleError(t('Write 0 - … instead of a minus in front'));
         const req = newRequirement(left.type, { ...left, operator, cmpType: first.cmpType });
         if (first.cmpType === NUMBER) req.reqPoints = minus ? -first.points! : first.points!;
         else if (first.cmpType === POINT) req.reqId1 = first.id!;
@@ -275,12 +276,12 @@ function parser(line: string, names: Names) {
                 if (!skip('!=')) need('=');
                 const orRequired: { req: string }[] = [];
                 do {
-                    if (list[at]?.kind !== 'text') throw new RuleError('Put the text of the word in "quotes"');
+                    if (list[at]?.kind !== 'text') throw new RuleError(t('Put the text of the word in "quotes"'));
                     orRequired.push({ req: list[at++].text });
                 } while (list[at + 1]?.kind === 'text' && !names.find('choice', list[at + 1].text).length && skip('or'));
                 return newRequirement('word', { reqId, required, orRequired });
             }
-            throw new RuleError(`"${list[at].text}(…)" is unknown: shared, uses, taken, word`);
+            throw new RuleError(t('"{}(…)" is unknown: shared, uses, taken, word', list[at].text));
         }
         at++;
         const isCompared = signHere();
@@ -312,7 +313,7 @@ function parser(line: string, names: Names) {
         }
         let result = both();
         if (is('or')) result = [either(result)];
-        if (at < list.length) throw new RuleError(`"${list[at].text}" is not expected here`);
+        if (at < list.length) throw new RuleError(t('"{}" is not expected here', list[at].text));
         for (const req of result) req.requireds = copy(when);
         return result;
     };
@@ -337,7 +338,7 @@ export function readRules(text: string, old: Requireds[] = [], kept: Requireds[]
             const keep = /^keep (\d+)$/i.exec(trimmed);
             if (keep) {
                 const req = kept[Number(keep[1]) - 1];
-                if (!req) throw new RuleError(`There is no ${trimmed}`);
+                if (!req) throw new RuleError(t('There is no {}', trimmed));
                 return [req];
             }
             const formula = /^formula\s+(.+)$/i.exec(trimmed);

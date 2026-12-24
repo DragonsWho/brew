@@ -4,7 +4,7 @@
         <div class="fields">{#each inside as field (field.key + field.kind + field.under)}{@render one(field)}{/each}</div>
     {:else}
         <details class="fields" open={!!wish || isOpen.has(name)} ontoggle={(e) => { if (wish) return; if (e.currentTarget.open) isOpen.add(name); else isOpen.delete(name); }}>
-            <summary>{name}{#if count}<b title="Set here">{count}</b>{/if}</summary>
+            <summary>{t(name)}{#if count}<b title="Set here">{count}</b>{/if}</summary>
             {#each inside as field (field.key + field.kind + field.under)}{@render one(field)}{/each}
         </details>
     {/if}
@@ -17,11 +17,11 @@
     {@const isShut = !!field.lock && !!isTaken}
     <div class="field is-{field.kind ?? 'check'}" style:--deep={depthOf(field)}>
         {#if !field.kind}
-            <label><input type="checkbox" disabled={isShut} checked={!!value} onchange={(e) => check(field, e.currentTarget.checked)} /><span>{field.name}</span></label>
+            <label><input type="checkbox" disabled={isShut} checked={!!value} onchange={(e) => check(field, e.currentTarget.checked)} /><span>{t(field.name)}</span></label>
         {:else}
-            <label for={id}>{field.name}</label>
+            <label for={id}>{t(field.name)}</label>
             {#if field.kind === 'number'}
-                <span class="number"><input {id} type="number" step="any" min={field.min} disabled={isShut} value={value} oninput={(e) => { const n = e.currentTarget.valueAsNumber; if (!Number.isNaN(n)) put(field, Math.max(field.min ?? -Infinity, n)); }} />{field.unit ?? ''}</span>
+                <span class="number"><input {id} type="number" step="any" min={field.min} disabled={isShut} value={value} oninput={(e) => { const n = e.currentTarget.valueAsNumber; if (!Number.isNaN(n)) put(field, Math.max(field.min ?? -Infinity, n)); }} />{t(field.unit ?? '')}</span>
             {:else if field.kind === 'text'}
                 <input {id} disabled={isShut} value={value ?? ''} oninput={(e) => put(field, e.currentTarget.value)} />
             {:else if field.kind === 'long' || field.kind === 'code'}
@@ -31,7 +31,7 @@
                 {@const at = options.findIndex((option) => option.value === value)}
                 <select {id} disabled={isShut} value={at} onchange={(e) => put(field, options[Number(e.currentTarget.value)]?.value ?? '')}>
                     {#if field.kind === 'one' || at < 0}<option value={-1}>{value && at < 0 ? value : 'None'}</option>{/if}
-                    {#each options as option, i (i)}<option value={i}>{option.text}</option>{/each}
+                    {#each options as option, i (i)}<option value={i}>{t(option.text)}</option>{/each}
                 </select>
             {:else if field.kind === 'many'}
                 {@const options = field.options!()}
@@ -40,12 +40,12 @@
                     {#each chosen as item (item)}<span class="chip">{options.find((option) => option.value === item)?.text ?? item}<button disabled={isShut} aria-label="Remove" onclick={() => put(field, chosen.filter((other) => other !== item))}>×</button></span>{/each}
                     <select {id} disabled={isShut} value="" onchange={(e) => { put(field, [...chosen, e.currentTarget.value]); e.currentTarget.value = ''; }}>
                         <option value="" hidden>+ Add</option>
-                        {#each options.filter((option) => !chosen.includes(option.value)) as option (option.value)}<option value={option.value}>{option.text}</option>{/each}
+                        {#each options.filter((option) => !chosen.includes(option.value)) as option (option.value)}<option value={option.value}>{t(option.text)}</option>{/each}
                     </select>
                 </span>
             {:else if field.kind === 'color'}
-                <button {id} class="swatch" disabled={isShut} style:--swatch={value} aria-label="{field.name}: {value}" aria-expanded={picking === field.key} onclick={() => picking = picking === field.key ? '' : field.key}></button>
-                {#if picking === field.key}<div class="whole"><ColorPick value={String(value).slice(0, 7)} label={field.name} hues={huesOf(recipe())} onpick={(hex) => put(field, hex + String(value).slice(7))} /></div>{/if}
+                <button {id} class="swatch" disabled={isShut} style:--swatch={value} aria-label="{t(field.name)}: {value}" aria-expanded={picking === field.key} onclick={() => picking = picking === field.key ? '' : field.key}></button>
+                {#if picking === field.key}<div class="whole"><ColorPick value={String(value).slice(0, 7)} label={t(field.name)} hues={huesOf(recipe())} onpick={(hex) => put(field, hex + String(value).slice(7))} /></div>{/if}
             {:else if field.kind === 'picture'}
                 <span class="number">
                     <label class="file">{#if value}<img src={value} alt="" />Change{:else}Choose{/if}<input {id} type="file" accept="image/*" disabled={isShut} onchange={(e) => { void take(field, e.currentTarget.files?.[0]); e.currentTarget.value = ''; }} /></label>
@@ -53,11 +53,12 @@
                 </span>
             {/if}
         {/if}
-        {#if field.help}<small>{field.help}</small>{/if}
+        {#if field.help}<small>{t(field.help)}</small>{/if}
     </div>
 {/snippet}
 
 <script lang="ts">
+    import { t } from '$lib/store/editor/words.svelte';
     import { untrack } from 'svelte';
     import { SvelteSet } from 'svelte/reactivity';
     import { huesOf, recipe } from '$lib/store/editor/palette';
@@ -84,7 +85,7 @@
     /** The ones that belong to what is found come along, and so do those above it. */
     const has = (field: Field): boolean => {
         if (!wish) return true;
-        const says = (one: Field) => `${one.name} ${one.group} ${one.help ?? ''} ${one.key}`.toLowerCase().includes(wish);
+        const says = (one: Field) => `${one.name} ${one.group} ${one.help ?? ''} ${t(one.name)} ${t(one.group ?? '')} ${t(one.help ?? '')} ${one.key}`.toLowerCase().includes(wish);
         for (let at: Field | undefined = field; at; at = at.under ? parentOf(at) : undefined) if (says(at)) return true;
         return fields.some((other) => other.under === field.key && says(other));
     };

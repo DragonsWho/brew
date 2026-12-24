@@ -8,7 +8,7 @@
         <input {@attach (el) => el.focus()} type="search" role="combobox" aria-expanded="true" aria-controls="find-hits" aria-label="Find a section, a card or a tool" placeholder="Find a section, a card or a tool…" bind:value={query} oninput={() => at = 0} onkeydown={keys} />
         <div class="hits" id="find-hits" role="listbox" bind:this={list}>
             {#each hits as hit, i (hit.key)}
-                {#if i === 0 || hits[i - 1].kind !== hit.kind}<h3>{hit.kind}</h3>{/if}
+                {#if i === 0 || hits[i - 1].kind !== hit.kind}<h3>{t(hit.kind)}</h3>{/if}
                 <button role="option" aria-selected={i === at} onpointermove={() => at = i} onclick={() => take(hit)}>
                     {#if hit.path}<svg viewBox="0 0 24 24" aria-hidden="true"><path d={hit.path}/></svg>{/if}<span>{hit.name}</span>{#if hit.more}<small>{hit.more}</small>{/if}
                 </button>
@@ -18,6 +18,7 @@
 {/if}
 
 <script lang="ts">
+    import { many, t } from '$lib/store/editor/words.svelte';
     import { app } from '$core/store/state/app.svelte';
     import { redo, undo } from '$lib/store/editor/history.svelte';
     import { rowName } from '$lib/store/editor/labels';
@@ -29,13 +30,13 @@
     type Line = { key: string; kind: string; name: string; more?: string; path?: string; run: () => void };
     let query = $state(''), at = $state(0), list = $state<HTMLElement>();
 
-    const panel = (id: Exclude<Panel, 'arrange'>): Line => ({ key: id, kind: 'Tools', name: TOOLS[id].label && id !== 'look' ? TOOLS[id].label : TOOLS[id].name, more: TOOLS[id].what, path: TOOLS[id].path, run: () => show(id) });
-    const tool = (id: string, name: string, run: () => void): Line => ({ key: id, kind: 'Tools', name, path: TOOLS[id].path, run });
-    const LINES = [panel('look'), panel('lists'), panel('check'), panel('save'), panel('settings'), tool('play', 'Play as a reader', () => onplay()), tool('row', 'New section', () => onnew()), tool('undo', 'Undo', undo), tool('redo', 'Redo', redo)];
+    const panel = (id: Exclude<Panel, 'arrange'>): Line => ({ key: id, kind: 'Tools', name: t(TOOLS[id].label && id !== 'look' ? TOOLS[id].label! : TOOLS[id].name), more: t(TOOLS[id].what), path: TOOLS[id].path, run: () => show(id) });
+    const tool = (id: string, name: string, run: () => void): Line => ({ key: id, kind: 'Tools', name: t(name), path: TOOLS[id].path, run });
+    const LINES = $derived([panel('look'), panel('lists'), panel('check'), panel('save'), panel('settings'), tool('play', 'Play as a reader', () => onplay()), tool('row', 'New section', () => onnew()), tool('undo', 'Undo', undo), tool('redo', 'Redo', redo)]);
     const hits = $derived.by((): Line[] => {
         if (!shell.isFinding) return [];
         const wish = query.trim().toLowerCase();
-        const sections = app.rows.map((row): Line => ({ key: 'row ' + row.id, kind: 'Sections', name: rowName(row), more: `${row.objects.length} ${row.objects.length === 1 ? 'card' : 'cards'}`, run: () => goTo(row.id) }));
+        const sections = app.rows.map((row): Line => ({ key: 'row ' + row.id, kind: 'Sections', name: rowName(row), more: `${row.objects.length} ${many(row.objects.length, 'card', 'cards')}`, run: () => goTo(row.id) }));
         if (!wish) return [...LINES, ...sections];
         const found = findPlaces(wish).slice(0, 40).map(({ id, name, where, isRow }): Line => ({ key: (isRow ? 'row ' : 'card ') + id, kind: isRow ? 'Sections' : 'Cards', name, more: where, run: () => goTo(id) }));
         // A kind at a time, or its heading would come twice.

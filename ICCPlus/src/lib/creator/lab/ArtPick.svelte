@@ -1,9 +1,9 @@
 <!-- Which drawing: one of the ready ones, a sign or an emoji, a picture of one's own. `value` with several: each click adds or takes one. -->
-<div class="arts" role="group" aria-label={label}>
+<div class="arts" role="group" aria-label={t(label)}>
     {#if none}<button aria-pressed={!value} onclick={() => onpick('')}>None</button>{/if}
     {#each own as art (art)}<button aria-label="Your own" aria-pressed="true" title={several ? 'Take it off' : 'Your own'} onclick={() => { if (several) onpick(art); }}><img alt="" src={isOwnPicture(art) ? art : signOf(art)} /></button>{/each}
     {#each [...more, ...Object.keys(ARTS)] as name (name)}
-        <button aria-label={name} title={name} aria-pressed={list.includes(name)} onclick={() => onpick(name)}><img alt="" src={sheet[name] ?? blockOf(name)} loading="lazy" /></button>
+        <button aria-label={t(name)} title={t(name)} aria-pressed={list.includes(name)} onclick={() => onpick(name)}><img alt="" src={sheet[name] ?? blockOf(name)} loading="lazy" /></button>
     {/each}
 </div>
 <div class="own"><input type="text" maxlength="8" aria-label="A sign or an emoji" placeholder="Or type: ★ 💖 Aa" oninput={several ? undefined : live} onchange={typed} />
@@ -25,6 +25,7 @@
     const signOf = (art: string) => asImage(artOf(art, GREY));
 </script>
 <script lang="ts">
+    import { t } from '$lib/store/editor/words.svelte';
     import { shrink } from './shrink';
 
     let { label = 'Drawings', value, more = [], none = false, onpick }: { label?: string; value: string | string[] | undefined; /** Names beside the drawings: patterns. */ more?: readonly string[]; none?: boolean; onpick: (art: string) => void } = $props();
