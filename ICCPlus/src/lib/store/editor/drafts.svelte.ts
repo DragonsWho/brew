@@ -9,6 +9,8 @@ import { initializeApp } from '$core/store/format/load';
 import { getSelectedObjectId } from '$core/store/text/labels';
 import { compatSlot, compatSource, projectForSlot, resumeCompat } from '$lib/compat/session.svelte';
 import { readable } from './color';
+import { hasOwnTitle, STOCK_TITLE } from '$core/loader/config';
+import { plainText } from '$core/store/text/html';
 import { rowName } from './labels';
 import { beginVisit, dropVersions, keepVersion, oldState } from './versions';
 import { isKey } from '$lib/creator/lab/keys.svelte';
@@ -44,9 +46,10 @@ async function takeOldStates() {
     }
 }
 
-const STOCK_TITLE = 'CYOA Plus 2';
 /** What the author would call this game. */
-export const gameName = () => app.viewerConfig?.title && app.viewerConfig.title !== STOCK_TITLE ? app.viewerConfig.title : app.rows.length ? rowName(app.rows[0]) : t('Untitled');
+export const gameName = () => hasOwnTitle(app.viewerConfig?.title) ? app.viewerConfig.title : app.rows.length ? rowName(app.rows[0]) : t('Untitled');
+/** The name on the tab of the browser: the author's own, else the first heading of the game. */
+export const tabTitle = () => hasOwnTitle(app.viewerConfig?.title) ? app.viewerConfig.title.trim() : plainText(app.rows[0]?.title ?? '').trim() || STOCK_TITLE;
 
 /** Page, card and a title that can be read on it, whatever pictures stand between them in the game. */
 function colorsOf() {

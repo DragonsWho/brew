@@ -80,7 +80,7 @@
                         </div>
                         <div class="col-lg-8 gy-2">
                             <Textfield bind:value={app.viewerConfig.title} onchange={() => {
-                                if (app.viewerConfig.title === '') app.viewerConfig.title = 'CYOA Plus 2';
+                                if (app.viewerConfig.title === '') app.viewerConfig.title = STOCK_TITLE;
                             }} label="Tab Title" variant="filled" />
                             This text appears in browser tabs and search results.
                         </div>
@@ -130,6 +130,7 @@
     import Textfield from '$core/custom/textfield/Textfield.svelte';
     import Select, { Option } from '$core/custom/select/index';
     import { app } from '$core/store/state/app.svelte';
+    import { STOCK_TITLE } from '$core/loader/config';
     import { textFonts } from '$lib/store/editor/state.svelte';
 
     let { open, onclose }: { open: boolean; onclose: () => void; } = $props();

@@ -985,6 +985,7 @@ export type DefaultSettings = {
 export type ViewerConfig = {
     title: string,
     favicon: string,
+    /** Which drawing (core/loader/styles.ts), 'ring' for the one of ICC; missing: see loaderOf(). */ loadingStyle?: string,
     loadingType: string,
     loadingBgColor: string,
     loadingBgImage: string,

@@ -104,7 +104,7 @@ export function makeDefaultApp(): App {
         minimizeTemplate: true,
         hideRowMenu: false,
         viewerConfig: {
-            title: 'CYOA Plus 2',
+            title: 'CYOA Brew',
             favicon: '',
             loadingType: 'ind1',
             loadingBgColor: '#232428',

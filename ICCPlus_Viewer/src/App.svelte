@@ -14,12 +14,13 @@
     import { initializeApp } from '$core/store/format/load';
     import { snackbarVariables } from '$core/store/state/ui.svelte';
     import { isMediaSupport } from '$core/store/export/image';
+    import { loadingScreen } from '$core/loader/progress';
     import { onDestroy, onMount } from 'svelte';
 
     let boxEl: HTMLElement | null;
     let indicatorEl: HTMLElement | null;
     let sizeEl: HTMLElement | null;
-    let defaultText: string = '<div>Loading</div>';
+    let screen = loadingScreen(null, 0);
     let snackbar: Snackbar;
 
     $effect(() => {
@@ -81,7 +82,7 @@
             } catch (error) {
                 console.error(error);
             } finally {
-                if (indicatorEl) indicatorEl.innerHTML = `<div>Images</div><div>${i} / ${urls.length}</div>`;
+                screen.showImages(i, urls.length);
             }
         }
     }
@@ -111,11 +112,7 @@
 		sizeEl = document.getElementById('projectSize');
         indicatorEl = document.getElementById('indicator');
         const totalSize = sizeEl ? parseInt(sizeEl.innerHTML) : 0;
-        const indType = indicatorEl ? indicatorEl.className : '';
-
-        if (indicatorEl) {
-            defaultText = indicatorEl.innerHTML;
-        }
+        screen = loadingScreen(indicatorEl, totalSize);
 
         if (boxEl) {
             boxEl.style.pointerEvents = 'none';
@@ -137,15 +134,7 @@
                         receivedLength += value.length;
                         data += decoder.decode(value, { stream: true });
 
-                        if (indicatorEl) {
-                            if (indType === 'ind2' && totalSize > 0) {
-                                indicatorEl.innerHTML = `${defaultText}<div>${(receivedLength / totalSize * 100).toFixed(1)} %</div>`;
-                            } else if (indType === 'ind3' && totalSize > 0) {
-                                indicatorEl.innerHTML = `${defaultText}<div>${(receivedLength / 1e6).toFixed(1)}/${(totalSize / 1e6).toFixed(1)} MB</div>`
-                            } else {
-                                indicatorEl.innerHTML = `${defaultText}<div>${(receivedLength / 1e6).toFixed(1)} MB</div>`;
-                            }
-                        }
+                        screen.show(receivedLength);
                     }
 
                     if (boxEl) {
@@ -156,6 +145,7 @@
                     const parsed = AppSchema.safeParse(cleanedData);
                     
                     if (parsed.success) {
+                        screen.finish();
                         await initializeApp(parsed.data);
                         if (app.preloadExternalImages && externalImages.size > 0) {
                             await loadImagesSequentially(externalImages);
@@ -188,6 +178,7 @@
                     boxEl.style.height = '0';
                 }
                 const json = JSON.parse(JSON.stringify(app));
+                screen.finish();
                 await initializeApp(json);
                 if (app.preloadExternalImages && externalImages.size > 0) {
                     await loadImagesSequentially(externalImages);
@@ -213,17 +204,7 @@
             const xhr = new XMLHttpRequest();
             xhr.open('GET', 'project.json', true);
 
-			xhr.onprogress = (e) => {
-                if (indicatorEl) {
-                    if (indType === 'ind2' && totalSize > 0) {
-                        indicatorEl.innerHTML = `${defaultText}<div>${(e.loaded / totalSize * 100).toFixed(1)} %</div>`;
-                    } else if (indType === 'ind3' && totalSize > 0) {
-                        indicatorEl.innerHTML = `${defaultText}<div>${(e.loaded / 1e6).toFixed(1)}/${(totalSize / 1e6).toFixed(1)} MB</div>`;
-                    } else {
-                        indicatorEl.innerHTML = `${defaultText}<div>${(e.loaded / 1e6).toFixed(1)} MB</div>`;
-                    }
-                }
-			};
+			xhr.onprogress = (e) => screen.show(e.loaded);
 
 			xhr.onload = async () => {
                 if (boxEl) {
@@ -231,6 +212,7 @@
                 }
 				if (xhr.status === 200) {
 					const json = JSON.parse(xhr.responseText);
+					screen.finish();
 					await initializeApp(json);
 
 					if (app.preloadExternalImages && app.externalImages.size > 0) {
@@ -238,6 +220,7 @@
 					}
 				} else {
                     const json = JSON.parse(JSON.stringify(app));
+					screen.finish();
 					await initializeApp(json);
 				}
 				setTimeout(() => {

@@ -282,3 +282,6 @@ The test uses a fresh browser context and a generated example. It needs no catal
     - Ctrl while a card or a row is dragged: a copy. `PageKeys.svelte`: Ctrl+C / X / V by the events of the browser (or the author's own keys), the red bin while Shift is held.
     - `one-price`: points dropped on a card that has a price in them open that price (`price.look`).
 59. The keys: `lab/keys.svelte.ts` is the list, `Keys.svelte` changes them (Arrange), kept in `brew-keys`. A new one is a line in `DEEDS` and `START`, and `isKey(e, id)` where it is heard.
+60. The loading screen (`LoaderPanel.svelte`, from Save and Settings): ten drawings in `core/loader/styles.ts`, one table for the export, the preview and the viewer's build. A drawing knows one number, `--part`
+    (0 to 1), set by `core/loader/progress.ts` in the viewer; a new one is an entry in `LOADERS`. `loaderOf()` says which one a game has: `viewerConfig.loadingStyle`, and where nobody has touched the fields of ICC,
+    `FIRST_LOADER`. A ring its author has colored stays that ring. The tab of the browser: `tabTitle()`, the author's title or the first heading. Test: `tools/difftest/loader.mjs`.

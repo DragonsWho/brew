@@ -79,7 +79,8 @@
             {/if}
             <button class={hasAccounts ? 'wide' : 'main'} disabled={!!step || !!publishing.step} onclick={publish}>{step || 'Make the web page (.zip)'}</button>
             {#if step}<div class="bar"><div style:width="{part * 100}%"></div></div>{/if}
-            <p>{hasAccounts ? 'The .zip is for any other host.' : 'Upload it to cyoa.cafe or any other host.'} <button class="link" onclick={() => dialog = 'page'}>Title and loading screen</button></p>
+            <p>{hasAccounts ? 'The .zip is for any other host.' : 'Upload it to cyoa.cafe or any other host.'}</p>
+            {#if !compatSource.value}<button class="wide" onclick={() => dialog = 'page'}>Loading screen and tab</button>{/if}
         {/if}
 
         <details class="more">
@@ -90,7 +91,7 @@
         </details>
     </div>
 </SideDrawer>
-{#if dialog === 'page'}<AppViewerConfig open={true} onclose={() => dialog = ''} />
+{#if dialog === 'page'}<LoaderPanel onclose={() => dialog = ''} />
 {:else if dialog === 'slots'}<AppSaveLoad open={true} onclose={() => dialog = ''} />{/if}
 
 <script lang="ts">
@@ -107,8 +108,8 @@
     import { publishedAs, publishing, publishOnCafe } from '$lib/store/editor/publish.svelte';
     import { pictureBytes } from '$lib/store/editor/lighten';
     import AppSaveLoad from '../AppSaveLoad.svelte';
-    import AppViewerConfig from '../AppViewerConfig.svelte';
     import { lab } from './flags.svelte';
+    import LoaderPanel from './LoaderPanel.svelte';
     import OpenFromCafe from './OpenFromCafe.svelte';
     import { showCard } from './rule.svelte';
     import SideDrawer from './SideDrawer.svelte';

@@ -1,5 +1,5 @@
 <!-- A panel at the side of the page: the game stays where it is, narrower, and shows every change. -->
-<svelte:window onkeydown={(e) => { if (e.key === 'Escape' && !e.defaultPrevented && !document.querySelector('.mdc-dialog--open, .aim, .veil, .side-panel, .price-editor, .point-editor, .rule-editor')) (onback ?? onclose)(); }} />
+<svelte:window onkeydown={(e) => { if (e.key === 'Escape' && !e.defaultPrevented && (isOver || !document.querySelector('.drawer.over')) && !document.querySelector('.mdc-dialog--open, .aim, .veil, .side-panel, .price-editor, .point-editor, .rule-editor')) (onback ?? onclose)(); }} />
 <svelte:element this={'style'}>{roomFor(widthOf(width), side)}</svelte:element>
 <aside bind:this={node} class="drawer studio-main" class:tall={shell.isTall} class:left={side === 'left'} class:top={side === 'top'} class:over={isOver} aria-label={label ?? title} style:--width="{widthOf(width)}px">
     <button class="pull" aria-label={shell.isTall ? 'Lower' : 'Higher'} aria-expanded={shell.isTall} onpointerdown={(e) => from = e.clientY} onpointerup={(e) => { if (Math.abs(e.clientY - from) > 20) { shell.isTall = e.clientY < from; isPulled = true; } }} onclick={() => { if (!isPulled) shell.isTall = !shell.isTall; isPulled = false; }}><i></i></button>

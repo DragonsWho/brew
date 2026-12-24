@@ -6,6 +6,7 @@
         {#if !query.trim()}
             <Language />
             <button class="wide" onclick={() => { onclose(); paint.on = true; }}>Colors and fonts are in the look of the game</button>
+            {#if !compatSource.value}<button class="wide" onclick={() => isLoader = true}>Loading screen and tab</button>{/if}
             <details bind:open={isMore}>
                 <summary>Advanced</summary>
                 {#if isMore}
@@ -36,6 +37,7 @@
         {/if}
     </div>
 </SideDrawer>
+{#if isLoader}<LoaderPanel onclose={() => isLoader = false} />{/if}
 
 <script lang="ts">
     import { t } from '$lib/store/editor/words.svelte';
@@ -49,12 +51,13 @@
     import { GAME, GAME_MORE } from './fields';
     import Language from './Language.svelte';
     import Fields from './Fields.svelte';
+    import LoaderPanel from './LoaderPanel.svelte';
     import { paint } from './paint.svelte';
     import SideDrawer from './SideDrawer.svelte';
 
     let { onclose }: { onclose: () => void } = $props();
     let query = $state(''), done = $state('');
-    let isMore = $state(false), isSure = $state(false);
+    let isMore = $state(false), isSure = $state(false), isLoader = $state(false);
     const ownLooks = $derived([...app.rows, ...app.backpack].flatMap((row) => [row, ...row.objects]).filter((item) => item.isPrivateStyling));
     let later: ReturnType<typeof setTimeout>;
     function readable() {

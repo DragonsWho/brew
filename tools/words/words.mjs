@@ -20,7 +20,9 @@ const isText = (s) => !/^M[\d. -]+[a-zA-Z\d]/.test(s) && !/^Ctrl\+/.test(s) && (
 // Words made of the names in the code, and the few a rule above does not see.
 const ALSO = `variable|settings|parts|place|look|price|requirement|dialogue|picture|text|points|groups|words|variables|sounds|look of the game|shared requirements|row|card|group|word|point|id|times|sec|ms|usual|small|large|more than|at least|exactly|at most|less than|not|Undone|Redone|Any of|All of|None of|Snow|Rain|Petals|Leaves|Sparks|Fireflies|Bubbles|Stars|Fog|scene|Coins|Karma|Cost:|Gain:|Required:|Incompatible with:| or `.split('|').concat(
     ['Fill', 'Border', 'Border of the picture', 'Title', 'Text', 'Prices and requirements', 'Titles of parts', 'Texts of parts'].map((name) => `${name}: another color`));
-const LISTS = [['creator/lab/LoosePanel.svelte'], ['creator/lab/TextTools.svelte'], ['creator/lab/Strips.svelte'], ['creator/lab/Pieces.svelte'], ['creator/lab/Skins.svelte'], ['store/editor/skin.ts'], ['store/editor/pieces.ts'], ['store/editor/strips.ts'], ['store/editor/loose.ts'], ['store/editor/deeds.ts'], ['store/editor/text-styles.ts', 'store/editor/palette.ts']].map(([x]) => x);
+/** The one table outside of the editor. */
+const LOADERS = '../../../core/loader/styles.ts';
+const LISTS = [[LOADERS], ['creator/lab/LoosePanel.svelte'], ['creator/lab/TextTools.svelte'], ['creator/lab/Strips.svelte'], ['creator/lab/Pieces.svelte'], ['creator/lab/Skins.svelte'], ['store/editor/skin.ts'], ['store/editor/pieces.ts'], ['store/editor/strips.ts'], ['store/editor/loose.ts'], ['store/editor/deeds.ts'], ['store/editor/text-styles.ts', 'store/editor/palette.ts']].map(([x]) => x);
 
 // Windows that are only there with ?classic or wait to be deleted.
 const OLD = /\/(StudioNav|StartCard|AskLogic|FormDrawer|RowHeading|DesignHint|CopyTask|LookSheet|TemplatePre\w*)\.svelte$/;
@@ -42,7 +44,7 @@ function inMarkup(code, found) {
 
 export function collect(id = '') {
     const found = new Set(ALSO), counted = new Map();
-    const files = ['creator', 'creator/lab', 'store/editor'].flatMap((dir) => fs.readdirSync(path.join(SRC, dir)).filter((x) => /\.(svelte|ts)$/.test(x)).map((x) => `${dir}/${x}`));
+    const files = ['creator', 'creator/lab', 'store/editor'].flatMap((dir) => fs.readdirSync(path.join(SRC, dir)).filter((x) => /\.(svelte|ts)$/.test(x)).map((x) => `${dir}/${x}`)).concat(LOADERS);
     for (const file of files) {
         if (OLD.test(file) || (/\/(notes\.ts|LabPanel\.svelte)$/.test(file) && !HAS_LAB.includes(id))) continue;
         const code = fs.readFileSync(path.join(SRC, file), 'utf8');
@@ -61,7 +63,7 @@ export function collect(id = '') {
                 if (WHOLE.test(file) && ts.isStringLiteralLike(node) && isText(node.text)) found.add(node.text);
                 if (ts.isStringLiteralLike(node) && isTable && isText(node.text)) {
                     const parent = node.parent, isNamed = ts.isPropertyAssignment(parent) && parent.initializer === node;
-                    if (isNamed ? PROPS.includes(parent.name.getText()) || inList : inList && (ts.isArrayLiteralExpression(parent) || ts.isVariableDeclaration(parent))) found.add(node.text);
+                    if (isNamed ? PROPS.includes(parent.name.getText()) || inList && file !== LOADERS : inList && (ts.isArrayLiteralExpression(parent) || ts.isVariableDeclaration(parent))) found.add(node.text);
                 }
                 // 'dots' in a list is shown as Dots.
                 if (LISTS.includes(file) && ts.isStringLiteralLike(node) && ts.isArrayLiteralExpression(node.parent) && /^[a-z]{3,}( [a-z]+)*$/.test(node.text)) found.add(node.text[0].toUpperCase() + node.text.slice(1));

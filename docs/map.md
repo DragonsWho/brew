@@ -79,6 +79,9 @@ editor's canvas; `Toggle` = one yes/no option.
 `AppPointBar`, `AppBuildForm`, `ViewSelectDialog`. DOM hooks used by tests: `.choice-<id>`,
 `.choice-selected/-unselected`, `.choice-enabled/-disabled`, `.addon-<id>`, `.pointBar`, `.row-<id>`.
 
+## Loading screen
+`core/loader/`: `styles.ts` (the drawings), `config.ts` (which one a game has, written into the page by the export), `progress.ts` (what it shows while the project comes). `ICCPlus_Viewer/build-loader.js` puts the first one into the built viewer.
+
 ## Viewer chrome
 `core/viewer/`: `AppSaveLoad` (build saves), `DlgBackpack`, `AppRow`, `AppObject`, `AppSearchForm`, `DlgCommon`.
 Per app (`src/lib/viewer/`): `ViewerMain` (point bar, menu, music; the editor's has a top bar with back /

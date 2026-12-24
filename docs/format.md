@@ -160,8 +160,9 @@ TS types: `ViewerConfig`.
 
 | field | type | default | first release | used by (games) | edited in (dialog › label) | meaning |
 |---|---|---|---|---|---|---|
-| `title` * | `string` | "CYOA Plus 2" | v2.0.0 (generic - not dated) | 34 | AppViewerConfig › Loading Preview › Tab Title | UI: Tab Title |
+| `title` * | `string` | "CYOA Brew" ("CYOA Plus 2" in ICC; both mean: no title) | v2.0.0 (generic - not dated) | 34 | AppViewerConfig › Loading Preview › Tab Title | UI: Tab Title |
 | `favicon` * | `string` | "" | v2.9.0 | 9 | – | ? |
+| `loadingStyle` | `string` | – | CYOA Brew | 0 | LoaderPanel | the drawing, an id of `core/loader/styles.ts` or `ring`. Missing: ours if the loading fields are those ICC writes by itself, else the author's ring |
 | `loadingType` * | `string` | "ind1" | v2.9.0 (CORPUS EARLIER than bundle) | 9 | AppViewerConfig › Loading Type | UI: Loading Type |
 | `loadingBgColor` * | `string` | "#232428" | v2.9.0 (CORPUS EARLIER than bundle) | 6 | AppViewerConfig | UI: AppViewerConfig |
 | `loadingBgImage` * | `string` | "" | v2.9.0 (CORPUS EARLIER than bundle) | 12 | – | ? |

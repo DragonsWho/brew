@@ -3,6 +3,8 @@ import { app } from '$core/store/state/app.svelte';
 import { appVersion } from '$core/store/constants';
 import { snackbarVariables } from '$core/store/state/ui.svelte';
 import { getTimestamp, getSelectedObjectId } from '$core/store/text/labels';
+import { loaderOf, writeLoader } from '$core/loader/config';
+import { tabTitle } from './drafts.svelte';
 import { nameIds } from './readable-ids';
 import { nameGroups } from './requirements';
 import { tidyFonts } from './fonts';
@@ -57,7 +59,7 @@ export async function exportZip() {
         const project: App = isOwn ? forPlayers() : removeNulls(forPlayers());
         imagesToZip(zip, project, isOwn ? { folder: NEW_IMAGES } : {});
         zip.file('project.json', JSON.stringify(project));
-        saveFile(await zip.generateAsync({ type: 'blob' }), `${app.viewerConfig.title}_${getTimestamp()}.zip`);
+        saveFile(await zip.generateAsync({ type: 'blob' }), `${tabTitle()}_${getTimestamp()}.zip`);
         snackbarVariables.labelText = t('The latest viewer version is {}.', appVersion);
         snackbarVariables.isOpen = true;
     } catch (error) {
@@ -115,7 +117,7 @@ export async function packWithViewer({ isLight = false, onprogress }: Pictures =
     await tidy();
     app.activated = getSelectedObjectId().split(',');
     const tempApp: App = removeNulls(forPlayers());
-    const title = tempApp.viewerConfig.title;
+    const title = tabTitle();
     let light: Lightened | undefined;
     // Without its worker the game still leaves, with the pictures as they are.
     if (isLight) light = await lighten(tempApp, onprogress).catch((error) => void console.warn(error));
@@ -163,23 +165,11 @@ export async function packWithViewer({ isLight = false, onprogress }: Pictures =
     if (sizeEl) {
         sizeEl.textContent = `${blob.size}`;
     }
-    if (indEl) {
-        indEl.className = tempApp.viewerConfig.loadingType;
-        indEl.innerHTML = `<div>${DOMPurify.sanitize(tempApp.viewerConfig.loadingText)}</div>`;
-    }
+    const loader = loaderOf(tempApp.viewerConfig, title);
+    loader.text = DOMPurify.sanitize(loader.text);
+    const newCss = indEl ? writeLoader(indEl, css, loader) : css;
 
     const modHtml = beautify.html(`<!doctype html>\n${doc.documentElement.outerHTML}`);
-    const bgImg = tempApp.viewerConfig.loadingBgImage === '' ? 'none' : `url("../${tempApp.viewerConfig.loadingBgImage}")`;
-    const root = `:root {
-        --bg: ${tempApp.viewerConfig.loadingBgColor};
-        --bgImg: ${bgImg};
-        --track: ${tempApp.viewerConfig.loadingTrackColor};
-        --shadow: ${tempApp.viewerConfig.loadingTextShadow};
-        --color: ${tempApp.viewerConfig.loadingTextColor};
-        --circle: ${tempApp.viewerConfig.loadingCircleColor};
-        --font: ${tempApp.viewerConfig.loadingTextFont};
-    }`;
-    const newCss = css.replace(/:root\s*\{[\s\S]*?\}/, root);
 
     zip.file('index.html', modHtml);
     zip.file('css/loading.css', newCss);
