@@ -4,8 +4,9 @@ import { pointTypeMap } from '../state/app.svelte';
 
 // The library only knows === and !==; authors write == and !=, which used to fail silently (known-issues #8).
 // Quoted text (word values) is left alone.
+// It also reads the minus of "10-5" as the sign of a second number and drops that (known-issues #43): a minus after a value gets its space.
 export function evalFormula(text: string) {
-    return evaluate(text.replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|([=!])==?/g, (m, op) => (op ? `${op}==` : m)));
+    return evaluate(text.replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\d[\d.]*[eE][-+]?\d+|([=!])==?|([\w.)\]]\s*)-(?=-?[\d.])/g, (m, op, value) => (op ? `${op}==` : value ? `${value}- ` : m)));
 }
 
 // {id} -> the value from `scores` (when given), else the current value of the point type. Unknown id: throws.
