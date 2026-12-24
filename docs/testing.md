@@ -60,6 +60,7 @@ The original plays once: its results are kept in `.difftest/zoo/` until the game
   corpus. Random clicks alone ran 7 % of `discount.ts`.
 - **hostile** (`hostile.mjs`, both apps): a project whose every text tries to run a script.
 - **player** (`player.mjs`, viewer): the bar, the builds window, and a game in a frame with the real `cheat_shim.js` of the site (`--shim <file>`), saved there and loaded back.
+- **exact** (`exact.mjs`, viewer): real games of the corpus after random clicks, saved as a code, opened anew, loaded: all that play has made must be as it was.
 - **slots** (`slots.mjs`, both apps): save slots, also after older engines and other pages left theirs in the browser.
 - **compat-save**, **own-play**, **studio** (`compat-save.mjs`, `compat-play.mjs`, `studio.mjs`): see `docs/compat.md` and
   `docs/studio.md`. They run after the difftests with the machine to themselves, like the UI walk.

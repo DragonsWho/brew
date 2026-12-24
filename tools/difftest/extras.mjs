@@ -110,6 +110,8 @@ async function walkGame(browser, buildDir, game, o) {
   await closeAll(page);
   // Reload: fresh state, then load slot 1 back.
   try { await loaded(page, o); } catch { t.steps.push({ step: 'reload', snap: 'noload', errors: [] }); await ctx.close(); return t; }
+  // Brew offers to go on from the visit before (player.mjs has a test of it).
+  await page.addStyleTag({ content: '.go-on { display:none !important; }' });
   await step('after reload', () => settle(page, P.snapshot));
   await step('Load slot 1', async () => {
     if (ours) {

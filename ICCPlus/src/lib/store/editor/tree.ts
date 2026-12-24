@@ -2,9 +2,10 @@
 // the same object as in the state before. So a state costs a few KB, two states are compared by looking only at what differs, and
 // pictures are never copied (history.svelte.ts keeps the states, docs/history.md).
 import { beforePlay } from '$core/store/engine/play-state';
-import { isPlayed, PLAY, STYLE } from '$lib/compat/patch';
+import { isPlayed, PLAY, STYLE } from '$core/store/engine/played-fields';
+import { copyTree, equal, isList, isObj, type Tree } from '$core/store/util/tree';
 
-export type Tree = any;
+export { copyTree, equal, isList, isObj, type Tree };
 type Obj = Record<string, any>;
 
 // Play and the editor's own doings on app itself. The same name on a card may be the author's (showAllAddons).
@@ -12,9 +13,6 @@ const NOT_THE_GAME = new Set(['tmpRow', 'tmpChoice', 'tmpRequired', 'tmpScore', 
     'showMusicPlayer', 'fadeTransitionColor', 'fadeTransitionTime', 'fadeTransitionIsOn', 'isEditModeOnAll', 'btnBackpackIsOn', 'showAllAddons', 'mdObjects', 'printThis', 'importedChoicesIsOpen', 'editorGameId', 'editorShelf', 'cafeicc']);
 /** What a card or a row that comes back has of play: nothing. Kept in the tree, or it would come back without these fields. */
 const AT_REST: Obj = { isActive: false, multipleUseVariable: 0, selectedThisManyTimesProp: 0, currentChoices: 0, isEditModeOn: false, isRequirementOpen: false, index: 0 };
-
-export const isList = Array.isArray;
-export const isObj = (value: unknown): value is Obj => !!value && typeof value === 'object' && !isList(value);
 
 const idOf = (x: Tree): string => isObj(x) ? String(x.id || x.idx || '') : '';
 
@@ -89,18 +87,6 @@ export function readTop(app: Obj, key: string, was: Tree): Tree {
     });
 }
 export const isOfGame = (key: string) => !NOT_THE_GAME.has(key) && !PLAY.has(key);
-
-/** Equal in content, not only the same object. */
-export function equal(a: Tree, b: Tree): boolean {
-    if (a === b || a !== a && b !== b) return true;
-    if (!a || !b || typeof a !== 'object' || typeof b !== 'object' || isList(a) !== isList(b)) return false;
-    if (isList(a)) return a.length === b.length && a.every((x, i) => equal(x, b[i]));
-    const keys = Object.keys(a);
-    return keys.length === Object.keys(b).length && keys.every((key) => key in b && equal(a[key], b[key]));
-}
-
-/** For the project: it must not get a part of the tree itself. Texts are shared, not copied. */
-export const copyTree = (tree: Tree): Tree => isList(tree) ? tree.map(copyTree) : isObj(tree) ? Object.fromEntries(Object.entries(tree).map(([key, value]) => [key, copyTree(value)])) : tree;
 
 /** How much text came that was not there before: pictures above all. */
 export function weight(next: Tree, was: Tree): number {

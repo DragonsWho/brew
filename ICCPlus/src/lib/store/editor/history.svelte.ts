@@ -367,6 +367,8 @@ export function treeNow(): Tree {
     keep();
     return ahead ?? steps[now]?.tree;
 }
+/** What play is compared with; in the player's view nothing is edited, so the last known state holds. */
+export const unplayedTree = (): Tree => treeNow() ?? steps[now]?.tree;
 export const treeAtStart = (): Tree => start;
 
 /** Returns how to stop. */

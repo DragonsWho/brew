@@ -2,7 +2,7 @@
 import { activatedMap, app, choiceMap } from '../store/state/app.svelte';
 import { checkPointEnable } from '../store/engine/requirements';
 import { plainText } from '../store/text/html';
-import { getSelectedObjectId } from '../store/text/labels';
+import { exactCode } from '../store/engine/exact-build';
 import { replaceText } from '../store/text/words';
 import type { Choice, PointType } from '../store/types';
 
@@ -34,8 +34,9 @@ export function buildAsText() {
     return [...partsOfBuild().map(({ row, cards }) => `${row ? `**${row}**\n` : ''}${cards.join(', ')}`), points].filter(Boolean).join('\n\n');
 }
 
-/** As cheat_shim.js of the site writes it; `code` is the engine's own and has more: rows, switches, dialogs. */
-export function buildForCafe() {
+/** As cheat_shim.js of the site writes it; `code` is the engine's own and has more: rows, switches, dialogs.
+ *  The account holds 100 000 characters of it, a comment 30 000 with the names of the cards in it. */
+export async function buildForCafe(isPublic: boolean) {
     const rows: string[] = [], choices: Record<string, unknown>[] = [];
     for (const row of app.rows) {
         const from = choices.length;
@@ -60,7 +61,8 @@ export function buildForCafe() {
         each(row.objects);
         if (choices.length > from) rows.push(plain(row.title).slice(0, 80));
     }
-    return { code: getSelectedObjectId(), summary: { count: choices.length, points: pointsOfBuild(), rows, choices } };
+    const summary = { count: choices.length, points: pointsOfBuild(), rows, choices };
+    return { code: await exactCode(isPublic ? 28000 - JSON.stringify(summary).length : 95000), summary };
 }
 
 /** A build code, as it is or packed ("Encode Choice IDs" of ICC Plus). */

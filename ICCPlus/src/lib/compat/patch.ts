@@ -5,22 +5,8 @@
 //   raw  = the file as downloaded, base = the project right after loading, cur = the project now
 //
 // Wherever cur equals base, raw is kept; otherwise the difference is applied to raw, field by field.
+import { isPlayed, isScore, STYLE } from '$core/store/engine/played-fields';
 
-// Runtime state the engine keeps on project objects: never an edit.
-export const PLAY = new Set(['isActive', 'activated', 'activatedFrom', 'forcedActivated', 'cancelForcedActivated', 'multipleUseVariable',
-    'selectedThisManyTimesProp', 'currentChoices', 'isActiveMul', 'isActiveMulMinus', 'setValue', 'mulValue',
-    'appliedDisChoices', 'discountIsOn', 'discountScore', 'appliedDiscount', 'discounts', 'discountTextA', 'discountTextB',
-    'templateStack', 'defaultTemplate', 'widthStack', 'defaultWidth', 'defaultImage', 'activatedRandom', 'activatedRandomMul',
-    'numDiscountChoices', 'isEditModeOn', 'isSimpleEditMode', 'version', 'index']);
-
-// Fields whose name alone does not tell: what a discount leaves on a price is the author's own on a card; and more that play leaves on a card.
-const OF_SCORE = new Set(['discountShow', 'tmpDiscount', 'tmpDisScore', 'dupTextA', 'dupTextB', 'discountedFrom', 'discountScoreCal', 'notStackableDiscount', 'discountBeforeText', 'discountAfterText', 'isChangeDiscount',
-    'hideDisValue', 'hideDisIcon', 'discountNum', 'replaceText']);
-const OF_CHOICE = new Set(['multiplyPointtypeIsOnCheck', 'dividePointtypeIsOnCheck', 'setPointtypeIsOnCheck', 'startingSumAtMultiply', 'startingSumAtDivide', 'startingSumAtSet', 'selectDelayTimer', 'deselectDelayTimer']);
-const isScore = (o: object): boolean => 'idx' in o;
-export const PLAYED = { score: new Set([...PLAY, ...OF_SCORE]), choice: new Set([...PLAY, ...OF_CHOICE]) };
-/** Is this field of this object (a price, or anything else) only play's? */
-export const isPlayed = (o: object, key: string) => PLAYED[isScore(o) ? 'score' : 'choice'].has(key);
 /** Play writes here too, over what the author has set: a rolled price, uses a forcing card has added, the word of the player. */
 const isOverwritten = (o: any, key: string) => key === 'value' && isScore(o) && (o.isRandom || o.useExpression) || key === 'numMultipleTimesPluss' && o.forcedActivated || key === 'wordChangeSelect' && o.customTextfieldIsOn && o.isActive;
 /** Of the project itself: how many cards taken now show the backpack button, all addons. */
@@ -30,12 +16,6 @@ const OF_PROJECT = ['btnBackpackIsOn', 'showAllAddons'];
 const RESET: [string, string, string?][] = [['startingSum', 'initValue'], ['numMultipleTimesMinus', 'initMultipleTimesMinus'],
     ['template', 'defaultTemplate', 'templateStack'], ['objectWidth', 'defaultWidth', 'widthStack'],
     ['addonWidth', 'defaultWidth', 'widthStack'], ['image', 'defaultImage', 'isImageUpload']];
-
-// The same for the page's colours and background: [stack on app, start value on app, field of app.styling].
-export const STYLE: [string, string, string][] = [['bgColorStack', 'defaultBgColor', 'backgroundColor'], ['bgImageStack', 'defaultBgImage', 'backgroundImage'],
-    ['barBgColorStack', 'defaultBarBgColor', 'barBackgroundColor'], ['barTextColorStack', 'defaultBarTextColor', 'barTextColor'],
-    ['barIconColorStack', 'defaultBarIconColor', 'barIconColor']];
-for (const [stack, start] of STYLE) for (const set of [PLAY, PLAYED.choice]) set.add(stack).add(start);
 
 /** Puts the start values back (in place), as cleanActivated does on the live project. */
 export function resetPlay<T>(root: T): T {

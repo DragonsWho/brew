@@ -149,6 +149,40 @@ const all = {
         await page.waitForTimeout(300);
         await shot(page, 'phone-builds');
     },
+    async 'the next visit'() {
+        const it = await open(games), { page, taken } = it, asked = [], strip = page.getByText('You stopped here with');
+        page.on('dialog', (dialog) => { asked.push(dialog.type()); void dialog.accept(); });
+        await page.waitForTimeout(1200);
+        await page.reload();
+        await page.waitForTimeout(1200);
+        assert.deepEqual([asked, await strip.count()], [[], 0], 'nothing was done, nothing is asked');
+        for (const id of free) await take(it, id);
+        const both = await taken();
+        await page.waitForTimeout(1500);
+        await page.reload();
+        await strip.waitFor();
+        assert.deepEqual([asked, await taken()], [['beforeunload'], []]);
+        await shot(page, 'next-visit');
+        await page.getByRole('button', { name: 'Continue' }).click();
+        await page.waitForFunction((n) => window.debugApp.rows.flatMap(({ objects }) => objects).filter(({ isActive }) => isActive).length === n, both.length);
+        assert.deepEqual((await taken()).sort(), both.toSorted());
+        assert.equal(await strip.count(), 0);
+        // Kept and not changed since: no question. Begun anew: the visit before is still to be had.
+        await page.waitForTimeout(1500);
+        await page.reload();
+        await strip.waitFor();
+        assert.equal(asked.length, 1);
+        await take(it, free[0]);
+        await strip.waitFor({ state: 'detached' });
+        await page.waitForTimeout(1500);
+        await page.reload();
+        await strip.waitFor();
+        await page.getByRole('button', { name: 'Builds' }).click();
+        const window_ = page.getByRole('dialog', { name: 'Builds' });
+        await window_.getByRole('listitem').filter({ hasText: 'And the time before' }).getByRole('button', { name: 'Load' }).click();
+        await window_.getByText('is loaded.').waitFor();
+        assert.deepEqual((await taken()).sort(), both.toSorted());
+    },
     async 'on cyoa.cafe'() {
         const it = await open(site), { page, frame, taken, inside } = it;
         await page.waitForFunction(() => got.some(({ kind, active }) => kind === 'barTakeover' && active));
@@ -178,7 +212,9 @@ const all = {
         await page.waitForFunction(() => got.some(({ kind }) => kind === 'postBuild'));
         const theirs = await page.evaluate(() => got.find(({ kind }) => kind === 'postBuild').build);
         assert.deepEqual(post.summary.choices.map(({ id, title, r }) => [id, title, r]), theirs.summary.choices.map(({ id, title, r }) => [id, title, r]));
-        assert.deepEqual([post.summary.rows, post.code.split(',').sort()], [theirs.summary.rows, theirs.code.split(',').sort()]);
+        const [mine, their] = [post, theirs].map(({ code }) => code.split(',').sort());
+        assert.deepEqual([post.summary.rows, mine], [theirs.summary.rows, their]);
+        assert.ok(mine.some((entry) => entry.startsWith('BREW-STATE/')), 'the exact state goes along');
         // Loaded by the page, into a game without choices.
         await page.reload();
         await page.waitForFunction(() => got.some(({ kind, active }) => kind === 'barTakeover' && active));

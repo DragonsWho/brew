@@ -49,7 +49,8 @@ export const colorFields = (colors: LoaderColors) => Object.fromEntries(ROLES.ma
 
 /** `title`: of the game, plain text. `fit`: the colors a style has in this game, if the game has any (loader-colors.ts of the editor).
  *  For a page take it from art.ts: there the author's drawing is cleaned. */
-export function loaderOf(config: ViewerConfig, title: string, fit?: (loader: Loader) => LoaderColors | undefined): GameLoader {
+export function loaderOf(given: ViewerConfig, title: string, fit?: (loader: Loader) => LoaderColors | undefined): GameLoader {
+    const config = { ...STOCK_RING, ...given }; // a file made by hand may have only some of them
     const isStock = !config.loadingStyle && Object.entries(STOCK_RING).every(([key, value]) => config[key as keyof typeof STOCK_RING] === value);
     const loader = isStock || config.loadingStyle ? styleOf(config) : undefined;
     const words = config.loadingWords ?? (loader && config.loadingText === STOCK_RING.loadingText ? loader.words : 'own');

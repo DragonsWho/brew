@@ -309,8 +309,8 @@ export async function openFromAccount(id: string, rev = inAccount(id)?.rev ?? 0,
 /** The games of this browser and of the account, the last touched first. */
 export const allGames = (): Draft[] => [...drafts.list, ...account.list.filter(({ id }) => !drafts.list.some((draft) => draft.id === id))]
     .map((draft) => { const there = inAccount(draft.id); return there && isNewer(there) && there.time > draft.time ? there : draft; }).sort((a, b) => b.time - a.time);
-/** The newer of the two states. */
-export const openGame = (id: string) => { const there = inAccount(id); return there && isNewer(there) ? openFromAccount(id) : openDraft(id); };
+/** The newer of the two states; that of the account if this browser has none (any more). */
+export const openGame = (id: string) => { const there = inAccount(id); return there && (isNewer(there) || !drafts.list.some((draft) => draft.id === id)) ? openFromAccount(id) : openDraft(id); };
 /** The open game goes on as a game of its own; the account keeps the newer state of the other one. */
 export async function keepAsCopy() {
     const old = gameId();

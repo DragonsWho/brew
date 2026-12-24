@@ -1,79 +1,16 @@
-// The game being played while the author edits it, as history.svelte.ts keeps it with a step: what play has written into the project,
-// found by comparing it with the author's tree. Put back as it was: a build code says only what is taken, not in which order.
+// The game being played while the author edits it, as history.svelte.ts keeps it with a step.
 import { activatedMap, app, choiceMap, pointTypeMap, tmpActivatedMap } from '$core/store/state/app.svelte';
-import { playRecords, putPlayRecords } from '$core/store/engine/play-state';
 import { expDiscount } from '$core/store/engine/discount';
+import { isSame, LISTS, isCopy, playNow, putCopies, putPlay, takeCopies, type Play } from '$core/store/engine/kept-play';
 import { rounded } from '$core/store/engine/recalculate';
 import { isCounted } from '$core/store/engine/targets';
-import { talks } from '$core/store/engine/talk';
-import type { Row } from '$core/store/types';
-import { PLAYED, STYLE } from '$lib/compat/patch';
+import { PLAIN, STYLE } from '$core/store/engine/played-fields';
 import { timesPaid } from './objects';
-import { copyTree, equal, isObj, type Tree } from './tree';
+import { equal, isObj, type Tree } from './tree';
 
+export { isCopy, LISTS, playNow, putCopies, putPlay, takeCopies, type Play };
 type Obj = Record<string, any>;
-type Copy = { list: (typeof LISTS)[number]; after?: string; row: Tree };
-export type Play = { of: Record<string, Obj>; copies: Copy[]; taken: Tree[]; waiting: Tree[]; talks: Tree[]; records: ReturnType<typeof playRecords> };
-
-export const LISTS = ['rows', 'backpack'] as const;
-/** Rows that play has copied from others (editing/rows.ts) come again with the choice that makes them. */
-export const isCopy = (row: Row) => /\/D#\d+$/.test(row.id);
-
-// The fields play writes. Those of the editor and those that are only an order of things are not among them.
-const NOT_PLAY = ['isEditModeOn', 'isSimpleEditMode', 'version', 'index'];
-const less = (keys: Iterable<string>) => [...keys].filter((key) => !NOT_PLAY.includes(key));
-const FIELDS = {
-    row: ['currentChoices', 'allowedChoices', 'template', 'defaultTemplate', 'templateStack', 'objectWidth', 'defaultWidth', 'widthStack', 'image', 'defaultImage', 'textIsRemoved'],
-    card: less([...PLAYED.choice, 'numMultipleTimesMinus', 'numMultipleTimesPluss', 'template', 'objectWidth', 'addonWidth', 'image', 'wordChangeSelect']),
-    score: less([...PLAYED.score, 'value']),
-    point: ['startingSum'],
-    word: ['replaceText'],
-    variable: ['isTrue'],
-    page: ['btnBackpackIsOn', 'showAllAddons', ...STYLE.flatMap(([stack, start]) => [stack, start])],
-    look: STYLE.map((x) => x[2]),
-};
 const listed = (list: Tree[] | undefined): Tree[] => list ?? [];
-
-/** Everything play can have written into: its name, the fields, the live object and the author's node of it. */
-function each(tree: Tree, see: (name: string, fields: string[], live: Obj, node: Obj) => void) {
-    const card = (live: Obj, node: Obj) => {
-        see(`c ${live.id}`, FIELDS.card, live, node);
-        listed(live.scores).forEach((score, i) => see(`s ${score.idx}`, FIELDS.score, score, node.scores[i]));
-    };
-    for (const name of LISTS) app[name].filter((row) => !isCopy(row)).forEach((row, i) => {
-        const node = tree[name][i];
-        see(`r ${row.id}`, rowFields(row, node), row as Obj, node);
-        row.objects.forEach((choice, j) => {
-            card(choice, node.objects[j]);
-            listed(choice.addons).forEach((addon, k) => { if (addon.isSelectable) card(addon, node.objects[j].addons[k]); });
-        });
-    });
-    app.pointTypes.forEach((x, i) => see(`p ${x.id}`, FIELDS.point, x as Obj, tree.pointTypes[i]));
-    app.words.forEach((x, i) => see(`w ${x.id}`, FIELDS.word, x as Obj, tree.words[i]));
-    app.variables.forEach((x, i) => see(`v ${x.id}`, FIELDS.variable, x as Obj, tree.variables[i]));
-    see('page', FIELDS.page, app as Obj, tree);
-    see('look', FIELDS.look, app.styling as Obj, tree.styling);
-}
-/** Hidden parts of a row are flags with many names. */
-const rowFields = (row: Row, node: Obj) => [...FIELDS.row, ...Object.keys({ ...row, ...node }).filter((key) => key.endsWith('Removed') && !FIELDS.row.includes(key))];
-
-const isSame = (a: any, b: any) => a === b || (a === false || a === undefined) && (b === false || b === undefined) || !!a && typeof a === 'object' && equal(a, b);
-
-/** What play has made of the project; `tree` is what the author has made of it, now. */
-export function playNow(tree: Tree): Play {
-    const of: Record<string, Obj> = {};
-    each(tree, (name, fields, live, node) => {
-        for (const key of fields) if (!isSame(live[key], node[key])) (of[name] ??= {})[key] = copyTree(live[key]);
-    });
-    return {
-        of,
-        copies: LISTS.flatMap((list) => app[list].flatMap((row, i) => isCopy(row) ? [{ list, after: app[list][i - 1]?.id, row: copyTree(row) }] : [])),
-        taken: [...activatedMap].map(([id, how]) => [id, { ...how }]),
-        waiting: [...tmpActivatedMap].map(([id, how]) => [id, { ...how }]),
-        talks: [...talks].map(([id, said]) => [id, [...said]]),
-        records: playRecords(),
-    };
-}
 
 /** The game `now`, played on after the edit that is undone or done again: what is taken was taken anew before the edit went (`from`) and
  *  after (`to`). Only what differs between these two is the edit's doing; the rest stays as the player's clicks have left it. */
@@ -92,53 +29,12 @@ export function onlyEdit(now: Play, from: Play, to: Play): Play {
     };
     const ids = (play: Play) => play.copies.map(({ row }) => row.id);
     return {
-        of, taken: merge(now.taken, from.taken, to.taken), waiting: merge(now.waiting, from.waiting, to.waiting), talks: now.talks, records: merge(now.records as never, from.records as never, to.records as never) as never,
+        of, taken: merge(now.taken, from.taken, to.taken), waiting: merge(now.waiting, from.waiting, to.waiting), talks: now.talks, order: now.order, records: merge(now.records as never, from.records as never, to.records as never) as never,
         copies: equal(ids(from), ids(to)) ? now.copies : to.copies,
     };
 }
 
-const refill = (map: Map<string, any>, items: Tree[]) => {
-    if (equal([...map].map(([id, x]) => [id, x]), items)) return;
-    map.clear();
-    for (const [id, x] of items) map.set(id, copyTree(x));
-};
-/** The other way round. The live project must be what `tree` says, without its copied rows. */
-export function putPlay(play: Play, tree: Tree) {
-    each(tree, (name, fields, live, node) => {
-        const own = play.of[name];
-        for (const key of fields) {
-            const value = own && key in own ? own[key] : node[key];
-            if (isSame(live[key], value)) continue;
-            if (value === undefined) delete live[key];
-            else live[key] = copyTree(value);
-        }
-    });
-    putCopies(play.copies.map((x) => ({ ...x, row: copyTree(x.row) })));
-    putPlayRecords(play.records);
-    refill(talks, play.talks);
-    refill(tmpActivatedMap, play.waiting);
-    refill(activatedMap, play.taken);
-}
-/** Takes the copied rows out: the author's tree does not know them. */
-export function takeCopies(): Copy[] {
-    const out: Copy[] = [];
-    for (const list of LISTS) {
-        if (!app[list].some(isCopy)) continue;
-        app[list].forEach((row, i) => { if (isCopy(row)) out.push({ list, after: app[list][i - 1]?.id, row }); });
-        app[list] = app[list].filter((row) => !isCopy(row));
-    }
-    return out;
-}
-export function putCopies(copies: Copy[]) {
-    for (const { list, after, row } of copies) {
-        const at = after === undefined ? 0 : app[list].findIndex((x) => x.id === after) + 1 || app[list].length;
-        app[list].splice(at, 0, row);
-    }
-}
-
 // Which edits can matter to what is taken. Everything else leaves the game being played alone.
-/** These change what the player sees, never how a card behaves. */
-const PLAIN = /^(title|text|titleText|debugTitle|image|imageLink|textRules|isPrivateStyling|private\w+|editor\w*|customCSS|custom\w*Fonts|googleFonts|styling|textStyles|beforeText|afterText|name)$/;
 const differ = (cur: Obj, next: Obj) => [...new Set([...Object.keys(cur), ...Object.keys(next)])].filter((key) => cur[key] !== next[key] && !equal(cur[key], next[key]));
 const isPlain = (cur: Obj, next: Obj, but: string[] = []) => differ(cur, next).every((key) => but.includes(key) || PLAIN.test(key));
 

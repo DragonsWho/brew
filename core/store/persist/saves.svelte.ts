@@ -4,7 +4,7 @@ import { type SaveSlot } from '../types';
 import { app } from '../state/app.svelte';
 import { snackbarVariables } from '../state/ui.svelte';
 import { delay } from '../util/async';
-import { getSelectedObjectId } from '../text/labels';
+import { exactCode } from '../engine/exact-build';
 import { deleteDB, done, entries, openDB, write } from './idb';
 
 export const SLOTS = 99;
@@ -83,14 +83,14 @@ type Content = Pick<SaveSlot, 'compat'> & { app: unknown };
 type AutoSave = { isOn: () => boolean; minutes: () => number };
 
 /** The numbered slots and the auto save of this page in `store`; `content` gives what to save. */
-export function createSlots(store: 'buildStore' | 'cyoaStore', content: () => Content, autoSave: AutoSave) {
+export function createSlots(store: 'buildStore' | 'cyoaStore', content: () => Content | Promise<Content>, autoSave: AutoSave) {
     const slots = $state<SaveSlot[]>(emptySlots());
     const auto = $state<SaveSlot>({ ...emptySlot(0), name: 'Auto Save' });
     const page = () => location.pathname.replace(/\/index\.html$/, '/');
     let waiting: AbortController | undefined;
 
-    async function put(suffix: string, slot: SaveSlot, name: string, what = content(), time = now()) {
-        const saved = { stored: true, name, time, ...what };
+    async function put(suffix: string, slot: SaveSlot, name: string, given?: Content, time = now()) {
+        const saved = { stored: true, name, time, ...given ?? await content() };
         const db = await getDB();
         await write(db, store, (to) => to.put(saved, page() + suffix));
         Object.assign(slot, { stored: true, name, time });
@@ -127,6 +127,14 @@ export function createSlots(store: 'buildStore' | 'cyoaStore', content: () => Co
             const db = await getDB();
             return done(db.transaction(store).objectStore(store).get(page() + (i === 'auto' ? 'autoSave' : `slot-${i}`)));
         },
+        /** A record of this page beside the slots (core/player/visit.svelte.ts). */
+        async putAs(name: string, value: unknown) {
+            await write(await getDB(), store, (to) => to.put(value, page() + name));
+        },
+        async getAs(name: string): Promise<any> {
+            const db = await getDB();
+            return done(db.transaction(store).objectStore(store).get(page() + name));
+        },
         /** An auto save of an older engine; one made here is newer. */
         async keepOldAutoSave(old: unknown) {
             if (!auto.stored) await put('autoSave', auto, auto.name, { app: old }, 'Unknown');
@@ -154,6 +162,6 @@ export function createSlots(store: 'buildStore' | 'cyoaStore', content: () => Co
 }
 export type Slots = ReturnType<typeof createSlots>;
 
-export const buildSlots = createSlots('buildStore', () => ({ app: getSelectedObjectId() }), {
+export const buildSlots = createSlots('buildStore', async () => ({ app: await exactCode() }), {
     isOn: () => !!app.buildAutoSaveIsOn, minutes: () => app.buildAutoSaveInterval,
 });

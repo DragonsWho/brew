@@ -47,7 +47,7 @@ that fits:
 4. Else what is taken is taken anew by the functions that open a draft, once before the edit goes and once after; only the difference between
    the two counts (`onlyEdit`), the rest stays as the clicks have left it.
 
-A build code holds what is taken, not in which order, so taking it anew alone changed something in every ninth real game.
+The ids of a build code say what is taken, not in which order (since then the exact state goes with them, `engine/exact-build.ts`), so taking it anew alone changed something in every ninth real game.
 `node tools/engine/undo.mjs` checks this on all of `.difftest/logic`: 25 clicks, then seven kinds of edits, each undone, done and undone.
 
 Not caught: the word typed by a player in a card that asks for one and the value of a random price as a field (play writes there too);

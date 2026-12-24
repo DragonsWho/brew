@@ -41,6 +41,8 @@ map `tools/refactor/maps/store.json`); importers import from the module directly
 | `engine/discount.ts` | discounts (`calcStackDiscount`, select/deselect discount, shared helpers) |
 | `engine/talk.ts`, `text/living.ts` | a dialogue under a heading or in one card; parts of a text by condition ([text.md](text.md)) |
 | `engine/play-state.ts` | values of the project that play overwrites (word texts, variables, allowed choices, hidden content): `playSet` remembers the start value, `undoPlay(copy)` puts it back for a save |
+| `engine/kept-play.ts` | the exact state of play as plain data: `playNow(tree)` compares the project with itself unplayed, `putPlay` puts it back; for the editor's history and for builds |
+| `engine/exact-build.ts` | codes of builds: `exactCode()` = the ids every ICC Plus knows + one entry `BREW-STATE/1#<rules>.<packed state>`, `loadBuild(code)`; without that entry, or if the rules of the game have changed, as before (`load-build.ts`) |
 | `engine/formula.ts` | author formulas (`==`, `{point}`), via `@antv/expr` |
 | `engine/requirements.ts` | requirement evaluation (`checkReq`, `checkRequirements`, expressions via `@antv/expr`) |
 | `engine/selection-queue.ts` | pending selections, delays, temp activation (`activateTempChoices`) |
@@ -85,9 +87,10 @@ editor's canvas; `Toggle` = one yes/no option.
 ## Viewer chrome
 `core/player/` (always in English: only the editor is translated): what the player has besides the page, opened from `core/shared/PointBar.svelte` in the viewer and in the editor's play mode. `Builds` (this build,
 those of the browser, those on cyoa.cafe, a code), `PlayMenu`, `Settings`, all in `Sheet`, colored like the game (`look.ts`). `build.ts`: the build as text and as
-the site keeps it. `cafe.svelte.ts`: the messages to the page of cyoa.cafe around the game. The site's `cheat_shim.js` depends on: the classes `pointBar`,
+the site keeps it. `visit.svelte.ts`: what the player has is kept in the browser by itself, the next visit offers to go on (`GoOn`); whether the
+browser asks before leaving (never on cyoa.cafe, elsewhere only with something unsaved). `cafe.svelte.ts`: the messages to the page of cyoa.cafe around the game. The site's `cheat_shim.js` depends on: the classes `pointBar`,
 `pointbar-icons`, `pointbar-center--*`, the label `Open Import Window`, whose `contextmenu` sent by a script opens a hidden form with `Area To Import` and
-`Import Choices`. Test: `tools/difftest/player.mjs`.
+`Import Choices`; it takes the code of a build from `window.brewBuildCode(limit)`. Test: `tools/difftest/player.mjs`.
 
 `core/viewer/`: `DlgBackpack`, `AppRow`, `AppObject`, `AppSearchForm`, `DlgCommon`.
 Per app (`src/lib/viewer/`): `ViewerMain` (point bar, menu, music; the editor's has a top bar with back /

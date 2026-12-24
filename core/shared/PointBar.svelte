@@ -28,6 +28,7 @@
     </div>
     {#if opened === 'menu'}<PlayMenu bind:isTop onopen={(window) => opened = window} onclose={close} />{/if}
 </header>
+{#if isPlay && visits.isOffered && visits.last}<GoOn visit={visits.last} bar={isTop ? 0 : height} />{/if}
 {#if opened === 'builds'}<Builds onclose={close} />
 {:else if opened === 'backpack'}<DlgBackpack onclose={close} />
 {:else if opened === 'search'}<AppSearchForm onclose={close} />
@@ -36,7 +37,7 @@
     <!-- For cyoa.cafe: it brings a build into any ICC game through the import form of the engine, by these words. -->
     <div class="forPage" aria-hidden="true">
         <label>Area To Import<textarea tabindex="-1" bind:value={code}></textarea></label>
-        <button tabindex="-1" onclick={() => { isAsked = false; void loadActivated(code); }}>Import Choices</button>
+        <button tabindex="-1" onclick={() => { isAsked = false; void loadBuild(code); }}>Import Choices</button>
     </div>
 {/if}
 {#snippet view(point: PointType)}<AppPointBar {point} />{/snippet}
@@ -51,12 +52,14 @@
     import AppPointBar from './AppPointBar.svelte';
     import Icon from '../player/Icon.svelte';
     import Builds from '../player/Builds.svelte';
+    import GoOn from '../player/GoOn.svelte';
+    import { visits } from '../player/visit.svelte';
     import PlayMenu from '../player/PlayMenu.svelte';
     import Settings from '../player/Settings.svelte';
     import AppSearchForm from '../viewer/AppSearchForm.svelte';
     import DlgBackpack from '../viewer/DlgBackpack.svelte';
     import { app } from '../store/state/app.svelte';
-    import { loadActivated } from '../store/engine/load-build';
+    import { loadBuild } from '../store/engine/exact-build';
     import { checkPointEnable } from '../store/engine/requirements';
     import { hexToRgba } from '../store/styling/styling';
     import type { PointType } from '../store/types';

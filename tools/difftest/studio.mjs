@@ -979,6 +979,20 @@ async function accounts(base) {
     await go();
     await home.getByRole('button', { name: /connect your cyoa.cafe account/ }).waitFor();
     assert.equal(keys, asked);
+    // Deleted here meanwhile, by the author or by the browser: it opens from the account.
+    await home.getByRole('button', { name: /Open project/ }).click();
+    const drafts = page.locator('.drawer');
+    for (const title of [/Of Ann/, /Of Bob/]) {
+        const draft = drafts.getByRole('listitem').filter({ hasText: title });
+        await draft.getByRole('button', { name: /^Delete/ }).click();
+        await draft.getByRole('button', { name: /^Delete/ }).click();
+        await draft.waitFor({ state: 'detached' });
+    }
+    await page.evaluate(() => localStorage.removeItem('brew-account-off'));
+    await go();
+    await home.getByText('account: Ann').waitFor();
+    await home.getByRole('button', { name: /Of Ann/ }).click();
+    await page.locator('[aria-label="Heading title"]', { hasText: 'Of Ann' }).waitFor();
     assert.deepEqual(errors, []);
     await context.close();
 }

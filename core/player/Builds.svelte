@@ -32,7 +32,7 @@
             {#if free < 0}<p class="error">All {buildSlots.slots.length} places are taken. Delete a build first.</p>{/if}
             <div class="line">
                 <button class="small" disabled={!count} onclick={() => void copy(buildAsText(), 'The list')}><Icon name="text" size={18} />Copy as text</button>
-                <button class="small" disabled={isEmpty} onclick={() => void copy(getSelectedObjectId(), 'The code')}><Icon name="copy" size={16} />Copy the code</button>
+                <button class="small" disabled={isEmpty} onclick={() => void exactCode().then((code) => copy(code, 'The code'))}><Icon name="copy" size={16} />Copy the code</button>
             </div>
         </section>
 
@@ -48,10 +48,12 @@
             </section>
         {/if}
 
-        {#if kept.length || buildSlots.auto.stored || old.length}
+        {#if kept.length || buildSlots.auto.stored || old.length || visits.last || visits.older}
             <section>
                 <h3>In this browser</h3>
                 <ul>
+                    {#if visits.last}{@render visit(visits.last, 'Where you stopped last time')}{/if}
+                    {#if visits.older}{@render visit(visits.older, 'And the time before')}{/if}
                     {#if buildSlots.auto.stored}{@render item(buildSlots.auto, () => fromSlot('auto', buildSlots.auto.name))}{/if}
                     {#each kept as { slot, i } (i)}{@render item(slot, () => fromSlot(i, slot.name), i)}{/each}
                     {#each old as slot, i (i)}{@render item(slot, async () => load(await loadOldBuild(slot.name), slot.name))}{/each}
@@ -69,6 +71,11 @@
     </div>
 </Sheet>
 
+{#snippet visit(one: Visit, name: string)}
+    <li><span><b>{name}</b><small>{one.count} {one.count === 1 ? 'card' : 'cards'}, {when(one.time)}</small></span>
+        <button class="small" onclick={() => void load(one.code, `“${name}”`)}>Load</button>
+    </li>
+{/snippet}
 {#snippet item(slot: SaveSlot, open: () => unknown, i?: number)}
     <li><span><b>{slot.name}</b><small>{slot.time === 'Unknown' ? 'from an older version of the game' : slot.time}</small></span>
         <button class="small" onclick={() => void open()}>Load</button>
@@ -85,7 +92,8 @@
     import Sheet from './Sheet.svelte';
     import { buildAsText, cardsOfBuild, partsOfBuild, pointsOfBuild, readCode } from './build';
     import { askForBuilds, cafe, saveToCafe } from './cafe.svelte';
-    import { loadActivated } from '../store/engine/load-build';
+    import { exactCode, loadBuild } from '../store/engine/exact-build';
+    import { markSafe, visits, type Visit } from './visit.svelte';
     import { buildSlots, loadOldBuild, oldSaveSlots } from '../store/persist/saves.svelte';
     import { getSelectedObjectId } from '../store/text/labels';
     import type { SaveSlot } from '../store/types';
@@ -111,12 +119,15 @@
         const called = name.trim() || newName;
         buildSlots.slots[free].name = called;
         await buildSlots.save(free);
+        markSafe();
         name = '';
         said = { text: `“${called}” is saved in this browser.` };
     }
     async function load(text: string, from: string) {
-        const before = getSelectedObjectId();
-        await loadActivated(await readCode(text));
+        const before = await exactCode();
+        await loadBuild(await readCode(text));
+        visits.isOffered = false;
+        markSafe();
         said = { text: `${from} is loaded.`, before };
     }
     async function fromSlot(i: number | 'auto', from: string) {
@@ -128,12 +139,13 @@
         code = '';
     }
     async function back() {
-        await loadActivated(said?.before ?? '');
+        await loadBuild(said?.before ?? '');
         said = { text: 'You have what you had before.' };
     }
     async function copy(text: string, what: string) {
         try {
             await navigator.clipboard.writeText(text);
+            if (what === 'The code') markSafe();
             said = { text: `${what} is copied.` };
         } catch {
             said = { text: 'The browser did not let the game copy it.' };

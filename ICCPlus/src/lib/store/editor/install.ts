@@ -5,7 +5,7 @@ import { categoryMap, textFonts } from './state.svelte';
 import type { Category } from '$core/store/types';
 import { projectSlots } from './project-slots';
 import { listFonts } from './fonts';
-import { forgetSteps, pauseHistory } from './history.svelte';
+import { forgetSteps, pauseHistory, unplayedTree } from './history.svelte';
 import { setShortcut } from './ui-misc';
 import { closeCompat } from '$lib/compat/session.svelte';
 
@@ -19,6 +19,7 @@ export function installEditorHooks() {
         closeCompat();
         pauseHistory();
     };
+    appHooks.unplayed = unplayedTree;
     appHooks.onProjectLoaded = () => { forgetSteps(); forgetPlays(); };
     appHooks.onFontsReset = () => {
         textFonts.splice(0, textFonts.length, 'Times New Roman', 'Arial', 'Roboto', 'Courier New', 'Courier', 'Verdana', 'Georgia', 'Comic Sans MS', 'Candara', 'Arial Black', 'Impact', 'Helvetica', 'Calibri', 'Cambria', 'Trebuchet MS', 'Tahoma');

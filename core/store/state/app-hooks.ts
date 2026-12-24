@@ -5,6 +5,8 @@ import type { Category } from '../types';
 export const appHooks: {
     // Which app runs: shared code branches on it where the two apps behave differently on purpose.
     profile?: 'editor' | 'viewer';
+    // The project as the author has made it, whatever is played now (editor); the viewer knows it from loading.
+    unplayed?: () => any;
     // Restart the project autosave timer (editor).
     restartAutoSave?: () => void;
     // Global keydown handler for editor shortcuts; load.ts (un)binds it per project setting.
