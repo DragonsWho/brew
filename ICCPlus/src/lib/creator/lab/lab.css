@@ -226,14 +226,14 @@ html:has(.top-bar) { scroll-padding-top:52px; }
 body:has(.top-bar) .ab-0 { padding-top:44px; }
 @media (min-width:651px) { body:has(.top-bar) { --bar:44px; } }
 
-/* own-bar: at the bottom the tools stand at the left of the bar with the points, the points go to the right. */
+/* own-bar: the points and their + are one group, the tools another; InsertTools.svelte says where they stand (--points-at). The backpack keeps the other corner. */
 @media (min-width:651px) {
-    body:has(aside.own[data-place=bottom]) .studio-main .pointBar { box-sizing:border-box; padding-left:var(--tools-width) !important; }
-    body:has(aside.own[data-place=bottom]) .studio-main .pointBar .mdc-top-app-bar__row { min-width:0; }
-    body:has(aside.own[data-place=bottom]) .studio-main .pointBar [class*=pointbar-center] > div { flex:none; }
-    body:has(aside.own[data-place=bottom]) .studio-main .pointBar section:not([class*=pointbar-center]) { flex:none; }
-    body:has(aside.own[data-place=bottom]) .studio-main .pointBar [class*=pointbar-center] { flex:1 1 0 !important; min-width:0; justify-content:flex-start; }
-    body:has(aside.own[data-place=bottom]) .studio-main .pointBar [class*=pointbar-center] > :first-child { margin-left:auto !important; } /* to the right while there is room, else all can be reached */
+    body:has(aside.own) .studio-main .pointBar .mdc-top-app-bar__row { min-width:0; justify-content:flex-start; }
+    body:has(aside.own) .studio-main .pointBar section:not([class*=pointbar-center]) { display:contents; }
+    body:has(aside.own) .studio-main .pointBar [class*=pointbar-center] { flex:0 0 auto !important; min-width:0; max-width:calc(100% - var(--tools-width, 0px) - 220px); margin-left:var(--points-at, 0); justify-content:flex-start; }
+    body:has(aside.own) .studio-main .pointBar [class*=pointbar-center] > div { flex:none; }
+    body:has(aside.own) .studio-main .pointBar .bar-end { flex:none; }
+    body:has(aside.own) .studio-main .pointBar .bar-end ~ button { flex:none; align-self:center; margin-left:auto; }
     body:has(aside.own[data-place=top]) .ab-0 { padding-top:calc(52px + var(--room-top, 0px)); }
     body:has(aside.own[data-place=top]) { --bar-hint:52px; }
 }
@@ -250,3 +250,11 @@ body:has(.top-bar) .ab-0 { padding-top:44px; }
     .lab-quiet-page .studio-main [data-place-row]:not(:hover) > .row-tools:has(.note):not(.is-open, :focus-within) { opacity:.45; background:none; box-shadow:none; }
     .lab-quiet-page .studio-main [data-place-row]:not(:hover) > .row-tools:has(.note):not(.is-open, :focus-within) > :not(.note) { opacity:0; }
 }
+
+body:has(.project-menu.at-right, .drawer:not(.left, .top), .paint:not(.left, .top)) .lab-panel:has(> :only-child) { right:auto !important; left:12px; }
+/* Scroll bars and what the browser draws itself (check boxes, lists) are those of the editor's theme; the game keeps its own. */
+body:is(.lab-studio, .lab-quiet-tools) { scrollbar-color:#8888 transparent; }
+html:has(> body.lab-studio) { scrollbar-color:#80838b #c4c6cb; }
+html:has(> body.studio-dark) { scrollbar-color:#5c5c64 #1b1b1d; }
+body:is(.lab-studio, .lab-quiet-tools) [data-place-row] { scrollbar-color:auto; }
+body.studio-dark :is(.drawer, .paint, .project-menu, .side-panel, .find, .rule-editor, .price-editor, .point-editor, .talk-sheet, .text-tools, .page-menu, .lab-panel, .pocket-list, aside[data-insert-tools], .studio-home, .mdc-dialog__surface) { color-scheme:dark; }

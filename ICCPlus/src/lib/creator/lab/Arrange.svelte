@@ -6,7 +6,7 @@
             <div class="choice" role="group" aria-label="Where the toolbar stands">
                 {#each PLACES as [id, name] (id)}<button aria-pressed={bar.place === id} onclick={() => arrange({ place: id })}>{t(name)}</button>{/each}
             </div>
-            <p>Or drag it by its handle to any edge. At the bottom it is a part of the bar with the points; the player sees only the points.</p>
+            <p>Or drag it by its handle to any edge. At the bottom it is a part of the bar with the points: there the tools and the points can each be pulled along the bar. The player sees only the points.</p>
             {#if bar.place === 'free'}<label class="check"><input type="checkbox" checked={bar.isFlat} onchange={() => arrange({ isFlat: !bar.isFlat })} />Lying, not upright</label>{/if}
             {#if bar.place !== 'bottom'}<label class="check"><input type="checkbox" checked={bar.isNamed} onchange={() => arrange({ isNamed: !bar.isNamed })} />Words under the icons</label>{/if}
         </section>
@@ -19,7 +19,7 @@
             <OrderList label="What the menu has" ids={bar.menu} all={MENU_IDS} nameOf={nameOfTool} change={(menu) => arrange({ menu })} />
         </section>
         <section>
-            <h3>Panels open</h3>
+            <h3>The menu and the panels open</h3>
             <div class="choice" role="group" aria-label="Where the panels open">
                 {#each SIDES as [id, name] (id)}<button aria-pressed={bar.panels === id} onclick={() => arrange({ panels: id })}>{t(name)}</button>{/each}
             </div>

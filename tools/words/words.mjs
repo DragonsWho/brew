@@ -18,7 +18,7 @@ const NAMES = { ru: 'Russian', ko: 'Korean', ja: 'Japanese', zh: 'Simplified Chi
 const PROPS = ['name', 'label', 'what', 'help', 'text', 'unit', 'title', 'hint', 'why', 'one', 'group', 'kind', 'note', 'wordPromptText'];
 const isText = (s) => !/^M[\d. -]+[a-zA-Z\d]/.test(s) && (/^(\d+[.:] )?[+“"A-Z][^{};=<>]*[a-z]/.test(s) || /^(\d: )?[a-z“][a-z’“”,]* [^{};=<>#/]*$/i.test(s));
 // Words made of the names in the code, and the few a rule above does not see.
-const ALSO = `variable|settings|parts|place|look|price|requirement|dialogue|picture|text|points|groups|words|variables|sounds|look of the game|shared requirements|row|card|group|word|point|id|times|sec|ms|usual|small|large|more than|at least|exactly|at most|less than|not|Undone|Redone|Any of|All of|None of|Coins|Karma|Cost:|Gain:|Required:|Incompatible with:| or `.split('|').concat(
+const ALSO = `variable|settings|parts|place|look|price|requirement|dialogue|picture|text|points|groups|words|variables|sounds|look of the game|shared requirements|row|card|group|word|point|id|times|sec|ms|usual|small|large|more than|at least|exactly|at most|less than|not|Undone|Redone|Any of|All of|None of|Snow|Rain|Petals|Leaves|Sparks|Fireflies|Bubbles|Stars|Fog|scene|Coins|Karma|Cost:|Gain:|Required:|Incompatible with:| or `.split('|').concat(
     ['Fill', 'Border', 'Border of the picture', 'Title', 'Text', 'Prices and requirements', 'Titles of parts', 'Texts of parts'].map((name) => `${name}: another color`));
 const LISTS = [['creator/lab/LoosePanel.svelte'], ['creator/lab/TextTools.svelte'], ['creator/lab/Strips.svelte'], ['creator/lab/Pieces.svelte'], ['creator/lab/Skins.svelte'], ['store/editor/skin.ts'], ['store/editor/pieces.ts'], ['store/editor/strips.ts'], ['store/editor/loose.ts'], ['store/editor/deeds.ts'], ['store/editor/text-styles.ts', 'store/editor/palette.ts']].map(([x]) => x);
 
@@ -101,7 +101,7 @@ Such a game is a page of sections (called rows in the code and in the English te
 Input: one text a line, with its number: 12|Text. Output: only the same lines with the translation: 12|Translation. No comments. \\n in a text is a line break and stays.
 Rules:
 - Short, plain, natural words of a good modern editor, as a native author would expect them; buttons and titles as short as the English ones. Address the author informally but politely, as software in ${NAMES[language] ?? language} usually does; do not assume a gender. ${STYLE[language] ?? ''}
-- One word for one thing everywhere: row/section, card/choice, points, price, requirement, look, frame, part (addon), backpack, draft.
+- One word for one thing everywhere: row/section, card/choice, points (what the player has and spends, never dots), price, requirement, look, frame, part (addon), backpack, draft.
 - {} are values put in while it runs (names, numbers, words). Keep every one of them. If your language needs another order, number them by their English order: "{2} … {1}". Never add or lose one. Say it so that any name or number fits, without cases or endings on it.
 - What stands in ⟨ ⟩ behind a text explains it and is not translated.
 - [count] in front of a text marks a counted noun or phrase that stands after a number (or is chosen by one). Translate it without the mark. ${{ ru: 'Give the three forms after 1, 2, 5: карточка|карточки|карточек.', es: 'Give both forms, after 1 and 2: carta|cartas.' }[language] ?? 'One form.'}

@@ -24,22 +24,25 @@ export const TOOLS: Record<string, Tool> = {
 };
 const LINES = ['-1', '-2', '-3']; // thin lines between tools
 export const isLine = (id: string) => id[0] === '-';
-export const TOOL_IDS = [...Object.keys(TOOLS), ...LINES];
+/** The button of the menu has a place of its own: the corner. */
+export const TOOL_IDS = [...Object.keys(TOOLS).filter((id) => id !== 'menu'), ...LINES];
 export const MENU_IDS = ['play', 'look', 'lists', 'check', 'save', 'find', 'sections'];
 export const nameOfTool = (id: string) => (isLine(id) ? 'A line' : id === 'sections' ? 'List of sections' : ['row', 'choice', 'price', 'look'].includes(id) ? TOOLS[id].name : TOOLS[id].label ?? TOOLS[id].name);
 
 export type Side = 'left' | 'top' | 'right';
 /** `bottom`: a part of the bar with the points. */
 export type Place = Side | 'bottom' | 'free';
-export type Setup = { place: Place; /** Where it stands when it is free. */ x: number; y: number; /** Free: lying, not upright. */ isFlat: boolean; isNamed: boolean; tools: string[]; menu: string[]; panels: Side };
+export type Setup = { place: Place; /** Where it stands when it is free. */ x: number; y: number; /** Free: lying, not upright. */ isFlat: boolean; isNamed: boolean; tools: string[]; menu: string[]; panels: Side;
+    /** At the bottom the tools and the points are two groups: how far the middle of each is from the middle of the bar. Nothing: side by side in the middle. */ toolsX?: number; pointsX?: number };
 
 const START: Setup = {
     place: 'bottom', x: 200, y: 200, isFlat: true, isNamed: false, panels: 'left',
-    tools: ['menu', '-1', 'row', 'choice', 'price', 'marks', 'clipboard', '-2', 'look', '-3', 'undo', 'redo', 'play'],
-    menu: ['play', 'look', 'lists', 'check', 'save', 'sections'],
+    tools: ['row', 'choice', 'price', 'marks', 'clipboard', '-1', 'look', '-2', 'undo', 'redo'],
+    menu: ['play', 'look', 'lists', 'check', 'save', 'sections', 'find'],
 };
 const KEY = 'brew-frame';
 
+const numberOf = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) ? value : undefined);
 /** What was kept or pasted; whatever is not known is left out. */
 export function readSetup(text: string | null): Setup {
     const from = (() => { try { return JSON.parse(text || '{}') as Partial<Setup> | null; } catch { return undefined; } })() ?? {};
@@ -50,6 +53,7 @@ export function readSetup(text: string | null): Setup {
         x: Number(from.x) || START.x, y: Number(from.y) || START.y,
         isFlat: from.isFlat ?? START.isFlat, isNamed: from.isNamed ?? START.isNamed,
         panels: oneOf<Side>(from.panels, ['left', 'top', 'right'], START.panels),
+        toolsX: numberOf(from.toolsX), pointsX: numberOf(from.pointsX),
         tools: only(from.tools, TOOL_IDS, START.tools), menu: only(from.menu, MENU_IDS, START.menu),
     };
 }
@@ -61,5 +65,15 @@ export const isOwn = () => lab('own-bar');
 export function arrange(next: Partial<Setup>) {
     Object.assign(bar, next);
     try { localStorage.setItem(KEY, JSON.stringify(bar)); } catch { /* storage off: until the page is closed */ }
+}
+export type Room = { /** The bar. */ width: number; /** Taken at its ends: the menu, the backpack. */ start: number; end: number; tools: number; points: number };
+/** Where the two groups begin in the bar: where they were put, as near to it as there is room, never one on the other. */
+export function placeGroups({ width, start, end, tools, points }: Room, toolsX?: number, pointsX?: number) {
+    const gap = tools && points ? 28 : 0, middle = width / 2, whole = tools + gap + points;
+    const a = middle + (toolsX ?? (tools - whole) / 2), b = middle + (pointsX ?? (whole - points) / 2);
+    const isToolsFirst = a <= b, [first, second] = isToolsFirst ? [tools, points] : [points, tools], [one, two] = isToolsFirst ? [a, b] : [b, a];
+    const within = (n: number, least: number, most: number) => Math.max(least, Math.min(n, most));
+    const left = within(one - first / 2, start, width - end - second - gap - first), right = within(two - second / 2, left + first + gap, width - end - second);
+    return isToolsFirst ? { tools: left, points: right } : { tools: right, points: left };
 }
 export const startAgain = () => arrange(readSetup(null));

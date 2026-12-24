@@ -88,7 +88,7 @@
         {#if lab('all-settings')}<AllSettings {...form.open} onclose={() => form.open = undefined} />{:else}<FormDrawer {...form.open} onclose={() => form.open = undefined} />{/if}
     {/if}
     {#if floating && !paint.on && sceneEdit.open}{#key sceneEdit.open}<ScenePanel {...sceneEdit.open} onclose={() => sceneEdit.open = undefined} />{/key}{/if}
-    {#if lab('scroll-map') && studio && !preview && !paint.on && mainDiv}<ScrollMap canvas={mainDiv} />{/if}
+    {#if lab('scroll-map') && studio && !preview && (!paint.on || isOwn()) && mainDiv}<ScrollMap canvas={mainDiv} />{/if}
     {#if paint.on && bCreatorMode && !preview}<Paint />
     {:else if bCreatorMode && !preview && !rule.data && (lab('picture-edges') || lab('picture-frame') || lab('picture-drop'))}<PictureTools />{/if}
     {#if why.open && !writing.now && bCreatorMode && !preview && !rule.data && !paint.on}{#key why.open}<WhyClosed {...why.open} />{/key}{/if}

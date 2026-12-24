@@ -362,7 +362,7 @@ export const NOTES: LabNote[] = [
     },
     {
         id: 'own-bar', isNext: true, group: '5. Arranged by you', title: 'A toolbar and a menu you arrange',
-        what: 'The toolbar has any tools in any order. Drag it by its handle to an edge; at the bottom it becomes a part of the bar with the points, tools at the left, points at the right. A click on the handle, a right click on the toolbar or Arrange in the menu: which tools, what the menu has, where the panels open (left, top, right; also in the head of each panel). On a phone: the menu and one plus in the bar.',
+        what: 'The toolbar has any tools in any order. Drag it by its handle to an edge; at the bottom it becomes a part of the bar with the points, and both can be pulled along it. The button of the menu is always in the left corner. A click on the handle, a right click on the toolbar or Arrange in the menu: which tools, what the menu has, where the menu and the panels open (left, top, right; also in the head of each panel). They lie over the game and never move it; one that would cover its own card opens at the other side. On a phone: the menu and one plus in the bar.',
         why: 'Every author works in another way, and serious editors let them. The player still sees only the points. It takes the place of the groups 1 and 2: with it on they change nothing.',
     },
     {
@@ -382,7 +382,7 @@ export const NOTES: LabNote[] = [
     },
     {
         id: 'scenes', isNext: true, group: '6. New', title: 'Scenes: a background and somebody on it',
-        what: 'In the settings of a card, or of a row: + Scene. A panel of its own with layers. Each layer has one or several pictures, and each picture its “When…”: another face, another room. How a layer comes and how many seconds it takes. Drag it on the page.',
+        what: 'In the settings of a card, or of a row: + Scene. A panel of its own with layers. Each layer has one or several pictures, and each picture its “When…”: another face, another room. How a layer comes, how many seconds it takes, how it moves while it is there. A drawing by an AI: copy the task, paste the SVG, its own motion comes with it. Drag it on the page.',
         why: 'The way of visual novels. The settings of the card get one button; everything else is in the panel.',
     },
 ];

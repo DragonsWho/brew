@@ -1,8 +1,9 @@
 <script lang="ts">
     import { t } from '$lib/store/editor/words.svelte';
     import { untrack } from 'svelte';
+    import { isNarrow } from './phone.svelte';
     import PlacementTargets from './PlacementTargets.svelte';
-    import { arrange, bar, isLine, isOwn, TOOLS, type Place } from './bar.svelte';
+    import { arrange, bar, isLine, isOwn, placeGroups, TOOLS, type Place } from './bar.svelte';
     import { shell, type Panel } from './shell.svelte';
     import { hexToRgba } from '$core/store/styling/styling';
     import { app, choiceMap, pointTypeMap } from '$core/store/state/app.svelte';
@@ -76,7 +77,6 @@
             else clipboard = !isAgain;
             isOpen = wasOpen;
         }
-        else if (id === 'menu') shell.isMenu = !shell.isMenu;
         else if (id === 'find') shell.isFinding = true;
         else if (id === 'play') onplay();
         else if (id === 'point') pointEdit.open = { point: addPoint(), at: from.getBoundingClientRect(), isNew: true };
@@ -91,9 +91,11 @@
     let lift = $state<{ x: number; y: number }>();
     const EDGE = 90;
     const zone = $derived.by((): Place => !lift ? 'free' : lift.y > page.h - EDGE ? 'bottom' : lift.x < EDGE ? 'left' : lift.x > page.w - EDGE ? 'right' : lift.y < EDGE ? 'top' : 'free');
-    const place = $derived<Place>(lift ? 'free' : bar.place);
+    const place = $derived<Place>(lift ? zone === 'bottom' ? 'bottom' : 'free' : bar.place);
     const lies = (to: Place) => to === 'top' || to === 'bottom' || to === 'free' && bar.isFlat;
     const isFlat = $derived(own && lies(lift ? zone : place));
+    /** Carried along the bar it stays in it. */
+    const isInBar = $derived(own && (lift ? zone === 'bottom' : bar.place === 'bottom'));
     const free = $derived.by(() => {
         const { x, y } = lift ?? bar, within = (n: number, most: number) => Math.max(6, Math.min(n - 12, most - 6));
         return { x: within(x, page.w - size.w), y: within(y, page.h - size.h) };
@@ -101,26 +103,34 @@
     // Its lists open into the page.
     const popup = $derived(isFlat ? place === 'bottom' || place === 'free' && free.y > page.h / 2 ? 'up' : 'down' : place === 'left' || place === 'free' && free.x < page.w / 2 ? 'right' : 'left');
     /** The bar with the points: at the bottom the toolbar is a part of it. */
-    const spot = $state({ left: 0, bottom: 0, height: 56 });
+    const spot = $state({ left: 0, bottom: 0, height: 56, width: innerWidth, points: 0, end: 0 });
+    const HANDLE = 14, MENU = 50;
+    let pull = $state<number>(); // the points are carried: where their middle is
+    const groups = $derived(placeGroups({ width: spot.width, start: MENU, end: spot.end, tools: isInBar ? size.w : 0, points: spot.points },
+        lift && isInBar ? lift.x - HANDLE / 2 + size.w / 2 - spot.left - spot.width / 2 : bar.toolsX, pull ?? bar.pointsX));
     const iconColor = $derived(hexToRgba(app.styling.barIconColor));
-    const where = $derived(place === 'free' ? `left:${free.x}px;top:${free.y}px` : place === 'bottom' ? `--left:${spot.left}px;--bottom:${spot.bottom}px;--height:${spot.height}px;--color:${iconColor}` : '');
+    const where = $derived(place === 'free' ? `left:${free.x}px;top:${free.y}px` : place === 'bottom' ? `--left:${spot.left + groups.tools}px;--bottom:${spot.bottom}px;--height:${spot.height}px;--color:${iconColor}` : '');
     $effect(() => {
         const points = document.querySelector('.pointBar');
         if (!own || !points) return;
         const look = () => {
-            const box = points.getBoundingClientRect();
-            Object.assign(spot, { left: box.left, bottom: innerHeight - box.bottom, height: box.height });
+            const box = points.getBoundingClientRect(), widthOf = (el: Element | null | undefined) => el?.getBoundingClientRect().width ?? 0;
+            const [middle, plus, backpack] = parts.map(widthOf);
+            Object.assign(spot, { left: box.left, bottom: innerHeight - box.bottom, height: box.height, width: box.width, points: middle + plus, end: backpack });
         };
         const watch = new ResizeObserver(look);
-        watch.observe(points);
+        const end = points.querySelector('.bar-end'), parts = [points.querySelector('[class*=pointbar-center]'), end, end?.nextElementSibling];
+        for (const el of [points, ...parts]) if (el) watch.observe(el);
         look();
         return () => watch.disconnect();
     });
     $effect(() => {
         if (!own) return;
-        document.body.style.setProperty('--tools-width', size.w + 'px');
-        return () => void document.body.style.removeProperty('--tools-width');
+        // lab.css puts the points there; the menu and the panels end above the bar.
+        const set = { '--tools-width': `${isInBar ? size.w : 0}px`, '--points-at': `${groups.points}px`, '--foot': isNarrow() || spot.bottom > innerHeight / 2 ? '0px' : `${spot.height + spot.bottom}px` };
+        for (const [name, value] of Object.entries(set)) document.body.style.setProperty(name, value);
     });
+    $effect(() => () => { for (const name of ['--tools-width', '--points-at', '--foot']) document.body.style.removeProperty(name); });
     function gripDown(e: PointerEvent & { currentTarget: HTMLElement }) {
         if (e.button) return;
         held = { x: e.clientX, y: e.clientY };
@@ -132,9 +142,23 @@
         lift = { x: e.clientX, y: e.clientY };
     }
     function gripUp() {
-        if (lift) arrange({ place: zone, ...(zone === 'free' ? lift : {}) });
+        if (lift) arrange({ place: zone, ...(zone === 'free' ? lift : {}), ...(zone === 'bottom' ? whereNow() : {}) });
         else if (held) { select(); show('arrange'); }
         lift = held = undefined;
+    }
+
+    /** Both stay where they are seen now. */
+    const whereNow = () => ({ toolsX: Math.round(groups.tools + size.w / 2 - spot.width / 2), pointsX: Math.round(groups.points + spot.points / 2 - spot.width / 2) });
+    let pulled: { x: number; from: number } | undefined;
+    function pullDown(e: PointerEvent & { currentTarget: HTMLElement }) {
+        if (e.button) return;
+        e.preventDefault();
+        pulled = { x: e.clientX, from: whereNow().pointsX };
+        e.currentTarget.setPointerCapture(e.pointerId);
+    }
+    function pullUp() {
+        if (pull !== undefined) arrange(isInBar ? whereNow() : { pointsX: whereNow().pointsX });
+        pulled = pull = undefined;
     }
 
     function pickStamp(next: Stamp) {
@@ -350,11 +374,13 @@
     </div>
 {/if}
 {#if own}
-    <!-- On a phone the bar with the points has the two buttons; the tools are in the sheet. -->
-    <div class="phone-bar" style:height="{spot.height}px" style:bottom="{spot.bottom}px" style:color={iconColor}>
-        <button aria-label="Menu" onclick={() => { select(); shell.isMenu = true; }}>{@render icon('menu')}</button>
-        <button aria-label="Tools" onclick={() => { select(); isOpen = true; }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16" stroke-linecap="round"/></svg></button>
+    <!-- The corner of the bar has the button of the menu, whatever else is moved; on a phone also one for the tools, they are in a sheet there. -->
+    <div class="corner" style:height="{spot.height}px" style:left="{spot.left}px" style:bottom="{spot.bottom}px" style:color={iconColor}>
+        <button aria-label="Menu" title="Menu" aria-expanded={shell.isMenu} onclick={() => { select(); shell.isMenu = !shell.isMenu; }}>{@render icon('menu')}</button>
+        <button class="sheet" aria-label="Tools" onclick={() => { select(); isOpen = true; }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16" stroke-linecap="round"/></svg></button>
     </div>
+    <button class="grip points" class:lift={pull !== undefined} aria-label="Move the points along the bar" title="Drag the points along the bar" style:left="{spot.left + groups.points - HANDLE}px" style:bottom="{spot.bottom}px" style:height="{spot.height}px" style:color={iconColor}
+        onpointerdown={pullDown} onpointermove={(e) => { if (pulled) pull = pulled.from + e.clientX - pulled.x; }} onpointerup={pullUp} onpointercancel={() => { pulled = pull = undefined; }}><i></i></button>
 {:else if !isOpen && !mode}
     <button class="open-tools" aria-label="Tools" onclick={() => isOpen = true}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16" stroke-linecap="round"/></svg></button>
 {/if}
@@ -477,7 +503,10 @@
         kbd, hr { display:none; }
     }
     /* ---- own-bar: stands at an edge, in the bar with the points, or anywhere ---- */
-    .phone-bar, .grip { display:none; }
+    .corner { position:fixed; z-index:6; display:flex; align-items:center; padding-left:5px; }
+    .corner button { width:42px; height:42px; padding:0; }
+    .corner button:hover { background:color-mix(in srgb, currentColor 16%, transparent); }
+    .grip { display:none; }
     .own > button:disabled { opacity:.35; }
     @media (min-width:651px) {
         .own { --edge:6px; z-index:49; }
@@ -491,21 +520,24 @@
         .own > .play { color:var(--accent); }
         .own[data-place=right] { right:calc(var(--edge) + var(--room-right, 0px)); }
         .own[data-place=left] { left:calc(var(--edge) + var(--room-left, 0px)); right:auto; }
-        .own[data-place=top] { top:calc(6px + var(--room-top, 0px)); right:auto; left:calc(50% + (var(--room-left, 0px) - var(--room-right, 0px)) / 2); transform:translateX(-50%); }
+        .own[data-place=top] { top:calc(6px + var(--room-top, 0px)); right:auto; left:50%; transform:translateX(-50%); }
         .own[data-place=free] { z-index:64; right:auto; transform:none; }
-        .own[data-place=bottom] { z-index:6; top:auto; right:auto; left:var(--left); bottom:var(--bottom); height:var(--height); transform:none; padding:0 4px; color:var(--color); background:none; border:0; border-radius:0; box-shadow:none; }
+        .own[data-place=bottom] { z-index:6; top:auto; right:auto; left:var(--left); bottom:var(--bottom); height:var(--height); transform:none; padding:0 4px 0 0; color:var(--color); background:none; border:0; border-radius:0; box-shadow:none; }
         .own[data-place=bottom].busy { z-index:62; }
         .own[data-place=bottom] > .play { color:inherit; }
         .own[data-place=bottom] > button:not([aria-pressed=true], [aria-expanded=true]):hover { background:color-mix(in srgb, currentColor 16%, transparent); }
         :global(body:has(.map)) .own[data-place=right] { --edge:20px; }
-        :global(body:has(button.menu-tab)) .own[data-place=left] { --edge:38px; }
         /* The handle is there when the mouse is on the toolbar. */
-        .own > .grip { display:grid; place-items:center; flex:none; width:36px; height:12px; padding:0; cursor:grab; touch-action:none; opacity:0; transition:opacity .15s; }
-        .own.flat > .grip { width:12px; height:36px; }
-        .own:is(:hover, .lift) > .grip, .grip:focus-visible { opacity:.6; }
-        .own.lift > .grip { cursor:grabbing; }
+        .corner .sheet { display:none; }
+        .grip { display:grid; place-items:center; flex:none; width:36px; height:12px; padding:0; cursor:grab; touch-action:none; opacity:0; transition:opacity .15s; }
+        .own.flat > .grip, .points { width:14px; height:36px; }
+        .points { position:fixed; z-index:6; }
+        /* Those in the bar are seen both while the mouse is on it. */
+        .own:is(:hover, .lift) > .grip, .grip:is(:hover, .lift, :focus-visible), .points:has(~ [data-place=bottom]:is(:hover, .lift)), :global(body:has(.studio-main .pointBar:hover)) :is(.points, .own[data-place=bottom] > .grip) { opacity:.6; }
+        @media (hover:none) { .own > .grip, .points { opacity:.4; } }
+        .own.lift > .grip, .points.lift { cursor:grabbing; }
         .grip i { width:20px; height:4px; border-radius:2px; background:currentColor; }
-        .flat > .grip i { width:4px; height:20px; }
+        .flat > .grip i, .points i { width:4px; height:20px; }
         .dock { position:fixed; z-index:61; border:2px dashed var(--accent); border-radius:12px; background:#8883; pointer-events:none; }
         .at-left, .at-right { top:20vh; bottom:20vh; width:52px; }
         .at-left { left:4px; }
@@ -519,10 +551,9 @@
         [data-popup=up] section { left:var(--at); bottom:calc(100% + 6px); }
     }
     @media (max-width:650px) {
-        .phone-bar { position:fixed; z-index:6; left:4px; display:flex; align-items:center; }
-        .phone-bar button { width:44px; height:44px; padding:0; }
-        .own [data-tool=menu] { display:none; }
-        :global(.typing) .phone-bar { visibility:hidden; }
+        .corner { padding-left:4px; }
+        .corner button { width:44px; height:44px; }
+        :global(.typing) .corner { visibility:hidden; }
     }
     @media(max-width:650px) and (prefers-reduced-motion:no-preference) {
         aside.is-open { animation:up .18s ease-out; }

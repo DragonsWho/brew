@@ -1,6 +1,6 @@
 <!-- All settings of a card or a row at the side of the page (lab all-settings): what is set stands open, the rest folds, a search finds it. -->
 {#if isThere}
-    <SideDrawer title={choice ? choiceName(choice) : rowName(row)} label={choice ? 'All settings of the card' : 'All settings of the row'} width={384} {onclose}>
+    <SideDrawer title={choice ? choiceName(choice) : rowName(row)} label={choice ? 'All settings of the card' : 'All settings of the row'} width={384} about={() => (choice ? document.querySelector(`[data-place-row] [data-card="${CSS.escape(choice.id)}"]`) : undefined)} {onclose}>
         <div class="all">
             <input type="search" placeholder="Find a setting…" aria-label="Find a setting" bind:value={query} />
             {#key choice ?? row}

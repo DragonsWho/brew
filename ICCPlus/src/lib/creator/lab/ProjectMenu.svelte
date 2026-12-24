@@ -1,9 +1,10 @@
 <!-- The menu of the project (lab next-menu): where to go in the game, and the four things that are about all of it. Each opens one panel. -->
 <svelte:window onkeydown={(e) => { if (e.key === 'Escape' && shell.isMenu) shell.isMenu = false; }} />
-{#if hasTab}<button class="tab menu-tab" class:own={isOwn()} aria-label="Menu" aria-expanded={shell.isMenu} onclick={() => shell.isMenu = !shell.isMenu}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>{/if}
+{#if hasTab}<button class="tab menu-tab" aria-label="Menu" aria-expanded={shell.isMenu} onclick={() => shell.isMenu = !shell.isMenu}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>{/if}
 {#if shell.isMenu}
     <button class="behind" tabindex="-1" aria-label="Close the menu" onclick={() => shell.isMenu = false}></button>
-    <nav class="project-menu" class:finding={isFinding} aria-label="Project">
+    <nav class="project-menu at-{panelSide()}" class:own={isOwn()} class:finding={isFinding} aria-label="Project">
+        <div class="first">
         <header>
             <button class="home" onclick={() => { shell.isMenu = false; currentComponent.value = 'appMain'; }}>CYOA <span>Brew</span></button>
             {#if hasUndo}
@@ -18,7 +19,9 @@
                 <button class="item" aria-pressed={panel === id} onclick={() => { if (id === 'find') { shell.isMenu = false; shell.isFinding = true; } else show(id as Panel); }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={path}/></svg><span>{t(name)}<small>{t(what)}</small></span></button>
             {/if}
         {/each}
+        </div>
         {#if items.includes('sections')}
+        <div class="places">
         <h3>Sections</h3>
         <input type="search" placeholder="Find a section or a card…" aria-label="Find a section or a card" bind:value={query} onfocus={() => isFinding = isNarrow()} onblur={() => isFinding = !!query.trim() && isNarrow()} />
         <div class="list">
@@ -34,7 +37,8 @@
                 <button class="new" onclick={() => { shell.isMenu = false; onnew(); }}><small>+</small><span>New section</span></button>
             {/if}
         </div>
-        {:else}<div class="list"></div>{/if}
+        </div>
+        {:else}<div class="places"></div>{/if}
         <footer>
             {#if taken}<button onclick={clearPlay} title="What you took while trying the game out">{taken} taken: clear</button>{/if}
             <button onclick={() => open(location.pathname + '?demo', '_blank')} title="The demo in a new tab: copy a section there, paste it here">Examples</button>
@@ -60,7 +64,7 @@
     import { findPlaces, goTo } from './find';
     import { isNext, labEnabled, labPanel } from './flags.svelte';
     import { isNarrow } from './phone.svelte';
-    import { PANELS, shell, type Panel } from './shell.svelte';
+    import { panelSide, PANELS, shell, type Panel } from './shell.svelte';
 
     let { panel, show, onplay, onnew, hasBar }: { panel?: Panel; show: (panel: Panel) => void; onplay: () => void; onnew: () => void; hasBar: boolean } = $props();
     let query = $state(''), isFinding = $state(false); // on a phone the list needs the room
@@ -73,13 +77,12 @@
     }
     // What it has; with a toolbar of one's own that is chosen, too.
     const items = $derived(isOwn() ? bar.menu : ['play', ...PANELS.map(({ id }) => id), 'sections']);
-    const hasTab = $derived(isOwn() ? !bar.tools.includes('menu') : !hasBar), hasUndo = $derived(isOwn() ? !bar.tools.includes('undo') : !hasBar);
+    const hasTab = $derived(!isOwn() && !hasBar), hasUndo = $derived(isOwn() ? !bar.tools.includes('undo') : !hasBar);
 </script>
 
 <style>
     * { box-sizing:border-box; }
     .tab { position:fixed; z-index:50; left:0; top:calc(50% - 22px); display:grid; place-items:center; width:33px; height:44px; border:0; border-radius:0 9px 9px 0; color:var(--ink); background:var(--panel); box-shadow:1px 1px 6px #0003; }
-    @media (max-width:650px) { .tab.own { display:none; } } /* the bar with the points has the button */
     .behind { position:fixed; inset:0; z-index:64; border:0; background:#0003; }
     nav { position:fixed; z-index:65; inset:0 auto var(--under, 0px) 0; width:min(300px, 88vw); display:flex; flex-direction:column; padding:10px 10px 0; color:var(--ink); background:var(--panel); box-shadow:4px 0 18px #0003; font:500 14px/1.35 system-ui; overflow:auto; overscroll-behavior:contain; }
     nav button { border:0; border-radius:8px; background:transparent; color:inherit; font:inherit; }
@@ -97,7 +100,8 @@
     .finding :is(.item, h3, footer) { display:none; }
     h3 { margin:14px 10px 6px; font:600 13px system-ui; opacity:.75; }
     input { flex:none; height:36px; margin:0 0 4px; padding:0 11px; border:0; border-radius:8px; background:var(--input); color:inherit; font:14px system-ui; }
-    .list { flex:1 0 auto; }
+    .places { flex:1 0 auto; display:flex; flex-direction:column; }
+    .first { display:flex; flex-direction:column; }
     .list button { display:flex; align-items:baseline; gap:8px; width:100%; min-height:34px; padding:7px 10px; text-align:left; font-weight:400; }
     .list small { flex:none; width:18px; font-size:12px; opacity:.6; }
     .list span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -107,8 +111,17 @@
     p { margin:6px 12px; font-weight:400; opacity:.75; }
     footer { position:sticky; bottom:0; display:flex; flex-wrap:wrap; gap:2px; margin:10px -10px 0; padding:6px 8px calc(8px + env(safe-area-inset-bottom)); border-top:1px solid #8884; background:var(--panel); }
     footer button { height:36px; padding:0 10px; font-size:13px; }
+    /* The arranged frame: where the panels open, over the game, above the bar with the points. */
+    .own { bottom:max(var(--foot, 0px), var(--under, 0px)); }
+    .own.at-right { left:auto; right:0; box-shadow:-4px 0 18px #0003; --from:40px; }
+    @media (min-width:651px) {
+        .own.at-top { right:0; bottom:auto; width:auto; max-height:70vh; display:grid; grid-template-columns:290px 1fr; column-gap:24px; box-shadow:0 4px 18px #0003; }
+        .own.at-top footer { grid-column:1 / -1; }
+        .own.at-top .list { columns:240px; }
+        .own.at-top input { max-width:480px; }
+    }
     @media (prefers-reduced-motion:no-preference) {
         nav { animation:in .16s ease-out; }
-        @keyframes in { from { transform:translateX(-40px); opacity:0; } }
+        @keyframes in { from { transform:translateX(var(--from, -40px)); opacity:0; } }
     }
 </style>

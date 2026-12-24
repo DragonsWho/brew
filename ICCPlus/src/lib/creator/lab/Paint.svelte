@@ -15,7 +15,7 @@
             <button aria-label="Back to the palette" title="Look of the game" onclick={() => room = 'palette'}>←</button>
             <b>{room === 'looks' ? 'Ready looks' : room === 'agent' ? 'Ask your AI' : room === 'frames' ? 'Frames and effects' : 'Every detail'}</b>
         {:else}
-            {#if isLeft()}<button aria-label="Back to the menu" onclick={() => { paint.on = false; shell.isMenu = true; }}>←</button>{/if}
+            {#if hasBack()}<button aria-label="Back to the menu" onclick={() => { paint.on = false; shell.isMenu = true; }}>←</button>{/if}
             <b>Look of the game</b>
         {/if}
         {#if !lab('top-bar')}<button class="undo" class:twice={isOwn() && bar.tools.includes('undo')} disabled={!history.canUndo} title="Undo (Ctrl+Z)" aria-label="Undo" onclick={undo}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6L4 11L9 16M4 11H14a6 6 0 0 1 0 12" transform="translate(0 -3)"/></svg></button>
@@ -155,7 +155,7 @@
     import { textFonts } from '$lib/store/editor/state.svelte';
     import { bar, isOwn } from './bar.svelte';
     import PanelSide from './PanelSide.svelte';
-    import { isLeft, panelSide, roomFor, shell, widthOf } from './shell.svelte';
+    import { hasBack, isLeft, panelSide, roomFor, shell, widthOf } from './shell.svelte';
     import AppBackground from '../Design/AppBackground.svelte';
     import AppChoiceDesign from '../Design/AppChoiceDesign.svelte';
     import AppChoiceImage from '../Design/AppChoiceImage.svelte';
@@ -397,7 +397,7 @@
 </script>
 
 <style>
-    .paint { position:fixed; z-index:63; top:var(--bar, 0px); right:0; bottom:0; width:var(--width); display:flex; flex-direction:column; color:var(--ink); background:var(--panel); box-shadow:-3px 0 18px #0003; font:14px/1.4 system-ui; }
+    .paint { position:fixed; z-index:63; top:var(--bar, 0px); right:0; bottom:var(--foot, 0px); width:var(--width); display:flex; flex-direction:column; color:var(--ink); background:var(--panel); box-shadow:-3px 0 18px #0003; font:14px/1.4 system-ui; }
     header { display:flex; align-items:center; gap:6px; padding:12px 14px 10px; }
     header b { flex:1; font-size:16px; }
     .body { flex:1; overflow:auto; padding:2px 14px 20px; }
@@ -459,7 +459,7 @@
     .left { left:0; right:auto; box-shadow:3px 0 18px #0003; animation:none !important; }
     @media (max-width:999px) { .paint { top:auto; left:0; right:0; width:auto; height:46vh; } }
     @media (min-width:651px) { .twice { display:none; } } /* the toolbar has them */
-    @media (min-width:651px) { .top { top:0; left:0; bottom:auto; width:auto; height:min(44vh, 400px); box-shadow:0 3px 18px #0003; animation:none !important; } .top > .body { columns:320px; column-gap:28px; } .top > .body > :global(*) { break-inside:avoid; } }
+    @media (min-width:651px) { .top { top:0; left:0; bottom:auto; width:auto; height:min(44vh, 400px); box-shadow:0 3px 18px #0003; animation:none !important; } .top > .body { columns:320px; column-gap:28px; } .top > .body :global(:is(h3, h4)) { break-after:avoid; } .top > .body > :global(*) { break-inside:avoid; } }
     @media (prefers-reduced-motion:no-preference) {
         .paint { animation:slide .2s ease-out; }
         .over { transition:left .1s, top .1s, width .1s, height .1s; }
