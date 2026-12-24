@@ -118,7 +118,7 @@
 
 {#snippet choiceText()}
     {@render words()}
-    {#if choice.talk && !row.objectTextRemoved}<div style={objectText}><Talk {choice} {isEnabled} /></div>{/if}
+    {#if choice.talk && !row.objectTextRemoved}<div style={objectText}><Talk of={choice} {isEnabled} /></div>{/if}
 {/snippet}
 {#snippet words()}
     {#if edit && !row.objectTextRemoved}

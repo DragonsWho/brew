@@ -29,12 +29,14 @@
                         <button class="add" onclick={() => { open = addAddon(choice); }}>+ Part</button>
                         {#if choice.addons?.length}<Fields of={choice} fields={PARTS} flat />{/if}
                     {/if}
+                    {@render also()}
                     <Fields of={choice} fields={[...CARD, ...CARD_PLACE]} {isTaken} {query} />
                 {:else}
                     {#if !query.trim()}
                         <h4>Needs</h4>
                         <button class="add" class:is={row.requireds.length} onclick={() => ask(row)}>{row.requireds.map(reqSentence).join(', ') || '+ Requirement'}</button>
                     {/if}
+                    {@render also()}
                     <Fields of={row} fields={ROW} {query} />
                 {/if}
                 {#if !query.trim()}
@@ -56,6 +58,12 @@
     </SideDrawer>
 {/if}
 
+{#snippet also()}
+    {#if wished.length}
+        <h4>Scene, dialogue, place</h4>
+        {#each wished as one (one.name)}<button class="add {one.isOn ? 'is' : ''}" title={one.what} onclick={() => one.act()}>{one.name}</button>{/each}
+    {/if}
+{/snippet}
 {#snippet entry(it: Score | Addon, name: string, remove: () => void, fields: Field[], rules: string, at?: number)}
     <details class="entry" open={open === it} ontoggle={(e) => { if (e.currentTarget.open) open = it; else if (open === it) open = undefined; }}>
         <summary><span>{name}</span></summary>
@@ -81,6 +89,12 @@
 {/snippet}
 
 <script lang="ts">
+    import { tick } from 'svelte';
+    import { isPicture } from '$lib/store/editor/free';
+    import { lab } from './flags.svelte';
+    import { cardOn, letLoose } from './loose.svelte';
+    import { sceneEdit } from './scene.svelte';
+    import { talk } from './writing.svelte';
     import { t } from '$lib/store/editor/words.svelte';
     import { app, pointTypeMap, rowMap } from '$core/store/state/app.svelte';
     import { plainText } from '$core/store/text/html';
@@ -91,7 +105,7 @@
     import { sortCards } from '$lib/store/editor/rows';
     import { CARD, CARD_PLACE, PART, PARTS, PRICE, PRICE_TIMES, ROW, type Field } from './fields';
     import Fields from './Fields.svelte';
-    import { form, isSimple, price } from './price.svelte';
+    import { cardEdit, form, isSimple, price } from './price.svelte';
     import { reqSentence } from './req-sentence';
     import { rule, showCard } from './rule.svelte';
     import SideDrawer from './SideDrawer.svelte';
@@ -108,6 +122,36 @@
     const pointName = (score: Score) => pointTypeMap.get(score.id)?.name || 'Points';
     const needs = (it: { requireds: Choice['requireds'] }) => it.requireds.map(reqSentence).join(', ');
 
+    /** What has a window of its own. */
+    type Extra = { name: string; what: string; isOn: boolean; act: () => void };
+    const extras = $derived.by(() => {
+        const it = choice ?? row, list: Extra[] = [], hasWords = choice ? !isPicture(choice) : !row.isButtonRow;
+        if (lab('scenes') && hasWords) list.push({ name: it.scene ? t('Scene: change') : t('+ Scene'), what: t('Layers that change with the choices: a room, a person with several faces'), isOn: !!it.scene, act: openScene });
+        if (lab('living-text') && hasWords) list.push({ name: it.talk ? t('Dialogue: change') : t('+ Dialogue'), what: t('Questions and answers; an answer can take a card'), isOn: !!it.talk, act: openTalk });
+        if (choice && lab('loose-cards') && !choice.editorFree) list.push({ name: t('Place it anywhere'), what: t('Out of the grid: drag it, size it, turn it. Its rules stay.'), isOn: false, act: setFree });
+        return list;
+    });
+    // The panel is closed first; then there are no `row` and `choice` any more.
+    function openScene() {
+        const next = { row, choice };
+        onclose();
+        sceneEdit.open = next;
+    }
+    function openTalk() {
+        const next = choice ?? row;
+        onclose();
+        talk.open = next;
+    }
+    const wished = $derived(extras.filter(({ name }) => name.toLowerCase().includes(query.trim().toLowerCase())));
+    /** Its window opens: how it stands is set there. */
+    async function setFree() {
+        const next = { row, choice: choice! };
+        onclose();
+        letLoose(next.row, [next.choice]);
+        await tick();
+        const at = cardOn(next.choice);
+        if (at) cardEdit.open = { ...next, at };
+    }
     /** Set on the page, by clicks; there the card is in sight. */
     function ask(it: object) {
         onclose();

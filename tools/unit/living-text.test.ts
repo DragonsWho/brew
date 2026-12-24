@@ -1,13 +1,13 @@
 // @vitest-environment happy-dom
 import { beforeEach, expect, it } from 'vitest';
-import { activatedMap, app, choiceMap } from '$core/store/state/app.svelte';
+import { activatedMap, app, choiceMap, rowMap } from '$core/store/state/app.svelte';
 import { readTalk, readTalkEntry, say, startOver, talkEntries, talkNow, talks } from '$core/store/engine/talk';
 import { shownText } from '$core/store/text/living';
 import type { Choice } from '$core/store/types';
 
 const needs = (id: string) => [{ type: 'id', reqId: id, required: true, requireds: [], orRequired: [], id: '', beforeText: '', afterText: '' }] as unknown as Choice['requireds'];
 const take = (id: string) => activatedMap.set(id, { multiple: 0 });
-beforeEach(() => { activatedMap.clear(); talks.clear(); choiceMap.clear(); app.rows = []; });
+beforeEach(() => { activatedMap.clear(); talks.clear(); choiceMap.clear(); rowMap.clear(); app.rows = []; });
 
 it('a part of a text is there while its condition is true, the other case while it is not', () => {
     const html = 'You <span data-if="if-1">feel <b>magic</b></span><span data-not="if-1">see dust</span>.', rules = [{ id: 'if-1', requireds: needs('mage') }];
@@ -61,4 +61,15 @@ it('what is said stays, conditions open answers, {back} returns to them, a save 
     expect(now()).toEqual([[], ['Yes']]);
     await startOver(choice, { linkedObjects: [] });
     expect(talks.size).toBe(0);
+});
+
+it('a row has a conversation too, and a save keeps it', async () => {
+    const row = { id: 'inn', talk: 'Hello\n> Hi\n  Sit down.' };
+    rowMap.set('inn', row as never);
+    await say(row, talkNow(row).answers[0], { linkedObjects: [] });
+    const [entry] = talkEntries();
+    expect(entry).toBe('inn/TALK#0');
+    talks.clear();
+    expect(readTalkEntry(entry)).toBe(true);
+    expect(talkNow(row).said.map((x) => x.text)).toEqual(['Sit down.']);
 });

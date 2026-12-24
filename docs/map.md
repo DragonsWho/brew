@@ -39,7 +39,7 @@ map `tools/refactor/maps/store.json`); importers import from the module directly
 | `engine/effects.ts` | side effects of a choice: activate/deactivate others, hide content, word/image dialogs, scroll |
 | `engine/points.ts` | point checks and changes, variables; shared `simulateModifiedSum` / `undoModifiedSum` helpers (former 3 copies each) |
 | `engine/discount.ts` | discounts (`calcStackDiscount`, select/deselect discount, shared helpers) |
-| `engine/talk.ts`, `text/living.ts` | a dialogue in one card; parts of a text by condition ([text.md](text.md)) |
+| `engine/talk.ts`, `text/living.ts` | a dialogue under a heading or in one card; parts of a text by condition ([text.md](text.md)) |
 | `engine/play-state.ts` | values of the project that play overwrites (word texts, variables, allowed choices, hidden content): `playSet` remembers the start value, `undoPlay(copy)` puts it back for a save |
 | `engine/formula.ts` | author formulas (`==`, `{point}`), via `@antv/expr` |
 | `engine/requirements.ts` | requirement evaluation (`checkReq`, `checkRequirements`, expressions via `@antv/expr`) |

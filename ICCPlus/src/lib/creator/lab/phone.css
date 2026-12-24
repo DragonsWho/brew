@@ -33,7 +33,7 @@ html:has(.studio-main, .studio-home) { overscroll-behavior-y:none; } /* a pull d
 }
 /* calm-cards: at rest a page of cards is the page of the player; the pencil and the grip come with the touch that opens the settings. */
 @media (hover:none) {
-    .lab-calm-cards .card-tools.card-tools:not(.is-open) { opacity:0; pointer-events:none; }
+    .lab-calm-cards .card-tools.card-tools:not(.is-open, .has) { opacity:0 !important; pointer-events:none; } /* a tap leaves :hover on the card */
     .lab-calm-cards .card-tools.card-tools.has:not(.is-open) { opacity:.6; pointer-events:auto; }
     .lab-calm-cards .card-tools.has:not(.is-open) :is(.near, [class^=move]) { display:none; }
 }

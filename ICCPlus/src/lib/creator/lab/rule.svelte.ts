@@ -17,6 +17,12 @@ export function takeOver() {
     rule.data = rule.data === data ? undefined : data;
 }
 
+/** While cards are chosen on the page they can be chosen in the list of sections, too (ProjectMenu.svelte): its cards have `data-pick`. */
+export const LIST = '.project-menu, .corner';
+export const pickedIn = (el: Element) => el.closest<HTMLElement>('[data-pick]')?.dataset.pick;
+/** How a chosen card looks there. */
+export const markInList = (id: string, color: string, word = '') => `[data-pick="${CSS.escape(id)}"]{box-shadow:inset 4px 0 ${color} !important}` + (word && `[data-pick="${CSS.escape(id)}"]::after{content:${JSON.stringify(word)};flex:none;margin-left:auto;padding:0 8px;border-radius:9px;background:${color};color:#fff;font:600 11.5px/1.6 system-ui}`);
+
 /** Why a card did not answer a click (WhyClosed.svelte). */
 export const why = $state<{ open?: { choice: Choice; reasons: Reason[]; at: HTMLElement; x: number } }>({});
 const WAIT = 90; // ms: a full row first lets go of another card

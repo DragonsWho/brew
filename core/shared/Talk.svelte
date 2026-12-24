@@ -1,5 +1,5 @@
-<!-- A conversation in a card (engine/talk.ts): what was said stays, what can be said now stands below it. -->
-<div class="talk">
+<!-- A conversation in a card or under the heading of a row (engine/talk.ts): what was said stays, what can be said now stands below it. -->
+<div class="talk" class:is-row={isRow}>
     {#if now.start.text}<div class="talk-reply">{@html show(now.start.text)}</div>{/if}
     {#each now.said as line (line.n)}
         <div class="talk-you">{@html show(line.say)}</div>
@@ -7,27 +7,27 @@
     {/each}
     {#if now.answers.length}
         <div class="talk-answers">
-            {#each now.answers as line (line.n)}<button type="button" class:is-asked={asked.has(line.n)} disabled={!isEnabled} onclick={() => say(choice, line, { linkedObjects: [] })}>{@html show(line.say)}</button>{/each}
+            {#each now.answers as line (line.n)}<button type="button" class:is-asked={asked.has(line.n)} disabled={!isEnabled} onclick={() => say(of, line, { linkedObjects: [] })}>{@html show(line.say)}</button>{/each}
         </div>
     {/if}
-    {#if now.said.length}<button type="button" class="talk-again" disabled={!isEnabled} onclick={() => startOver(choice, { linkedObjects: [] })}>Start over</button>{/if}
+    {#if now.said.length}<button type="button" class="talk-again" disabled={!isEnabled} onclick={() => startOver(of, { linkedObjects: [] })}>Start over</button>{/if}
 </div>
 
 <script lang="ts">
-    import { say, startOver, talkNow } from '../store/engine/talk';
+    import { say, startOver, talkNow, type Talker } from '../store/engine/talk';
     import { clean } from '../store/text/html';
     import { shownText } from '../store/text/living';
     import { replaceText } from '../store/text/words';
-    import type { Choice } from '../store/types';
 
-    let { choice, isEnabled }: { choice: Choice; isEnabled: boolean } = $props();
-    const now = $derived(talkNow(choice)), asked = $derived(new Set(now.said.map(({ n }) => n)));
-    const show = (html: string) => clean(shownText(replaceText(html), choice.textRules));
+    let { of, isEnabled, isRow = false }: { of: Talker; isEnabled: boolean; isRow?: boolean } = $props();
+    const now = $derived(talkNow(of)), asked = $derived(new Set(now.said.map(({ n }) => n)));
+    const show = (html: string) => clean(shownText(replaceText(html), of.textRules));
 </script>
 
 <style>
     /* The text around it keeps line breaks: here only those of the author count. */
     .talk { white-space:normal; width:100%; padding:4px 10px 10px; text-align:left; }
+    .is-row { max-width:46em; margin:0 auto; }
     .talk-you, .talk-reply { margin:0 0 8px; white-space:pre-line; }
     .talk-you { width:fit-content; max-width:88%; margin-left:auto; padding:4px 11px; border-radius:12px 12px 2px 12px; background:color-mix(in srgb, currentColor 14%, transparent); }
     .talk-answers { display:flex; flex-direction:column; align-items:flex-start; gap:6px; margin-top:4px; }

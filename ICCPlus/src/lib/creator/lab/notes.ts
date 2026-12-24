@@ -381,8 +381,13 @@ export const NOTES: LabNote[] = [
         why: 'The usual shortcut (Notion, Figma, VS Code). In a long game it is faster than any list.',
     },
     {
+        id: 'short-window', isNext: true, group: '3. Old windows', title: 'A short window of a card and of a row',
+        what: 'The gear on top opens all settings, the key is on the button of the requirements. Width, a scene, a dialogue in a card and Place it anywhere are in all settings; what a card already has stays in its window. A row has its dialogue here: under the heading, across the page. Scene is also a tool for the toolbar (Arrange): click it, then a card or a row. Needs “All settings” above.',
+        why: 'The window had grown to twelve buttons, some of them twice, and the ones for few authors scared the new ones.',
+    },
+    {
         id: 'scenes', isNext: true, group: '6. New', title: 'Scenes: a background and somebody on it',
-        what: 'In the settings of a card, or of a row: + Scene. A panel of its own with layers. Each layer has one or several pictures, and each picture its “When…”: another face, another room. How a layer comes, how many seconds it takes, how it moves while it is there. A drawing by an AI: copy the task, paste the SVG, its own motion comes with it. Drag it on the page.',
+        what: 'All settings of a card or a row: + Scene, or the tool Scene of the toolbar (Arrange). A panel of its own with layers. Each layer has one or several pictures, and each picture its “When…”: another face, another room. How a layer comes, how many seconds it takes, how it moves while it is there. A drawing by an AI: copy the task, paste the SVG, its own motion comes with it. Drag it on the page.',
         why: 'The way of visual novels. The settings of the card get one button; everything else is in the panel.',
     },
 ];

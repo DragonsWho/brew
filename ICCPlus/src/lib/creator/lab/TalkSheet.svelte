@@ -1,7 +1,7 @@
-<!-- A whole conversation of a card as one text, at the bottom; the card above it plays every change at once. -->
+<!-- A whole conversation of a card or a row as one text, at the bottom; the page above it plays every change at once. -->
 <svelte:window onclickcapture={pick} onkeydown={(e) => { if (e.key === 'Escape') { if (isPicking) isPicking = false; else close(); } }} />
 <div bind:this={node} class="talk-sheet" class:aside={!!rule.data} role="dialog" aria-label="Dialogue" tabindex="-1" onmousedown={keepFocus}>
-    <header><b>Dialogue: {choiceName(choice)}</b>
+    <header><b>Dialogue: {'objects' in of ? rowName(of as Row) : choiceName(of as Choice)}</b>
         {#if isPicking}<span class="ask" role="status">Click the card it takes · Esc</span>{:else}
         <span class="tools">
             <button title="What the player can say here" onclick={() => put('answer')}>+ Answer</button>
@@ -25,32 +25,32 @@
     import { onDestroy, tick, untrack } from 'svelte';
     import { choiceMap } from '$core/store/state/app.svelte';
     import { talks } from '$core/store/engine/talk';
-    import type { Choice } from '$core/store/types';
-    import { choiceName } from '$lib/store/editor/labels';
+    import type { Choice, Row } from '$core/store/types';
+    import { choiceName, rowName } from '$lib/store/editor/labels';
     import { nameFor } from '$lib/store/editor/rule-text';
     import { readTalkText, writeTalk } from '$lib/store/editor/talk-text';
     import { newRule, offers, sayCondition, type Offer } from '$lib/store/editor/text-marks';
     import { keepFocus } from './phone.svelte';
-    import { rule } from './rule.svelte';
+    import { LIST, pickedIn, rule } from './rule.svelte';
     import { talk } from './writing.svelte';
 
-    let { choice }: { choice: Choice } = $props();
+    let { of }: { of: Choice | Row } = $props();
     const EXAMPLE = 'The merchant looks up. “What do you want?”\n> Buy a sword\n  “Five coins.”\n  > Deal\n    “A pleasure.”\n  > Too much!\n    “Then go.”\n> Leave';
     let node: HTMLElement;
     let field = $state<HTMLTextAreaElement>(), under = $state<HTMLElement>();
     // svelte-ignore state_referenced_locally
-    let text = $state(writeTalk(choice));
+    let text = $state(writeTalk(of));
     let errors = $state.raw<{ line: number; error: string }[]>([]), isPicking = $state(false);
     let waiting: ReturnType<typeof setTimeout> | undefined;
     // The card stays in sight above the window, its last words too.
     async function show() {
         await tick();
-        const card = document.querySelector(`[data-card="${CSS.escape(choice.id)}"]`), box = card?.getBoundingClientRect(), room = node?.getBoundingClientRect().top - 14;
+        const card = document.querySelector('objects' in of ? `[data-place-row] .row-header-${CSS.escape(of.id)}` : `[data-place-row] [data-card="${CSS.escape(of.id)}"]`), box = card?.getBoundingClientRect(), room = node?.getBoundingClientRect().top - 14;
         if (!card || !box || rule.data) return;
         const by = box.bottom > room ? Math.min(box.bottom - room, box.top - 60) : box.top < 60 ? box.top - 60 : 0;
         if (by) window.scrollBy({ top: by, behavior: 'smooth' });
     }
-    $effect(() => { void talks.get(choice.id); void choice.talk; void show(); });
+    $effect(() => { void talks.get(of.id); void of.talk; void show(); });
     $effect(() => { untrack(() => { field?.focus(); field?.setSelectionRange(text.length, text.length); }); });
 
     let offered = $state.raw<Offer[]>([]);
@@ -61,7 +61,7 @@
     function take() {
         clearTimeout(waiting);
         waiting = undefined;
-        errors = readTalkText(text, choice);
+        errors = readTalkText(text, of);
     }
     function later() {
         clearTimeout(waiting);
@@ -112,7 +112,7 @@
         let from = answerAt();
         if (from === undefined) { put('answer'); await tick(); from = answerAt()!; }
         if (waiting) take();
-        const it = newRule(choice, {}), start = from + /^\s*>+\s*/.exec(text.slice(from))![0].length;
+        const it = newRule(of, {}), start = from + /^\s*>+\s*/.exec(text.slice(from))![0].length;
         asked = { from: start, id: it.id };
         rule.data = it as never;
     }
@@ -120,21 +120,23 @@
     $effect(() => {
         if (rule.data) return;
         untrack(() => {
-            const it = asked && choice.textRules?.find((one) => one.id === asked!.id);
+            const it = asked && of.textRules?.find((one) => one.id === asked!.id);
             if (it?.requireds.length) write(asked!.from, asked!.from, `{if ${sayCondition(it) ?? it.id}} `);
             asked = undefined;
         });
     });
     function pick(e: MouseEvent) {
-        if (!isPicking || node.contains(e.target as Node)) return;
-        const id = (e.target as Element).closest<HTMLElement>('[data-card]')?.dataset.card;
+        const to = e.target as Element;
+        if (!isPicking || node.contains(to)) return;
+        const id = to.closest<HTMLElement>('[data-card]')?.dataset.card ?? pickedIn(to);
+        if (!id && to.closest(LIST)) return;
         e.preventDefault();
         e.stopPropagation();
         if (!id || !choiceMap.has(id)) return;
         isPicking = false;
         const from = answerAt(), end = from === undefined ? undefined : text.indexOf('\n', from);
-        const to = end === undefined || end < 0 ? text.length : end;
-        write(to, to, ` {take ${nameFor(id, 'choice')}}`);
+        const last = end === undefined || end < 0 ? text.length : end;
+        write(last, last, ` {take ${nameFor(id, 'choice')}}`);
     }
     function key(e: KeyboardEvent) {
         if (e.isComposing) return;

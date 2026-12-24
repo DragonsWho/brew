@@ -8,7 +8,7 @@ import { rule } from './rule.svelte';
 
 export interface Writing { node: HTMLElement; item: Choice | Row; prop: string; /** Takes over what the tools changed. */ write: () => void; finish: () => void }
 export const writing = $state<{ now?: Writing }>({});
-export const talk = $state<{ open?: Choice }>({});
+export const talk = $state<{ open?: Choice | Row }>({});
 
 export function complain(errors: string[]) {
     if (!errors.length) return;

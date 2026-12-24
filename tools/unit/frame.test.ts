@@ -4,9 +4,10 @@ import { expect, it } from 'vitest';
 import { placeGroups, readSetup } from '$lib/creator/lab/bar.svelte';
 
 const room = { width: 1000, start: 50, end: 50, tools: 200, points: 100 };
-it('side by side in the middle until one is moved', () => {
-    expect(placeGroups(room)).toEqual({ tools: 336, points: 564 });
-    expect(placeGroups({ ...room, tools: 0 })).toEqual({ tools: 450, points: 450 });
+it('the points in the middle, the tools at their left, until one is moved', () => {
+    expect(placeGroups(room)).toEqual({ tools: 142, points: 450 });
+    expect(placeGroups({ ...room, width: 600 })).toEqual({ tools: 50, points: 278 });
+    expect(placeGroups({ ...room, tools: 0 }).points).toBe(450);
 });
 it('stay in the bar and never lie on each other', () => {
     expect(placeGroups(room, -900, 900)).toEqual({ tools: 50, points: 850 });

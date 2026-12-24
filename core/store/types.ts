@@ -736,6 +736,8 @@ export type Choice = {
 export type TextRule = { id: string; name?: string; requireds: Requireds[]; /** What a {take} of a conversation takes. */ activateThisChoice?: string };
 export type Row = {
     textRules?: TextRule[],
+    /** A conversation under the heading (engine/talk.ts). */
+    talk?: string,
     /** Pictures in layers and weather behind the row (layout/scene.ts). */
     scene?: Scene,
     /** Editor only: how high the row is when its cards are let loose, percent of its width. */

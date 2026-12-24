@@ -25,8 +25,8 @@ be typed, the bar shows how, and nothing has to be learned to start.
   changing a style changes every place.
 - A viewer of the original ICC Plus 2 shows styles, but both variants of a condition, no hints and no dialogue.
 
-## A dialogue in one card
-Pencil on the card → + Dialogue in this card. The whole of it is one text (`choice.talk`), the card above plays it while it is written:
+## A dialogue under a heading or in one card
+Pencil on the row → + Dialogue under the heading; for a card: gear → + Dialogue. The whole of it is one text (`talk` of the row or the card), the page above plays it while it is written:
 
 ```
 The merchant looks up. “What do you want?”

@@ -14,13 +14,14 @@
     import type { Choice } from '$core/store/types';
     import { cardsOf, toggleCard, type CardList } from '$lib/store/editor/deeds';
     import { choiceName } from '$lib/store/editor/labels';
+    import { markInList } from './rule.svelte';
 
     let { choice, key, done }: { choice: Choice; key: CardList; done: () => void } = $props();
     let node: HTMLElement;
     const cards = $derived(cardsOf(choice, key));
     const groups = $derived(app.groups.filter(({ id, elements }) => elements.length && !cards.some((one) => one.id === id)));
 
-    const cardAt = (e: Event) => (node.contains(e.target as Node) ? null : (e.target as Element).closest<HTMLElement>('[data-card]'));
+    const cardAt = (e: Event) => (node.contains(e.target as Node) ? null : (e.target as Element).closest<HTMLElement>('[data-card], [data-pick]'));
     function hold(e: Event) {
         if (!cardAt(e)) return;
         e.preventDefault();
@@ -29,12 +30,12 @@
     function pick(e: MouseEvent) {
         const card = cardAt(e);
         hold(e);
-        if (card) toggleCard(choice, key, card.dataset.card!);
+        if (card) toggleCard(choice, key, (card.dataset.card ?? card.dataset.pick)!);
     }
     const marks = $derived.by(() => {
         const at = (id: string) => `[data-card="${CSS.escape(id)}"]`, color = key === 'activateThisChoice' ? '#1f8a4c' : '#c62839';
-        return `[data-card],[data-card] *{cursor:copy !important}[data-card]:hover{outline:3px solid ${color} !important;outline-offset:-3px}`
-            + cards.map(({ id }) => `${at(id)}{outline:3px solid ${color} !important;outline-offset:-3px}`).join('')
+        return `[data-pick]{cursor:copy !important}[data-card],[data-card] *{cursor:copy !important}[data-card]:hover{outline:3px solid ${color} !important;outline-offset:-3px}`
+            + cards.map(({ id }) => `${at(id)}{outline:3px solid ${color} !important;outline-offset:-3px}` + markInList(id, color)).join('')
             + `${at(choice.id)}{outline:3px dashed var(--action, #454955) !important;outline-offset:-3px}`;
     });
 </script>

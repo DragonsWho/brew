@@ -2,8 +2,14 @@
 import { app } from '$core/store/state/app.svelte';
 import type { Variant } from '$core/store/layout/scene';
 import type { Choice, Row } from '$core/store/types';
+import { bar, isOwn } from './bar.svelte';
+import { lab } from './flags.svelte';
 
 export const sceneEdit = $state<{ open?: { row: Row; choice?: Choice } }>({});
+/** In the small windows only for those who use it: there is a scene, or its tool is on the toolbar. All settings always have it. */
+export const showsScene = (item: Row | Choice) => lab('scenes') && (!isShort() || !!item.scene || isOwn() && bar.tools.includes('scene'));
+/** The windows of a card and a row have what is of use every day, the rest is in All settings (lab short-window). */
+export const isShort = () => lab('short-window') && lab('all-settings');
 export const isVariant = (data: unknown): boolean => typeof (data as Variant | undefined)?.picture === 'string' && !!(data as Variant).requireds;
 
 /** What the scene fills: the place of the picture in a card, or the row. */

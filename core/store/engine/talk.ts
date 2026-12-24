@@ -1,4 +1,4 @@
-// A conversation in one card, written as one text:
+// A conversation in one card or under the heading of a row, written as one text:
 //   Good evening.                 what is said first
 //   > Buy a sword                 an answer of the player; what is said to it stands below
 //     Five coins.
@@ -8,11 +8,13 @@
 // Deeper is further to the right, or has more signs: ">>". {if} and {take} name rules in `textRules` of the card; the editor
 // shows them by their names (talk-text.ts).
 import { SvelteMap } from 'svelte/reactivity';
-import { choiceMap } from '../state/app.svelte';
-import type { Choice, ChoiceOptions, TextRule } from '../types';
+import { choiceMap, rowMap } from '../state/app.svelte';
+import type { ChoiceOptions, TextRule } from '../types';
 import { checkRequirements } from './requirements';
 import { deselectObject, selectObject } from './select';
 
+/** A card or a row. */
+export type Talker = { id: string; talk?: string; textRules?: TextRule[] };
 export interface Line {
     /** Its number in the text, what a save keeps. The beginning is -1. */ n: number;
     /** What the player says. */ say: string;
@@ -53,17 +55,17 @@ export function readTalk(source: string): { start: Line; lines: Line[] } {
     return { start, lines };
 }
 
-/** What the player has said in each card, by the numbers of the lines. Not a part of the project; goes into saves. */
+/** What the player has said in each card or row, by the numbers of the lines. Not a part of the project; goes into saves. */
 export const talks = new SvelteMap<string, number[]>();
 
-const ruleBy = (choice: Choice, id: string | undefined): TextRule | undefined => choice.textRules?.find((rule) => rule.id === id);
-const isOpen = (choice: Choice, line: Line) => !line.rule || checkRequirements(ruleBy(choice, line.rule)?.requireds ?? []);
+const ruleBy = (of: Talker, id: string | undefined): TextRule | undefined => of.textRules?.find((rule) => rule.id === id);
+const isOpen = (of: Talker, line: Line) => !line.rule || checkRequirements(ruleBy(of, line.rule)?.requireds ?? []);
 
 /** The conversation as it stands: all that was said, and what can be said now. */
-export function talkNow(choice: Choice) {
-    const { start, lines } = readTalk(choice.talk ?? ''), said: Line[] = [];
+export function talkNow(of: Talker) {
+    const { start, lines } = readTalk(of.talk ?? ''), said: Line[] = [];
     let now = start;
-    for (const n of talks.get(choice.id) ?? []) {
+    for (const n of talks.get(of.id) ?? []) {
         const line = lines[n];
         if (!line || line.from !== now) break; // the author has changed the text since
         said.push(line);
@@ -71,34 +73,35 @@ export function talkNow(choice: Choice) {
         if (now.isStart) now = start;
         while (now.isBack && now.from) now = now.from;
     }
-    return { start, said, answers: now.answers.filter((line) => isOpen(choice, line)) };
+    return { start, said, answers: now.answers.filter((line) => isOpen(of, line)) };
 }
 
-const cardOf = (choice: Choice, id: string) => choiceMap.get(ruleBy(choice, id)?.activateThisChoice ?? '');
+const cardOf = (of: Talker, id: string) => choiceMap.get(ruleBy(of, id)?.activateThisChoice ?? '');
 
-export async function say(choice: Choice, line: Line, options: ChoiceOptions) {
-    const { said } = talkNow(choice);
-    talks.set(choice.id, [...said.map(({ n }) => n), line.n]);
+export async function say(of: Talker, line: Line, options: ChoiceOptions) {
+    const { said } = talkNow(of);
+    talks.set(of.id, [...said.map(({ n }) => n), line.n]);
     for (const id of line.takes) {
-        const card = cardOf(choice, id);
+        const card = cardOf(of, id);
         if (card && !card.choice.isActive) await selectObject(card.choice, card.row, options);
     }
 }
 /** From the beginning; what was taken by it is given back. */
-export async function startOver(choice: Choice, options: ChoiceOptions) {
-    const { said } = talkNow(choice);
-    talks.delete(choice.id);
+export async function startOver(of: Talker, options: ChoiceOptions) {
+    const { said } = talkNow(of);
+    talks.delete(of.id);
     for (const id of said.flatMap((line) => line.takes).reverse()) {
-        const card = cardOf(choice, id);
+        const card = cardOf(of, id);
         if (card?.choice.isActive) await deselectObject(card.choice, card.row, options);
     }
 }
 
 // In the code of a build: "shop/TALK#0.3".
-export const talkEntries = () => [...talks].filter(([id, said]) => said.length && choiceMap.has(id)).map(([id, said]) => `${id}/TALK#${said.join('.')}`);
+const isThere = (id: string) => choiceMap.has(id) || rowMap.has(id);
+export const talkEntries = () => [...talks].filter(([id, said]) => said.length && isThere(id)).map(([id, said]) => `${id}/TALK#${said.join('.')}`);
 export function readTalkEntry(entry: string): boolean {
     const [id, said] = entry.split('/TALK#');
     if (said === undefined) return false;
-    if (choiceMap.has(id)) talks.set(id, said.split('.').map(Number).filter(Number.isInteger));
+    if (isThere(id)) talks.set(id, said.split('.').map(Number).filter(Number.isInteger));
     return true;
 }

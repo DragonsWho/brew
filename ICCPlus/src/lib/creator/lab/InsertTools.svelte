@@ -16,10 +16,12 @@
     import { pasteRow } from '$lib/store/editor/rows';
     import { onlyOneKey, setOnlyOne, syncOnlyOnes } from '$lib/store/editor/only-one';
     import { addGroup, canStamp, has, nameOf, toggle, type Stamp } from '$lib/store/editor/stamps';
+    import { choiceName, rowName } from '$lib/store/editor/labels';
+    import { sceneEdit } from './scene.svelte';
     import { reqSentence } from './req-sentence';
 
     let { canvas, insertRow, panel, show, onplay }: { canvas: HTMLDivElement; insertRow: (index: number) => void; panel?: Panel; show: (panel: Panel) => void; onplay: () => void } = $props();
-    type Mode = 'row' | 'choice' | 'paste' | 'pasteRow' | 'price' | 'pocket' | 'stamp';
+    type Mode = 'row' | 'choice' | 'paste' | 'pasteRow' | 'price' | 'pocket' | 'stamp' | 'scene';
     type Target = { row: number; choice?: number; card?: Choice; any?: Choice; label: string; rect: DOMRect; isPocket?: boolean };
     let mode = $state<Mode>();
     type Origin = { row: number; index?: number };
@@ -70,6 +72,10 @@
             if (drag === 'price') pointId = price.lastPoint;
             paint.on = false;
             return select(drag);
+        }
+        if (id === 'scene') {
+            paint.on = false;
+            return select('scene');
         }
         select();
         if (id === 'marks' || id === 'clipboard') {
@@ -282,7 +288,7 @@
         const card = elements.find(el => el.matches('[data-place-choice], [data-card]')) as HTMLElement | undefined;
         const at = card && (card.dataset.card === undefined ? Number(card.dataset.placeChoice) : data.objects.findIndex((x) => x.id === card.dataset.card));
         const index = at === -1 ? undefined : at;
-        return { row, choice: index, label: index === undefined ? t('Apply to row {}', row + 1) : t('Apply to choice {}', index + 1),
+        return { row, choice: index, label: mode === 'scene' ? t('Scene of {}', index === undefined ? rowName(data) : choiceName(data.objects[index])) : index === undefined ? t('Apply to row {}', row + 1) : t('Apply to choice {}', index + 1),
             rect: (card ?? section.querySelector('.studio-row-form') ?? section).getBoundingClientRect() };
     }
 
@@ -316,7 +322,7 @@
     }
 
     function refresh() {
-        if ((mode === 'paste' || mode === 'price' || mode === 'stamp') && pointer) target = locate(pointer.x, pointer.y);
+        if ((mode === 'paste' || mode === 'price' || mode === 'stamp' || mode === 'scene') && pointer) target = locate(pointer.x, pointer.y);
     }
 
     function putDown(e: MouseEvent) {
@@ -341,6 +347,10 @@
             return;
         }
         const row = app.rows[hit.row];
+        if (action === 'scene') {
+            sceneEdit.open = { row, choice: hit.choice === undefined ? undefined : row.objects[hit.choice] };
+            return;
+        }
         if (action === 'paste') {
             const dest = hit.choice === undefined ? row : row.objects[hit.choice];
             dest.requireds.push(...JSON.parse(JSON.stringify(app.tmpRequired ?? [])));
@@ -405,7 +415,7 @@
         {@const { name, label = name, what, drag } = TOOLS[id]}
         <button data-tool={id} data-drag-tool={drag} class:step={id === 'undo' || id === 'redo'} class:play={id === 'play'} title={own ? `${t(name)}: ${t(what)}` : id === 'undo' || id === 'redo' ? `${t(name)} (${what})` : t(label)} aria-label={t(label)}
             disabled={id === 'undo' ? !history.canUndo : id === 'redo' && !history.canRedo} aria-expanded={id === 'marks' ? marks : id === 'clipboard' ? clipboard : undefined}
-            aria-pressed={drag ? mode === drag : id === 'marks' ? mode === 'stamp' : panel && id === panel ? true : undefined} onclick={(e) => run(id, e.currentTarget)}>
+            aria-pressed={drag ? mode === drag : id === 'marks' ? mode === 'stamp' : id === 'scene' ? mode === 'scene' : panel && id === panel ? true : undefined} onclick={(e) => run(id, e.currentTarget)}>
             {@render icon(id)}<b>{t(name)}</b>
             {#if id === 'clipboard' && app.tmpRequired?.length}<small>{app.tmpRequired.length}</small>{/if}
         </button>

@@ -12,14 +12,16 @@
     import { lab } from './flags.svelte';
     import { isNarrow, showAbove } from './phone.svelte';
 
-    type Tool = { name: 'Requirements' | 'Copy' | 'Delete'; act: () => void; isOn?: boolean };
+    import { GEAR, KEY } from './icons';
+
+    type Tool = { name: 'All settings' | 'Requirements' | 'Copy' | 'Delete'; act: () => void; isOn?: boolean };
     let { at, by, side, tools = [], label, title, onclose, children }: { at: HTMLElement; /** A point, from the corner of `at`: opens there. */ by?: { x: number; y: number }; /** Beside it, not below. */ side?: boolean; tools?: Tool[]; label: string; title: string; onclose: () => void; children: Snippet } = $props();
     let node: HTMLElement;
     let height = $state(0);
     let x = $state(0);
     let y = $state(0);
     const GAP = 10;
-    const ICONS = { Requirements: 'M12.5 12a4.500 4.500 0 1 0-9 0a4.500 4.500 0 1 0 9 0H22M18 12v4M21.500 12v3', Copy: 'M8 8h12v12H8zM16 8V4H4v12h4', Delete: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13M10.500 11v5M13.500 11v5' };
+    const ICONS = { 'All settings': GEAR, Requirements: KEY, Copy: 'M8 8h12v12H8zM16 8V4H4v12h4', Delete: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13M10.500 11v5M13.500 11v5' };
     const isBusy = () => !!document.querySelector('.mdc-dialog--open, .price-editor');
 
     function place() {
@@ -74,6 +76,7 @@
     .side-panel :global(.picture) { display:flex; align-items:center; justify-content:center; gap:8px; width:100%; margin-bottom:6px; }
     .side-panel :global(.picture img) { width:44px; height:28px; object-fit:cover; border-radius:4px; }
     .side-panel :global(.all) { width:100%; }
+    .side-panel :global(svg.sign) { flex:none; width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
     .side-panel :global(small) { display:block; margin-top:5px; font-size:12.5px; opacity:.8; }
     .side-panel :global(:disabled) { opacity:.5; }
     @media (prefers-reduced-motion:no-preference) {

@@ -13,6 +13,7 @@ export const TOOLS: Record<string, Tool> = {
     clipboard: { name: 'Clipboard', what: 'There when something is copied', path: 'M9 3h6v4H9zM15 5h4v16H5V5h4' },
     point: { name: 'Points', label: 'New points', what: 'A new kind of points', path: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8.500v7M8.500 12h7' },
     look: { name: 'Look', label: 'Paint', what: 'Colors, fonts, frames', path: 'M20 3L9.500 13.500M7 13.500c-3 0-3.500 2-3.500 4S3 20.500 2 21c5 .8 8-1 8-4 0-2-1.200-3.500-3-3.500z' },
+    scene: { name: 'Scene', what: 'Then click a card or a row: a background and somebody on it', path: 'M3 4h18v16H3zM3 16l5-5 4 4 3-3 6 6M15.500 8.500h.01' },
     lists: { name: 'Lists', label: 'Points and lists', what: 'Points, groups, words, sounds', path: 'M4 6h.01M9 6h11M4 12h.01M9 12h11M4 18h.01M9 18h11' },
     check: { name: 'Check', what: 'Broken rules, test builds', path: 'M4 12l5 5L20 6' },
     save: { name: 'Save', label: 'Save and open', what: 'File, drafts, web page', path: 'M12 3v12M7 10l5 5 5-5M4 19h16' },
@@ -33,7 +34,7 @@ export type Side = 'left' | 'top' | 'right';
 /** `bottom`: a part of the bar with the points. */
 export type Place = Side | 'bottom' | 'free';
 export type Setup = { place: Place; /** Where it stands when it is free. */ x: number; y: number; /** Free: lying, not upright. */ isFlat: boolean; isNamed: boolean; tools: string[]; menu: string[]; panels: Side;
-    /** At the bottom the tools and the points are two groups: how far the middle of each is from the middle of the bar. Nothing: side by side in the middle. */ toolsX?: number; pointsX?: number };
+    /** At the bottom the tools and the points are two groups: how far the middle of each is from the middle of the bar. Nothing: the points in the middle, the tools between them and the left end. */ toolsX?: number; pointsX?: number };
 
 const START: Setup = {
     place: 'bottom', x: 200, y: 200, isFlat: true, isNamed: false, panels: 'left',
@@ -69,8 +70,8 @@ export function arrange(next: Partial<Setup>) {
 export type Room = { /** The bar. */ width: number; /** Taken at its ends: the menu, the backpack. */ start: number; end: number; tools: number; points: number };
 /** Where the two groups begin in the bar: where they were put, as near to it as there is room, never one on the other. */
 export function placeGroups({ width, start, end, tools, points }: Room, toolsX?: number, pointsX?: number) {
-    const gap = tools && points ? 28 : 0, middle = width / 2, whole = tools + gap + points;
-    const a = middle + (toolsX ?? (tools - whole) / 2), b = middle + (pointsX ?? (whole - points) / 2);
+    const gap = tools && points ? 28 : 0, middle = width / 2;
+    const a = middle + (toolsX ?? (points ? -.258 * width : 0)), b = middle + (pointsX ?? 0);
     const isToolsFirst = a <= b, [first, second] = isToolsFirst ? [tools, points] : [points, tools], [one, two] = isToolsFirst ? [a, b] : [b, a];
     const within = (n: number, least: number, most: number) => Math.max(least, Math.min(n, most));
     const left = within(one - first / 2, start, width - end - second - gap - first), right = within(two - second / 2, left + first + gap, width - end - second);

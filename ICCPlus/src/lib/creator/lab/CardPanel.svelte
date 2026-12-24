@@ -1,10 +1,10 @@
 <!-- The everyday settings of a card, beside it; the rest is one button away (EditObject.svelte). -->
 <SidePanel {at} side label="Card settings" title={isPicture(choice) ? 'Picture' : choiceName(choice)} {onclose}
-    tools={[{ name: 'Requirements', act: needs, isOn: choice.requireds.length > 0 }, { name: 'Copy', act: copy }, { name: 'Delete', act: drop }]}>
+    tools={[isShort() ? { name: 'All settings', act: openAll } : { name: 'Requirements', act: needs, isOn: choice.requireds.length > 0 }, { name: 'Copy', act: copy }, { name: 'Delete', act: drop }]}>
     <section>
         <PictureButtons item={choice} {row} {onclose} />
         {#if choice.image && !isPicture(choice)}<PicturePlace kind="choice" template={choice.template} onpick={(template) => choice.template = template} />{/if}
-        {#if lab('scenes') && !isPicture(choice)}<button class="item add" title="Layers that change with the choices: a room, a person with several faces" onclick={() => { const open = { row, choice }; onclose(); sceneEdit.open = open; }}>{choice.scene ? 'Scene: change' : '+ Scene'}</button>{/if}
+        {#if !isShort() && lab('scenes') && !isPicture(choice)}<button class="item add" title="Layers that change with the choices: a room, a person with several faces" onclick={() => { const open = { row, choice }; onclose(); sceneEdit.open = open; }}>{choice.scene ? 'Scene: change' : '+ Scene'}</button>{/if}
     </section>
     {#if isPicture(choice)}{#if lab('loose-cards')}<LoosePanel {row} {choice} />{/if}
     {:else}
@@ -31,25 +31,25 @@
     <section>
         <h4>Needs</h4>
         {#each choice.requireds as rule (rule)}<button class="item" onclick={needs}><span>{reqSentence(rule)}</span></button>{/each}
-        <button class="item add" onclick={needs}>{choice.requireds.length ? 'Change' : '+ Requirement'}</button>
+        <button class="item add" onclick={needs}>{#if isShort()}<svg class="sign" viewBox="0 0 24 24" aria-hidden="true"><path d={KEY}/></svg>{/if}{choice.requireds.length ? 'Change' : '+ Requirement'}</button>
     </section>
     {#if !isPicture(choice)}
     {#if lab('deeds')}<Deeds {choice} {openAll} {pickFor} />{/if}
-    {#if lab('living-text')}
+    {#if lab('living-text') && (!isShort() || choice.talk)}
     <section>
         <h4>Dialogue</h4>
         <button class="item add" onclick={() => { const it = choice; onclose(); talk.open = it; }}>{choice.talk ? 'Change' : '+ Dialogue in this card'}</button>
     </section>
     {/if}
-    {#if lab('loose-cards')}<LoosePanel {row} {choice} />{/if}
-    <section>
+    {#if lab('loose-cards') && (!isShort() || choice.editorFree)}<LoosePanel {row} {choice} />{/if}
+    {#if !isShort()}<section>
         <label class="line width">Width <select value={choice.objectWidth} onchange={(e) => choice.objectWidth = e.currentTarget.value}>
             {#each objectWidths as { text, value } (value)}<option {value}>{value ? text : 'As the row says'}</option>{/each}
             {#if !objectWidths.some((x) => x.value === choice.objectWidth)}<option value={choice.objectWidth}>{choice.objectWidth}</option>{/if}
         </select></label>
-    </section>
+    </section>{/if}
     {/if}
-    <section><button class="all" onclick={openAll}>{lab('deeds') ? 'All settings' : 'Effects, parts, all settings'}</button></section>
+    {#if !isShort()}<section><button class="all" onclick={openAll}>{lab('deeds') ? 'All settings' : 'Effects, parts, all settings'}</button></section>{/if}
 </SidePanel>
 
 <script lang="ts">
@@ -72,7 +72,8 @@
     import { reqSentence } from './req-sentence';
     import { rule } from './rule.svelte';
     import { talk } from './writing.svelte';
-    import { sceneEdit } from './scene.svelte';
+    import { KEY } from './icons';
+    import { isShort, sceneEdit } from './scene.svelte';
     import SidePanel from './SidePanel.svelte';
 
     let { row, choice, at, onclose }: { row: Row; choice: Choice; at: HTMLElement; onclose: () => void } = $props();

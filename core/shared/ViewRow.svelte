@@ -68,6 +68,7 @@
             </p>
         {/key}
     {/if}
+    {#if row.talk}<div style={rowText}><Talk of={row} {isEnabled} isRow /></div>{/if}
 {/snippet}
 
 <script module lang="ts">
@@ -88,6 +89,7 @@
     import { selectUpdateScore } from '../store/engine/recalculate';
     import { selectedOneMore, selectedOneLess, deselectObject, selectObject } from '../store/engine/select';
     import { activateTempChoices } from '../store/engine/selection-queue';
+    import Talk from './Talk.svelte';
     import { tooltip } from '../custom/tooltip/store.svelte';
     import { SvelteMap } from 'svelte/reactivity';
     import type { Row, ChoiceOptions } from '../store/types';
