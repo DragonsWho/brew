@@ -84,6 +84,7 @@
     {#if floating && cardPick.open}<PickCards choice={cardPick.open.choice} key={cardPick.open.key} done={() => { const { row, choice, at } = cardPick.open!; cardEdit.open = { row, choice, at }; cardPick.open = undefined; }} />{/if}
     {#if floating && cardEdit.open}{#key cardEdit.open}<CardPanel {...cardEdit.open} onclose={() => cardEdit.open = undefined} />{/key}{/if}
     {#if floating && !paint.on && !rule.data && !preview && lab('loose-cards')}<LooseCards />{/if}
+    {#if floating && !paint.on && !preview && lab('shelf')}<PageKeys />{/if}
     {#if floating && !paint.on && form.open}
         {#if lab('all-settings') || lab('short-window')}<AllSettings {...form.open} onclose={() => form.open = undefined} />{:else}<FormDrawer {...form.open} onclose={() => form.open = undefined} />{/if}
     {/if}
@@ -219,6 +220,8 @@
     <AppFeature open={currentDialog === 'appFeature'} onclose={() => (currentDialog = 'none')} />
 {:else if currentDialog === 'arrange'}
     {#if !paint.on && !form.open}<Arrange onclose={() => currentDialog = 'none'} />{/if}
+{:else if currentDialog === 'shelf'}
+    {#if !paint.on && !form.open}<Shelf onclose={() => currentDialog = 'none'} />{/if}
 {:else if currentDialog === 'appDesign'}
     <AppDesign open={currentDialog === 'appDesign'} onclose={() => (currentDialog = 'none')} />
 {:else if currentDialog === 'appSaveLoad' && saveWindow}
@@ -320,6 +323,9 @@
     import { receive } from '$lib/store/editor/shared-clip';
     import * as barPoints from './lab/BarPoints.svelte';
     import Arrange from './lab/Arrange.svelte';
+    import Shelf from './lab/Shelf.svelte';
+    import PageKeys from './lab/PageKeys.svelte';
+    import { watchShelf } from '$lib/store/editor/shelf.svelte';
     import FindWindow from './lab/FindWindow.svelte';
     import { isOwn } from './lab/bar.svelte';
     import ProjectMenu from './lab/ProjectMenu.svelte';
@@ -430,7 +436,7 @@
     const studio = $derived(lab('studio') && !useAltMenu.value);
     // The frame: a menu, one panel at a time, a bar on top (lab/shell.svelte.ts).
     const hasBar = $derived(lab('top-bar') && !isOwn()), nextMenu = $derived(lab('next-menu') || hasBar || isOwn());
-    const DIALOGS = { lists: 'appFeature', check: 'test', save: 'appSaveLoad', settings: 'appGlobalSettings', arrange: 'arrange' } as const;
+    const DIALOGS = { lists: 'appFeature', check: 'test', save: 'appSaveLoad', settings: 'appGlobalSettings', arrange: 'arrange', shelf: 'shelf' } as const;
     const panel = $derived(paint.on ? 'look' : (Object.keys(DIALOGS) as (keyof typeof DIALOGS)[]).find((id) => DIALOGS[id] === currentDialog));
     function show(next: Panel) {
         const isSame = panel === next;
@@ -454,6 +460,7 @@
     });
     $effect(() => { if (bCreatorMode && (labEnabled || lab('studio'))) return watchHistory(); });
     $effect(() => { if (bCreatorMode && saveWindow) return watchDrafts(); });
+    $effect(() => { if (bCreatorMode && lab('shelf')) return watchShelf(); });
     $effect(() => { if (bCreatorMode && saveWindow) return watchAccount(); });
     function saveClosed() {
         currentDialog = 'none';
@@ -597,7 +604,7 @@
         icon: 'mdi mdi-clipboard-list'
     }]);
     
-    let currentDialog = $state<'none' | 'test' | 'arrange' | 'appFeature' | 'appDesign' | 'appSaveLoad' | 'appBuildForm' | 'appIdSearch' | 'dlgBackpack' | 'appRowList' | 'appGlobalSettings' | 'appSearchForm'>('none');
+    let currentDialog = $state<'none' | 'test' | 'arrange' | 'shelf' | 'appFeature' | 'appDesign' | 'appSaveLoad' | 'appBuildForm' | 'appIdSearch' | 'dlgBackpack' | 'appRowList' | 'appGlobalSettings' | 'appSearchForm'>('none');
     let { bCreatorMode }: { bCreatorMode: boolean } = $props();
     $effect.pre(takeOver);
     const barEdit = $derived(bCreatorMode && !preview && lab('point-bar') ? { isOnBar: barPoints.isOnBar, point: barPoints.barPoint, end: barPoints.barEnd } : undefined);

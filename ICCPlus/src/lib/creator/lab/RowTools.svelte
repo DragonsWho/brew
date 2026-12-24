@@ -8,7 +8,7 @@
         {#if !lab('no-forms')}<button class="forms" title="Open the row and all its cards as forms" aria-label="All forms" onclick={() => row.isEditModeOn = true}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 12h7v7H4zM14 12h6v7h-6z"/></svg></button>{/if}
     </span>
     <span class="more">
-        <button title="Copy the row, also for another tab" aria-label="Copy row" onclick={copy} oncontextmenu={(e) => rowContext(e, row, number - 1)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8h12v12H8zM16 8V4H4v12h4"/></svg></button>
+        <button title={lab('shelf') ? 'Onto the shelf' : 'Copy the row, also for another tab'} aria-label="Copy row" onclick={copy} oncontextmenu={(e) => rowContext(e, row, number - 1)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8h12v12H8zM16 8V4H4v12h4"/></svg></button>
         <button title={isClosed ? 'Open the row' : 'Collapse the row'} aria-label={isClosed ? 'Expand row' : 'Collapse row'} onclick={onfold}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={isClosed ? 'M4 3h16M4 21h16M7 9l5-3 5 3M7 15l5 3 5-3' : 'M7 3l5 5 5-5M4 12h16M7 21l5-5 5 5'}/></svg></button>
         <button title="Delete the row" aria-label="Delete row" onclick={() => deleteRow(row, number - 1)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13M10.500 11v5M13.500 11v5"/></svg></button>
         {#if !row.editorNote && !isWriting}<button title="A note for yourself, kept in the project" aria-label="Note" onclick={write}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v11l-5 5H4zM15 20v-5h5M8 9h8M8 13h4"/></svg></button>{/if}
@@ -30,6 +30,7 @@
     import { showPlacement } from './placement-motion';
     import { rowEdit } from './price.svelte';
     import { tick } from 'svelte';
+    import { shelveRow } from './shelf-out';
     import RuleKey from './RuleKey.svelte';
 
     let { row, number, isClosed, onfold }: { row: Row; number: number; isClosed: boolean; onfold: () => void } = $props();
@@ -40,6 +41,7 @@
     let isWriting = $state(false);
     const write = () => { isWriting = true; };
     function copy() {
+        if (lab('shelf')) return shelveRow(row);
         cloneRow(row, number - 1);
         showPlacement(number);
     }

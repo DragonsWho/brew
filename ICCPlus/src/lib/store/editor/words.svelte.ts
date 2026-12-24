@@ -5,7 +5,7 @@ type Words = Record<string, string>;
 const files = import.meta.glob<Words>('../../words/*.json', { import: 'default' });
 const load = (id: string) => files[`../../words/${id}.json`];
 /** Each by its own name. */
-export const LANGUAGES: [string, string][] = ([['en', 'English'], ['ru', 'Русский'], ['ko', '한국어'], ['ja', '日本語'], ['zh', '简体中文'], ['es', 'Español']] as [string, string][]).filter(([id]) => id === 'en' || load(id));
+export const LANGUAGES: [string, string][] = ([['en', 'English'], ['ko', '한국어'], ['zh', '简体中文'], ['es', 'Español'], ['de', 'Deutsch'], ['fr', 'Français'], ['ru', 'Русский'], ['pt', 'Português'], ['hi', 'हिन्दी'], ['ja', '日本語']] as [string, string][]).filter(([id]) => id === 'en' || load(id));
 const KEY = 'brew-language';
 
 let now = $state.raw<{ id: string; words: Words }>({ id: 'en', words: {} });
@@ -32,10 +32,9 @@ export async function speak(id: string) {
     document.documentElement.lang = id; // or the browser offers to translate the page
     try { localStorage.setItem(KEY, id); } catch { /* storage off: until the page is closed */ }
 }
-/** Before the page is drawn: what was chosen, else the language of the browser. */
+/** Before the page is drawn. English until another one is chosen. */
 export async function startWords() {
     let id: string | null = null;
     try { id = localStorage.getItem(KEY); } catch { /* storage off */ }
-    id ??= navigator.languages?.map((name) => name.slice(0, 2)).find((name) => LANGUAGES.some(([known]) => known === name)) ?? 'en';
-    if (id !== 'en') await speak(id);
+    if (id && id !== 'en') await speak(id);
 }

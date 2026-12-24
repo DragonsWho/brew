@@ -13,10 +13,10 @@ const require = createRequire(import.meta.url), ts = require('typescript'), { pa
 const SRC = path.resolve(import.meta.dirname, '../../ICCPlus/src/lib'), WORDS = path.join(SRC, 'words');
 /** How the author is spoken to, and other habits of ours. */
 const STYLE = { ru: 'Say «ты», never «вы». A dash is short, with spaces: – .', ko: 'Use the polite 해요 style in sentences, plain nouns on buttons.' };
-const NAMES = { ru: 'Russian', ko: 'Korean', ja: 'Japanese', zh: 'Simplified Chinese', es: 'Spanish' };
+const NAMES = { ko: 'Korean', zh: 'Simplified Chinese', es: 'Spanish', de: 'German', fr: 'French', ru: 'Russian', pt: 'Brazilian Portuguese', hi: 'Hindi', ja: 'Japanese' };
 // What tables hold: properties of these names, and the lists of these files. `t` gets them as a variable.
 const PROPS = ['name', 'label', 'what', 'help', 'text', 'unit', 'title', 'hint', 'why', 'one', 'group', 'kind', 'note', 'wordPromptText'];
-const isText = (s) => !/^M[\d. -]+[a-zA-Z\d]/.test(s) && (/^(\d+[.:] )?[+“"A-Z][^{};=<>]*[a-z]/.test(s) || /^(\d: )?[a-z“][a-z’“”,]* [^{};=<>#/]*$/i.test(s));
+const isText = (s) => !/^M[\d. -]+[a-zA-Z\d]/.test(s) && !/^Ctrl\+/.test(s) && (/^(\d+[.:] )?[+“"A-Z][^{};=<>]*[a-z]/.test(s) || /^(\d: )?[a-z“][a-z’“”,]* [^{};=<>#/]*$/i.test(s));
 // Words made of the names in the code, and the few a rule above does not see.
 const ALSO = `variable|settings|parts|place|look|price|requirement|dialogue|picture|text|points|groups|words|variables|sounds|look of the game|shared requirements|row|card|group|word|point|id|times|sec|ms|usual|small|large|more than|at least|exactly|at most|less than|not|Undone|Redone|Any of|All of|None of|Snow|Rain|Petals|Leaves|Sparks|Fireflies|Bubbles|Stars|Fog|scene|Coins|Karma|Cost:|Gain:|Required:|Incompatible with:| or `.split('|').concat(
     ['Fill', 'Border', 'Border of the picture', 'Title', 'Text', 'Prices and requirements', 'Titles of parts', 'Texts of parts'].map((name) => `${name}: another color`));

@@ -30,6 +30,8 @@ function free(base: string, isNumbered = false) {
     }
 }
 
+/** The shelf keeps ids, too (shelf.svelte.ts). */
+export const renamed: { on?: (ids: { choice: Map<string, string>; row: Map<string, string> }) => void } = {};
 /** Names what still has a made-up id. `all`: also in a game that did not start with readable ids. Returns how many. */
 export function nameIds(all = false) {
     // A game that keeps its own engine is saved as changes to its original file, which are found by id.
@@ -64,6 +66,7 @@ export function nameIds(all = false) {
     if (all) app.editorReadableIds = true;
     if (choices.size + rows.size === 0) return 0;
     renameRefs(app, { choice: choices, row: rows });
+    renamed.on?.({ choice: choices, row: rows });
     if (app.customCSS) app.customCSS = app.customCSS.replace(/\.(choice|row)-([\w-]+)/g, (all, kind, id) => `.${kind}-${(kind === 'row' ? rows : choices).get(id) ?? id}`);
     return choices.size + rows.size;
 }

@@ -24,11 +24,12 @@ export function cloneChoice(row: Row, choice: Choice, at: number) {
     app.tmpChoice = [copyOf(choice)]; // as with rows
     shareClip('tmpChoice', app.tmpChoice);
 }
-function dropChoice(row: Row, at: number) {
+/** Without the question of the settings. */
+export function dropChoice(row: Row, at: number) {
     removeChoice(row, at);
     showSnack(t('Deleted. Ctrl+Z brings it back.'));
 }
-function dropRow(list: Row[], at: number) {
+export function dropRow(list: Row[], at: number) {
     removeRow(list, at);
     showSnack(t('Deleted. Ctrl+Z brings it back.'));
 }

@@ -24,6 +24,13 @@ async function tidy() {
     if (!compatSource.value) await tidyFonts();
 }
 
+/** The shelf of the author stays at home. */
+function forPlayers() {
+    const project = projectToSave();
+    delete project.editorShelf;
+    return project;
+}
+
 export async function saveToDisk() {
     try {
         await tidy();
@@ -47,7 +54,7 @@ export async function exportZip() {
         await tidy();
         app.activated = getSelectedObjectId().split(',');
         const isOwn = !!compatSource.value;
-        const project: App = isOwn ? projectToSave() : removeNulls(projectToSave());
+        const project: App = isOwn ? forPlayers() : removeNulls(forPlayers());
         imagesToZip(zip, project, isOwn ? { folder: NEW_IMAGES } : {});
         zip.file('project.json', JSON.stringify(project));
         saveFile(await zip.generateAsync({ type: 'blob' }), `${app.viewerConfig.title}_${getTimestamp()}.zip`);
@@ -65,7 +72,7 @@ async function packWithOwnViewer(src: NonNullable<typeof compatSource.value>): P
     snackbarVariables.labelText = t('Collecting the game\'s own files…');
     snackbarVariables.isOpen = true;
     const zip = new JSZip();
-    const project = projectToSave();
+    const project = forPlayers();
     const { files, missing } = await ownViewerPackage(src, project);
     for (const [name, blob] of files) zip.file(name, blob);
     imagesToZip(zip, project, { folder: NEW_IMAGES });
@@ -107,7 +114,7 @@ export async function packWithViewer({ isLight = false, onprogress }: Pictures =
 
     await tidy();
     app.activated = getSelectedObjectId().split(',');
-    const tempApp: App = removeNulls(projectToSave());
+    const tempApp: App = removeNulls(forPlayers());
     const title = tempApp.viewerConfig.title;
     let light: Lightened | undefined;
     // Without its worker the game still leaves, with the pictures as they are.

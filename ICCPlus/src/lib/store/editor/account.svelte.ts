@@ -5,9 +5,11 @@ import { t } from './words.svelte';
 import { app } from '$core/store/state/app.svelte';
 import { readProject } from '$core/store/format/read';
 import { initializeApp } from '$core/store/format/load';
+import { lab } from '$lib/creator/lab/flags.svelte';
 import { compatSource } from '$lib/compat/session.svelte';
 import { draftHooks, drafts, forgetDraft, gameId, keepDraft, newVisit, readDraft, readDrafts, type Draft, openDraft } from './drafts.svelte';
 import { lighten } from './lighten';
+import { allCommon, mergeCommon, readCommon, shelf, shelfHooks } from './shelf.svelte';
 import { toldThisHour } from './versions';
 import { pack, unpack, unzip, zip, type Packed } from './pack';
 
@@ -109,7 +111,9 @@ export async function refresh() {
     try {
         const { projects, name, history } = await (await ask('')).json();
         hasHistory = !!history;
-        account.list = projects.map(({ game, ...rest }: any) => ({ id: game, ...rest, colors: rest.colors ?? [] }));
+        const there = projects.find(({ game }: any) => game === SHELF);
+        void syncShelf(there?.rev ?? 0);
+        account.list = projects.filter((one: any) => one !== there).map(({ game, ...rest }: any) => ({ id: game, ...rest, colors: rest.colors ?? [] }));
         account.name = name;
         checkOpen();
     } catch (error) {
@@ -291,6 +295,54 @@ export async function removeFromAccount(id: string) {
     await refresh();
 }
 
+// ---- the shelf for all games (shelf.svelte.ts): kept there as one more game, never shown among them ----
+const SHELF = 'brew-shelf';
+let isShelving = false, changes = 0, shelfTimer = 0;
+/** Both sides get what the other one has; the later change of each thing counts. `rev`: that of the account. A base without a time: there is something new here. */
+async function syncShelf(rev: number) {
+    if (!kept || isShelving || !lab('shelf')) return;
+    isShelving = true;
+    let isAgain = false;
+    try {
+        await readCommon();
+        let isNew = allCommon().length > 0 && !kept.bases[SHELF]?.time;
+        if (rev && rev !== kept.bases[SHELF]?.rev) {
+            const { project } = await unpack(await unzip(await (await ask(`/game/${SHELF}?rev=${rev}`)).blob()), loadFiles);
+            await mergeCommon(project.things ?? []);
+            const times = new Map((project.things ?? []).map((one: any) => [one.id, one.time]));
+            isNew = allCommon().some((one) => times.get(one.id) !== one.time);
+            setBase(SHELF, rev, isNew ? 0 : Date.now());
+        }
+        if (!isNew) return;
+        const seen = changes, things = JSON.parse(JSON.stringify(allCommon())) as ReturnType<typeof allCommon>, living = things.filter(({ gone }) => !gone);
+        // As the game it is not: so that its pictures are made lighter in the same way.
+        await lighten({
+            rows: living.flatMap(({ kind, data }) => kind === 'row' ? [data] : kind === 'card' ? [{ objectWidth: 'col-md-4', objects: [data] }] : []),
+            pictures: living.flatMap((one) => one.with?.pictures ?? []),
+        }).catch((error) => console.warn(error));
+        const packed = await pack({ things });
+        await sendFiles(packed);
+        const form = new FormData();
+        form.set('meta', JSON.stringify({ base: rev, name: 'Shelf', rows: 0, cards: living.length, colors: [], pics: [...packed.files.keys()] }));
+        form.set('project', await zip(packed.doc), 'project.gz');
+        const saved = await (await ask(`/game/${SHELF}`, { body: form })).json();
+        setBase(SHELF, saved.rev, seen === changes ? Date.now() : 0);
+        isAgain = seen !== changes;
+    } catch (error) {
+        if (error instanceof Refused && ['newer', 'slow_down'].includes(error.code)) isAgain = true;
+        else if (error instanceof Refused) shelf.error = t('The account did not take the shelf. It is safe in this browser.');
+        else console.warn('shelf:', error);
+    } finally {
+        isShelving = false;
+        account.step = '';
+        if (isAgain) soon(7000);
+    }
+}
+function soon(wait: number) {
+    clearTimeout(shelfTimer);
+    shelfTimer = window.setTimeout(refresh, wait);
+}
+
 /** Returns how to stop. */
 export function watchAccount() {
     if (!hasAccounts) return;
@@ -300,6 +352,12 @@ export function watchAccount() {
         const what = toldThisHour(draft.id, draft.time);
         if (!isOpening && !account.isBehind && !compatSource.value) send(draft, project, isAsked || document.hidden, what);
     };
+    shelfHooks.onChanged = () => {
+        if (!kept) return;
+        changes++;
+        setBase(SHELF, kept.bases[SHELF]?.rev ?? 0, 0);
+        soon(3000);
+    };
     const back = () => {
         if (!document.hidden) return void refresh();
         // The other device may be next.
@@ -308,7 +366,8 @@ export function watchAccount() {
     };
     document.addEventListener('visibilitychange', back);
     return () => {
-        draftHooks.onKept = undefined;
+        draftHooks.onKept = shelfHooks.onChanged = undefined;
+        clearTimeout(shelfTimer);
         document.removeEventListener('visibilitychange', back);
     };
 }

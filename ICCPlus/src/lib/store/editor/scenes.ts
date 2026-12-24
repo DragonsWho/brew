@@ -8,7 +8,7 @@ export type WithScene = { scene?: Scene };
 
 const scenesIn = (rows: Row[] | undefined) => (rows ?? []).flatMap((row) => [row, ...row.objects]).map((item) => (item as WithScene).scene);
 /** Every scene of the game, and those that are only copied so far. */
-const allScenes = () => [app.scene, ...scenesIn(app.rows), ...scenesIn(app.backpack), ...scenesIn(app.tmpRow), ...(app.tmpChoice ?? []).map((choice) => (choice as Choice).scene)].filter((scene) => !!scene);
+const allScenes = () => [app.scene, ...scenesIn(app.rows), ...scenesIn(app.backpack), ...scenesIn(app.tmpRow), ...(app.editorShelf ?? []).flatMap(({ kind, data }) => kind === 'row' ? scenesIn([data]) : [(data as WithScene).scene]), ...(app.tmpChoice ?? []).map((choice) => (choice as Choice).scene)].filter((scene) => !!scene);
 
 /** Puts a picture among those of the game, once, and gives its id. */
 export function keepPicture(image: string, name = ''): string {

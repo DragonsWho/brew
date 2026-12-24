@@ -183,6 +183,16 @@ export function putPrice(obj: Priced, pointId: string | undefined, value: number
     repriceScore(obj, score, value);
     return score;
 }
+/** A price from the shelf or from another card, as it was there. */
+export function addCopiedPrice(obj: Priced, source: Score) {
+    const score = putPrice(obj, source.id, 0), { idx, isActive, isActiveMul } = score, { value } = source;
+    Object.assign(score, copyOf(source), { idx, isActive, isActiveMul, value: 0 });
+    for (const key of ['isActive', 'isActiveMul'] as const) if (score[key] === undefined) delete score[key];
+    // What is drawn or calculated comes when the card is taken the next time.
+    if (score.isRandom || score.useExpression) { delete score.isActive; delete score.isActiveMul; score.value = value; }
+    else repriceScore(obj, score, value);
+    return score;
+}
 
 /** A price on a card: `value` is what the choice takes, below 0 what it gives. */
 export function addPrice(obj: Choice | SelectableAddon, pointId: string | undefined, value: number): Score {

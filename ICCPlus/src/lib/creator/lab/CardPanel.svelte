@@ -74,6 +74,7 @@
     import { talk } from './writing.svelte';
     import { KEY } from './icons';
     import { isShort, sceneEdit } from './scene.svelte';
+    import { shelveCard } from './shelf-out';
     import SidePanel from './SidePanel.svelte';
 
     let { row, choice, at, onclose }: { row: Row; choice: Choice; at: HTMLElement; onclose: () => void } = $props();
@@ -86,14 +87,20 @@
     }
     async function newPrice(e: MouseEvent) {
         const list = (e.currentTarget as Element).parentElement!;
-        const score = putPrice(choice, price.lastPoint, 5);
+        // One price in each kind of points: the next kind, or the one that is there already.
+        const free = (id: string | undefined) => !!id && !choice.scores?.some((score) => score.id === id);
+        const point = !lab('one-price') || free(price.lastPoint) ? price.lastPoint : app.pointTypes.find(({ id }) => free(id))?.id;
+        const old = lab('one-price') && !point ? choice.scores?.find((score) => isSimple(score) && (!lab('deeds') || !isMemory(score))) : undefined;
+        const score = old ?? putPrice(choice, point, 5);
         await tick();
-        price.open = { score, choice, at: [...list.querySelectorAll<HTMLElement>('.item:not(.add)')].at(-1)! };
+        const shown = choice.scores.filter((one) => !lab('deeds') || !isMemory(one)).indexOf(score);
+        price.open = { score, choice, at: list.querySelectorAll<HTMLElement>('.item:not(.add)')[shown] };
     }
     // Closed first; then there are no `row` and `choice` any more.
     function copy() {
         const [from, it] = [row, choice], next = from.objects.indexOf(it) + 1;
         onclose();
+        if (lab('shelf')) return shelveCard(it);
         cloneChoice(from, it, next);
         showPlacement(app.rows.indexOf(from), next);
     }

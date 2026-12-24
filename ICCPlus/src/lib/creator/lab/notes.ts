@@ -386,6 +386,16 @@ export const NOTES: LabNote[] = [
         why: 'The window had grown to twelve buttons, some of them twice, and the ones for few authors scared the new ones.',
     },
     {
+        id: 'shelf', isNext: true, group: '6. New', title: 'A shelf in place of the clipboard',
+        what: 'Shelf on the toolbar opens a panel. Drag a card, a section (by the handle) or a price there; Copy puts it there, too, and nothing appears next to the card any more. From it: between cards a copy; onto a card a question, whether it needs that one; requirements and prices onto a card, or click them and then click cards. This game or All games on top; it can be dragged into another tab with Brew. Ctrl while dragging leaves the card and moves a copy. Ctrl+C, X, V work with the card under the mouse. Hold Shift: a red bin on it, it deletes at once. The keys are in Arrange the editor.',
+        why: 'Copy made a double beside the card at once, and a requirement needed a search through the whole game.',
+    },
+    {
+        id: 'one-price', isNext: true, group: '6. New', title: 'One price in each kind of points',
+        what: 'Drop points on a card that has a price in them already: that price flashes and opens to be changed. + Price in the window takes points the card does not have yet.',
+        why: 'Three times +5 is one +15. A second price with a condition is made in the price itself: Another price when…',
+    },
+    {
         id: 'scenes', isNext: true, group: '6. New', title: 'Scenes: a background and somebody on it',
         what: 'All settings of a card or a row: + Scene, or the tool Scene of the toolbar (Arrange). A panel of its own with layers. Each layer has one or several pictures, and each picture its “When…”: another face, another room. How a layer comes, how many seconds it takes, how it moves while it is there. A drawing by an AI: copy the task, paste the SVG, its own motion comes with it. Drag it on the page.',
         why: 'The way of visual novels. The settings of the card get one button; everything else is in the panel.',

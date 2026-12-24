@@ -165,6 +165,13 @@ function make(list: Requireds[], type: string, more: Partial<Requireds>) {
 const naming = (list: Requireds[], id: string, isNeeded: boolean) => list.find((req) => req.type === 'id' && !!req.required === isNeeded && isPlain(req) && idOf(req) === id);
 const remove = (list: Requireds[], req: Requireds | undefined) => { if (req) list.splice(list.indexOf(req), 1); };
 
+/** Adds the choice to the requirements, if it is not there yet; `any`: to the first list of which one is enough. */
+export function askFor(data: Target, how: 'needs' | 'any' | 'not', id: string) {
+    if (how !== 'any') return void (naming(data.requireds, id, how === 'needs') || toggleChoice(data, how, id));
+    const list = sortRules(data.requireds).any.find((req) => req.orRequireds!.every((one) => one.type === 'id'));
+    if (!list || !naming(list.orRequireds!, id, true)) toggleChoice(data, list ?? 'any', id);
+}
+
 /** Where the next click goes. `when`: into the condition of this requirement. */
 export type Slot = 'needs' | 'not' | 'any' | Requireds | { when: Requireds };
 /** A click on a choice: into the list of the slot, or out of it. `both`: a ban also stands on the other choice.

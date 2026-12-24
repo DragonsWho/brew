@@ -9,7 +9,7 @@ type Obj = Record<string, any>;
 
 // Play and the editor's own doings on app itself. The same name on a card may be the author's (showAllAddons).
 const NOT_THE_GAME = new Set(['tmpRow', 'tmpChoice', 'tmpRequired', 'tmpScore', 'tmpAddon', 'tmpGroup', 'tmpDesignGroup', 'curVolume', 'isMute',
-    'showMusicPlayer', 'fadeTransitionColor', 'fadeTransitionTime', 'fadeTransitionIsOn', 'isEditModeOnAll', 'btnBackpackIsOn', 'showAllAddons', 'mdObjects', 'printThis', 'importedChoicesIsOpen', 'editorGameId', 'cafeicc']);
+    'showMusicPlayer', 'fadeTransitionColor', 'fadeTransitionTime', 'fadeTransitionIsOn', 'isEditModeOnAll', 'btnBackpackIsOn', 'showAllAddons', 'mdObjects', 'printThis', 'importedChoicesIsOpen', 'editorGameId', 'editorShelf', 'cafeicc']);
 /** What a card or a row that comes back has of play: nothing. Kept in the tree, or it would come back without these fields. */
 const AT_REST: Obj = { isActive: false, multipleUseVariable: 0, selectedThisManyTimesProp: 0, currentChoices: 0, isEditModeOn: false, isRequirementOpen: false, index: 0 };
 

@@ -24,6 +24,10 @@
                 {#each SIDES as [id, name] (id)}<button aria-pressed={bar.panels === id} onclick={() => arrange({ panels: id })}>{t(name)}</button>{/each}
             </div>
         </section>
+        <section>
+            <h3>Keys</h3>
+            <Keys />
+        </section>
         <section class="end">
             <button onclick={startAgain}>As it was at first</button>
             <button onclick={copy}>{isCopied ? 'Copied' : 'Copy this setup'}</button>
@@ -35,6 +39,7 @@
 <script lang="ts">
     import { t } from '$lib/store/editor/words.svelte';
     import { arrange, bar, MENU_IDS, nameOfTool, readSetup, startAgain, TOOL_IDS, type Place, type Side } from './bar.svelte';
+    import Keys from './Keys.svelte';
     import OrderList from './OrderList.svelte';
     import SideDrawer from './SideDrawer.svelte';
 

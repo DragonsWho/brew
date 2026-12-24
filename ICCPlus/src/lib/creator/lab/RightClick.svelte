@@ -4,7 +4,8 @@
 {#if menu}
     <div class="page-menu" role="menu" aria-label="Page" bind:clientWidth={width} bind:clientHeight={height} style:left={Math.min(menu.x, innerWidth - width - 8) + 'px'} style:top={Math.min(menu.y, innerHeight - height - 8) + 'px'}>
         <button role="menuitem" onclick={() => { insertRow(menu!.index); menu = undefined; }}>New row</button>
-        <button role="menuitem" disabled={!app.tmpRow?.length} onclick={() => { pasteRow(menu!.index); showPlacement(menu!.index); menu = undefined; }}>Paste the copied row</button>
+        {#if lab('shelf')}<button role="menuitem" disabled={!shelved} onclick={() => { putRow(shelved!, menu!.index); void showPlacement(menu!.index); menu = undefined; }}>The last section of the shelf</button>
+        {:else}<button role="menuitem" disabled={!app.tmpRow?.length} onclick={() => { pasteRow(menu!.index); showPlacement(menu!.index); menu = undefined; }}>Paste the copied row</button>{/if}
     </div>
 {/if}
 
@@ -12,6 +13,8 @@
     import { app, choiceMap } from '$core/store/state/app.svelte';
     import type { Choice, Row } from '$core/store/types';
     import { pasteRow } from '$lib/store/editor/rows';
+    import { isCommon, putRow, thingsOn } from '$lib/store/editor/shelf.svelte';
+    import { lab } from './flags.svelte';
     import { looseUnder } from './loose.svelte';
     import { isTouch } from './phone.svelte';
     import { showPlacement } from './placement-motion';
@@ -19,6 +22,7 @@
 
     let { canvas, insertRow }: { canvas: HTMLElement; insertRow: (index: number) => void } = $props();
     let menu = $state<{ x: number; y: number; index: number }>();
+    const shelved = $derived(lab('shelf') ? thingsOn(isCommon()).find(({ kind }) => kind === 'row') : undefined);
     let width = $state(0), height = $state(0);
 
     function open(e: MouseEvent) {

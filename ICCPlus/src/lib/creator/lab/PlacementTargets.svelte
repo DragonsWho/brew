@@ -2,13 +2,13 @@
     import { t } from '$lib/store/editor/words.svelte';
     import { onMount } from 'svelte';
     import { app } from '$core/store/state/app.svelte';
-    import type { Row } from '$core/store/types';
+    import type { Choice, Row } from '$core/store/types';
     import { lab } from './flags.svelte';
     import { isTouch } from './phone.svelte';
     import { finishPlacement, showPlacement } from './placement-motion';
     import { addChoice, moveChoice, moveRow } from '$lib/store/editor/rows';
 
-    let { canvas, close, moving, drag, placeRow, placeCard }: {
+    let { canvas, close, moving, drag, placeRow, placeCard, title, says, skip, ontoCard }: {
         canvas: HTMLDivElement;
         close: () => void;
         moving?: { row: number; index?: number };
@@ -16,28 +16,32 @@
         placeRow?: (index: number) => void;
         /** What goes there in place of a new card. */
         placeCard?: (row: Row, index: number) => void;
+        /** Its name, and what to do with it. */
+        title?: string; says?: string;
+        /** It can also be dropped on the middle of a card, but this one. */
+        ontoCard?: (card: Choice, x: number, y: number) => void; skip?: string;
     } = $props();
     const isCalm = lab('calm-places') && !isTouch();
     const WORDS = 84; // half of a label
     const source = $derived(moving?.index === undefined ? undefined : app.rows[moving.row]?.objects[moving.index]);
     let lifted = $state<HTMLDivElement>();
-    const cardTitle = $derived(source?.title?.replace(/<[^>]*>/g, '').trim() || (moving ? t('Untitled choice') : t('New choice')));
+    const cardTitle = $derived(title ?? (source?.title?.replace(/<[^>]*>/g, '').trim() || (moving ? t('Untitled choice') : t('New choice'))));
     const selected = $derived(source?.isActive || source?.addons.some(a => a.isSelectable && a.isActive));
-    const instruction = $derived(placeRow ? (moving ? t('Choose where to move the row') : t('Choose where to insert a row')) : moving ? selected ? t('Move within this row. Deselect first to change rows.') : t('Choose where to move the card') : t('Choose where to add a card'));
+    const instruction = $derived(says ?? (placeRow ? (moving ? t('Choose where to move the row') : t('Choose where to insert a row')) : moving ? selected ? t('Move within this row. Deselect first to change rows.') : t('Choose where to move the card') : t('Choose where to add a card')));
     type Slot = {
         row: number; index: number; label: string; box: DOMRect; x: number; y: number;
-        before?: HTMLElement; after?: HTMLElement; vertical?: boolean;
+        before?: HTMLElement; after?: HTMLElement; vertical?: boolean; onto?: Choice;
     };
-    let slots = $state.raw<Slot[]>([]);
+    let slots = $state.raw<Slot[]>([]), spots = $state.raw<Slot[]>([]); // between the cards; on them
     let hovered = $state('');
     let available = $state(false);
     const unchanged = (s: Slot) => moving && moving.row === s.row && s.index === (moving.index ?? moving.row);
     const nameOf = (el?: HTMLElement) => el?.dataset.placeChoice ?? el?.dataset.card;
-    const key = (s: Slot) => [s.row, s.index, nameOf(s.before), nameOf(s.after)].join('/');
+    const key = (s: Slot) => s.onto ? 'onto ' + s.onto.id : [s.row, s.index, nameOf(s.before), nameOf(s.after)].join('/');
     function hit(x:number, y:number) {
-        return slots.find(({ box }) => x >= box.left && x < box.right && y >= box.top && y < box.bottom);
+        return [...spots, ...slots].find(({ box }) => x >= box.left && x < box.right && y >= box.top && y < box.bottom);
     }
-    const active = $derived(drag ? hit(drag.x, drag.y) : slots.find(s => key(s) === hovered));
+    const active = $derived(drag ? hit(drag.x, drag.y) : [...spots, ...slots].find(s => key(s) === hovered));
 
     export function drop(x:number, y:number) {
         measure();
@@ -83,7 +87,7 @@
 
     // Measure stationary wrappers. Only the card contents move on hover.
     function measure() {
-        const next: Slot[] = [];
+        const next: Slot[] = [], middles: Slot[] = [];
         const bar = canvas.closest('.s-main')?.querySelector('.pointBar')?.getBoundingClientRect();
         const bottom = bar && bar.bottom >= innerHeight - 1 ? bar.top : innerHeight;
         if (placeRow) {
@@ -114,6 +118,11 @@
                 el, rect: el.getBoundingClientRect(),
                 at: data.isEditModeOn ? Number(el.dataset.placeChoice) : data.objects.findIndex((choice) => choice.id === el.dataset.card),
             })).filter(({ rect, at }) => rect.height && at >= 0);
+            if (ontoCard && !data.isEditModeOn) for (const { rect, at } of cards) {
+                const onto = data.objects[at], top = Math.max(0, rect.top), high = Math.min(bottom, rect.bottom) - top;
+                if (high < 40 || onto.id === skip) continue;
+                middles.push({ row, index: at, onto, label: t('Requirement of this card'), ...(isTouch() ? { box: new DOMRect(rect.right - 54, top, 50, high), x: 25, y: high / 2 } : { box: new DOMRect(rect.left + rect.width * .27, top + high * .25, rect.width * .46, high * .5), x: rect.width * .23, y: high * .25 }) });
+            }
             // A wrapped line has two independent edges, even when both map to the same index.
             for (let start = 0, end; start < cards.length; start = end) {
                 const first = cards[start].rect;
@@ -166,6 +175,7 @@
             }
         }
         slots = next;
+        spots = middles;
     }
 
     onMount(() => {
@@ -202,6 +212,11 @@
     function insert(slot: Slot) {
         const liftedBox = lifted?.getBoundingClientRect();
         const pickup = liftedBox ? { x: liftedBox.left + liftedBox.width / 2, y: liftedBox.top + liftedBox.height / 2 } : undefined;
+        if (slot.onto) {
+            const act = ontoCard, { onto, box } = slot, at = drag ?? { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+            close();
+            return act?.(onto, at.x, at.y);
+        }
         const origin = moving;
         const rowAction = placeRow, cardAction = placeCard; // gone after close()
         close();
@@ -234,11 +249,11 @@
 </script>
 
 <div class="veil" class:calm={isCalm} class:dragging={!!drag}></div>
-{#each slots as slot (key(slot))}
-    {@const empty = !placeRow && !slot.before && !slot.after}
+{#each [...slots, ...spots] as slot (key(slot))}
+    {@const empty = !placeRow && !slot.before && !slot.after && !slot.onto}
     {@const same = unchanged(slot)}
     {@const label = slot.label}
-    <button class="slot" class:empty class:row-slot={!!placeRow} class:same class:active={slot === active}
+    <button class="slot" class:onto={!!slot.onto} class:empty class:row-slot={!!placeRow} class:same class:active={slot === active}
         aria-label={placeRow ? label : `${label} in row ${slot.row + 1}`}
         style:left={slot.box.left+'px'} style:top={slot.box.top+'px'} style:width={slot.box.width+'px'} style:height={slot.box.height+'px'}
         onpointerenter={() => hovered = key(slot)} onpointerleave={() => hovered = ''}
@@ -248,7 +263,9 @@
         <span class="ghost" class:short={slot.box.height < 86}
             style:left={(slot === active ? Math.max(Math.min(WORDS, slot.box.width / 2), Math.min(slot.box.width - Math.min(WORDS, slot.box.width / 2), slot.x)) : slot.x)+'px'} style:top={Math.max(19, Math.min(slot.box.height - 19, slot.y))+'px'}>
             <svg viewBox="0 0 32 30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
-                {#if isCalm && slot !== active && !empty && !same}
+                {#if slot.onto}
+                    <path d="M5 15a5 5 0 1 0 10 0 5 5 0 1 0-10 0M15 15h13v5M23 15v4"/>
+                {:else if isCalm && slot !== active && !empty && !same}
                     <path d="M16 6v18M7 15h18" stroke-width="3"/>
                 {:else if placeRow && !moving}
                     <rect x="2" y="3" width="28" height="11" rx="2"/><path d="M3 22h12m8-5v10m-5-5h10"/>
@@ -272,7 +289,7 @@
     </div>
 {/if}
 <div class="hint">
-    <span>{active && unchanged(active) ? 'Already here' : active ? (placeRow ? active.label : `Row ${active.row + 1} · ${active.label}`) :
+    <span>{active && unchanged(active) ? 'Already here' : active ? (placeRow || active.onto ? active.label : `Row ${active.row + 1} · ${active.label}`) :
         slots.length || placeRow ? instruction : available ? 'Scroll to the cards' : 'Open a row first'}</span>
     <button aria-label="Cancel placement" onclick={close}><kbd>Esc</kbd> ×</button>
 </div>
@@ -313,6 +330,10 @@
         .ghost > span { display:none; }
     }
     .hint { position:fixed; z-index:63; top:calc(var(--bar, 0px) + var(--bar-hint, 0px) + var(--room-top, 0px) + 10px); left:50%; transform:translateX(-50%); width:max-content; max-width:90vw; padding:5px 6px 5px 16px; gap:14px; }
+    @media (hover:hover) { .slot.onto:not(.active) { opacity:0; } }
+    @media (hover:none) { .slot.onto .ghost { width:42px; padding:0; background:#2f6fd0; color:#fff; } .slot.onto .ghost > span { display:none; } }
+    .slot.onto.active { background:#2f6fd033; box-shadow:0 0 0 3px #2f6fd0; border-radius:12px; }
+    .slot.onto.active .ghost { left:50% !important; background:#2f6fd0; }
     /* calm-places: a small plus where something can go, the words only under the mouse. */
     .calm { background:#20232e24; }
     @media (hover:hover) {

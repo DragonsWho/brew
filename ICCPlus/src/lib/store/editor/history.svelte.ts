@@ -15,6 +15,7 @@ import { listFonts } from './fonts';
 import { isCopy, LISTS, matters, onlyEdit, onlyPrices, playNow, putCopies, putPlay, takeCopies, type Play } from './kept-play';
 import { renumber } from './objects';
 import { categoryMap } from './state.svelte';
+import { isKey } from '$lib/creator/lab/keys.svelte';
 import { change, equal, isOfGame, read, readRow, readTop, weight, type Tree } from './tree';
 import { showSnack } from './ui-misc';
 import { tell, whereIs } from './what-changed';
@@ -386,8 +387,8 @@ export function watchHistory() {
     const written = (e: Event) => { isTouched = true; if (isText(e.target)) field = e.target; };
     const pressed = (e: KeyboardEvent) => {
         if (['Control', 'Meta', 'Shift', 'Alt'].includes(e.key)) return;
-        const isUndo = (e.ctrlKey || e.metaKey) && !e.altKey && (e.code === 'KeyZ' || e.code === 'KeyY' && !e.shiftKey);
-        if (!isUndo) {
+        const isForth = isKey(e, 'redo');
+        if (!isForth && !isKey(e, 'undo')) {
             if (!isWriting() && !isPressed) keep();
             isTouched = true;
             return;
@@ -397,7 +398,7 @@ export function watchHistory() {
         e.stopPropagation();
         const active = document.activeElement;
         if (isText(active) && active.isContentEditable) active.blur(); // it would go on showing the old text
-        void (e.code === 'KeyY' || e.shiftKey ? redo() : undo());
+        void (isForth ? redo() : undo());
     };
     const acted = () => { isTouched = true; };
     const on: [string, (e: never) => void][] = [['pointerdown', down], ['pointerup', up], ['pointercancel', up], ['dragend', up], ['focusout', left], ['input', written], ['keydown', pressed], ['drop', up], ['drop', acted], ['paste', acted], ['change', acted]];

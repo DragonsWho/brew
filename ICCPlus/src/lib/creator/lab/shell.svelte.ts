@@ -2,7 +2,7 @@
 import { bar, isOwn, TOOLS, type Side } from './bar.svelte';
 import { lab } from './flags.svelte';
 
-export type Panel = 'look' | 'lists' | 'check' | 'save' | 'settings' | 'arrange';
+export type Panel = 'look' | 'lists' | 'check' | 'save' | 'settings' | 'arrange' | 'shelf';
 export const PANELS: { id: Panel; name: string; what: string; path: string }[] = (['look', 'lists', 'check', 'save'] as const).map((id) => ({ id, name: id === 'look' ? 'Look' : TOOLS[id].label ?? TOOLS[id].name, what: TOOLS[id].what, path: TOOLS[id].path }));
 /** Where the panels open. */
 export const panelSide = (): Side => (isOwn() ? bar.panels : lab('panels-left') ? 'left' : 'right');

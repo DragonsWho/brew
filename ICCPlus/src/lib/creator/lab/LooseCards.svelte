@@ -21,7 +21,11 @@
     import { dropStep } from '$lib/store/editor/history.svelte';
     import { tick } from 'svelte';
     import { boxOf, fieldOf, fitHeight, looseUnder } from './loose.svelte';
+    import { lab } from './flags.svelte';
+    import { cardThing } from '$lib/store/editor/shelf.svelte';
+    import { insertChoice } from '$lib/store/editor/objects';
     import { cardEdit } from './price.svelte';
+    import { isOverShelf, putOver } from './shelf-out';
 
     type Kind = 'move' | 'turn' | 'width' | 'size' | 'floor';
     type Found = { row: Row; choice: Choice; x: number; y: number; width: number; height: number; turn: number };
@@ -29,7 +33,7 @@
     let floor = $state.raw<{ row: Row; x: number; y: number }>();
     let guides = $state.raw<['x' | 'y', number][]>([]);
     // A press becomes a drag after a few px, so a click still takes the card and a double click writes.
-    let drag: { kind: Kind; row: Row; choice?: Choice; from: Free; height: number; x: number; y: number; unit: number; isMoving: boolean; box?: Found; lines: { x: number[]; y: number[] } } | undefined;
+    let drag: { /** Ctrl when it was taken: the card stays, a copy goes. */ isCopy: boolean; kind: Kind; row: Row; choice?: Choice; from: Free; height: number; x: number; y: number; unit: number; isMoving: boolean; box?: Found; lines: { x: number[]; y: number[] } } | undefined;
     let wasDragged = false;
 
     // The card whose window is open keeps its frame: it can be moved from under anything.
@@ -75,7 +79,7 @@
             lines.x.push(...[rect.left, rect.left + rect.width / 2, rect.right].map((at) => (at - field.rect.left) / field.unit));
             lines.y.push(...[rect.top, rect.top + rect.height / 2, rect.bottom].map((at) => (at - field.rect.top) / field.unit));
         }
-        drag = { kind, row, choice: box?.choice, from: { ...(box ? $state.snapshot(freeOf(box.choice)!) as Free : { x: 0, y: 0, w: 0, text: 1 }) }, height: field.rect.height, x: e.clientX, y: e.clientY, unit: field.unit, isMoving: kind !== 'move', box, lines };
+        drag = { isCopy: kind === 'move' && lab('shelf') && (e.ctrlKey || e.metaKey), kind, row, choice: box?.choice, from: { ...(box ? $state.snapshot(freeOf(box.choice)!) as Free : { x: 0, y: 0, w: 0, text: 1 }) }, height: field.rect.height, x: e.clientX, y: e.clientY, unit: field.unit, isMoving: kind !== 'move', box, lines };
     }
     function move(e: PointerEvent) {
         if (!drag) {
@@ -127,16 +131,22 @@
         guides = shown;
         return { x: Math.max(-from.w * .75, Math.min(100 - from.w * .25, next.x)), y: next.y };
     }
-    function stop(isBack = false) {
+    function stop(isBack = false, e?: PointerEvent) {
         if (!drag) return;
-        const { row, choice, isMoving } = drag;
+        const { row, choice, isMoving, isCopy, kind, from } = drag;
         if (isBack && isMoving) void dropStep();
+        else if (choice && isMoving && kind === 'move') {
+            const isAway = !!e && isOverShelf(e.clientX, e.clientY), to = $state.snapshot(choice.editorFree);
+            if (isAway || isCopy) choice.editorFree = from;
+            if (isAway) putOver(cardThing(choice));
+            else if (isCopy) insertChoice(row, choice).editorFree = to;
+        }
         wasDragged = isMoving;
         drag = undefined;
         guides = [];
         if (isMoving) void fitHeight(row).then(() => { if (choice && found) found = measure(row, choice); });
     }
-    const drop = () => stop();
+    const drop = (e: PointerEvent) => stop(false, e);
     // The click that ends a drag takes nothing.
     function swallow(e: MouseEvent) {
         if (!wasDragged) return;

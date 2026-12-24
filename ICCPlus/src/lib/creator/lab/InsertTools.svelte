@@ -2,7 +2,7 @@
     import { many, t } from '$lib/store/editor/words.svelte';
     import { pasteObject } from '$lib/store/editor/clipboard';
     import { removeGroup } from '$lib/store/editor/lists';
-    import { addCount, countIn } from '$lib/store/editor/requirements';
+    import { addCount, askFor, countIn } from '$lib/store/editor/requirements';
     import GroupSettings from './GroupSettings.svelte';
     import { GEAR } from './icons';
     import { rule } from './rule.svelte';
@@ -13,7 +13,7 @@
     import { shell, type Panel } from './shell.svelte';
     import { hexToRgba } from '$core/store/styling/styling';
     import { app, choiceMap, pointTypeMap } from '$core/store/state/app.svelte';
-    import type { Choice, Score } from '$core/store/types';
+    import type { Choice, Row, Score } from '$core/store/types';
     import { addPoint, canReprice, putPrice } from '$lib/store/editor/objects';
     import { history, redo, undo } from '$lib/store/editor/history.svelte';
     import { lab } from './flags.svelte';
@@ -23,11 +23,14 @@
     import { onlyOneKey, syncOnlyOnes } from '$lib/store/editor/only-one';
     import { addGroup, canStamp, has, nameOf, toggle, type Stamp } from '$lib/store/editor/stamps';
     import { choiceName, rowName } from '$lib/store/editor/labels';
+    import { cardThing, giveRules, givePrices, isForeign, kindIn, nameOfThing, priceThing, putCard, putRow, readThing, rowThing, shelf, shelve, typeOf, type Thing, type ThingKind } from '$lib/store/editor/shelf.svelte';
+    import { showSnack } from '$lib/store/editor/ui-misc';
+    import { isOverShelf, putOver } from './shelf-out';
     import { sceneEdit } from './scene.svelte';
     import { reqSentence } from './req-sentence';
 
     let { canvas, insertRow, panel, show, onplay }: { canvas: HTMLDivElement; insertRow: (index: number) => void; panel?: Panel; show: (panel: Panel) => void; onplay: () => void } = $props();
-    type Mode = 'row' | 'choice' | 'paste' | 'pasteRow' | 'price' | 'pocket' | 'stamp' | 'scene' | 'pasteChoice' | 'need';
+    type Mode = 'row' | 'choice' | 'paste' | 'pasteRow' | 'price' | 'pocket' | 'stamp' | 'scene' | 'pasteChoice' | 'need' | /** Requirements or prices from the shelf. */ 'thing' | /** A price that is seen, from one card to another. */ 'tag';
     type Target = { row: number; choice?: number; card?: Choice; any?: Choice; label: string; rect: DOMRect; isPocket?: boolean };
     let mode = $state<Mode>();
     type Origin = { row: number; index?: number };
@@ -41,8 +44,13 @@
     // A price the player does not see, taken to the pocket of its card or back.
     let hidden: { choice: Choice; score: Score } | undefined;
     let hiddenText = $state('');
+    /** From the shelf; of what comes from another tab only the kind is known until it is dropped. */
+    let carried = $state.raw<{ kind: ThingKind; thing?: Thing }>();
+    let isCopying = $state(false); // Ctrl while a card or a row is dragged: it stays, a copy goes
+    /** A card of the shelf was dropped on this one: what they are to each other. */
+    let wish = $state.raw<{ card: Choice; id: string; x: number; y: number }>();
     let stamp = $state<Stamp>();
-    const dragged = $derived(mode === 'pocket' ? hiddenText : mode === 'stamp' && stamp ? nameOf(stamp) : mode === 'price' ? (pointTypeMap.get(pointId ?? '') ?? app.pointTypes[0])?.name || t('Points') : '');
+    const dragged = $derived(mode === 'pocket' || mode === 'tag' ? hiddenText : mode === 'stamp' && stamp ? nameOf(stamp) : mode === 'price' ? (pointTypeMap.get(pointId ?? '') ?? app.pointTypes[0])?.name || t('Points') : '');
     let marks = $state(false); // the list of what can be put on cards is open
     let groupId = $state<string>(); // whose settings are open there
     let isSure = $state(false);
@@ -58,7 +66,8 @@
         moving = undefined;
         if (press && canvas.hasPointerCapture(press.id)) canvas.releasePointerCapture(press.id);
         press = drag = undefined;
-        target = pointer = hidden = price.moving = undefined;
+        target = pointer = hidden = price.moving = carried = undefined;
+        isCopying = false;
         clipboard = marks = isOpen = false;
     }
     // ---- What the toolbar has ----
@@ -72,6 +81,7 @@
     });
     function run(id: string, from: HTMLElement) {
         const drag = TOOLS[id].drag, wasOpen = isOpen;
+        if (id === 'clipboard' && lab('shelf')) { select(); return show('shelf'); }
         const isAgain = id === 'marks' ? marks || mode === 'stamp' : clipboard;
         at = isFlat ? Math.min(from.offsetLeft, innerWidth - 290 - node!.getBoundingClientRect().left) : from.offsetTop;
         if (id === 'look' && !own) { select(); return void (paint.on = true); }
@@ -193,6 +203,72 @@
         stampOn.need = undefined;
         untrack(() => { select('need'); needed = next; });
     });
+    // ---- The shelf (Shelf.svelte) ----
+    const MODES = { card: 'choice', row: 'row', rules: 'thing', price: 'thing' } as const;
+    function bring(kind: ThingKind, thing?: Thing) {
+        select();
+        paint.on = false;
+        select(MODES[kind]);
+        carried = { kind, thing };
+    }
+    $effect(() => {
+        const next = stampOn.thing;
+        if (!next) return;
+        stampOn.thing = undefined;
+        untrack(() => bring(next.kind, next));
+    });
+    const nameIt = (thing: Thing) => nameOfThing(thing, reqSentence);
+    /** What is under the handle that is dragged. */
+    const lifted = $derived.by(() => {
+        const row = moving && app.rows[moving.row], card = moving?.index === undefined ? undefined : row?.objects[moving.index];
+        return row && (card ? cardThing(card) : rowThing(row));
+    });
+    const source = $derived(carried?.thing ?? (isCopying ? lifted : undefined));
+    const putCardThere = $derived.by(() => { const it = source; return it?.kind === 'card' ? (row: Row, at: number) => void putCard(it, row, at) : undefined; });
+    const putRowThere = $derived.by(() => { const it = source; return it?.kind === 'row' ? (at: number) => void putRow(it, at) : undefined; });
+    /** The card itself is in this game: others can ask for it. */
+    const askable = $derived(carried?.kind === 'card' && carried.thing?.of && !isForeign(carried.thing) && choiceMap.has(carried.thing.of) ? carried.thing.of : undefined);
+    const askWhat = $derived.by(() => { const id = askable; return id ? (card: Choice, x: number, y: number) => { wish = { card, id, x, y }; } : undefined; });
+    const isOnShelf = $derived(!!drag && !carried && isOverShelf(drag.x, drag.y));
+
+    // Dragged by the browser itself: so it goes from tab to tab, too.
+    function dragOver(e: DragEvent) {
+        const kind = lab('shelf') ? kindIn(e.dataTransfer) : undefined;
+        if (!kind) return;
+        const isHome = !e.defaultPrevented && isOverShelf(e.clientX, e.clientY);
+        if (e.defaultPrevented || isHome) {
+            if (isHome && !shelf.held) e.preventDefault(); // from another tab onto the shelf
+            drag = target = pointer = undefined;
+            return;
+        }
+        e.preventDefault();
+        e.dataTransfer!.dropEffect = 'copy';
+        if (carried?.kind !== kind) bring(kind, shelf.held);
+        drag = { x: e.clientX, y: e.clientY };
+        if (mode === 'thing') aim(e);
+    }
+    function dropped(e: DragEvent) {
+        const kind = lab('shelf') ? kindIn(e.dataTransfer) : undefined;
+        if (!kind) return;
+        if (e.defaultPrevented) return select();
+        e.preventDefault();
+        const thing = shelf.held ?? readThing(e.dataTransfer!.getData(typeOf(kind)));
+        if (!thing || thing.kind !== kind) return select();
+        if (isOverShelf(e.clientX, e.clientY)) {
+            if (!shelf.held) shelve(thing);
+            return select();
+        }
+        carried = { kind, thing };
+        if (mode === 'thing') putDown(e);
+        else targets?.drop(e.clientX, e.clientY);
+        select();
+    }
+    function ask(how: 'needs' | 'any' | 'not') {
+        const { card, id } = wish!;
+        wish = undefined;
+        askFor(card, how, id);
+        showSnack(`${choiceName(card)}: ${card.requireds.map(reqSentence).join(', ')}`);
+    }
     function openGroup(id: string) {
         select();
         groupId = id;
@@ -217,9 +293,9 @@
         if (paint.on && !node?.contains(e.target as Node)) return; // there a press chooses what to color
         const origin = grip(e);
         const tool = origin ? (origin.index === undefined ? 'row' : 'choice') : e.target instanceof Element && e.target.closest<HTMLElement>('[data-drag-tool]')?.dataset.dragTool;
-        if (tool === 'row' || tool === 'choice' || tool === 'paste' || tool === 'price' || tool === 'pocket' || tool === 'stamp') {
+        if (tool === 'row' || tool === 'choice' || tool === 'paste' || tool === 'price' || tool === 'pocket' || tool === 'stamp' || tool === 'tag' && e.pointerType === 'mouse' && !rule.data) {
             if (tool === 'stamp') stamp = stampOf((e.target as Element).closest<HTMLElement>('[data-stamp]')?.dataset.stamp);
-            if (tool === 'pocket') {
+            if (tool === 'pocket' || tool === 'tag') {
                 const el = (e.target as Element).closest<HTMLElement>('[data-score]')!;
                 const choice = choiceMap.get(el.closest<HTMLElement>('[data-card]')?.dataset.card ?? '')?.choice as Choice | undefined;
                 const score = choice?.scores[Number(el.dataset.score)];
@@ -248,14 +324,20 @@
             clipboard = marks = isOpen = false;
         }
         drag = { x:e.clientX, y:e.clientY };
-        if (mode === 'paste' || mode === 'price' || mode === 'pocket' || mode === 'stamp') aim(e);
+        isCopying = !!moving && lab('shelf') && (e.ctrlKey || e.metaKey);
+        if (mode === 'paste' || mode === 'price' || mode === 'pocket' || mode === 'stamp' || mode === 'tag') aim(e);
     }
 
     function release(e: PointerEvent) {
         if (!press || e.pointerId !== press.id) return;
         press = undefined;
         if (!drag) return;
-        if (mode === 'paste' || mode === 'price' || mode === 'pocket' || mode === 'stamp') putDown(e);
+        if (isOverShelf(e.clientX, e.clientY)) {
+            const thing = hidden ? priceThing([hidden.score]) : lifted;
+            if (thing) putOver(thing);
+            return select();
+        }
+        if (mode === 'paste' || mode === 'price' || mode === 'pocket' || mode === 'stamp' || mode === 'tag') putDown(e);
         else targets?.drop(e.clientX, e.clientY);
         if (drag) select();
     }
@@ -294,7 +376,13 @@
 
     function locate(x: number, y: number): Target | undefined {
         const elements = document.elementsFromPoint(x, y);
-        if (mode === 'price') return locateCard(elements);
+        if (mode === 'price' || mode === 'tag' || mode === 'thing' && carried?.kind === 'price') {
+            const hit = locateCard(elements);
+            if (!hit?.card) return hit;
+            if (mode === 'tag' && hit.card === hidden?.choice) return;
+            if (mode !== 'price') return { ...hit, label: t('The same price on {}', choiceName(hit.card)) };
+            return priceThere(hit.card) ? { ...hit, label: t('It has a price in these points: change it') } : hit;
+        }
         if (mode === 'stamp') {
             const hit = locateCard(elements), card = hit?.any;
             if (!hit || !card || !stamp) return;
@@ -310,7 +398,7 @@
         const card = elements.find(el => el.matches('[data-place-choice], [data-card]')) as HTMLElement | undefined;
         const at = card && (card.dataset.card === undefined ? Number(card.dataset.placeChoice) : data.objects.findIndex((x) => x.id === card.dataset.card));
         const index = at === -1 ? undefined : at;
-        return { row, choice: index, label: mode === 'need' ? t('{} needs some of “{}”', index === undefined ? rowName(data) : choiceName(data.objects[index]), nameOf({ kind: 'group', id: needed })) : mode === 'scene' ? t('Scene of {}', index === undefined ? rowName(data) : choiceName(data.objects[index])) : index === undefined ? t('Apply to row {}', row + 1) : t('Apply to choice {}', index + 1),
+        return { row, choice: index, label: mode === 'thing' ? t('Add to {}', index === undefined ? rowName(data) : choiceName(data.objects[index])) : mode === 'need' ? t('{} needs some of “{}”', index === undefined ? rowName(data) : choiceName(data.objects[index]), nameOf({ kind: 'group', id: needed })) : mode === 'scene' ? t('Scene of {}', index === undefined ? rowName(data) : choiceName(data.objects[index])) : index === undefined ? t('Apply to row {}', row + 1) : t('Apply to choice {}', index + 1),
             rect: (card ?? section.querySelector('.studio-row-form') ?? section).getBoundingClientRect() };
     }
 
@@ -332,6 +420,12 @@
         return { row: 0, isPocket: !!pocket, label: pocket ? t('Put into the pocket') : t('Keep on the card'), rect: (pocket ?? card).getBoundingClientRect() };
     }
 
+    /** One price in each kind of points: more of them is a larger price. */
+    function priceThere(card: Choice) {
+        const id = (pointTypeMap.get(pointId ?? '') ?? app.pointTypes[0])?.id, those = lab('one-price') ? card.scores?.filter((score) => score.id === id) ?? [] : [];
+        return those.find((score) => !score.requireds?.length) ?? those[0];
+    }
+
     // The cards that have it.
     const marked = $derived.by(() => {
         if (mode !== 'stamp' || !stamp) return '';
@@ -344,7 +438,7 @@
     }
 
     function refresh() {
-        if ((mode === 'paste' || mode === 'price' || mode === 'stamp' || mode === 'scene' || mode === 'need') && pointer) target = locate(pointer.x, pointer.y);
+        if ((mode === 'paste' || mode === 'price' || mode === 'stamp' || mode === 'scene' || mode === 'need' || mode === 'thing') && pointer) target = locate(pointer.x, pointer.y);
     }
 
     function putDown(e: MouseEvent) {
@@ -358,12 +452,32 @@
             else aim(e); // the next card
             return;
         }
+        if (action === 'thing' || action === 'tag') {
+            const thing = action === 'tag' ? priceThing([hidden!.score]) : carried?.thing, isDropped = !!drag;
+            if (!thing || thing.kind === 'price' && !hit.card) return;
+            if (thing.kind === 'price') {
+                const [old] = givePrices(thing, hit.card!);
+                if (old) price.look = { score: old, isOpen: isDropped };
+            } else {
+                const row = app.rows[hit.row], to = hit.choice === undefined ? row : row.objects[hit.choice];
+                showSnack(giveRules(thing, to) ? `${hit.choice === undefined ? rowName(row) : choiceName(row.objects[hit.choice])}: ${to.requireds.map(reqSentence).join(', ')}` : t('It has these already.'));
+            }
+            if (isDropped) select();
+            else aim(e); // the next card
+            return;
+        }
         if (action === 'pocket') {
             putInPocket(hidden!.score, !!hit.isPocket);
             return select();
         }
         select();
         if (action === 'price') {
+            const old = priceThere(hit.card!);
+            if (old) {
+                price.lastPoint = old.id;
+                price.look = { score: old, isOpen: true };
+                return;
+            }
             price.fresh = putPrice(hit.card!, pointId, 5);
             price.lastPoint = price.fresh.id;
             return;
@@ -387,19 +501,24 @@
     }
 </script>
 
-<svelte:window onkeydown={e => { if (e.key === 'Escape') select(); }}
-    onpointerdowncapture={pressTool} onpointermovecapture={move} onpointerupcapture={release}
+<svelte:window onkeydown={e => { if (e.key === 'Escape') { if (mode || wish) e.preventDefault(); select(); wish = undefined; } else if (moving && drag && (e.key === 'Control' || e.key === 'Meta')) isCopying = lab('shelf'); }}
+    onkeyup={e => { if (e.key === 'Control' || e.key === 'Meta') isCopying = false; }}
+    ondragover={dragOver} ondrop={dropped} ondragend={() => { if (carried) select(); }} ondragleave={(e) => { if (carried && drag && !e.relatedTarget) select(); }}
+    onpointerdowncapture={(e) => { if (wish && !(e.target as Element).closest('.wish')) wish = undefined; pressTool(e); }} onpointermovecapture={move} onpointerupcapture={release}
     onpointercancel={() => { if (press) select(); }}
     onblur={() => { if (press) select(); }}
     onscrollcapture={refresh}
     onresize={() => { page = { w: innerWidth, h: innerHeight }; refresh(); }} />
 
 {#if mode === 'row' || mode === 'pasteRow' || mode === 'choice' || mode === 'pasteChoice'}
-    <PlacementTargets bind:this={targets} {canvas} {moving} {drag} close={() => select()}
-        placeCard={mode === 'pasteChoice' ? pasteObject : undefined} placeRow={mode === 'choice' || mode === 'pasteChoice' ? undefined : mode === 'pasteRow' ? pasteRow : insertRow} />
+    {#key isCopying}<PlacementTargets bind:this={targets} {canvas} moving={isCopying ? undefined : moving} drag={isOnShelf ? undefined : drag} close={() => select()}
+        title={source && (isCopying ? `+ ${nameIt(source)}` : nameIt(source))} says={isOnShelf ? t('Onto the shelf') : isCopying ? t('A copy: choose its place') : askable ? t('Between cards: a copy. On a card: its requirement.') : carried ? t('Choose its place') : undefined}
+        ontoCard={askWhat} skip={askable}
+        placeCard={mode === 'pasteChoice' ? pasteObject : putCardThere} placeRow={mode === 'choice' || mode === 'pasteChoice' ? undefined : mode === 'pasteRow' ? pasteRow : putRowThere ?? insertRow} />{/key}
+    {#if isOnShelf && drag && lifted}<span class="lifted" style:left={drag.x + 'px'} style:top={drag.y + 'px'}>{nameIt(lifted)}</span>{/if}
 {:else if mode}
     <button class="aim" aria-label="Place item" onpointermove={aim} onclick={putDown}></button>
-    {#if (mode === 'price' || mode === 'pocket' || mode === 'stamp') && drag}
+    {#if (mode === 'price' || mode === 'pocket' || mode === 'stamp' || mode === 'tag') && drag}
         <span class="lifted" style:left={drag.x + 'px'} style:top={drag.y + 'px'}>{dragged}</span>
     {/if}
     {#if target}
@@ -408,9 +527,17 @@
             style:width={r.width+'px'} style:height={r.height+'px'}></div>
     {/if}
     <div class="hint">
-        {target?.label ?? (mode === 'stamp' && stamp ? `${nameOf(stamp)}: click cards` : mode === 'price' ? 'Choose a card' : mode === 'pocket' ? 'Drop it on its card or into the pocket there' : 'Choose a row or card')}
+        {isOnShelf ? 'Onto the shelf' : target?.label ?? (mode === 'thing' && carried?.thing ? `${nameIt(carried.thing)}: click cards` : mode === 'tag' ? 'Another card, or the shelf' : mode === 'stamp' && stamp ? `${nameOf(stamp)}: click cards` : mode === 'price' ? 'Choose a card' : mode === 'pocket' ? 'Drop it on its card or into the pocket there' : 'Choose a row or card')}
         {#if mode === 'stamp' && stamp?.kind === 'group'}{@const { id } = stamp}<button onclick={() => openGroup(id)}>What the group does…</button>{/if}
         <button aria-label="Cancel placement" onclick={() => select()}><kbd>Esc</kbd> ×</button>
+    </div>
+{/if}
+{#if wish}
+    <div class="wish" role="menu" aria-label="What they are to each other" style:left="{Math.max(130, Math.min(innerWidth - 130, wish.x))}px" style:top="{Math.max(8, Math.min(innerHeight - 190, wish.y - 20))}px">
+        <b>{choiceName(wish.card)}</b>
+        <button role="menuitem" onclick={() => ask('needs')}>Needs “{choiceName(choiceMap.get(wish.id)!.choice as Choice)}”</button>
+        <button role="menuitem" onclick={() => ask('any')}>Needs it or another one</button>
+        <button role="menuitem" onclick={() => ask('not')}>Not both together</button>
     </div>
 {/if}
 {#if own}
@@ -443,11 +570,11 @@
     {#if isLine(id)}<hr />
     {:else}
         {@const { name, label = name, what, drag } = TOOLS[id]}
-        <button data-tool={id} data-drag-tool={drag} class:step={id === 'undo' || id === 'redo'} class:play={id === 'play'} title={own ? `${t(name)}: ${t(what)}` : id === 'undo' || id === 'redo' ? `${t(name)} (${what})` : t(label)} aria-label={t(label)}
-            disabled={id === 'undo' ? !history.canUndo : id === 'redo' && !history.canRedo} aria-expanded={id === 'marks' ? marks : id === 'clipboard' ? clipboard : undefined}
-            aria-pressed={drag ? mode === drag : id === 'marks' ? mode === 'stamp' : id === 'scene' ? mode === 'scene' : panel && id === panel ? true : undefined} onclick={(e) => run(id, e.currentTarget)}>
+        <button data-tool={id} data-shelf={id === 'clipboard' && lab('shelf') ? '' : undefined} class:onto={id === 'clipboard' && isOnShelf} data-drag-tool={drag} class:step={id === 'undo' || id === 'redo'} class:play={id === 'play'} title={own ? `${t(name)}: ${t(what)}` : id === 'undo' || id === 'redo' ? `${t(name)} (${what})` : t(label)} aria-label={t(label)}
+            disabled={id === 'undo' ? !history.canUndo : id === 'redo' && !history.canRedo} aria-expanded={id === 'marks' ? marks : id === 'clipboard' && !lab('shelf') ? clipboard : undefined}
+            aria-pressed={drag ? mode === drag : id === 'marks' ? mode === 'stamp' : id === 'scene' ? mode === 'scene' : panel && (id === panel || id === 'clipboard' && panel === 'shelf') ? true : undefined} onclick={(e) => run(id, e.currentTarget)}>
             {@render icon(id)}<b>{t(name)}</b>
-            {#if id === 'clipboard' && app.tmpRequired?.length}<small>{app.tmpRequired.length}</small>{/if}
+            {#if id === 'clipboard' && !lab('shelf') && app.tmpRequired?.length}<small>{app.tmpRequired.length}</small>{/if}
         </button>
         {#if id === 'marks' && marks}{@render marksList()}{/if}
         {#if id === 'clipboard' && clipboard}{@render copied()}{/if}
@@ -516,6 +643,11 @@
 {/if}
 
 <style>
+    .wish { position:fixed; z-index:65; transform:translateX(-50%); display:grid; width:250px; padding:6px; border-radius:11px; color:var(--ink); background:var(--panel); border:1px solid #80838b66; box-shadow:0 8px 28px #0006; font:14px/1.35 system-ui; }
+    .wish b { padding:5px 10px 6px; }
+    .wish button { min-height:36px; padding:5px 10px; border:0; border-radius:7px; background:transparent; color:inherit; font:inherit; text-align:left; }
+    .wish button:hover, .wish button:focus-visible { background:#85889438; }
+    .onto { outline:2px dashed currentColor; outline-offset:-2px; }
     .marks > strong { display:block; margin-top:12px; }
     .head { display:flex; align-items:center; gap:4px; margin:-6px -6px 4px 0; }
     .head strong { flex:1; font-size:15px; }

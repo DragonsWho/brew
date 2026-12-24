@@ -11,6 +11,7 @@ import { compatSlot, compatSource, projectForSlot, resumeCompat } from '$lib/com
 import { readable } from './color';
 import { rowName } from './labels';
 import { beginVisit, dropVersions, keepVersion, oldState } from './versions';
+import { isKey } from '$lib/creator/lab/keys.svelte';
 import { showSnack } from './ui-misc';
 
 export type Draft = { id: string; name: string; time: number; bytes: number; rows: number; cards: number; colors: string[] };
@@ -150,7 +151,7 @@ export function watchDrafts() {
     const size = () => drafts.list.find((draft) => draft.id === gameId())?.bytes ?? 0;
     const timer = setInterval(() => { if (Date.now() - last >= (size() > 8e6 ? 5 : 1) * MINUTE) keep(); }, MINUTE / 4);
     const save = (e: KeyboardEvent) => {
-        if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.code !== 'KeyS') return;
+        if (!isKey(e, 'save')) return;
         e.preventDefault();
         isTouched = false;
         void keepDraft(true).then(() => showSnack(drafts.failed ? t('There is no room in this browser. Save the project file.') : t('Kept in this browser.')));

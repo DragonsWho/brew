@@ -42,7 +42,7 @@ experiment.
 13. Copy a requirement, open Clipboard and drag the entry to a card or row in edit mode.
     Clicking the entry and then the destination also works. Each paste makes an independent
     copy. The palette shares the existing clipboard, including its copied row slot.
-    Future work: keep several named requirement sets for reuse across cards.
+    With `shelf` the button is the shelf (58).
 14. Row settings expands layout, behaviour, sorting, copying, groups and private styling
     in place. In the requirements list, expand a comparison to see its fields side by side.
 
@@ -110,6 +110,9 @@ experiment.
   show the saved revision and handle conflicting edits before replacing a draft.
 
 ## Languages
+
+While working write only the English texts. The other languages are brought up to date now and then, all at once, by Sonnet (`fill`), not with each change (the author's word).
+English is what everybody gets until they choose; the list goes Korean, Chinese, Spanish, German, French, Russian, Portuguese, Hindi, Japanese. One without a file yet is not in it.
 
 The source is plain English, and English texts are the keys. `tools/words/plugin.mjs` runs before the Svelte compiler and looks up every text in the markup of
 `creator/lab` (and of `CreatorMain`, `AppRow`, `AppObject`): texts with their `{values}` as one sentence, and `title`, `placeholder`, `label`, `aria-label`, `data-hint`.
@@ -266,6 +269,16 @@ The test uses a fresh browser context and a generated example. It needs no catal
     - `bar.svelte.ts` (`own-bar`): what the toolbar and the menu have, where the toolbar and the panels stand; kept in `brew-frame` of the browser, never in the project. The menu and the panels lie over the game, above the bar (`--foot`); `SideDrawer` opens at the other side when it would cover the card it is `about`, on a phone it is the lower half with a handle. The button of the menu is always in the left corner; its list of sections unfolds into cards, and while cards are chosen (`rule.data`, `cardPick`, a {take} of a dialogue) a click there chooses, too (`data-pick`). `short-window` keeps the windows of a card and a row to the everyday things (`isShort`), the rest is in `AllSettings`; `placeGroups` stands the tools and the points in the bar. `TOOLS` is the list of
       tools: a new one is a line there and a case in `run` of `InsertTools`. `START` is what everybody begins with; "Copy this setup" in `Arrange` gives it as text. At the bottom the toolbar lies
       over the left end of the point bar (`--tools-width` keeps the points off it), so `core/shared/PointBar` knows nothing about it. `--room-<side>` is the room an open panel takes.
-    - `FindWindow` (`find-window`): Ctrl+K; `find.ts` searches for it and for the menu.
+    - `FindWindow` (`find-window`): Ctrl+K, Ctrl+Q; `find.ts` searches for it and for the menu.
     - `AllSettings`, `SettingsPanel`, the drawer in `PointEditor` and "Every detail" in `Paint` are made of it.
 57. The keyboard of a phone (`phone.svelte.ts`): what is written on the page is kept between the bar and the tools over the keyboard (`keepInSight`), Enter in a lone field closes it.
+58. The shelf (`shelf`): `store/editor/shelf.svelte.ts` has what lies there, `lab/Shelf.svelte` shows it. A `Thing` is a card, a row, a list of requirements or of prices. Two shelves:
+    - this game: `app.editorShelf`, in the project file, outside undo (`NOT_THE_GAME`), taken out of every export for players (`forPlayers` in `download.ts`);
+    - all games: IndexedDB `brewShelf`; tabs hear of a change by a BroadcastChannel. With an account it is one more "game" there, `brew-shelf` (`syncShelf` in `account.svelte.ts`): the later
+      change of each thing counts, a removed one stays as `gone` for 90 days. It takes one of the places the account has for drafts.
+    - A thing on its way out of its game is `packed`: with the points, words and pictures it uses (`shared-clip.ts`). `settle` puts in what is missing and drops requirements of cards that are not there.
+    - Onto the shelf: the pointer drags of `InsertTools`, `LooseCards` and `RuleEditor` end over `[data-shelf]`; Copy in the windows (`shelf-out.ts`). From it: dragged by the browser itself
+      (`dragstart` with `application/x-brew…`), so it works between tabs; `dragOver` / `dropped` in `InsertTools`. Clicked: `stampOn.thing`. The middle of a card is a place, too (`ontoCard`): it asks for the card that is dropped.
+    - Ctrl while a card or a row is dragged: a copy. `PageKeys.svelte`: Ctrl+C / X / V by the events of the browser (or the author's own keys), the red bin while Shift is held.
+    - `one-price`: points dropped on a card that has a price in them open that price (`price.look`).
+59. The keys: `lab/keys.svelte.ts` is the list, `Keys.svelte` changes them (Arrange), kept in `brew-keys`. A new one is a line in `DEEDS` and `START`, and `isKey(e, id)` where it is heard.

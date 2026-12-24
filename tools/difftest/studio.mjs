@@ -762,7 +762,7 @@ async function accounts(base) {
         const page = await context.newPage(), drawer = page.locator('.drawer');
         page.setDefaultTimeout(30000);
         page.on('pageerror', (error) => errors.push(error.message));
-        const go = () => page.goto(`${base}?site=${encodeURIComponent(site)}`);
+        const go = (more = '') => page.goto(`${base}?site=${encodeURIComponent(site)}${more}`);
         await go();
         return {
             page, drawer, go, title: () => page.evaluate(() => window.debugApp.rows[0].title),
@@ -845,6 +845,28 @@ async function accounts(base) {
     assert.equal(await b.title(), 'Second');
     await b.keep('Sixth');
     await inAccount(['Fifth', 'Third', 'Sixth']);
+
+    // The shelf for all games goes along, and is no game among the others.
+    const shelf = async ({ page, go, start, open }) => {
+        await go('&lab=next&next=shelf');
+        await start(/Open project/);
+        assert.equal(await page.getByText('Shelf', { exact: true }).count(), 0);
+        await open();
+        await page.getByRole('button', { name: 'Shelf', exact: true }).click();
+        await page.getByRole('button', { name: 'All games' }).click();
+        return page.locator('.shelf .thing');
+    };
+    const onA = await shelf(a), copied = a.page.locator('[data-place-row] [data-card]').last();
+    await copied.hover();
+    await a.page.keyboard.press('Control+c');
+    await onA.waitFor();
+    for (let i = 0; i < 100 && !games.has('brew-shelf'); i++) await new Promise((done) => setTimeout(done, 100));
+    const onB = await shelf(b);
+    await onB.waitFor();
+    await onB.getByRole('button', { name: 'Take it off the shelf' }).click();
+    for (let i = 0; i < 100 && games.get('brew-shelf').rev < 2; i++) await new Promise((done) => setTimeout(done, 100));
+    await shelf(a);
+    await a.page.getByText('Nothing here yet.').waitFor();
     assert.deepEqual(errors, []);
     await Promise.all([a.page.context().close(), b.page.context().close()]);
 }

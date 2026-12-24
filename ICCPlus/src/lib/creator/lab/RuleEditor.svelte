@@ -3,7 +3,7 @@
     onkeydowncapture={(e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } }} />
 <svelte:element this={'style'}>{marks}</svelte:element>
 
-<div bind:this={node} class="rule-editor" role="dialog" aria-label="Requirements">
+<div bind:this={node} class="rule-editor" role="dialog" tabindex="-1" aria-label="Requirements" ondragover={bring} ondragleave={leaveGoal} ondrop={bringIn}>
     <header>
         <span><b>{name}</b> {isVariant(data) ? 'is there when' : isTextRule(data) ? talk.open ? 'is there when' : 'are there when' : isPrice ? 'is another one when' : isShared(data) ? 'holds when' : isScore(data) ? 'counts when' : isTakeable(data) ? 'can be taken when' : isRow(data) ? 'is shown when' : 'is available when'}</span>
         {#if isTextRule(data) && !talk.open && data.requireds.length}<button class="else" onclick={() => addOtherwise((data as { id: string }).id)}>+ Otherwise</button>{/if}
@@ -64,8 +64,8 @@
             {#if app.pointTypes.length}<button onclick={() => addPoints(data, app.pointTypes[0].id)}>+ Points</button>{/if}
             <button onclick={() => addCount(data)} title="At least so many choices taken from a row or a group">+ How many taken</button>
             {#if sharedOnes.length}<select aria-label="Shared requirement" title="A requirement with a name, from Features" value="" onchange={(e) => { addShared(data, e.currentTarget.value); e.currentTarget.value = ''; }}><option value="" hidden>+ Shared</option>{#each sharedOnes as it (it.id)}<option value={it.id}>{it.name || it.id}</option>{/each}</select>{/if}
-            {#if data.requireds.length}<button title="For another card or section" onclick={() => copyRequired(data.requireds)}>Copy these</button>{/if}
-            {#if app.tmpRequired?.length}<button title={app.tmpRequired.map(reqSentence).join('\n')} onclick={() => pasteRequired(data)}>Paste the copied</button>{/if}
+            {#if data.requireds.length}<button title={lab('shelf') ? 'Onto the shelf: for another card or section' : 'For another card or section'} onclick={() => lab('shelf') ? shelveRules(data.requireds) : copyRequired(data.requireds)}>Copy these</button>{/if}
+            {#if !lab('shelf') && app.tmpRequired?.length}<button title={app.tmpRequired.map(reqSentence).join('\n')} onclick={() => pasteRequired(data)}>Paste the copied</button>{/if}
             {@render written()}
             <button class="more" title="As text: and, or, if, sums, shared requirements" aria-label="As text" onclick={() => isText = true}><i class="mdi mdi-cog"></i></button>
         </footer>
@@ -143,9 +143,11 @@
     import { dlgVariables } from '$core/store/state/ui.svelte';
     import { plainText } from '$core/store/text/html';
     import type { Addon, Choice, Requireds } from '$core/store/types';
-    import { addCount, addPoints, addShared, countIn, idOf, isMutual, isRow, isScore, isShared, isTakeable, kindOf, modeOf, modesFor, modeName, nameGroups, placeOf, putAlone, putTogether, setMode, setOperator, sortRules, takeOut, toggleChoice, type Mode, type Slot, type Target } from '$lib/store/editor/requirements';
+    import { addCount, addPoints, askFor, addShared, countIn, idOf, isMutual, isRow, isScore, isShared, isTakeable, kindOf, modeOf, modesFor, modeName, nameGroups, placeOf, putAlone, putTogether, setMode, setOperator, sortRules, takeOut, toggleChoice, type Mode, type Slot, type Target } from '$lib/store/editor/requirements';
     import { copyRequired, pasteRequired } from '$lib/store/editor/clipboard';
     import { nameFor, writeRules } from '$lib/store/editor/rule-text';
+    import { isOverShelf, putOver, shelveRules } from './shelf-out';
+    import { giveRules, rulesThing, shelf } from '$lib/store/editor/shelf.svelte';
     import { reqSentence } from './req-sentence';
     import RuleText from './RuleText.svelte';
     import { openForm, PRICE_RULE } from './price.svelte';
@@ -207,6 +209,7 @@
     function hold(e: Event) {
         const at = e.target as Element;
         if (node.contains(at) || !cardAt(at) && !at.closest('[data-point]')) return;
+        if (e.type === 'mousedown' && at.closest('[draggable=true]')) return; // from the shelf it can be dragged here
         e.preventDefault();
         e.stopPropagation();
     }
@@ -263,7 +266,10 @@
             const goal = over && goals.get(over);
             over?.classList.remove('over');
             over = ghost = dragged = undefined;
-            if (e.type === 'pointerup' && goal !== undefined) land(req, goal);
+            if (e.type !== 'pointerup') return;
+            const { clientX: x, clientY: y } = e as PointerEvent;
+            if (isOverShelf(x, y)) putOver(rulesThing([req]));
+            else if (goal !== undefined) land(req, goal);
         };
         const events = [['pointermove', move], ['pointerup', end], ['pointercancel', end]] as const;
         for (const [type, listener] of events) addEventListener(type, listener as EventListener);
@@ -274,6 +280,35 @@
         else if (req.type === 'id' && (goal !== 'not' || req.required)) {
             leave(req);
             slot = toggleChoice(data, goal, idOf(req));
+        }
+    }
+
+    // From the shelf (Shelf.svelte): a card becomes a requirement, a set is added.
+    const isWanted = () => shelf.held && !isText && (shelf.held.kind === 'rules' || shelf.held.kind === 'card' && choiceMap.has(shelf.held.of ?? ''));
+    function leaveGoal() {
+        over?.classList.remove('over');
+        over = undefined;
+    }
+    function bring(e: DragEvent) {
+        if (!isWanted()) return;
+        e.preventDefault();
+        leaveGoal();
+        over = shelf.held!.kind === 'rules' ? node : goalAt(e.clientX, e.clientY);
+        over?.classList.add('over');
+    }
+    function bringIn(e: DragEvent) {
+        if (!isWanted()) return;
+        e.preventDefault();
+        const it = shelf.held!, to = goalAt(e.clientX, e.clientY), goal = (to && goals.get(to)) ?? 'needs';
+        leaveGoal();
+        if (it.kind === 'rules') return void giveRules(it, data);
+        const id = it.of!, isIn = (list: Requireds[]) => list.find((req) => req.type === 'id' && idOf(req) === id);
+        if (typeof goal === 'string') askFor(data, goal, id);
+        else if (kindOf(goal) === 'any') { if (!isIn(goal.orRequireds!)) toggleChoice(data, goal, id); }
+        else if (idOf(goal) !== id) {
+            askFor(data, 'needs', id);
+            const req = isIn(data.requireds);
+            if (req) land(req, goal);
         }
     }
 

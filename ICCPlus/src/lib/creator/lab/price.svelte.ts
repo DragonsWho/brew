@@ -3,6 +3,7 @@ import { isScoreShown } from '$core/store/engine/requirements';
 import { app, pointTypeMap } from '$core/store/state/app.svelte';
 import type { Choice, PointType, Row, Score } from '$core/store/types';
 import type { CardList } from '$lib/store/editor/deeds';
+import type { Thing } from '$lib/store/editor/shelf.svelte';
 import type { Stamp } from '$lib/store/editor/stamps';
 import { lab } from './flags.svelte';
 
@@ -11,7 +12,7 @@ type Open = { score: Score; choice: Choice; at: HTMLElement };
 export const priceWhen = $state<{ ask?: { choice: Choice; base: Score; score?: Score; at: HTMLElement } }>({});
 export const PRICE_RULE = 'price';
 
-export const price = $state<{ open: Open | undefined; fresh: Score | undefined; /** A hidden price on its way to or from the pocket of this card. */ moving: Choice | undefined; lastPoint: string | undefined }>({ open: undefined, fresh: undefined, moving: undefined, lastPoint: undefined });
+export const price = $state<{ open: Open | undefined; fresh: Score | undefined; /** A hidden price on its way to or from the pocket of this card. */ moving: Choice | undefined; lastPoint: string | undefined; /** It is there already: look at it, and change it if `isOpen`. */ look?: { score: Score; isOpen?: boolean } }>({ open: undefined, fresh: undefined, moving: undefined, lastPoint: undefined });
 
 /** Random and calculated scores have more to them than a number: they are changed in the form. */
 export const isSimple = (score: Score) => !score.isRandom && !score.useExpression;
@@ -56,4 +57,4 @@ export function closeGone() {
 /** A picture for a row or a card, or the one it has into the frame (PictureTools.svelte). */
 export const pictureAsk = $state<{ now?: { item: Row | Choice; row: Row; what?: File } }>({});
 /** Asks the toolbar to put this on the cards that are clicked (InsertTools.svelte). */
-export const stampOn = $state<{ ask: Stamp | undefined; /** A group some card or row shall ask for. */ need?: string }>({ ask: undefined });
+export const stampOn = $state<{ ask: Stamp | undefined; /** A group some card or row shall ask for. */ need?: string; /** From the shelf: where it goes is clicked next. */ thing?: Thing }>({ ask: undefined });

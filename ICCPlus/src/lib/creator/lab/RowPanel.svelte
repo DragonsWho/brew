@@ -68,6 +68,7 @@
     import { app, objectWidths } from '$core/store/state/app.svelte';
     import type { Row } from '$core/store/types';
     import { rowName } from '$lib/store/editor/labels';
+    import { shelveRow } from './shelf-out';
     import { cloneRow, deleteRow } from '$lib/store/editor/rows';
     import { lab } from './flags.svelte';
     import { addPicture, letLoose, putBack } from './loose.svelte';
@@ -99,6 +100,7 @@
     function copy() {
         const it = row, at = app.rows.indexOf(it);
         onclose();
+        if (lab('shelf')) return shelveRow(it);
         cloneRow(it, at);
         showPlacement(at + 1);
     }

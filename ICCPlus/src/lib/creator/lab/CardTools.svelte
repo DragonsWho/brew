@@ -2,7 +2,7 @@
      the grip (and the key, if it needs something), the rest with the mouse. The grip keeps its place. -->
 <div class="tools card-tools" class:has={choice.requireds.length} class:is-open={cardEdit.open?.choice === choice} data-card-tools={choice.id} role="toolbar" aria-label="Tools of the card">
     <span class="more">
-        <button title="Copy the card" aria-label="Copy card" onclick={copy}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8h12v12H8zM16 8V4H4v12h4"/></svg></button>
+        <button title={lab('shelf') ? 'Onto the shelf' : 'Copy the card'} aria-label="Copy card" onclick={copy}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8h12v12H8zM16 8V4H4v12h4"/></svg></button>
         <button title="Delete the card" aria-label="Delete card" onclick={() => deleteChoice(row, choice)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13M10.500 11v5M13.500 11v5"/></svg></button>
     </span>
     <span class="near"><button title="Settings of the card" aria-label="Edit card" onclick={(e) => cardEdit.open = cardEdit.open?.choice === choice ? undefined : { row, choice, at: e.currentTarget.closest<HTMLElement>('.position-relative')! }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4.500L16 4.500l3.500 3.500L8.500 19zM13.500 7l3.500 3.500"/></svg></button>{#if lab('rules') && !choice.requireds.length}<RuleKey data={choice} inBar />{/if}</span>
@@ -18,10 +18,12 @@
     import MoveHandle from './MoveHandle.svelte';
     import { showPlacement } from './placement-motion';
     import { cardEdit } from './price.svelte';
+    import { shelveCard } from './shelf-out';
     import RuleKey from './RuleKey.svelte';
 
     let { row, choice, number }: { row: Row; choice: Choice; number: number } = $props();
     function copy() {
+        if (lab('shelf')) return shelveCard(choice);
         cloneChoice(row, choice, number);
         showPlacement(app.rows.indexOf(row), number);
     }
