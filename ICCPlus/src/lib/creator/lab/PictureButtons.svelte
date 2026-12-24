@@ -8,7 +8,7 @@
     {:else}
         <button title={t(HOW)} onclick={() => file.click()}>Add a picture</button>
     {/if}
-    {#if isShort() && showsScene(item)}<button style:flex="0 0 38px" aria-label="Scene" aria-pressed={!!item.scene} title="Scene: a background and somebody on it, changing with the choices" onclick={openScene}><svg class="sign" viewBox="0 0 24 24" aria-hidden="true"><path d={TOOLS.scene.path}/></svg></button>{/if}
+    {#if showsScene(item)}<button style:flex="0 0 38px" aria-label="Scene" aria-pressed={!!item.scene} title="Scene: a background and somebody on it, changing with the choices" onclick={openScene}><svg class="sign" viewBox="0 0 24 24" aria-hidden="true"><path d={TOOLS.scene.path}/></svg></button>{/if}
 </div>
 {#if !item.image && !isTouch()}<small>Or copy one anywhere and press Ctrl+V.</small>{/if}
 <input type="file" accept="image/*" hidden bind:this={file} onchange={() => { if (file.files?.[0]) send(file.files[0]); }} />
@@ -19,7 +19,7 @@
     import { isTouch } from './phone.svelte';
     import { TOOLS } from './bar.svelte';
     import { pictureAsk } from './price.svelte';
-    import { isShort, sceneEdit, showsScene } from './scene.svelte';
+    import { sceneEdit, showsScene } from './scene.svelte';
 
     let { item, row, onclose }: { item: Row | Choice; row: Row; onclose: () => void } = $props();
     const HOW = 'A file from your computer. A copied picture: Ctrl+V';

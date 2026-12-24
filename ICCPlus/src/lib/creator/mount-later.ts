@@ -16,7 +16,7 @@ const whenIdle: (work: (time?: IdleDeadline) => void) => void = typeof requestId
 let isWorking = false;
 
 // The forms made above the reader change the height of the page: the browser's scroll anchoring keeps the reader in place.
-// Studio switches it off for rows (lab.css), except while this attribute is there.
+// Studio switches it off for rows (studio.css), except while this attribute is there.
 function setWorking(value: boolean) {
     isWorking = value;
     document.documentElement.toggleAttribute('data-forms-coming', value);

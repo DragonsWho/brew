@@ -1,5 +1,5 @@
 
-<div data-place-choice={lab('floating-tools') && !inDrawer ? index : undefined} class={inDrawer ? 'col-12' : objectWidthClass()}>
+<div class={objectWidthClass()}>
     <div bind:clientWidth={width} class="container-fluid gx-0 position-relative">
         {#if !isReady}
             <div use:mountLater={() => isReady = true} style="height: 651px;"></div>
@@ -19,23 +19,11 @@
         <Card class="mx-1 my-2">
             <CardContent class="p-0">
                 <div class="toolbar justify-space-around">
-                    {#if lab('floating-tools') && row.isEditModeOn && !isSearch && !isBackpack}
-                        <MoveHandle kind="choice" number={index + 1} />
-                    {/if}
                     {#each choiceToolbarButtons as choiceButton, i (choiceButton.text)}
                         <Wrapper text={choiceButton.text} innerClass={i === 0 || i === 4 ? 'choice-arrow' : ''}>
                             <IconButton disabled={choice.isActive && (i === 1 || i === 3)} onclickcapture={choiceButton.action} oncontextmenu={choiceButton.contextAction}><i class={choiceButton.icon}></i></IconButton>
                         </Wrapper>
                     {/each}
-                    {#if lab('insert-choice') && row.isEditModeOn && !isSearch && !isBackpack}
-                        <button type="button" class="insert-choice" title="Insert choice after this card"
-                            aria-label="Insert choice after this card" onclick={() => {
-                                addChoice(row, index + 1);
-                                if (lab('floating-tools')) showPlacement(app.rows.indexOf(row), index + 1);
-                            }}>
-                            <i class="mdi mdi-plus" aria-hidden="true"></i>
-                        </button>
-                    {/if}
                 </div>
                 {#if row.isWeightedRandom}
                     <div class="col-12">
@@ -48,7 +36,6 @@
                 <div class="row g-1 px-2 py-2">
                     <div class="col-12">
                         {#if app.useTextEditor}
-                            {#if lab('quiet-tools')}<div class="studio-label">Choice Title</div>{/if}
                             <Tiptap data={choice} dataProp="title" label="Choice Title" />
                         {:else}
                             <Textfield bind:value={choice.title} label="Choice Title" variant="filled" />
@@ -58,20 +45,12 @@
                 <div class="row gx-1 px-2 pb-3">
                     <div class="col-12">
                         {#if app.useTextEditor}
-                            {#if lab('quiet-tools')}<div class="studio-label">Choice Text</div>{/if}
                             <Tiptap data={choice} dataProp="text" textarea={true} label="Choice Text" />
                         {:else}
                             <Textfield textarea bind:value={choice.text} label="Choice Text" variant="filled" input$rows={5} />
                         {/if}
                     </div>
                 </div>
-                {#if lab('simple-fields')}
-                <button type="button" class="studio-advanced" aria-expanded={advanced} onclick={() => advanced = !advanced}>
-                    <i class="mdi {advanced ? 'mdi-chevron-up' : 'mdi-chevron-down'}"></i>
-                    Advanced · choice ID & layout
-                </button>
-            {/if}
-                {#if !simple}
                 <div class="row g-1 px-2 pb-2">
                     <div class={app.hideChoiceDT ? 'col-12' : col6}>
                         <Textfield bind:value={choice.id} onfocus={() => choiceId = choice.id} onchange={() => { commitChoiceId(choice, row, choiceId); choiceId = choice.id; }} label="Choice Id" variant="filled" disabled={choice.isActive} />
@@ -98,21 +77,11 @@
                         </Select>
                     </div>
                 </div>
-                {/if}
                 <div class="toolbar justify-space-around">
                     {#each choiceBottomToolbarButtons as choiceButton}
-                        {#if lab('choice-toolbar-labels')}
-                            <div class="lab-icon-cap">
-                                <Wrapper text={choiceButton.text}>
-                                    <IconButton disabled={choice.isActive && choiceButton.icon !== 'mdi mdi-comment-plus'} onclickcapture={choiceButton.action} oncontextmenu={choiceButton.contextAction}><i class={choiceButton.icon}></i></IconButton>
-                                </Wrapper>
-                                <span>{labChoiceLabels[choiceButton.icon]}</span>
-                            </div>
-                        {:else}
                         <Wrapper text={choiceButton.text}>
                             <IconButton disabled={choice.isActive && choiceButton.icon !== 'mdi mdi-comment-plus'} onclickcapture={choiceButton.action} oncontextmenu={choiceButton.contextAction}><i class={choiceButton.icon}></i></IconButton>
                         </Wrapper>
-                        {/if}
                     {/each}
                     {#if app.useDesignGroupBtn}
                         <Wrapper text="L: Add to Design Group<br>R: Context Menu">
@@ -170,10 +139,6 @@
     import ImageButton from './ImageButton.svelte';
     import { pickImage } from '$lib/store/editor/ui-misc';
     import Toggle from '$core/shared/Toggle.svelte';
-    import { showPlacement } from './lab/placement-motion';
-    let advanced = $state(false);
-    const simple = $derived(lab('simple-fields') && !advanced);
-    import { lab } from './lab/flags.svelte';
     import Functions from './Object/Functions.svelte';
     import Accordion, { Panel, Header, Content as AcdContent} from '$lib/custom/accordion';
     import Card, { Content as CardContent } from '@smui/card';
@@ -195,13 +160,11 @@
 	import { responsiveColClass } from '$core/store/layout/columns';
 	import { dlgVariables } from '$core/store/state/ui.svelte';
 	import { selectObject, deselectObject, selectedOneMore, selectedOneLess } from '$core/store/engine/select';
-    import MoveHandle from './lab/MoveHandle.svelte';
-    import { addChoice, deleteChoice } from '../store/editor/rows';
+    import { deleteChoice } from '../store/editor/rows';
     import { followAutoActive } from '$lib/store/editor/auto-active';
     import { addAddon, addScore, commitChoiceId, insertChoice, joinGroup, leaveGroup, removeAddon, removeScore } from '$lib/store/editor/objects';
     import { choiceContext, scoreContext, addonContext, requiredContext, groupContext, dGroupContext } from '$lib/store/editor/clipboard';
-    
-    const { row, choice, index, bCreatorMode, isBackpack, mainDiv, isSearch = false, inDrawer = false }: { row: Row, choice: Choice, index: number, bCreatorMode: boolean, isBackpack?: boolean, mainDiv?: HTMLDivElement, isSearch?: boolean, /** At the side of the page, not in the place of the card. */ inDrawer?: boolean } = $props();
+    const { row, choice, index, bCreatorMode, isBackpack, mainDiv, isSearch = false }: { row: Row, choice: Choice, index: number, bCreatorMode: boolean, isBackpack?: boolean, mainDiv?: HTMLDivElement, isSearch?: boolean } = $props();
     const choiceToolbarButtons = [{
         action: () => { moveChoiceLeft() },
         text: 'Move Left',
@@ -217,7 +180,6 @@
     }, {
         action: () => {
             cloneObject();
-            if (lab('floating-tools') && !isSearch && !isBackpack) showPlacement(app.rows.indexOf(row), index + 1);
         },
         contextAction: (e: MouseEvent) => { choiceContext(e, row, choice) },
         text: 'L: Clone Choice<br>R: Context Menu',
@@ -227,13 +189,6 @@
         text: 'Move Right',
         icon: 'mdi mdi-chevron-right'
     }];
-    // Lab 'choice-toolbar-labels': a word under each icon of the choice toolbar.
-    const labChoiceLabels: Record<string, string> = {
-        'mdi mdi-numeric-9-plus-box': 'Points',
-        'mdi mdi-comment-plus': 'Addon',
-        'mdi mdi-key-plus': 'Requirement',
-        'mdi mdi-group': 'Group',
-    };
     const choiceBottomToolbarButtons = [{
         action: () => { addScore(choice) },
         contextAction: (e: MouseEvent) => { scoreContext(e, choice) },

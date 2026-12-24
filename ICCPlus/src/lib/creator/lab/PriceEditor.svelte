@@ -12,7 +12,7 @@
                         {#each app.pointTypes as type (type.id)}<option value={type.id}>{type.name || type.id}</option>{/each}
                     </select>
                 {/if}
-                {#if lab('rules') && !set.cases.length}<button class="key" class:has={base.requireds.length} aria-label="When the price counts" title={base.requireds.length ? base.requireds.map(reqSentence).join('\n') : 'Counts only when…'} onclick={() => { rule.data = base; price.open = undefined; }}><i class="mdi mdi-key"></i></button>{/if}
+                {#if !set.cases.length}<button class="key" class:has={base.requireds.length} aria-label="When the price counts" title={base.requireds.length ? base.requireds.map(reqSentence).join('\n') : 'Counts only when…'} onclick={() => { rule.data = base; price.open = undefined; }}><i class="mdi mdi-key"></i></button>{/if}
                 <button aria-label="Delete price" title="Delete price" onclick={remove}><i class="mdi mdi-trash-can"></i></button>
             </div>
             {#each set.cases as { score, when } (score.idx)}
@@ -22,7 +22,7 @@
                     <button aria-label="Delete this case" title="Delete" disabled={!canCases} onclick={() => { dropCase(open.choice, set, score); if (open.score === score) open.score = base; }}>×</button>
                 </div>
             {/each}
-            {#if lab('rules') && lab('price-cases') && (set.cases.length || !base.requireds.length)}
+            {#if set.cases.length || !base.requireds.length}
                 <button class="more" disabled={!canCases} title={canCases ? 'A discount, or a higher price, while some other card is taken' : 'Deselect the choice first'} onclick={() => askCase()}>+ Another price when…</button>
             {/if}
         {/if}
@@ -46,7 +46,6 @@
     import { addCase, canChangeCases, changeCase, dropCase, moveSet, priceSet } from '$lib/store/editor/price-cases';
     import { sayCondition } from '$lib/store/editor/text-marks';
     import { endEditingWithClick } from './card-click';
-    import { lab } from './flags.svelte';
     import { isNarrow, isTouch, showAbove } from './phone.svelte';
     import { price, priceWhen, PRICE_RULE } from './price.svelte';
     import { reqSentence } from './req-sentence';

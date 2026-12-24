@@ -4,14 +4,14 @@ import { dlgVariables } from '$core/store/state/ui.svelte';
 import type { Choice, Row } from '$core/store/types';
 import { isScore, isRow, type Target } from '$lib/store/editor/requirements';
 import { whyClosed, type Reason } from '$lib/store/editor/why';
-import { lab } from './flags.svelte';
+import { isStudio } from './studio';
 
 export const rule = $state<{ data: Target | undefined }>({ data: undefined });
 
 /** Every "new requirement" button opens the old dialog; for what stands on the page the simple panel takes its place. */
 export function takeOver() {
     const data = dlgVariables.data as Target | undefined;
-    if (!lab('rules') || dlgVariables.currentDialog !== 'appRequirement' || dlgVariables.isWord || !data) return;
+    if (!isStudio || dlgVariables.currentDialog !== 'appRequirement' || dlgVariables.isWord || !data) return;
     if (!isRow(data) && !isScore(data) && !('addons' in data) && !('parentId' in data)) return;
     dlgVariables.currentDialog = 'none';
     rule.data = rule.data === data ? undefined : data;
@@ -29,7 +29,7 @@ const WAIT = 90; // ms: a full row first lets go of another card
 export function askWhy(e: MouseEvent, choice: Choice, row: Row) {
     why.open = undefined;
     const at = (e.target as Element).closest<HTMLElement>('[data-card]'), x = e.clientX;
-    if (!lab('rules') || !at || choice.isActive || rule.data) return;
+    if (!isStudio || !at || choice.isActive || rule.data) return;
     setTimeout(() => {
         if (choice.isActive || choice.selectDelayTimer || !at.isConnected || document.querySelector('.mdc-dialog--open')) return;
         const reasons = whyClosed(choice, row);

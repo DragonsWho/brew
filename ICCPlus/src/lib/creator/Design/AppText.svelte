@@ -1,4 +1,4 @@
-<DesignDialog {open} {onclose} title="Text" kind="text" bind:styling {data} flag="privateTextIsOn" defaults={textStyling}>
+<DesignDialog {open} {onclose} title="Text" bind:styling {data} flag="privateTextIsOn" defaults={textStyling}>
     <div class="row">
         <div class="col-lg-4 gy-2">
             <div class="col-12 px-3">Row Title</div>

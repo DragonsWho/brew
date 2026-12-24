@@ -9,7 +9,6 @@
     import { t } from '$lib/store/editor/words.svelte';
     import type { Snippet } from 'svelte';
     import { endEditingWithClick } from './card-click';
-    import { lab } from './flags.svelte';
     import { isNarrow, showAbove } from './phone.svelte';
 
     import { GEAR, KEY } from './icons';
@@ -28,7 +27,7 @@
         if (!at.isConnected) return onclose();
         const it = at.getBoundingClientRect(), { width, height } = node.getBoundingClientRect();
         const fit = (n: number, size: number, room: number, from = GAP) => Math.max(from, Math.min(room - size - GAP, n));
-        const top = lab('top-bar') ? 44 + GAP : GAP;
+        const top = GAP;
         if (by) {
             x = fit(it.left + by.x + 4, width, innerWidth - 60);
             y = fit(it.top + by.y + 4, height, innerHeight - 56, top);

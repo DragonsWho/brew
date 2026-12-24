@@ -1,5 +1,5 @@
-<!-- Keep the game, open another one, give it to players (lab flag save-window). -->
-<SideDrawer title={isEmpty ? 'Open' : 'Save and open'} width={420} onclose={onclose}>
+<!-- Keep the game, open another one, give it to players. -->
+<SideDrawer title={isEmpty ? 'Open' : 'Save and open'} onclose={close}>
     <div class="all">
         {#if !isEmpty}
             <button class="main" onclick={saveToDisk}>Save the project file</button>
@@ -85,14 +85,14 @@
 
         <details class="more">
             <summary>More</summary>
-            {#if compatSource.value || lab('open-from-cafe')}<OpenFromCafe />{/if}
+            <OpenFromCafe />
             {#if !isEmpty}<button class="wide" onclick={() => exportZip()}>Save the project with pictures as files (.zip)</button>{/if}
             <button class="wide" onclick={() => dialog = 'slots'}>Numbered save slots</button>
         </details>
     </div>
 </SideDrawer>
 {#if dialog === 'page'}<LoaderPanel onclose={() => dialog = ''} />
-{:else if dialog === 'slots'}<AppSaveLoad open={true} onclose={() => dialog = ''} />{/if}
+{:else if dialog === 'slots'}<AppSaveLoad open={true} onclose={() => { dialog = ''; if (app.rows !== was) close(); }} />{/if}
 
 <script lang="ts">
     import { t } from '$lib/store/editor/words.svelte';
@@ -108,13 +108,14 @@
     import { publishedAs, publishing, publishOnCafe } from '$lib/store/editor/publish.svelte';
     import { pictureBytes } from '$lib/store/editor/lighten';
     import AppSaveLoad from '../AppSaveLoad.svelte';
-    import { lab } from './flags.svelte';
     import LoaderPanel from './LoaderPanel.svelte';
     import OpenFromCafe from './OpenFromCafe.svelte';
     import { showCard } from './rule.svelte';
     import SideDrawer from './SideDrawer.svelte';
 
-    let { onclose }: { onclose: () => void } = $props();
+    let { onclose }: { /** `isOpened`: with another game. */ onclose: (isOpened: boolean) => void } = $props();
+    const was = untrack(() => app.rows);
+    const close = () => onclose(app.rows !== was);
     let dialog = $state<'' | 'page' | 'slots'>('');
     let isLight = $state(true);
     let isLong = $state(false);
@@ -171,7 +172,7 @@
     async function open(load: () => Promise<boolean>) {
         error = '';
         const go = async () => {
-            try { if (await load()) return onclose(); } catch (e) { error = (e as Error).message; }
+            try { if (await load()) return close(); } catch (e) { error = (e as Error).message; }
             look();
         };
         if (await keepOpenGame()) return go();

@@ -15,7 +15,7 @@
             <IconButton onclickcapture={moveReqRight} size="mini"><i class="mdi mdi-chevron-right"></i></IconButton>
         </Wrapper>
     </div>
-    {#if lab('req-sentence')}
+    {#if isStudio}
         <div class="lab-req-sentence">{reqSentence(required)}</div>
     {/if}
     <div class="row">
@@ -64,7 +64,7 @@
                     {/if}
                 {/if}
             {/if}
-            <div class="rule-fields" class:boolean-rule={['id', 'gid', 'word'].includes(required.type)}>
+            <div>
                 <EditInnerReq required={required} />
             </div>
         </div>
@@ -82,7 +82,7 @@
 </div>
 
 <script lang="ts">
-    import { lab } from '../lab/flags.svelte';
+    import { isStudio } from '../lab/studio';
     import { reqSentence } from '../lab/req-sentence';
     import Button, { Label } from '@smui/button';
     import Checkbox from '@smui/checkbox';

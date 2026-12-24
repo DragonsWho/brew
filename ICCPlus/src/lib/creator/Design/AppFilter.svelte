@@ -1,4 +1,4 @@
-<DesignDialog {open} {onclose} title="Filter" kind="filter" bind:styling {data} flag="privateFilterIsOn" defaults={filterStyling}>
+<DesignDialog {open} {onclose} title="Filter" bind:styling {data} flag="privateFilterIsOn" defaults={filterStyling}>
     <div class="row">
         <div class="col-12 px-3 py-2 b-line">
             <h5>Filter on Choice that is selected</h5>

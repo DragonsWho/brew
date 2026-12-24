@@ -15,7 +15,6 @@
     import { tick } from 'svelte';
     import { isShown, RULE } from '$core/store/text/living';
     import { readMarks, tidyRules, writeMarks } from '$lib/store/editor/text-marks';
-    import { lab } from './flags.svelte';
     import { endEditingWithClick } from './card-click';
     import { isTouch } from './phone.svelte';
     import { cardEdit, rowEdit } from './price.svelte';
@@ -25,7 +24,7 @@
     let { item, prop, isOn }: { item: Choice | Row; prop: 'title' | 'text' | 'titleText'; isOn: boolean } = $props();
     // In a game that was started here every empty title and text shows its place; the player sees nothing there. In older games
     // what is empty is meant so: the hint comes with the mouse.
-    const isBlank = $derived(lab('new-page') && app.editorReadableIds && isOn && !item[prop]);
+    const isBlank = $derived(app.editorReadableIds && isOn && !item[prop]);
     let isGhost = $state(false);
     $effect(() => { if (isBlank) isGhost = true; });
     // Once something is written on the cards of a row, an empty heading is meant so: no room is kept for it, the hint comes with the
@@ -113,7 +112,7 @@
     function finish() {
         if (!isWriting) return;
         write();
-        const { html, errors } = lab('living-text') ? readMarks(item[prop] ?? '', item) : { html: item[prop], errors: [] };
+        const { html, errors } = readMarks(item[prop] ?? '', item);
         if (html !== item[prop]) item[prop] = html;
         if (!rule.data) tidyRules(item);
         complain(errors);
@@ -174,7 +173,7 @@
         e.preventDefault();
         const text = document.createElement('p');
         text.textContent = e.clipboardData?.getData('text/plain').replace(/\r/g, '') ?? '';
-        const { html } = lab('living-text') ? readMarks(text.innerHTML, item) : { html: text.innerHTML };
+        const { html } = readMarks(text.innerHTML, item);
         if (html === text.innerHTML) document.execCommand('insertHTML', false, html.replace(/\n/g, '<br>'));
         else {
             // The browser would take the conditions off: put in by hand.

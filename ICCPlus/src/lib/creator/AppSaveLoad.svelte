@@ -8,8 +8,8 @@
             Save/Load Project
         </Title>
         <Content class="pt-3">
-            {#if compatSource.value || lab('open-from-cafe')}<OpenFromCafe />{/if}
-            {#if lab('saveload-sections')}
+            {#if compatSource.value || isStudio}<OpenFromCafe />{/if}
+            {#if isStudio}
                 <h6 class="lab-sl-title">Save slots in this browser <span class="lab-sl-hint">– quick saves, only on this computer</span></h6>
             {/if}
             <SlotList slots={projectSlots} what="project" {load} ask={(text, action) => asker.ask(text, action)} bind:page>
@@ -19,7 +19,7 @@
                     </Button>
                 {/snippet}
             </SlotList>
-            {#if lab('saveload-sections')}
+            {#if isStudio}
                 <h6 class="lab-sl-title">Project file <span class="lab-sl-hint">– keep it, share it, open it again here or in any ICC+</span></h6>
                 <div class="row gy-2 pb-2">
                     <div class="col-sm-6 col-12">
@@ -101,7 +101,7 @@
 <script lang="ts">
     import { compatSource, resumeCompat } from '$lib/compat/session.svelte';
     import { exportWithViewer, exportZip, saveToDisk } from '../store/editor/download';
-    import { lab } from './lab/flags.svelte';
+    import { isStudio } from './lab/studio';
     import AppProjectStats from './AppProjectStats.svelte';
     import Button, { Label } from '@smui/button';
     import Dialog, { Title, Content, Actions } from '@smui/dialog';

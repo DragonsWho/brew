@@ -1,4 +1,4 @@
-<DesignDialog {open} {onclose} title="Row Image Design" kind="rowImage" bind:styling {data} flag="privateRowImageIsOn" defaults={rowImageStyling}>
+<DesignDialog {open} {onclose} title="Row Image Design" bind:styling {data} flag="privateRowImageIsOn" defaults={rowImageStyling}>
     <div class="row">
         <div class="col-lg-4 col-12 gy-2">
             <div class="col-12 px-3">Style and Width of the border</div>

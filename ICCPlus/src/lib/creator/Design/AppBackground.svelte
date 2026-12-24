@@ -1,4 +1,4 @@
-<DesignDialog {open} {onclose} title="Background" kind="background" bind:styling {data} flag="privateBackgroundIsOn" defaults={backgroundStyling}
+<DesignDialog {open} {onclose} title="Background" bind:styling {data} flag="privateBackgroundIsOn" defaults={backgroundStyling}
     own={isChoice ? { backgroundImage: '', rowBackgroundImage: '' } : {}}>
     {#snippet children(pickImage)}
         <div class="row">

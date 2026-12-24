@@ -105,12 +105,9 @@ download image / load project) and `AppGlobalSettings` (the viewer's saves reade
 - `PrivateDesignMenu.svelte` – Import/Export + design-dialog buttons of a private-styling block. Map of what each dialog edits: TODO (see plan).
 
 ## `ICCPlus/src/lib/creator/lab/` – the new interface (off with `?classic`, editor only)
-- `flags.svelte.ts` – a flag per change (all on but three, all false with `?classic`); `notes.ts` – what/why per flag; `LabPanel.svelte` – floating flag panel; `lab.css`.
-- `OpenFromCafe.svelte` – flag open-from-cafe: open a published game by link, play it on its own engine (uses `$lib/compat`).
-- `StartCard.svelte` – "Getting started" card for an empty project; `TemplatePreviews.svelte` – the 8 style templates as mini previews.
-- `DesignHint.svelte` – one-line hint on top of design dialogs; `req-sentence.ts` – a requirement as a plain sentence.
-- `fn-visibility.ts` – show/hide controls in a Functions panel; `common-options.ts` – generated list of common options (`tools/uimap/common_options.py`).
-- `settings-scope.ts` – tags Global Settings controls as "editor" or "game".
+- `studio.ts` – `isStudio`, false with `?classic`; `studio.css`, `phone.css`. How it all works: `docs/studio.md`.
+- `OpenFromCafe.svelte` – open a published game by link, play it on its own engine (uses `$lib/compat`).
+- `looks.ts`, `Looks.svelte` – the ready looks; `req-sentence.ts` – a requirement as a plain sentence.
 
 ## `ICCPlus/src/lib/compat/` – compatibility mode (editor only, `docs/compat.md`)
 - `detect.ts` – parse a cafe/game link, find the game's address and the engine it ships with (pure, injected fetch).

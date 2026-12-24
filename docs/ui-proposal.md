@@ -1,10 +1,6 @@
 # UI proposal: classic feel, clear for newcomers, ICC+ 2.x power still at hand
 
-Phase 5 groundwork. Nothing here changes the editor by default: every item is a **UI lab flag**
-(`ICCPlus/src/lib/creator/lab/`), off = today's upstream UI, so all test gates stay green. The author
-turns flags on one by one (open the editor with `?lab`, purple "Lab" button bottom-right) and decides
-what to keep. Screens off/on per flag: `node tools/difftest/labshot.mjs --build ICCPlus/dist`
-(→ `.difftest/labshots/`).
+History: the first proposal of 2026-12-21, with a lab of flags that is gone. What the editor is now: `docs/studio.md`.
 
 Inputs: `docs/ui-classic-icc.md` (classic ICC / ICC Plus 1.x layout), `docs/map-ui.md` (every dialog
 and control), `docs/feature-usage.md` + `docs/feature-adoption.md` (what 459 real games use).

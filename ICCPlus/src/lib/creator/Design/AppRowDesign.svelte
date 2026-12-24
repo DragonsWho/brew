@@ -1,4 +1,4 @@
-<DesignDialog {open} {onclose} title="Row Design" kind="rowDesign" bind:styling {data} flag="privateRowIsOn" defaults={rowStyling}>
+<DesignDialog {open} {onclose} title="Row Design" bind:styling {data} flag="privateRowIsOn" defaults={rowStyling}>
     {#snippet children(pickImage)}
         <div class="col-12 pb-3">
             <Toggle of={styling} key="rowDesignIsAdvanced" switch>Advanced Design?</Toggle>

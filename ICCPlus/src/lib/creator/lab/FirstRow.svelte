@@ -1,7 +1,6 @@
 <script lang="ts">
     import { app, currentComponent, currentTheme } from '$core/store/state/app.svelte';
     import { appVersion } from '$core/store/constants';
-    import { lab } from './flags.svelte';
     import { t } from '$lib/store/editor/words.svelte';
     import Language from './Language.svelte';
     import Looks from './Looks.svelte';
@@ -14,7 +13,7 @@
     let isChoosing = $state(false);
     const resume = $derived(app.rows.length > 0);
     // After a reload (a phone does it by itself) nothing is open: the last game is one tap away.
-    const games = $derived(lab('save-window') ? allGames().filter(({ id }) => !resume || id !== gameId()) : []);
+    const games = $derived(allGames().filter(({ id }) => !resume || id !== gameId()));
     const last = $derived(resume ? undefined : games[0]);
     const others = $derived(resume ? games : games.slice(1));
     const SHOWN = 4;
@@ -90,9 +89,9 @@
                         {#if hasAccounts && !account.isOn}<button class="link" onclick={connect}>From your other devices: connect your cyoa.cafe account</button>{/if}
                     </div>
                 {/if}
-                <button onclick={() => lab('new-page') ? isChoosing = true : void begin()}>
+                <button onclick={() => isChoosing = true}>
                     <i class="mdi mdi-plus"></i>
-                    <span>New project<small>{lab('new-page') ? 'Pick a look and write' : 'Start with a blank row'}</small></span>
+                    <span>New project<small>Pick a look and write</small></span>
                     <i class="mdi mdi-chevron-right"></i>
                 </button>
                 <button onclick={load}>
@@ -107,7 +106,7 @@
                 </button>
                 {#if error}<p role="alert">{error}</p>{/if}
             </div>
-            {#if !resume && lab('first-row')}
+            {#if !resume}
                 <button class="demo" onclick={() => start(true)}>
                     <svg viewBox="0 0 360 160" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
                         <defs>
@@ -137,7 +136,7 @@
                         {/each}
                         <path fill="#131321" d="M0 108L84 134L208 160H0ZM360 113L293 142L202 160H360Z"/>
                     </svg>
-                    <span>Try the demo <i class="mdi mdi-play"></i><small>{lab('demo-game') ? 'One page: every card says and does its own thing.' : 'Play a scene, then edit its choices.'}</small></span>
+                    <span>Try the demo <i class="mdi mdi-play"></i><small>One page: every card says and does its own thing.</small></span>
                 </button>
             {/if}
         </div>

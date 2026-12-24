@@ -1,4 +1,4 @@
-<!-- Open a published game by link (lab flag open-from-cafe); for any game in compatibility mode: what that means
+<!-- Open a published game by link; for any game in compatibility mode: what that means
      and a way to play it on its own engine (docs/compat.md). -->
 <script lang="ts">
     import { untrack } from 'svelte';
@@ -8,7 +8,7 @@
     import { authorNewerFields } from '$lib/compat/newer-fields';
     import fieldVersions from '$lib/compat/field-versions.json';
     import { app } from '$core/store/state/app.svelte';
-    import { lab } from './flags.svelte';
+    import { isStudio } from './studio';
 
     let link = $state('');
     let busy = $state(false);
@@ -36,7 +36,7 @@
 </script>
 
 <div class="lab-ofc">
-    {#if lab('open-from-cafe')}
+    {#if isStudio}
         <h6 class="lab-sl-title">Open a published game <span class="lab-sl-hint">– a cyoa.cafe card or the game's own address</span></h6>
         <div class="lab-ofc-row">
             <input type="url" placeholder="https://cyoa.cafe/game/…" bind:value={link}

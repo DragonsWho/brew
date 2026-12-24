@@ -5,7 +5,7 @@ A visual editor of interactive CYOA for [cyoa.cafe](https://cyoa.cafe): a fork o
 new authors. Games and projects of ICC Plus 2 open and play as before.
 
 - Open the editor: https://brew.cyoa.cafe/ (built from `main` on every push)
-- The interface of ICC Plus 2: add `?classic`. Switches of single changes: `?lab`
+- The interface of ICC Plus 2: add `?classic`.
 - [Design notes](docs/studio.md)
 - Docs for contributors: `CLAUDE.md`, `docs/map.md`, `docs/refactor-plan.md`, `docs/testing.md`
 

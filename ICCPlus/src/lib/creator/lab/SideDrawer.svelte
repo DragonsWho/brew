@@ -1,11 +1,11 @@
 <!-- A panel at the side of the page: the game stays where it is, narrower, and shows every change. -->
 <svelte:window onkeydown={(e) => { if (e.key === 'Escape' && !e.defaultPrevented && (isOver || !document.querySelector('.drawer.over')) && !document.querySelector('.mdc-dialog--open, .aim, .veil, .side-panel, .price-editor, .point-editor, .rule-editor')) (onback ?? onclose)(); }} />
-<svelte:element this={'style'}>{roomFor(widthOf(width), side)}</svelte:element>
-<aside bind:this={node} class="drawer studio-main" class:tall={shell.isTall} class:left={side === 'left'} class:top={side === 'top'} class:over={isOver} aria-label={label ?? title} style:--width="{widthOf(width)}px">
+<svelte:element this={'style'}>{roomFor(side)}</svelte:element>
+<aside bind:this={node} class="drawer studio-main" class:tall={shell.isTall} class:left={side === 'left'} class:top={side === 'top'} class:over={isOver} aria-label={label ?? title} style:--width="{WIDTH}px">
     <button class="pull" aria-label={shell.isTall ? 'Lower' : 'Higher'} aria-expanded={shell.isTall} onpointerdown={(e) => from = e.clientY} onpointerup={(e) => { if (Math.abs(e.clientY - from) > 20) { shell.isTall = e.clientY < from; isPulled = true; } }} onclick={() => { if (!isPulled) shell.isTall = !shell.isTall; isPulled = false; }}><i></i></button>
     <header>
         {#if onback}<button class="back" aria-label="Back" onclick={onback}>←</button>
-        {:else if hasBack()}<button class="back" aria-label="Back to the menu" onclick={() => { onclose(); shell.isMenu = true; }}>←</button>{/if}
+        {:else}<button class="back" aria-label="Back to the menu" onclick={() => { shell.isMenu = true; onclose(); }}>←</button>{/if}
         <b>{title}</b><PanelSide /><button class="done" onclick={onclose}>Done</button>
     </header>
     <div class="body">{@render children()}</div>
@@ -14,18 +14,18 @@
 <script lang="ts">
     import { onMount, untrack, type Snippet } from 'svelte';
     import PanelSide from './PanelSide.svelte';
-    import { bar, isOwn } from './bar.svelte';
+    import { bar } from './bar.svelte';
     import { isNarrow } from './phone.svelte';
-    import { hasBack, panelSide, roomFor, shell, widthOf } from './shell.svelte';
+    import { panelSide, roomFor, shell, WIDTH } from './shell.svelte';
 
-    let { title, label, width = 440, onback, isOver, about, onclose, children }: { /** On top of another one. */ isOver?: boolean; title: string; label?: string; width?: number; /** What it is about: that has to stay in sight. */ about?: () => Element | null | undefined; /** Escape goes there first. */ onback?: () => void; onclose: () => void; children: Snippet } = $props();
+    let { title, label, onback, isOver, about, onclose, children }: { /** On top of another one. */ isOver?: boolean; title: string; label?: string; /** What it is about: that has to stay in sight. */ about?: () => Element | null | undefined; /** Escape goes there first. */ onback?: () => void; onclose: () => void; children: Snippet } = $props();
     let node = $state<HTMLElement>(), from = 0, isPulled = false;
     // The panels lie over the game: one that would lie on its own card opens at the other side, if the card can be seen from there.
     let other = $state<'left' | 'right'>();
     const side = $derived(other ?? panelSide());
     onMount(() => {
         const it = about?.(), rect = it?.getBoundingClientRect(), panel = node?.getBoundingClientRect();
-        if (!it || !rect || !panel || !isOwn()) return;
+        if (!it || !rect || !panel) return;
         if (isNarrow() || panelSide() === 'top') {
             const top = isNarrow() ? 10 : panel.height + 20, room = isNarrow() ? innerHeight - panel.height : innerHeight - top;
             if (rect.top < top || rect.bottom > top + room) scrollBy({ top: rect.top - top, behavior: 'smooth' });

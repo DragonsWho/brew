@@ -7,7 +7,7 @@
     </div>
     <h5>What to do with it</h5>
     <p>A group does nothing until you choose something here. Players never see it.</p>
-    {#if lab('only-one')}<button class="deed" aria-pressed={!!group.editorOnlyOne} aria-label="Only one of {group.name || group.id}" onclick={() => setOnlyOne(group.id, !group.editorOnlyOne)}><b>{group.editorOnlyOne ? '✓ ' : ''}Only one of them</b><small>The player can take one of these cards, wherever they stand. Like races: an elf is no orc.</small></button>{/if}
+    <button class="deed" aria-pressed={!!group.editorOnlyOne} aria-label="Only one of {group.name || group.id}" onclick={() => setOnlyOne(group.id, !group.editorOnlyOne)}><b>{group.editorOnlyOne ? '✓ ' : ''}Only one of them</b><small>The player can take one of these cards, wherever they stand. Like races: an elf is no orc.</small></button>
     <button class="deed" onclick={() => { stampOn.need = group.id; onleave(); }}><b>Something needs some of them…</b><small>Then click a card or a section. It opens when enough of the group is taken, like 2 of Magic.</small></button>
     {#if !uses.some(({ how }) => how === 'shows')}<button class="deed" onclick={() => { const row = addResultRow(group.id); onleave(); void tick().then(() => goTo(row.id)); }}><b>Show what was taken</b><small>A new section at the end of the game with the cards the player took from the group.</small></button>{/if}
     <p>A card can also take or drop the whole group: its window, “When it is taken”.</p>
@@ -27,7 +27,6 @@
     import { toggle } from '$lib/store/editor/stamps';
     import { t } from '$lib/store/editor/words.svelte';
     import { goTo } from './find';
-    import { lab } from './flags.svelte';
     import { stampOn } from './price.svelte';
     import { showCard } from './rule.svelte';
 

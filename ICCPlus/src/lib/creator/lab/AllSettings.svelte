@@ -1,6 +1,6 @@
-<!-- All settings of a card or a row at the side of the page (lab all-settings): what is set stands open, the rest folds, a search finds it. -->
+<!-- All settings of a card or a row at the side of the page: what is set stands open, the rest folds, a search finds it. -->
 {#if isThere}
-    <SideDrawer title={choice ? choiceName(choice) : rowName(row)} label={choice ? 'All settings of the card' : 'All settings of the row'} width={384} about={() => (choice ? document.querySelector(`[data-place-row] [data-card="${CSS.escape(choice.id)}"]`) : undefined)} {onclose}>
+    <SideDrawer title={choice ? choiceName(choice) : rowName(row)} label={choice ? 'All settings of the card' : 'All settings of the row'} about={() => (choice ? document.querySelector(`[data-place-row] [data-card="${CSS.escape(choice.id)}"]`) : undefined)} {onclose}>
         <div class="all">
             <input type="search" placeholder="Find a setting…" aria-label="Find a setting" bind:value={query} />
             {#key choice ?? row}
@@ -91,7 +91,6 @@
 <script lang="ts">
     import { tick } from 'svelte';
     import { isPicture } from '$lib/store/editor/free';
-    import { lab } from './flags.svelte';
     import { cardOn, letLoose } from './loose.svelte';
     import { sceneEdit } from './scene.svelte';
     import { talk } from './writing.svelte';
@@ -126,9 +125,9 @@
     type Extra = { name: string; what: string; isOn: boolean; act: () => void };
     const extras = $derived.by(() => {
         const it = choice ?? row, list: Extra[] = [], hasWords = choice ? !isPicture(choice) : !row.isButtonRow;
-        if (lab('scenes') && hasWords) list.push({ name: it.scene ? t('Scene: change') : t('+ Scene'), what: t('Layers that change with the choices: a room, a person with several faces'), isOn: !!it.scene, act: openScene });
-        if (lab('living-text') && hasWords) list.push({ name: it.talk ? t('Dialogue: change') : t('+ Dialogue'), what: t('Questions and answers; an answer can take a card'), isOn: !!it.talk, act: openTalk });
-        if (choice && lab('loose-cards') && !choice.editorFree) list.push({ name: t('Place it anywhere'), what: t('Out of the grid: drag it, size it, turn it. Its rules stay.'), isOn: false, act: setFree });
+        if (hasWords) list.push({ name: it.scene ? t('Scene: change') : t('+ Scene'), what: t('Layers that change with the choices: a room, a person with several faces'), isOn: !!it.scene, act: openScene });
+        if (hasWords) list.push({ name: it.talk ? t('Dialogue: change') : t('+ Dialogue'), what: t('Questions and answers; an answer can take a card'), isOn: !!it.talk, act: openTalk });
+        if (choice && !choice.editorFree) list.push({ name: t('Place it anywhere'), what: t('Out of the grid: drag it, size it, turn it. Its rules stay.'), isOn: false, act: setFree });
         return list;
     });
     // The panel is closed first; then there are no `row` and `choice` any more.

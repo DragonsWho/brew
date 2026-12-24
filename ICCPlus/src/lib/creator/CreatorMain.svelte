@@ -6,14 +6,9 @@
     {#if preview}
         <button class="studio-return" onclick={endPreview}>Back to editor</button>
     {:else if studio}
-        {#if nextMenu}
-            <ProjectMenu {panel} {show} hasBar={hasBar} onplay={() => startPreview(true)} onnew={() => insertRow(-1)} />
-            {#if hasBar}<TopBar {panel} {show} onplay={() => startPreview(true)} />{/if}
-        {:else}<StudioNav onpreview={() => startPreview(true)} ontest={lab('test-panel') ? () => currentDialog = 'test' : undefined} primary={upperMenuCompoenet} secondary={lowerMenuCompoenet} />{/if}
-        {#if floating && mainDiv && (!paint.on || isOwn())}
-            <InsertTools canvas={mainDiv} {insertRow} {panel} {show} onplay={() => startPreview(true)} />
-        {/if}
-        {#if lab('find-window')}<FindWindow {show} onplay={() => startPreview(true)} onnew={() => insertRow(-1)} />{/if}
+        <ProjectMenu {panel} {show} onplay={() => startPreview(true)} />
+        {#if mainDiv}<InsertTools canvas={mainDiv} {insertRow} {panel} {show} onplay={() => startPreview(true)} />{/if}
+        <FindWindow {show} onplay={() => startPreview(true)} onnew={() => insertRow(-1)} />
     {:else if useAltMenu.value}
         <TopAppBar style={creatorMenu} variant="fixed">
             <div bind:clientHeight={altMenuHeight}>
@@ -73,27 +68,21 @@
             </Content>
         </Drawer>
     {/if}
-    {#if bCreatorMode && !preview && lab('quick-prices')}<PriceEditor />{/if}
-    {#if barEdit}<PointEditor />{/if}
-    {#if floating && mainDiv && lab('page-tools') && !paint.on && !rule.data && !cardPick.open}<RightClick canvas={mainDiv} {insertRow} />{/if}
+    {#if floating}<PriceEditor /><PointEditor />{/if}
+    {#if floating && mainDiv && !paint.on && !rule.data && !cardPick.open}<RightClick canvas={mainDiv} {insertRow} />{/if}
     {#if floating && rowEdit.open}{#key rowEdit.open}<RowPanel {...rowEdit.open} onclose={() => rowEdit.open = undefined} />{/key}{/if}
-    {#if floating && !paint.on && !form.open && lab('test-panel')}
-        {#if currentDialog === 'test'}<TestPanel onclose={() => currentDialog = 'none'} onpreview={() => { currentDialog = 'none'; startPreview(false); }} />
-        {:else if !nextMenu}<PlayPill onopen={() => { testView.tab = 'play'; currentDialog = 'test'; }} />{/if}
-    {/if}
+    {#if floating && !paint.on && !form.open && currentDialog === 'test'}<TestPanel onclose={() => currentDialog = 'none'} onpreview={() => { currentDialog = 'none'; startPreview(false); }} />{/if}
     {#if floating && cardPick.open}<PickCards choice={cardPick.open.choice} key={cardPick.open.key} done={() => { const { row, choice, at } = cardPick.open!; cardEdit.open = { row, choice, at }; cardPick.open = undefined; }} />{/if}
     {#if floating && cardEdit.open}{#key cardEdit.open}<CardPanel {...cardEdit.open} onclose={() => cardEdit.open = undefined} />{/key}{/if}
-    {#if floating && !paint.on && !rule.data && !preview && lab('loose-cards')}<LooseCards />{/if}
-    {#if floating && !paint.on && !preview && lab('shelf')}<PageKeys />{/if}
-    {#if floating && !paint.on && form.open}
-        {#if lab('all-settings') || lab('short-window')}<AllSettings {...form.open} onclose={() => form.open = undefined} />{:else}<FormDrawer {...form.open} onclose={() => form.open = undefined} />{/if}
-    {/if}
+    {#if floating && !paint.on && !rule.data}<LooseCards />{/if}
+    {#if floating && !paint.on}<PageKeys />{/if}
+    {#if floating && !paint.on && form.open}<AllSettings {...form.open} onclose={() => form.open = undefined} />{/if}
     {#if floating && !paint.on && sceneEdit.open}{#key sceneEdit.open}<ScenePanel {...sceneEdit.open} onclose={() => sceneEdit.open = undefined} />{/key}{/if}
-    {#if lab('scroll-map') && studio && !preview && (!paint.on || isOwn()) && mainDiv}<ScrollMap canvas={mainDiv} />{/if}
+    {#if studio && !preview && mainDiv}<ScrollMap canvas={mainDiv} />{/if}
     {#if paint.on && bCreatorMode && !preview}<Paint />
-    {:else if bCreatorMode && !preview && !rule.data && (lab('picture-edges') || lab('picture-frame') || lab('picture-drop'))}<PictureTools />{/if}
+    {:else if floating && !rule.data}<PictureTools />{/if}
     {#if why.open && !writing.now && bCreatorMode && !preview && !rule.data && !paint.on}{#key why.open}<WhyClosed {...why.open} />{/key}{/if}
-    {#if bCreatorMode && !preview && lab('living-text')}<TextTools />{#if talk.open}{#key talk.open}<TalkSheet of={talk.open} />{/key}{/if}{/if}
+    {#if floating}<TextTools />{#if talk.open}{#key talk.open}<TalkSheet of={talk.open} />{/key}{/if}{/if}
     {#if rule.data && bCreatorMode && !preview}{#key rule.data}<RuleEditor data={rule.data} />{/key}{/if}
     <div class="s-main" class:studio-main={studio || preview} style={mainStyle}>
         {#if app.showMusicPlayer}
@@ -102,7 +91,7 @@
         {#if pointBarIsOn() || barEdit}
             <PointBar place="creator" position="max-width: {useAltMenu.value ? '100%' : 'calc(100% - 56px)'}; bottom: 0;" openBackpack={() => currentDialog = 'dlgBackpack'} edit={barEdit}>
                 {#snippet start(iconStyle)}
-                    {#if app.importedChoicesIsOpen && (!studio || preview || !isNarrow() && !isOwn())}
+                    {#if app.importedChoicesIsOpen && (!studio || preview)}
                         <IconButton class="pointbar-icons" onclickcapture={() => currentDialog = 'appBuildForm'} aria-label="Open Import Window" style={iconStyle}>
                             <i class="mdi mdi-format-list-checks"></i>
                         </IconButton>
@@ -113,46 +102,31 @@
         <div class="container-fluid p-0">
             <div bind:this={mainDiv}  class="row gx-0">
                 {#if bCreatorMode && !preview && !app.useToolbarBtn && !floating}
-                    <div class="p-2 col-12 studio-insert">
+                    <div class="p-2 col-12">
                         <Wrapper text="L: Create New Row<br>R: Paste Row">
-                            <button type="button" class="create-box new-row col-12" data-word={t('Add row')} style="min-height: 100px; font-size: 40px;" onclickcapture={() => insertRow(0)} oncontextmenu={(e: MouseEvent) => pasteAction(e, 0)} aria-label="Create New Row">
+                            <button type="button" class="create-box new-row col-12" style="min-height: 100px; font-size: 40px;" onclickcapture={() => insertRow(0)} oncontextmenu={(e: MouseEvent) => pasteAction(e, 0)} aria-label="Create New Row">
                                 <i class="mdi mdi-plus-thick"></i>
                             </button>
                         </Wrapper>
                     </div>
                 {/if}
-                {#each app.rows as row, i (lab('floating-tools') ? row : i)}
-                    {@const heading = lab('row-heading') && bCreatorMode && !preview}
-                    {@const onPage = heading && floating && lab('page-tools') && !row.isEditModeOn}
+                {#each app.rows as row, i (isStudio ? row : i)}
+                    {@const onPage = floating}
                     {@const isWaiting = onPage && !checkRequirements(row.requireds)}
                     {@const isClosed = onPage && (folded.has(row) || isWaiting && !peeked.has(row))}
-                    <div data-place-row={floating ? i : undefined} class:row-folded={heading && folded.has(row)} class:position-relative={onPage} class:row-form-open={onPage && row.isSimpleEditMode} class:studio-draft={studio && !preview && row.isEditModeOn} id={lab('first-row') || studio ? 'studio-row-' + i : undefined} class={rowWidthClass(row, $winWidth)} class:hidden={app.hideRowMenu && !checkRequirements(row.requireds)}>
+                    <div data-place-row={floating ? i : undefined} class:row-folded={onPage && folded.has(row)} class:position-relative={onPage} id={isStudio ? 'studio-row-' + i : undefined} class={rowWidthClass(row, $winWidth)} class:hidden={app.hideRowMenu && !checkRequirements(row.requireds)}>
                         {#if onPage}
                             <RowTools {row} number={i + 1} {isClosed} onfold={() => isClosed ? unfold(row) : fold(row)} />
                             {#if isClosed}<FoldedRow {row} {isWaiting} onopen={(card) => unfold(row, card === undefined ? undefined : [i, card])} />{/if}
                         {:else if bCreatorMode && !preview}
                             <div class="p-2 col-12">
-                                <Card class="studio-row-head">
+                                <Card>
                                     <CardContent class="toolbar toolbar--row justify-space-between px-3 py-2">
-                                        {#if heading}
-                                            {#key row}
-                                                <RowHeading {row} number={i+1} movable={floating} folded={folded.has(row)} />
-                                            {/key}
-                                        {:else}
-                                        {#if floating}<MoveHandle kind="row" number={i+1} />{/if}
-                                        <div class="toolbar__title">{#if lab('quiet-tools')}<small>Row {i+1}</small> {/if}{@html clean(`${row.debugTitle ?? ''}${row.title && ` ${row.title}`}`)}</div>
-                                        {/if}
+                                        <div class="toolbar__title">{@html clean(`${row.debugTitle ?? ''}${row.title && ` ${row.title}`}`)}</div>
                                         <div class="d-row">
-                                            {#if lab('quiet-tools')}
-                                                <button class="studio-edit" onclick={() => { folded.delete(row); row.isEditModeOn = !row.isEditModeOn; }}>
-                                                    <i class="mdi {row.isEditModeOn ? 'mdi-play' : 'mdi-pencil'}"></i>
-                                                    {row.isEditModeOn ? 'Preview' : 'Edit row'}
-                                                </button>
-                                            {:else}
                                             <Wrapper text={row.isEditModeOn ? 'Preview' : 'Edit Row'}>
                                                 <IconButton class={row.isEditModeOn ? 'mdi mdi-arrow-left' : 'mdi mdi-wrench'} onclickcapture={() => {folded.delete(row); row.isEditModeOn = !row.isEditModeOn;}} />
                                             </Wrapper>
-                                            {/if}
                                             {#if app.useToolbarBtn}
                                                 <Wrapper text="L: Insert Row Above<br>R: Paste Row Above">
                                                     <IconButton class="mdi mdi-folder-arrow-up" onclickcapture={() => insertRow(i)} oncontextmenu={(e: MouseEvent) => {
@@ -166,28 +140,14 @@
                                             <Wrapper text="L: Clone Row<br>R: Context Menu">
                                                 <IconButton class="mdi mdi-content-copy" onclickcapture={() => {
                                                     cloneRow(row, i);
-                                                    if (floating) showPlacement(i + 1);
                                                 }} oncontextmenu={(e) => rowContext(e, row, i)} />
                                             </Wrapper>
-                                            {#if !floating}
-                                                <Wrapper text="Move Row Up">
-                                                    <IconButton class="mdi mdi-chevron-up" onclickcapture={() => moveRowUp(i)} />
-                                                </Wrapper>
-                                                <Wrapper text="Move Row Down">
-                                                    <IconButton class="mdi mdi-chevron-down" onclickcapture={() => moveRowDown(i)} />
-                                                </Wrapper>
-                                            {/if}
-                                            {#if heading}
-                                                {@const collapsed = folded.has(row)}
-                                                <button class="row-fold" aria-expanded={!collapsed}
-                                                    aria-label={collapsed ? 'Expand row' : 'Collapse row'}
-                                                    title={collapsed ? 'Expand row' : 'Collapse row'}
-                                                    onclick={() => collapsed ? folded.delete(row) : folded.add(row)}>
-                                                    <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-                                                        <path d={collapsed ? 'M3 3h14M5 8l5 5 5-5M3 17h14' : 'M5 2l5 4 5-4M3 10h14M5 18l5-4 5 4'}/>
-                                                    </svg>
-                                                </button>
-                                            {/if}
+                                            <Wrapper text="Move Row Up">
+                                                <IconButton class="mdi mdi-chevron-up" onclickcapture={() => moveRowUp(i)} />
+                                            </Wrapper>
+                                            <Wrapper text="Move Row Down">
+                                                <IconButton class="mdi mdi-chevron-down" onclickcapture={() => moveRowDown(i)} />
+                                            </Wrapper>
                                         </div>
                                     </CardContent>
                                 </Card>
@@ -199,9 +159,9 @@
                             <AppRow {row} {bCreatorMode} windowWidth={width} {mainDiv} isPeeked={isWaiting && !isClosed} />
                         {/if}
                         {#if bCreatorMode && !preview && !app.useToolbarBtn && !floating}
-                            <div class="p-2 col-12 studio-insert">
+                            <div class="p-2 col-12">
                                 <Wrapper text="L: Create New Row<br>R: Paste Row">
-                                    <button type="button" class="create-box new-row col-12" data-word={t('Add row')} style="min-height: 100px; font-size: 40px;" onclickcapture={() => insertRow(i + 1)} oncontextmenu={(e: MouseEvent) => pasteAction(e, i + 1)} aria-label="Create New Row">
+                                    <button type="button" class="create-box new-row col-12" style="min-height: 100px; font-size: 40px;" onclickcapture={() => insertRow(i + 1)} oncontextmenu={(e: MouseEvent) => pasteAction(e, i + 1)} aria-label="Create New Row">
                                         <i class="mdi mdi-plus-thick"></i>
                                     </button>
                                 </Wrapper>
@@ -214,7 +174,7 @@
     </div>
 </div>
 {/if}
-{#if currentDialog === 'appFeature' && floating && lab('features-panel')}
+{#if currentDialog === 'appFeature' && floating}
     {#if !paint.on && !form.open}<GamePanel onclose={() => currentDialog = 'none'} />{/if}
 {:else if currentDialog === 'appFeature'}
     <AppFeature open={currentDialog === 'appFeature'} onclose={() => (currentDialog = 'none')} />
@@ -224,10 +184,10 @@
     {#if !paint.on && !form.open}<Shelf onclose={() => currentDialog = 'none'} />{/if}
 {:else if currentDialog === 'appDesign'}
     <AppDesign open={currentDialog === 'appDesign'} onclose={() => (currentDialog = 'none')} />
-{:else if currentDialog === 'appSaveLoad' && saveWindow}
+{:else if currentDialog === 'appSaveLoad' && studio}
     {#if !paint.on && !form.open}<SaveWindow onclose={saveClosed} />{/if}
 {:else if currentDialog === 'appSaveLoad'}
-    <AppSaveLoad open={currentDialog === 'appSaveLoad'} onclose={saveClosed} />
+    <AppSaveLoad open={currentDialog === 'appSaveLoad'} onclose={() => (currentDialog = 'none')} />
 {:else if currentDialog === 'appBuildForm'}
     <AppBuildForm open={currentDialog === 'appBuildForm'} onclose={() => (currentDialog = 'none')} />
 {:else if currentDialog === 'appIdSearch'}
@@ -236,7 +196,7 @@
     <DlgBackpack open={currentDialog === 'dlgBackpack'} onclose={() => (currentDialog = 'none')} />
 {:else if currentDialog === 'appRowList' && mainDiv}
     <AppRowList open={currentDialog === 'appRowList'} onclose={() => (currentDialog = 'none')} mainDiv={mainDiv} />
-{:else if currentDialog === 'appGlobalSettings' && floating && lab('settings-panel')}
+{:else if currentDialog === 'appGlobalSettings' && floating}
     {#if !paint.on && !form.open}<SettingsPanel onclose={() => currentDialog = 'none'} />{/if}
 {:else if currentDialog === 'appGlobalSettings'}
     <AppGlobalSettings open={currentDialog === 'appGlobalSettings'} onclose={() => (currentDialog = 'none')} />
@@ -292,14 +252,12 @@
 <svelte:window onkeydown={escapeMode} onstorage={receive} />
 
 <script lang="ts">
-    import { t } from '$lib/store/editor/words.svelte';
     import { clean } from '$core/store/text/html';
     import { showPlacement } from './lab/placement-motion';
-    import { lab, labEnabled } from './lab/flags.svelte';
+    import { isStudio } from './lab/studio';
     import InsertTools from './lab/InsertTools.svelte';
-    import { isNarrow, isTouch, watchKeyboard } from './lab/phone.svelte';
-    import PlayPill from './lab/PlayPill.svelte';
-    import TestPanel, { view as testView } from './lab/TestPanel.svelte';
+    import { isTouch, watchKeyboard } from './lab/phone.svelte';
+    import TestPanel from './lab/TestPanel.svelte';
     import { clearPlay, loadPlay, whole } from '$lib/store/editor/test-play.svelte';
     import PickCards from './lab/PickCards.svelte';
     import PriceEditor from './lab/PriceEditor.svelte';
@@ -327,19 +285,14 @@
     import PageKeys from './lab/PageKeys.svelte';
     import { watchShelf } from '$lib/store/editor/shelf.svelte';
     import FindWindow from './lab/FindWindow.svelte';
-    import { isOwn } from './lab/bar.svelte';
     import ProjectMenu from './lab/ProjectMenu.svelte';
     import { shell, type Panel } from './lab/shell.svelte';
-    import StudioNav from './lab/StudioNav.svelte';
-    import TopBar from './lab/TopBar.svelte';
     import FirstRow from './lab/FirstRow.svelte';
     import { addChoice } from '../store/editor/rows';
     import { tick, untrack } from 'svelte';
 
     import PlayerRow from '$core/viewer/AppRow.svelte';
 
-    import MoveHandle from './lab/MoveHandle.svelte';
-    import RowHeading from './lab/RowHeading.svelte';
     import RightClick from './lab/RightClick.svelte';
     import RowTools from './lab/RowTools.svelte';
     import FoldedRow from './lab/FoldedRow.svelte';
@@ -348,7 +301,6 @@
     import { closeGoneScene, sceneEdit } from './lab/scene.svelte';
     import CardPanel from './lab/CardPanel.svelte';
     import AllSettings from './lab/AllSettings.svelte';
-    import FormDrawer from './lab/FormDrawer.svelte';
     import SettingsPanel from './lab/SettingsPanel.svelte';
     import GamePanel from './lab/GamePanel.svelte';
     import SaveWindow from './lab/SaveWindow.svelte';
@@ -374,7 +326,7 @@
     // The menu shows the game as a player meets it, with nothing taken; what was taken in the editor comes back afterwards.
     let before = '';
     async function startPreview(isClean: boolean) {
-        before = isClean && lab('test-panel') ? whole() : '';
+        before = isClean ? whole() : '';
         preview = true;
         if (before) await clearPlay();
     }
@@ -382,29 +334,21 @@
         preview = false;
         if (before) await loadPlay(before);
     }
-    const welcome = $derived((lab('studio') && currentComponent.value === 'appMain') ||
-        (lab('first-row') && !app.rows.length));
+    const welcome = $derived(isStudio && (currentComponent.value === 'appMain' || !app.rows.length));
 
+    // From the welcome page, which ?classic does not have.
     function startProject(example: boolean, look?: Look) {
         currentComponent.value = 'appCyoaCreator';
         if (app.rows.length) return;
-        if (lab('rules')) app.defaultUseShowReq = true; // the player reads why a card is closed
-        if (lab('new-page')) app.defaultRowJustify = 'center'; // cards of a line that is not full stand in the middle
-        if (example && lab('demo-game')) return buildDemo();
-        if (lab('new-page') && !example) {
-            Object.assign(app, { defaultRowTitle: '', defaultRowText: '', defaultChoiceTitle: '', defaultChoiceText: '' });
-            look ??= PLAIN[theme()];
-            Object.assign(app.styling, styleOf(look));
-            useFonts(look.fonts);
-            app.defaultRowWidth = 'col-lg-2';
-        }
-        if (lab('studio') && app.styling.backgroundColor === defaultApp.styling.backgroundColor) {
-            app.styling.backgroundColor = '#999999FF';
-        }
-        if (lab('studio') && app.styling.barBackgroundColor === defaultApp.styling.barBackgroundColor) {
-            app.styling.barBackgroundColor = '#9DA3AEFF';
-        }
-        void insertRow(-1, example);
+        app.defaultUseShowReq = true; // the player reads why a card is closed
+        app.defaultRowJustify = 'center'; // cards of a line that is not full stand in the middle
+        if (example) return buildDemo();
+        Object.assign(app, { defaultRowTitle: '', defaultRowText: '', defaultChoiceTitle: '', defaultChoiceText: '' });
+        look ??= PLAIN[theme()];
+        Object.assign(app.styling, styleOf(look));
+        useFonts(look.fonts);
+        app.defaultRowWidth = 'col-lg-2';
+        void insertRow(-1);
         forgetSteps(); // the game as it starts
     }
 
@@ -425,17 +369,10 @@
     }
 
     // Examples, from the menu: the demo in a tab of its own.
-    if (lab('demo-game') && !app.rows.length && new URLSearchParams(location.search).has('demo')) startProject(true);
+    if (isStudio && !app.rows.length && new URLSearchParams(location.search).has('demo')) startProject(true);
 
-    $effect(() => {
-        if (!lab('studio')) {
-            preview = false;
-        }
-    });
-
-    const studio = $derived(lab('studio') && !useAltMenu.value);
-    // The frame: a menu, one panel at a time, a bar on top (lab/shell.svelte.ts).
-    const hasBar = $derived(lab('top-bar') && !isOwn()), nextMenu = $derived(lab('next-menu') || hasBar || isOwn());
+    const studio = isStudio;
+    // The frame: a menu and one panel at a time (lab/shell.svelte.ts).
     const DIALOGS = { lists: 'appFeature', check: 'test', save: 'appSaveLoad', settings: 'appGlobalSettings', arrange: 'arrange', shelf: 'shelf' } as const;
     const panel = $derived(paint.on ? 'look' : (Object.keys(DIALOGS) as (keyof typeof DIALOGS)[]).find((id) => DIALOGS[id] === currentDialog));
     function show(next: Panel) {
@@ -445,7 +382,6 @@
         paint.on = next === 'look' && !isSame;
         currentDialog = isSame || next === 'look' ? 'none' : DIALOGS[next];
     }
-    const saveWindow = $derived(studio && lab('save-window'));
     watchRules();
     $effect(watchKeyboard);
     // The strip around the clock of a phone takes the color of the body.
@@ -458,44 +394,25 @@
         const next = gameCss();
         if (next !== (app.customCSS ?? '')) untrack(() => applyCustomCSS(next));
     });
-    $effect(() => { if (bCreatorMode && (labEnabled || lab('studio'))) return watchHistory(); });
-    $effect(() => { if (bCreatorMode && saveWindow) return watchDrafts(); });
-    $effect(() => { if (bCreatorMode && lab('shelf')) return watchShelf(); });
-    $effect(() => { if (bCreatorMode && saveWindow) return watchAccount(); });
-    function saveClosed() {
+    $effect(() => { if (bCreatorMode && isStudio) return watchHistory(); });
+    $effect(() => { if (bCreatorMode && isStudio) return watchDrafts(); });
+    $effect(() => { if (bCreatorMode && isStudio) return watchShelf(); });
+    $effect(() => { if (bCreatorMode && isStudio) return watchAccount(); });
+    function saveClosed(isOpened: boolean) {
         currentDialog = 'none';
-        if (welcome && app.rows.length) currentComponent.value = 'appCyoaCreator';
+        if (welcome) shell.isMenu = false; // its arrow leads back to the welcome page
+        if (isOpened) currentComponent.value = 'appCyoaCreator';
     }
-    async function insertRow(index: number, example = false) {
+    async function insertRow(index: number) {
         createNewRow(index);
-        if (!example && !lab('first-row')) return;
+        if (!isStudio) return;
         const position = index < 0 ? app.rows.length - 1 : index;
         const row = app.rows[position];
-        if (example) {
-            row.title = 'The last dream';
-            row.titleText = 'The moon is sinking. Before you wake, you can visit one more place.';
-            row.allowedChoices = 1;
-            row.objectWidth = 'col-sm-6';
-            for (const [title, text] of [['The forest', 'Follow the fireflies into the pines.'], ['The river', 'Board the last ferry before dawn.']]) {
-                addChoice(row);
-                Object.assign(row.objects[row.objects.length - 1], { title, text, objectWidth: '' });
-            }
-        }
-        if (lab('new-page') && !example) {
-            // Not a form but the page as it will be, with room to write; the first row has a few cards to start with.
-            if (app.rows.length === 1) {
-                for (let i = 0; i < 6; i++) addChoice(row);
-            }
-            await tick();
-            if (!isTouch()) document.querySelector(`[data-place-row="${position}"] h2 > .in-place`)?.dispatchEvent(new Event('write'));
-        }
-        else row.isEditModeOn = !example;
-        if (floating) {
-            if (index === -1 && app.rows.length > 1) showPlacement(position);
-            return;
-        }
+        // Not a form but the page as it will be, with room to write; the first row has a few cards to start with.
+        if (app.rows.length === 1) for (let i = 0; i < 6; i++) addChoice(row);
         await tick();
-        document.getElementById('studio-row-' + position)?.scrollIntoView();
+        if (!isTouch()) document.querySelector(`[data-place-row="${position}"] h2 > .in-place`)?.dispatchEvent(new Event('write'));
+        if (index === -1 && app.rows.length > 1) showPlacement(position);
     }
 
     import { rowContext, cloneRow, createNewRow, pasteAction, deleteRow, moveRowUp, moveRowDown } from '$lib/store/editor/rows';
@@ -507,7 +424,7 @@
     import Menu from '@smui/menu';
     import Tooltip, { Wrapper } from '$core/custom/tooltip/index';
     import TopAppBar, { Row as AppBarRow } from '@smui/top-app-bar';
-    import { app, defaultApp, currentComponent, currentTheme, winWidth } from '$core/store/state/app.svelte';
+    import { app, currentComponent, currentTheme, winWidth } from '$core/store/state/app.svelte';
     import { cleanActivated } from '$core/store/engine/activation';
     import { dlgVariables } from '$core/store/state/ui.svelte';
     import { toggleTheme } from '$core/store/styling/styling';
@@ -559,9 +476,7 @@
         icon: 'mdi mdi-tools'
     }, {
         action: () => {
-            const isBrush = floating && lab('paint') && lab('design-in-paint');
-            paint.on = isBrush;
-            currentDialog = isBrush ? 'none' : 'appDesign';
+            currentDialog = 'appDesign';
         },
         text: 'Modify Design',
         icon: 'mdi mdi-pencil'
@@ -607,8 +522,8 @@
     let currentDialog = $state<'none' | 'test' | 'arrange' | 'shelf' | 'appFeature' | 'appDesign' | 'appSaveLoad' | 'appBuildForm' | 'appIdSearch' | 'dlgBackpack' | 'appRowList' | 'appGlobalSettings' | 'appSearchForm'>('none');
     let { bCreatorMode }: { bCreatorMode: boolean } = $props();
     $effect.pre(takeOver);
-    const barEdit = $derived(bCreatorMode && !preview && lab('point-bar') ? { isOnBar: barPoints.isOnBar, point: barPoints.barPoint, end: barPoints.barEnd } : undefined);
-    const floating = $derived(studio && bCreatorMode && !preview && lab('floating-tools'));
+    const floating = $derived(studio && bCreatorMode && !preview);
+    const barEdit = $derived(floating ? { isOnBar: barPoints.isOnBar, point: barPoints.barPoint, end: barPoints.barEnd } : undefined);
     let width = $state(0);
     let mainDiv = $state<HTMLDivElement>();
     let altMenuHeight = $state(0);

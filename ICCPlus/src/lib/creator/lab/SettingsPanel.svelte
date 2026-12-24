@@ -1,5 +1,5 @@
-<!-- Settings of the game (lab settings-panel): what many games need first, the rest one click away. Fonts and colors are in the look. -->
-<SideDrawer title="Settings" width={384} {onclose}>
+<!-- Settings of the game: what many games need first, the rest one click away. Fonts and colors are in the look. -->
+<SideDrawer title="Settings" {onclose}>
     {#if !compatSource.value}<div class="tabs" role="tablist">{#each TABS as [id, name] (id)}<button role="tab" aria-selected={tab === id} onclick={() => tab = id}>{t(name)}</button>{/each}</div>{/if}
     {#if tab === 'loader' && !compatSource.value}<LoaderSettings />
     {:else}<div class="settings">

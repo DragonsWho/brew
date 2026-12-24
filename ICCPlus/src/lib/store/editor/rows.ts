@@ -6,7 +6,7 @@ import { openMenu, showSnack } from '$lib/store/editor/ui-misc';
 import { clearClipboard, leftOut } from '$lib/store/editor/clipboard';
 import { foreignId, settle, shareClip } from '$lib/store/editor/shared-clip';
 import { exportData } from '$lib/store/editor/import-export';
-import { lab } from '$lib/creator/lab/flags.svelte';
+import { isStudio } from '$lib/creator/lab/studio';
 import type { Choice, Row } from '$core/store/types';
 
 // Row commands of the creator. `list` is app.rows or app.backpack; the bookkeeping is in objects.ts.
@@ -20,7 +20,7 @@ export function rowContext(e: MouseEvent, row: Row, num: number) {
 
 export function cloneChoice(row: Row, choice: Choice, at: number) {
     insertChoice(row, choice, at);
-    if (!lab('demo-game')) return;
+    if (!isStudio) return;
     app.tmpChoice = [copyOf(choice)]; // as with rows
     shareClip('tmpChoice', app.tmpChoice);
 }
@@ -36,7 +36,7 @@ export function dropRow(list: Row[], at: number) {
 
 export function cloneRow(row: Row, num: number, list = app.rows) {
     insertRow(list, row, num + 1);
-    if (!lab('demo-game')) return;
+    if (!isStudio) return;
     app.tmpRow = [copyOf(row)]; // and for another tab
     shareClip('tmpRow', app.tmpRow);
 }
@@ -44,7 +44,7 @@ export function cloneRow(row: Row, num: number, list = app.rows) {
 /** An empty row in the author's default look, at `index` (-1: at the end). */
 export function createNewRow(index: number, list = app.rows) {
     const inBackpack = list === app.backpack;
-    if (!app.rows.length && lab('readable-ids')) app.editorReadableIds = true;
+    if (!app.rows.length && isStudio) app.editorReadableIds = true;
     insertRow(list, {
         index: 0,
         id: '',

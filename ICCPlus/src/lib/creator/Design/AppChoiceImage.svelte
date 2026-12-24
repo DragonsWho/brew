@@ -1,4 +1,4 @@
-<DesignDialog {open} {onclose} title="Choice Image Design" kind="choiceImage" bind:styling {data} flag="privateObjectImageIsOn" defaults={objectImageStyling}>
+<DesignDialog {open} {onclose} title="Choice Image Design" bind:styling {data} flag="privateObjectImageIsOn" defaults={objectImageStyling}>
     <div class="row">
         <div class="col-lg-4 col-12 gy-2">
             <div class="col-12 px-3">Style and Width of the border</div>

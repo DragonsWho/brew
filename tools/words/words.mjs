@@ -25,12 +25,10 @@ const LOADERS = '../../../core/loader/styles.ts';
 const LISTS = [[LOADERS], ['creator/lab/LoosePanel.svelte'], ['creator/lab/TextTools.svelte'], ['creator/lab/Strips.svelte'], ['creator/lab/Pieces.svelte'], ['creator/lab/Skins.svelte'], ['store/editor/skin.ts'], ['store/editor/pieces.ts'], ['store/editor/strips.ts'], ['store/editor/loose.ts'], ['store/editor/deeds.ts'], ['store/editor/text-styles.ts', 'store/editor/palette.ts']].map(([x]) => x);
 
 // Windows that are only there with ?classic or wait to be deleted.
-const OLD = /\/(StudioNav|StartCard|AskLogic|FormDrawer|RowHeading|DesignHint|CopyTask|LookSheet|TemplatePre\w*)\.svelte$/;
-/** The notes of the lab are read by who makes the editor, not by its users. */
-const HAS_LAB = ['ru', 'xx'];
+const OLD = /\/(AskLogic|CopyTask|LookSheet)\.svelte$/;
 
 /** Tables without names. */
-const WHOLE = /creator\/options\.ts$|creator\/lab\/(fields|look-fields|skins|bar\.svelte|notes)\.ts$|store\/editor\/palette\.ts$/;
+const WHOLE = /creator\/options\.ts$|creator\/lab\/(fields|look-fields|skins|bar\.svelte)\.ts$|store\/editor\/palette\.ts$/;
 /** What stands in the markup itself as a list or is given to a snippet. */
 function inMarkup(code, found) {
     const go = (node, isIn) => {
@@ -42,11 +40,11 @@ function inMarkup(code, found) {
     go(parse(code, { modern: true }), false);
 }
 
-export function collect(id = '') {
+export function collect() {
     const found = new Set(ALSO), counted = new Map();
     const files = ['creator', 'creator/lab', 'store/editor'].flatMap((dir) => fs.readdirSync(path.join(SRC, dir)).filter((x) => /\.(svelte|ts)$/.test(x)).map((x) => `${dir}/${x}`)).concat(LOADERS);
     for (const file of files) {
-        if (OLD.test(file) || (/\/(notes\.ts|LabPanel\.svelte)$/.test(file) && !HAS_LAB.includes(id))) continue;
+        if (OLD.test(file)) continue;
         const code = fs.readFileSync(path.join(SRC, file), 'utf8');
         if (!file.startsWith('store') && !isMine('/' + file) && file.endsWith('.svelte')) continue;
         if (isMine('/' + file)) { inMarkup(code, found); translate(code, (text) => found.add(text), (one, other) => counted.set(other, one)); }
@@ -83,7 +81,7 @@ const write = (id, words) => fs.writeFileSync(fileOf(id), JSON.stringify(Object.
 /** How many and which {} a text has must stay. */
 const holes = (text) => text.match(/\{\d?\}/g)?.length ?? 0;
 const isWhole = (key, said, isCounted) => typeof said === 'string' && said.trim() && (isCounted || holes(key) === holes(said));
-export function compare(id, { found, counted } = collect(id)) {
+export function compare(id, { found, counted } = collect()) {
     const has = read(id), keys = [...found, ...counted.keys()];
     return { has, keys, missing: keys.filter((key) => !isWhole(key, has[key], counted.has(key))), old: Object.keys(has).filter((key) => !keys.includes(key)) };
 }
@@ -126,7 +124,7 @@ function claude(language, texts, has) {
 
 const SIZE = 250;
 function fill(id) {
-    const all = collect(id), { has, missing, old } = compare(id, all), MARK = '[count] ';
+    const all = collect(), { has, missing, old } = compare(id, all), MARK = '[count] ';
     for (const key of old) delete has[key];
     missing.sort((a, b) => CORE.includes(b) - CORE.includes(a)); // the words everything else is made of come first
     for (let at = 0; at < missing.length; at += SIZE) {
@@ -144,7 +142,7 @@ function fill(id) {
 }
 
 if (process.argv[1] === import.meta.filename) {
-    const [what, ...ids] = process.argv.slice(2), all = collect('xx');
+    const [what, ...ids] = process.argv.slice(2), all = collect();
     fs.mkdirSync(WORDS, { recursive: true });
     if (what === 'list') console.log([...all.found, ...all.counted.keys()].join('\n'));
     else if (what === 'pseudo') write('xx', Object.fromEntries([...all.found, ...all.counted.keys()].map((key) => [key, `⟦${key}⟧`])));

@@ -1,4 +1,4 @@
-<!-- Ctrl+K (lab find-window): one field for sections, cards and what the editor can do. Arrows and Enter, as everywhere. -->
+<!-- Ctrl+K: one field for sections, cards and what the editor can do. Arrows and Enter, as everywhere. -->
 <svelte:window onkeydown={(e) => {
     if (isKey(e, 'find')) { e.preventDefault(); shell.isMenu = false; shell.isFinding = !shell.isFinding; query = ''; at = 0; }
 }} />
@@ -23,7 +23,6 @@
     import { redo, undo } from '$lib/store/editor/history.svelte';
     import { rowName } from '$lib/store/editor/labels';
     import { TOOLS } from './bar.svelte';
-    import { lab } from './flags.svelte';
     import { isKey } from './keys.svelte';
     import { findPlaces, goTo } from './find';
     import { shell, type Panel } from './shell.svelte';
@@ -34,7 +33,7 @@
 
     const panel = (id: Exclude<Panel, 'arrange' | 'shelf'>): Line => ({ key: id, kind: 'Tools', name: t(TOOLS[id].label && id !== 'look' ? TOOLS[id].label! : TOOLS[id].name), more: t(TOOLS[id].what), path: TOOLS[id].path, run: () => show(id) });
     const tool = (id: string, name: string, run: () => void): Line => ({ key: id, kind: 'Tools', name: t(name), path: TOOLS[id].path, run });
-    const LINES = $derived([panel('look'), panel('lists'), panel('check'), panel('save'), panel('settings'), ...(lab('shelf') ? [tool('clipboard', 'Shelf', () => show('shelf'))] : []), tool('play', 'Play as a reader', () => onplay()), tool('row', 'New section', () => onnew()), tool('undo', 'Undo', undo), tool('redo', 'Redo', redo)]);
+    const LINES = $derived([panel('look'), panel('lists'), panel('check'), panel('save'), panel('settings'), tool('clipboard', 'Shelf', () => show('shelf')), tool('play', 'Play as a reader', () => onplay()), tool('row', 'New section', () => onnew()), tool('undo', 'Undo', undo), tool('redo', 'Redo', redo)]);
     const hits = $derived.by((): Line[] => {
         if (!shell.isFinding) return [];
         const wish = query.trim().toLowerCase();

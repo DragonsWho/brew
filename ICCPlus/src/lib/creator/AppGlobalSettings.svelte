@@ -16,11 +16,7 @@
                 </Tab>
             {/snippet}
         </TabBar>
-        {#if lab('settings-scope')}
-            <div class="lab-settings-note" bind:this={labScopeNote}>
-                <b>game</b> – changes what players see. <b>editor</b> – only how the editor works for you (still saved in the project file).
-            </div>
-        {/if}
+        
 
         {#if active === 'General'}
             <Paper role="tabpanel" variant="unelevated">
@@ -268,14 +264,6 @@
 <script lang="ts">
     import { insideOf } from '$lib/store/editor/fonts';
     import Toggle from '$core/shared/Toggle.svelte';
-    import { lab } from './lab/flags.svelte';
-    import { watchSettingsScope } from './lab/settings-scope';
-    // Lab 'settings-scope': tags controls in this dialog (see lab/settings-scope.ts).
-    let labScopeNote: HTMLDivElement | undefined = $state();
-    $effect(() => {
-        const root = labScopeNote?.parentElement;
-        if (root) return watchSettingsScope(root);
-    });
     import Button, { Label } from '@smui/button';
     import Dialog, { Title, Content, Actions } from '@smui/dialog';
     import FormField from '@smui/form-field';
@@ -312,7 +300,6 @@
         if (currentDialog !== 'none') {
             styles.push('opacity: 0;');
         }
-        
         return styles.join(' ');
     });
 

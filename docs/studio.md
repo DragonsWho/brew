@@ -1,8 +1,8 @@
-# Studio lab
+# Brew's own interface ("Studio")
 
-Studio is the interface the editor opens with. `?classic` opens that of ICC Plus 2 (the difftests use it), `?lab` the last
-combination saved with the Lab buttons, `?lab=studio` Studio with the panel of switches in its menu. Original turns off every
-experiment.
+This is what the editor opens with. `?classic` opens the interface of ICC Plus 2: the tests against ICC Plus 2 use it, and it is the one
+switch that is left (`lab/studio.ts`). The lab with its flags is gone since 2026-12-24: what was proposed there is either plain Brew
+or deleted, so the names of flags below are history. A new proposal: a branch, not a flag.
 
 ## What to try
 
@@ -33,7 +33,7 @@ experiment.
 10. The Requirements count toggles the summary list. The adjacent + opens the
     creation dialog, even when the list is closed. Only one rule editor opens at once.
 11. The row header and editing form are limited to 1280 px. The cards and player
-    preview keep the project's layout. Each experiment can be disabled in Lab.
+    preview keep the project's layout.
 
 12. The right palette replaces the permanent row insertion strips. Choose Insert row
     to reveal broad targets above, between and below rows. Click Insert choice to reveal wide insertion areas, or drag
@@ -91,7 +91,6 @@ experiment.
     dropped anywhere in a row, open for editing or not (`PlacementTargets.svelte`), and its title is written at once. Try the demo builds a cheat sheet (`lab/demo.ts`): small cards that say
     what they do and do it, a line under each heading says where that is set; Examples in the menu opens it in a tab of its own. What is copied in one tab can be inserted in another
     (`store/editor/shared-clip.ts`): points and words come along, requirements that name choices of the other game are left out.
-    `?without=new-page,demo-game` starts as before.
 26. Mark cards on the toolbar (`store/editor/stamps.ts`; what a group does and who names it: `GroupSettings`, `store/editor/groups.ts`): several times, only a text, groups – dragged onto a card or clicked onto
     many. A ready look can be dragged from the paint panel onto one card or row.
 27. The scroll bar has the rows on it in colors (`ScrollMap.svelte`); not on touch screens.
@@ -257,13 +256,13 @@ The test uses a fresh browser context and a generated example. It needs no catal
     game shows its place while the settings are open (`.offered`); one tap there closes them and writes.
     Buttons beside a text need `keepFocus`: Safari takes the focus from the text otherwise. The home page offers the last game and four
     more, of this browser and of the account (`allGames`). On Android a long press is the right click (`RightClick.svelte`), not on a handle: that one is about to be dragged.
-    Safari has no such event. An old dialog that leaves the page while open keeps its lock on the body: `lab.css` lets the page scroll again.
+    Safari has no such event. An old dialog that leaves the page while open keeps its lock on the body: `studio.css` lets the page scroll again.
 54. In new games the cards of a line that is not full stand in the middle (`defaultRowJustify`, the "Choices Justify" of a row). Older games stay as they are.
 55. One color picker everywhere in the Studio (`ColorPick.svelte`): fitting hues, hatched where a text could not be read. Words, text styles and
     "Change the background" of a card have it too. The dialogs of ICC Plus 2 still have the old one (`ColorPicker` with `ChromeVariant`; it knows transparency, ours does not).
-56. Proposals that are not decided yet: `?lab=next` (`flags.svelte.ts`: notes with `isNext`, off in the normal Studio, kept in `brew-lab-next`; `&next=a,b` switches some on
-    for a test). When one is taken, its flag goes and what it replaces is deleted.
-    - `shell.svelte.ts`: the frame. One menu (`ProjectMenu`), one bar (`TopBar`), one panel at a time (`PANELS`); `roomFor` moves the page aside, `--bar` is the height of the bar.
+56. The frame, the settings and the looks:
+    - Looks (`looks.ts`): 20 of each mood, four full rows; `MIX` is the first page. `tools/unit/looks.test.ts` checks that all can be read.
+    - `shell.svelte.ts`: the frame. One menu (`ProjectMenu`), one bar, one panel at a time (`PANELS`); `roomFor` moves the page aside, `--bar` is the height of the bar.
     - `Fields.svelte` shows every settings table: `fields.ts` (cards, parts, prices, rows, points, the game) and `look-fields.ts` (what the design windows had). A new setting is a line there:
       `on` / `clear` / `after` say what else changes in the project, `under` whose child it is, `when` if it makes sense now, `lock` that it waits while the card is taken.
     - `bar.svelte.ts` (`own-bar`): what the toolbar and the menu have, where the toolbar and the panels stand; kept in `brew-frame` of the browser, never in the project. The menu and the panels lie over the game, above the bar (`--foot`); `SideDrawer` opens at the other side when it would cover the card it is `about`, on a phone it is the lower half with a handle. The button of the menu is always in the left corner; its list of sections unfolds into cards, and while cards are chosen (`rule.data`, `cardPick`, a {take} of a dialogue) a click there chooses, too (`data-pick`). `short-window` keeps the windows of a card and a row to the everyday things (`isShort`), the rest is in `AllSettings`; `placeGroups` stands the tools and the points in the bar. `TOOLS` is the list of

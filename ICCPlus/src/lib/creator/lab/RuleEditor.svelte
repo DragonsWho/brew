@@ -60,12 +60,11 @@
                     </div>
                 {/if}
             </div>
-            {#if lab('next-menu')}<button aria-expanded={shell.isMenu} title="All sections and their cards: click them there, too" onclick={() => shell.isMenu = !shell.isMenu}>☰ List of cards</button>{/if}
+            <button aria-expanded={shell.isMenu} title="All sections and their cards: click them there, too" onclick={() => shell.isMenu = !shell.isMenu}>☰ List of cards</button>
             {#if app.pointTypes.length}<button onclick={() => addPoints(data, app.pointTypes[0].id)}>+ Points</button>{/if}
             <button onclick={() => addCount(data)} title="At least so many choices taken from a row or a group">+ How many taken</button>
             {#if sharedOnes.length}<select aria-label="Shared requirement" title="A requirement with a name, from Features" value="" onchange={(e) => { addShared(data, e.currentTarget.value); e.currentTarget.value = ''; }}><option value="" hidden>+ Shared</option>{#each sharedOnes as it (it.id)}<option value={it.id}>{it.name || it.id}</option>{/each}</select>{/if}
-            {#if data.requireds.length}<button title={lab('shelf') ? 'Onto the shelf: for another card or section' : 'For another card or section'} onclick={() => lab('shelf') ? shelveRules(data.requireds) : copyRequired(data.requireds)}>Copy these</button>{/if}
-            {#if !lab('shelf') && app.tmpRequired?.length}<button title={app.tmpRequired.map(reqSentence).join('\n')} onclick={() => pasteRequired(data)}>Paste the copied</button>{/if}
+            {#if data.requireds.length}<button title="Onto the shelf: for another card or section" onclick={() => shelveRules(data.requireds)}>Copy these</button>{/if}
             {@render written()}
             <button class="more" title="As text: and, or, if, sums, shared requirements" aria-label="As text" onclick={() => isText = true}><i class="mdi mdi-cog"></i></button>
         </footer>
@@ -144,7 +143,6 @@
     import { plainText } from '$core/store/text/html';
     import type { Addon, Choice, Requireds } from '$core/store/types';
     import { addCount, addPoints, askFor, addShared, countIn, idOf, isMutual, isRow, isScore, isShared, isTakeable, kindOf, modeOf, modesFor, modeName, nameGroups, placeOf, putAlone, putTogether, setMode, setOperator, sortRules, takeOut, toggleChoice, type Mode, type Slot, type Target } from '$lib/store/editor/requirements';
-    import { copyRequired, pasteRequired } from '$lib/store/editor/clipboard';
     import { nameFor, writeRules } from '$lib/store/editor/rule-text';
     import { isOverShelf, putOver, shelveRules } from './shelf-out';
     import { giveRules, rulesThing, shelf } from '$lib/store/editor/shelf.svelte';
@@ -153,7 +151,6 @@
     import { openForm, PRICE_RULE } from './price.svelte';
     import { markInList, rule, showCard } from './rule.svelte';
     import { shell } from './shell.svelte';
-    import { lab } from './flags.svelte';
     import { isVariant } from './scene.svelte';
     import { addOtherwise, isTextRule, talk } from './writing.svelte';
 
@@ -200,11 +197,10 @@
     }
 
     // The page answers while the panel is open: a click on a card takes it, a click on points of the bar asks for them.
-    const cardAt = (at: Element) => at.closest<HTMLElement>('[data-card], [data-place-choice], [data-pick]');
+    const cardAt = (at: Element) => at.closest<HTMLElement>('[data-card], [data-pick]');
     function choiceAt(el: HTMLElement) {
         if (el.dataset.pick !== undefined) return choiceMap.get(el.dataset.pick)?.choice;
-        if (el.dataset.card !== undefined) return choiceMap.get(el.dataset.card)?.choice;
-        return app.rows[Number(el.closest<HTMLElement>('[data-place-row]')?.dataset.placeRow)]?.objects[Number(el.dataset.placeChoice)];
+        return choiceMap.get(el.dataset.card!)?.choice;
     }
     function hold(e: Event) {
         const at = e.target as Element;
@@ -333,7 +329,7 @@
         const mark = (id: string, kind: keyof typeof COLOR, text: string) => `${at(id)}{outline:3px solid ${COLOR[kind]} !important;outline-offset:-3px;position:relative;overflow:visible !important}`
             + `${at(id)}::after{content:'${text}' !important;position:absolute !important;inset:auto !important;top:-9px !important;left:12px !important;width:auto !important;height:auto !important;opacity:1 !important;z-index:6;padding:1px 9px;border-radius:9px;background:${COLOR[kind]} !important;color:#fff;font:600 12px/1.5 system-ui;transform:none !important}` + markInList(id, COLOR[kind], text);
         const color = COLOR[typeof slot === 'object' ? 'any' : slot];
-        return `[data-pick]{cursor:copy !important}[data-card],[data-card] *,[data-place-choice] *{cursor:copy !important}[data-card]:hover{outline:3px solid ${color} !important;outline-offset:-3px}`
+        return `[data-pick]{cursor:copy !important}[data-card],[data-card] *{cursor:copy !important}[data-card]:hover{outline:3px solid ${color} !important;outline-offset:-3px}`
             + rules.needs.map((req) => mark(idOf(req), 'needs', t('needed'))).join('')
             + rules.any.flatMap(function named(req): string[] { return req.type === 'or' ? req.orRequireds!.flatMap(named) : req.type === 'id' ? [mark(idOf(req), req.required ? 'any' : 'not', req.required ? 'one of' : 'not with')] : []; }).join('')
             + rules.when.map((req) => mark(idOf(req), req.required ? 'needs' : 'not', req.required ? t('needed') : t('not with'))).join('')

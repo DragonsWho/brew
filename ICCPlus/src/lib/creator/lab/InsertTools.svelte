@@ -1,6 +1,5 @@
 <script lang="ts">
     import { many, t } from '$lib/store/editor/words.svelte';
-    import { pasteObject } from '$lib/store/editor/clipboard';
     import { removeGroup } from '$lib/store/editor/lists';
     import { addCount, askFor, countIn } from '$lib/store/editor/requirements';
     import GroupSettings from './GroupSettings.svelte';
@@ -9,17 +8,15 @@
     import { untrack } from 'svelte';
     import { isNarrow } from './phone.svelte';
     import PlacementTargets from './PlacementTargets.svelte';
-    import { arrange, bar, isLine, isOwn, placeGroups, TOOLS, type Place } from './bar.svelte';
+    import { arrange, bar, isLine, placeGroups, TOOLS, type Place } from './bar.svelte';
     import { shell, type Panel } from './shell.svelte';
     import { hexToRgba } from '$core/store/styling/styling';
     import { app, choiceMap, pointTypeMap } from '$core/store/state/app.svelte';
     import type { Choice, Row, Score } from '$core/store/types';
     import { addPoint, canReprice, putPrice } from '$lib/store/editor/objects';
     import { history, redo, undo } from '$lib/store/editor/history.svelte';
-    import { lab } from './flags.svelte';
     import { paint } from './paint.svelte';
     import { pointEdit, price, putInPocket, stampOn } from './price.svelte';
-    import { pasteRow } from '$lib/store/editor/rows';
     import { onlyOneKey, syncOnlyOnes } from '$lib/store/editor/only-one';
     import { addGroup, canStamp, has, nameOf, toggle, type Stamp } from '$lib/store/editor/stamps';
     import { choiceName, rowName } from '$lib/store/editor/labels';
@@ -30,7 +27,7 @@
     import { reqSentence } from './req-sentence';
 
     let { canvas, insertRow, panel, show, onplay }: { canvas: HTMLDivElement; insertRow: (index: number) => void; panel?: Panel; show: (panel: Panel) => void; onplay: () => void } = $props();
-    type Mode = 'row' | 'choice' | 'paste' | 'pasteRow' | 'price' | 'pocket' | 'stamp' | 'scene' | 'pasteChoice' | 'need' | /** Requirements or prices from the shelf. */ 'thing' | /** A price that is seen, from one card to another. */ 'tag';
+    type Mode = 'row' | 'choice' | 'price' | 'pocket' | 'stamp' | 'scene' | 'need' | /** Requirements or prices from the shelf. */ 'thing' | /** A price that is seen, from one card to another. */ 'tag';
     type Target = { row: number; choice?: number; card?: Choice; any?: Choice; label: string; rect: DOMRect; isPocket?: boolean };
     let mode = $state<Mode>();
     type Origin = { row: number; index?: number };
@@ -38,7 +35,6 @@
     let targets = $state<ReturnType<typeof PlacementTargets> | undefined>();
     let drag = $state<{ x:number; y:number }>();
     let press: { id:number; x:number; y:number; tool:Mode; origin?:Origin } | undefined;
-    let clipboard = $state(false);
     // Which points a dragged price is in; the tag of the palette takes those used last.
     let pointId: string | undefined;
     // A price the player does not see, taken to the pocket of its card or back.
@@ -68,23 +64,15 @@
         press = drag = undefined;
         target = pointer = hidden = price.moving = carried = undefined;
         isCopying = false;
-        clipboard = marks = isOpen = false;
+        marks = isOpen = false;
     }
     // ---- What the toolbar has ----
-    const own = $derived(isOwn());
-    const hasCopy = $derived(!!app.tmpRow?.length || !!app.tmpChoice?.length || !!app.tmpRequired?.length);
-    const tools = $derived.by(() => {
-        if (own) return bar.tools;
-        const isShort = lab('tools-short'), has: [string, unknown][] = [['row', true], ['choice', true], ['price', lab('quick-prices')], ['look', lab('paint') && !(isShort && (lab('next-menu') || lab('top-bar')))],
-            ['marks', lab('stamps')], ['clipboard', !isShort || hasCopy], ...['-1', 'undo', 'redo'].map((id): [string, unknown] => [id, lab('tool-undo') && !lab('top-bar')])];
-        return has.flatMap(([id, is]) => is ? [id] : []);
-    });
+    const tools = $derived(bar.tools);
     function run(id: string, from: HTMLElement) {
         const drag = TOOLS[id].drag, wasOpen = isOpen;
-        if (id === 'clipboard' && lab('shelf')) { select(); return show('shelf'); }
-        const isAgain = id === 'marks' ? marks || mode === 'stamp' : clipboard;
+        if (id === 'clipboard') { select(); return show('shelf'); }
+        const isAgain = marks || mode === 'stamp';
         at = isFlat ? Math.min(from.offsetLeft, innerWidth - 290 - node!.getBoundingClientRect().left) : from.offsetTop;
-        if (id === 'look' && !own) { select(); return void (paint.on = true); }
         if (id === 'undo') return undo();
         if (id === 'redo') return redo();
         if (drag) {
@@ -97,10 +85,9 @@
             return select('scene');
         }
         select();
-        if (id === 'marks' || id === 'clipboard') {
+        if (id === 'marks') {
             groupId = undefined;
-            if (id === 'marks') marks = !isAgain;
-            else clipboard = !isAgain;
+            marks = !isAgain;
             isOpen = wasOpen;
         }
         else if (id === 'find') shell.isFinding = true;
@@ -109,7 +96,7 @@
         else show(id as Panel);
     }
 
-    // ---- Where it stands (lab own-bar) ----
+    // ---- Where it stands ----
     let node = $state<HTMLElement>(), at = $state(0); // along the toolbar: the button whose list is open
     let page = $state({ w: innerWidth, h: innerHeight });
     const size = $state({ w: 0, h: 0 });
@@ -119,9 +106,9 @@
     const zone = $derived.by((): Place => !lift ? 'free' : lift.y > page.h - EDGE ? 'bottom' : lift.x < EDGE ? 'left' : lift.x > page.w - EDGE ? 'right' : lift.y < EDGE ? 'top' : 'free');
     const place = $derived<Place>(lift ? zone === 'bottom' ? 'bottom' : 'free' : bar.place);
     const lies = (to: Place) => to === 'top' || to === 'bottom' || to === 'free' && bar.isFlat;
-    const isFlat = $derived(own && lies(lift ? zone : place));
+    const isFlat = $derived(lies(lift ? zone : place));
     /** Carried along the bar it stays in it. */
-    const isInBar = $derived(own && (lift ? zone === 'bottom' : bar.place === 'bottom'));
+    const isInBar = $derived(lift ? zone === 'bottom' : bar.place === 'bottom');
     const free = $derived.by(() => {
         const { x, y } = lift ?? bar, within = (n: number, most: number) => Math.max(6, Math.min(n - 12, most - 6));
         return { x: within(x, page.w - size.w), y: within(y, page.h - size.h) };
@@ -138,7 +125,7 @@
     const where = $derived(place === 'free' ? `left:${free.x}px;top:${free.y}px` : place === 'bottom' ? `--left:${spot.left + groups.tools}px;--bottom:${spot.bottom}px;--height:${spot.height}px;--color:${iconColor}` : '');
     $effect(() => {
         const points = document.querySelector('.pointBar');
-        if (!own || !points) return;
+        if (!points) return;
         const look = () => {
             const box = points.getBoundingClientRect(), widthOf = (el: Element | null | undefined) => el?.getBoundingClientRect().width ?? 0;
             const [middle, plus, backpack] = parts.map(widthOf);
@@ -151,8 +138,7 @@
         return () => watch.disconnect();
     });
     $effect(() => {
-        if (!own) return;
-        // lab.css puts the points there; the menu and the panels end above the bar.
+        // studio.css puts the points there; the menu and the panels end above the bar.
         const set = { '--tools-width': `${isInBar ? size.w : 0}px`, '--points-at': `${groups.points}px`, '--foot': isNarrow() || spot.bottom > innerHeight / 2 ? '0px' : `${spot.height + spot.bottom}px` };
         for (const [name, value] of Object.entries(set)) document.body.style.setProperty(name, value);
     });
@@ -234,7 +220,7 @@
 
     // Dragged by the browser itself: so it goes from tab to tab, too.
     function dragOver(e: DragEvent) {
-        const kind = lab('shelf') ? kindIn(e.dataTransfer) : undefined;
+        const kind = kindIn(e.dataTransfer);
         if (!kind) return;
         const isHome = !e.defaultPrevented && isOverShelf(e.clientX, e.clientY);
         if (e.defaultPrevented || isHome) {
@@ -249,7 +235,7 @@
         if (mode === 'thing') aim(e);
     }
     function dropped(e: DragEvent) {
-        const kind = lab('shelf') ? kindIn(e.dataTransfer) : undefined;
+        const kind = kindIn(e.dataTransfer);
         if (!kind) return;
         if (e.defaultPrevented) return select();
         e.preventDefault();
@@ -283,8 +269,6 @@
         if (!el || !canvas.contains(el)) return;
         const source = el.closest<HTMLElement>('[data-place-row]');
         if (source && el.classList.contains('move-row')) return { row:Number(source.dataset.placeRow) };
-        const card = el.closest<HTMLElement>('[data-place-choice]');
-        if (source && card) return { row:Number(source.dataset.placeRow), index:Number(card.dataset.placeChoice) };
         const id = el.closest<HTMLElement>('[data-card-tools]')?.dataset.cardTools;
         if (source && id) return { row:Number(source.dataset.placeRow), index:app.rows[Number(source.dataset.placeRow)].objects.findIndex((choice) => choice.id === id) };
     }
@@ -294,7 +278,7 @@
         if (paint.on && !node?.contains(e.target as Node)) return; // there a press chooses what to color
         const origin = grip(e);
         const tool = origin ? (origin.index === undefined ? 'row' : 'choice') : e.target instanceof Element && e.target.closest<HTMLElement>('[data-drag-tool]')?.dataset.dragTool;
-        if (tool === 'row' || tool === 'choice' || tool === 'paste' || tool === 'price' || tool === 'pocket' || tool === 'stamp' || tool === 'tag' && e.pointerType === 'mouse' && !rule.data) {
+        if (tool === 'row' || tool === 'choice' || tool === 'price' || tool === 'pocket' || tool === 'stamp' || tool === 'tag' && e.pointerType === 'mouse' && !rule.data) {
             if (tool === 'stamp') stamp = stampOf((e.target as Element).closest<HTMLElement>('[data-stamp]')?.dataset.stamp);
             if (tool === 'pocket' || tool === 'tag') {
                 const el = (e.target as Element).closest<HTMLElement>('[data-score]')!;
@@ -322,11 +306,11 @@
                 price.open = undefined;
                 price.moving = hidden?.choice;
             }
-            clipboard = marks = isOpen = false;
+            marks = isOpen = false;
         }
         drag = { x:e.clientX, y:e.clientY };
-        isCopying = !!moving && lab('shelf') && (e.ctrlKey || e.metaKey);
-        if (mode === 'paste' || mode === 'price' || mode === 'pocket' || mode === 'stamp' || mode === 'tag') aim(e);
+        isCopying = !!moving && (e.ctrlKey || e.metaKey);
+        if (mode === 'price' || mode === 'pocket' || mode === 'stamp' || mode === 'tag') aim(e);
     }
 
     function release(e: PointerEvent) {
@@ -338,7 +322,7 @@
             if (thing) putOver(thing);
             return select();
         }
-        if (mode === 'paste' || mode === 'price' || mode === 'pocket' || mode === 'stamp' || mode === 'tag') putDown(e);
+        if (mode === 'price' || mode === 'pocket' || mode === 'stamp' || mode === 'tag') putDown(e);
         else targets?.drop(e.clientX, e.clientY);
         if (drag) select();
     }
@@ -396,19 +380,19 @@
         const row = Number(section.getAttribute('data-place-row'));
         const data = app.rows[row];
         if (section.classList.contains('row-folded')) return;
-        const card = elements.find(el => el.matches('[data-place-choice], [data-card]')) as HTMLElement | undefined;
-        const at = card && (card.dataset.card === undefined ? Number(card.dataset.placeChoice) : data.objects.findIndex((x) => x.id === card.dataset.card));
+        const card = elements.find(el => el.matches('[data-card]')) as HTMLElement | undefined;
+        const at = card && data.objects.findIndex((x) => x.id === card.dataset.card);
         const index = at === -1 ? undefined : at;
         return { row, choice: index, label: mode === 'thing' ? t('Add to {}', index === undefined ? rowName(data) : choiceName(data.objects[index])) : mode === 'need' ? t('{} needs some of “{}”', index === undefined ? rowName(data) : choiceName(data.objects[index]), nameOf({ kind: 'group', id: needed })) : mode === 'scene' ? t('Scene of {}', index === undefined ? rowName(data) : choiceName(data.objects[index])) : index === undefined ? t('Apply to row {}', row + 1) : t('Apply to choice {}', index + 1),
-            rect: (card ?? section.querySelector('.studio-row-form') ?? section).getBoundingClientRect() };
+            rect: (card ?? section).getBoundingClientRect() };
     }
 
-    // A price goes on any card, whether its row is open for editing or not.
+    // A price goes on any card.
     function locateCard(elements: Element[]): Target | undefined {
-        const el = elements.find((el) => el.matches('[data-card], [data-place-choice]')) as HTMLElement | undefined;
+        const el = elements.find((el) => el.matches('[data-card]')) as HTMLElement | undefined;
         if (!el || !canvas.contains(el)) return;
         const row = Number(el.closest<HTMLElement>('[data-place-row]')?.dataset.placeRow);
-        const card = el.dataset.card === undefined ? app.rows[row]?.objects[Number(el.dataset.placeChoice)] : choiceMap.get(el.dataset.card)?.choice as Choice;
+        const card = choiceMap.get(el.dataset.card!)?.choice as Choice;
         if (!card) return;
         return { row, any: card, card: canReprice(card) ? card : undefined, label: canReprice(card) ? t('Drop the price here') : t('Deselect this choice first'), rect: el.getBoundingClientRect() };
     }
@@ -423,7 +407,7 @@
 
     /** One price in each kind of points: more of them is a larger price. */
     function priceThere(card: Choice) {
-        const id = (pointTypeMap.get(pointId ?? '') ?? app.pointTypes[0])?.id, those = lab('one-price') ? card.scores?.filter((score) => score.id === id) ?? [] : [];
+        const id = (pointTypeMap.get(pointId ?? '') ?? app.pointTypes[0])?.id, those = card.scores?.filter((score) => score.id === id) ?? [];
         return those.find((score) => !score.requireds?.length) ?? those[0];
     }
 
@@ -439,7 +423,7 @@
     }
 
     function refresh() {
-        if ((mode === 'paste' || mode === 'price' || mode === 'stamp' || mode === 'scene' || mode === 'need' || mode === 'thing') && pointer) target = locate(pointer.x, pointer.y);
+        if ((mode === 'price' || mode === 'stamp' || mode === 'scene' || mode === 'need' || mode === 'thing') && pointer) target = locate(pointer.x, pointer.y);
     }
 
     function putDown(e: MouseEvent) {
@@ -495,14 +479,10 @@
             rule.data = to;
             return;
         }
-        if (action === 'paste') {
-            const dest = hit.choice === undefined ? row : row.objects[hit.choice];
-            dest.requireds.push(...JSON.parse(JSON.stringify(app.tmpRequired ?? [])));
-        }
     }
 </script>
 
-<svelte:window onkeydown={e => { if (e.key === 'Escape') { if (mode || wish) e.preventDefault(); select(); wish = undefined; } else if (moving && drag && (e.key === 'Control' || e.key === 'Meta')) isCopying = lab('shelf'); }}
+<svelte:window onkeydown={e => { if (e.key === 'Escape') { if (mode || wish) e.preventDefault(); select(); wish = undefined; } else if (moving && drag && (e.key === 'Control' || e.key === 'Meta')) isCopying = true; }}
     onkeyup={e => { if (e.key === 'Control' || e.key === 'Meta') isCopying = false; }}
     ondragover={dragOver} ondrop={dropped} ondragend={() => { if (carried) select(); }} ondragleave={(e) => { if (carried && drag && !e.relatedTarget) select(); }}
     onpointerdowncapture={(e) => { if (wish && !(e.target as Element).closest('.wish')) wish = undefined; pressTool(e); }} onpointermovecapture={move} onpointerupcapture={release}
@@ -511,11 +491,11 @@
     onscrollcapture={refresh}
     onresize={() => { page = { w: innerWidth, h: innerHeight }; refresh(); }} />
 
-{#if mode === 'row' || mode === 'pasteRow' || mode === 'choice' || mode === 'pasteChoice'}
+{#if mode === 'row' || mode === 'choice'}
     {#key isCopying}<PlacementTargets bind:this={targets} {canvas} moving={isCopying ? undefined : moving} drag={isOnShelf ? undefined : drag} close={() => select()}
         title={source && (isCopying ? `+ ${nameIt(source)}` : nameIt(source))} says={isOnShelf ? t('Onto the shelf') : isCopying ? t('A copy: choose its place') : askable ? t('Between cards: a copy. On a card: its requirement.') : carried ? t('Choose its place') : undefined}
         ontoCard={askWhat} skip={askable}
-        placeCard={mode === 'pasteChoice' ? pasteObject : putCardThere} placeRow={mode === 'choice' || mode === 'pasteChoice' ? undefined : mode === 'pasteRow' ? pasteRow : putRowThere ?? insertRow} />{/key}
+        placeCard={putCardThere} placeRow={mode === 'choice' ? undefined : putRowThere ?? insertRow} />{/key}
     {#if isOnShelf && drag && lifted}<span class="lifted" style:left={drag.x + 'px'} style:top={drag.y + 'px'}>{nameIt(lifted)}</span>{/if}
 {:else if mode}
     <button class="aim" aria-label="Place item" onpointermove={aim} onclick={putDown}></button>
@@ -541,28 +521,22 @@
         <button role="menuitem" onclick={() => ask('not')}>Not both together</button>
     </div>
 {/if}
-{#if own}
-    <!-- The corner of the bar has the button of the menu, whatever else is moved; on a phone also one for the tools, they are in a sheet there. -->
-    <div class="corner" style:height="{spot.height}px" style:left="{spot.left}px" style:bottom="{spot.bottom}px" style:color={iconColor}>
-        <button aria-label="Menu" title="Menu" aria-expanded={shell.isMenu} onclick={() => { select(); shell.isMenu = !shell.isMenu; }}>{@render icon('menu')}</button>
-        <button class="sheet" aria-label="Tools" onclick={() => { select(); isOpen = true; }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16" stroke-linecap="round"/></svg></button>
-    </div>
-    <button class="grip points" class:lift={pull !== undefined} aria-label="Move the points along the bar" title="Drag the points along the bar" style:left="{spot.left + groups.points - HANDLE}px" style:bottom="{spot.bottom}px" style:height="{spot.height}px" style:color={iconColor}
-        onpointerdown={pullDown} onpointermove={(e) => { if (pulled) pull = pulled.from + e.clientX - pulled.x; }} onpointerup={pullUp} onpointercancel={() => { pulled = pull = undefined; }}><i></i></button>
-{:else if !isOpen && !mode}
-    <button class="open-tools" aria-label="Tools" onclick={() => isOpen = true}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16" stroke-linecap="round"/></svg></button>
-{/if}
+<!-- The corner of the bar has the button of the menu, whatever else is moved; on a phone also one for the tools, they are in a sheet there. -->
+<div class="corner" style:height="{spot.height}px" style:left="{spot.left}px" style:bottom="{spot.bottom}px" style:color={iconColor}>
+    <button aria-label="Menu" title="Menu" aria-expanded={shell.isMenu} onclick={() => { select(); shell.isMenu = !shell.isMenu; }}>{@render icon('menu')}</button>
+    <button class="sheet" aria-label="Tools" onclick={() => { select(); isOpen = true; }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16" stroke-linecap="round"/></svg></button>
+</div>
+<button class="grip points" class:lift={pull !== undefined} aria-label="Move the points along the bar" title="Drag the points along the bar" style:left="{spot.left + groups.points - HANDLE}px" style:bottom="{spot.bottom}px" style:height="{spot.height}px" style:color={iconColor}
+    onpointerdown={pullDown} onpointermove={(e) => { if (pulled) pull = pulled.from + e.clientX - pulled.x; }} onpointerup={pullUp} onpointercancel={() => { pulled = pull = undefined; }}><i></i></button>
 {#if isOpen}
     <button class="behind" aria-label="Close the tools" onclick={() => select()}></button>
 {/if}
 {#if lift && zone !== 'free'}<div class="dock at-{zone}"></div>{/if}
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-<aside bind:this={node} bind:clientWidth={size.w} bind:clientHeight={size.h} aria-label="Insert tools" data-insert-tools class:is-open={isOpen} class:named={own ? bar.isNamed && place !== 'bottom' : lab('tool-names')} class:own class:flat={own && isFlat} class:busy={!!mode || marks || clipboard} class:lift={!!lift}
-    data-place={own ? place : undefined} data-popup={own ? popup : undefined} style={own ? where : undefined} style:--at="{at}px" style:--n={tools.length}
-    oncontextmenu={(e) => { if (own && !(e.target as Element).closest('section')) { e.preventDefault(); select(); if (panel !== 'arrange') show('arrange'); } }}>
-    {#if own}
-        <button class="grip" aria-label="Move or arrange the toolbar" title="Drag to another edge; click to arrange" onpointerdown={gripDown} onpointermove={gripMove} onpointerup={gripUp} onpointercancel={() => { lift = held = undefined; }}><i></i></button>
-    {/if}
+<aside bind:this={node} bind:clientWidth={size.w} bind:clientHeight={size.h} aria-label="Insert tools" data-insert-tools class:is-open={isOpen} class:named={bar.isNamed && place !== 'bottom'} class:flat={isFlat} class:busy={!!mode || marks} class:lift={!!lift}
+    data-place={place} data-popup={popup} style={where} style:--at="{at}px" style:--n={tools.length}
+    oncontextmenu={(e) => { if (!(e.target as Element).closest('section')) { e.preventDefault(); select(); if (panel !== 'arrange') show('arrange'); } }}>
+    <button class="grip" aria-label="Move or arrange the toolbar" title="Drag to another edge; click to arrange" onpointerdown={gripDown} onpointermove={gripMove} onpointerup={gripUp} onpointercancel={() => { lift = held = undefined; }}><i></i></button>
     {#each tools as id (id)}{@render tool(id)}{/each}
 </aside>
 
@@ -571,14 +545,12 @@
     {#if isLine(id)}<hr />
     {:else}
         {@const { name, label = name, what, drag } = TOOLS[id]}
-        <button data-tool={id} data-shelf={id === 'clipboard' && lab('shelf') ? '' : undefined} class:onto={id === 'clipboard' && isOnShelf} data-drag-tool={drag} class:step={id === 'undo' || id === 'redo'} class:play={id === 'play'} title={own ? `${t(name)}: ${t(what)}` : id === 'undo' || id === 'redo' ? `${t(name)} (${what})` : t(label)} aria-label={t(label)}
-            disabled={id === 'undo' ? !history.canUndo : id === 'redo' && !history.canRedo} aria-expanded={id === 'marks' ? marks : id === 'clipboard' && !lab('shelf') ? clipboard : undefined}
+        <button data-tool={id} data-shelf={id === 'clipboard' ? '' : undefined} class:onto={id === 'clipboard' && isOnShelf} data-drag-tool={drag} class:step={id === 'undo' || id === 'redo'} class:play={id === 'play'} title="{t(name)}: {t(what)}" aria-label={t(label)}
+            disabled={id === 'undo' ? !history.canUndo : id === 'redo' && !history.canRedo} aria-expanded={id === 'marks' ? marks : undefined}
             aria-pressed={drag ? mode === drag : id === 'marks' ? mode === 'stamp' : id === 'scene' ? mode === 'scene' : panel && (id === panel || id === 'clipboard' && panel === 'shelf') ? true : undefined} onclick={(e) => run(id, e.currentTarget)}>
             {@render icon(id)}<b>{t(name)}</b>
-            {#if id === 'clipboard' && !lab('shelf') && app.tmpRequired?.length}<small>{app.tmpRequired.length}</small>{/if}
         </button>
         {#if id === 'marks' && marks}{@render marksList()}{/if}
-        {#if id === 'clipboard' && clipboard}{@render copied()}{/if}
     {/if}
 {/snippet}
 {#snippet head(title: string, back?: () => void)}
@@ -613,26 +585,6 @@
                 <input placeholder="New group…" aria-label="New group" bind:value={newGroup} />
             </form>
         {/if}
-    </section>
-{/snippet}
-{#snippet copied()}
-    <section>
-        {@render head(t('Clipboard'))}
-        {#if app.tmpRow?.length}
-            <p>A section: click, then choose its place.</p>
-            <button aria-label="Insert copied row" onclick={() => select('pasteRow')}>{rowName(app.tmpRow[0])}</button>
-        {/if}
-        {#if app.tmpChoice?.length}
-            <p>A card: click, then choose its place.</p>
-            <button aria-label="Insert copied card" onclick={() => select('pasteChoice')}>{choiceName(app.tmpChoice[0])}</button>
-        {/if}
-        {#if app.tmpRequired?.length}
-            <p>Requirements: drag onto a card or a section, or click both.</p>
-            <button data-drag-tool="paste" aria-label="Apply copied requirements" onclick={() => select('paste')}>
-                {#each app.tmpRequired as rule}<span>{reqSentence(rule)}</span>{/each}
-            </button>
-        {/if}
-        {#if !hasCopy}<p>Nothing is copied yet. Copy a card or a section, or press “Copy these” in the window of requirements, and it is here: for this game and for one open in another tab.</p>{/if}
     </section>
 {/snippet}
 
@@ -685,13 +637,11 @@
     .hint { top:calc(var(--bar, 0px) + var(--bar-hint, 0px) + var(--room-top, 0px) + 10px); left:50%; transform:translateX(-50%); width:max-content; max-width:90vw; padding-left:14px; gap:10px; pointer-events:none; }
     kbd { font:inherit; }
     .hint button { white-space:nowrap; pointer-events:auto; }
-    .open-tools, .behind, aside > button > b { display:none; }
+    .behind, aside > button > b { display:none; }
     hr { width:26px; margin:4px 0; border:0; border-top:1px solid #8886; opacity:1; }
-    .step:disabled { opacity:.35; }
-    @media (min-width:651px) { .named > button { width:52px; height:52px; } .named > button > b { display:block; margin-top:2px; font:500 11px/1.2 system-ui; } .named small { right:6px; } }
+    @media (min-width:651px) { .named > button { width:52px; height:52px; } .named > button > b { display:block; margin-top:2px; font:500 11px/1.2 system-ui; } }
     /* On a phone one button, and the tools in a sheet at the bottom: nothing lies over the page. */
     @media(max-width:650px) {
-        .open-tools { display:grid; place-items:center; position:fixed; z-index:49; right:12px; bottom:calc(68px + env(safe-area-inset-bottom)); width:46px; height:46px; padding:0; border-radius:50%; color:#fff; background:var(--action); box-shadow:0 2px 12px #0006; }
         .behind, .behind:hover { display:block; position:fixed; z-index:61; inset:0; border-radius:0; background:#0004; }
         aside { top:auto; right:0; bottom:var(--under, 0px); left:0; transform:none; display:none; padding:10px 10px calc(14px + env(safe-area-inset-bottom)); border-width:1px 0 0; border-radius:16px 16px 0 0; box-shadow:0 -6px 26px #0005; }
         aside.is-open { display:grid; grid-template-columns:repeat(3, 1fr); gap:6px; max-height:70dvh; overflow:auto; }
@@ -701,40 +651,40 @@
         section { position:static; order:1; grid-column:1 / -1; width:auto; padding:4px 6px; border:0; box-shadow:none; }
         kbd, hr { display:none; }
     }
-    /* ---- own-bar: stands at an edge, in the bar with the points, or anywhere ---- */
+    /* ---- Stands at an edge, in the bar with the points, or anywhere ---- */
     .corner { position:fixed; z-index:6; display:flex; align-items:center; padding-left:5px; }
     .corner button { width:42px; height:42px; padding:0; }
     .corner button:hover { background:color-mix(in srgb, currentColor 16%, transparent); }
     .grip { display:none; }
-    .own > button:disabled { opacity:.35; }
+    aside > button:disabled { opacity:.35; }
     @media (min-width:651px) {
-        .own { --edge:6px; z-index:49; }
-        .own.busy, .own.lift { z-index:62; }
-        .own.flat { flex-direction:row; }
-        .own > button:not(.grip) { width:40px; height:min(40px, calc((100vh - 100px) / var(--n))); }
-        .own.flat > button:not(.grip) { height:40px; width:min(42px, calc((100vw - 60px) / var(--n))); }
-        .own.named > button:not(.grip) { width:58px; height:min(52px, calc((100vh - 100px) / var(--n))); }
-        .own.named.flat > button:not(.grip) { height:50px; }
+        aside { --edge:6px; z-index:49; }
+        aside.busy, aside.lift { z-index:62; }
+        aside.flat { flex-direction:row; }
+        aside > button:not(.grip) { width:40px; height:min(40px, calc((100vh - 100px) / var(--n))); }
+        aside.flat > button:not(.grip) { height:40px; width:min(42px, calc((100vw - 60px) / var(--n))); }
+        aside.named > button:not(.grip) { width:58px; height:min(52px, calc((100vh - 100px) / var(--n))); }
+        aside.named.flat > button:not(.grip) { height:50px; }
         .flat hr { width:0; height:24px; margin:0 5px; border-top:0; border-left:1px solid #8888; }
-        .own > .play { color:var(--accent); }
-        .own[data-place=right] { right:calc(var(--edge) + var(--room-right, 0px)); }
-        .own[data-place=left] { left:calc(var(--edge) + var(--room-left, 0px)); right:auto; }
-        .own[data-place=top] { top:calc(6px + var(--room-top, 0px)); right:auto; left:50%; transform:translateX(-50%); }
-        .own[data-place=free] { z-index:64; right:auto; transform:none; }
-        .own[data-place=bottom] { z-index:6; top:auto; right:auto; left:var(--left); bottom:var(--bottom); height:var(--height); transform:none; padding:0 4px 0 0; color:var(--color); background:none; border:0; border-radius:0; box-shadow:none; }
-        .own[data-place=bottom].busy { z-index:62; }
-        .own[data-place=bottom] > .play { color:inherit; }
-        .own[data-place=bottom] > button:not([aria-pressed=true], [aria-expanded=true]):hover { background:color-mix(in srgb, currentColor 16%, transparent); }
-        :global(body:has(.map)) .own[data-place=right] { --edge:20px; }
+        aside > .play { color:var(--accent); }
+        aside[data-place=right] { right:calc(var(--edge) + var(--room-right, 0px)); }
+        aside[data-place=left] { left:calc(var(--edge) + var(--room-left, 0px)); right:auto; }
+        aside[data-place=top] { top:calc(6px + var(--room-top, 0px)); right:auto; left:50%; transform:translateX(-50%); }
+        aside[data-place=free] { z-index:64; right:auto; transform:none; }
+        aside[data-place=bottom] { z-index:6; top:auto; right:auto; left:var(--left); bottom:var(--bottom); height:var(--height); transform:none; padding:0 4px 0 0; color:var(--color); background:none; border:0; border-radius:0; box-shadow:none; }
+        aside[data-place=bottom].busy { z-index:62; }
+        aside[data-place=bottom] > .play { color:inherit; }
+        aside[data-place=bottom] > button:not([aria-pressed=true], [aria-expanded=true]):hover { background:color-mix(in srgb, currentColor 16%, transparent); }
+        :global(body:has(.map)) aside[data-place=right] { --edge:20px; }
         /* The handle is there when the mouse is on the toolbar. */
         .corner .sheet { display:none; }
         .grip { display:grid; place-items:center; flex:none; width:36px; height:12px; padding:0; cursor:grab; touch-action:none; opacity:0; transition:opacity .15s; }
-        .own.flat > .grip, .points { width:14px; height:36px; }
+        aside.flat > .grip, .points { width:14px; height:36px; }
         .points { position:fixed; z-index:6; }
         /* Those in the bar are seen both while the mouse is on it. */
-        .own:is(:hover, .lift) > .grip, .grip:is(:hover, .lift, :focus-visible), .points:has(~ [data-place=bottom]:is(:hover, .lift)), :global(body:has(.studio-main .pointBar:hover)) :is(.points, .own[data-place=bottom] > .grip) { opacity:.6; }
-        @media (hover:none) { .own > .grip, .points { opacity:.4; } }
-        .own.lift > .grip, .points.lift { cursor:grabbing; }
+        aside:is(:hover, .lift) > .grip, .grip:is(:hover, .lift, :focus-visible), .points:has(~ [data-place=bottom]:is(:hover, .lift)), :global(body:has(.studio-main .pointBar:hover)) :is(.points, aside[data-place=bottom] > .grip) { opacity:.6; }
+        @media (hover:none) { aside > .grip, .points { opacity:.4; } }
+        aside.lift > .grip, .points.lift { cursor:grabbing; }
         .grip i { width:20px; height:4px; border-radius:2px; background:currentColor; }
         .flat > .grip i, .points i { width:4px; height:20px; }
         .dock { position:fixed; z-index:61; border:2px dashed var(--accent); border-radius:12px; background:#8883; pointer-events:none; }

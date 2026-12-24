@@ -1,6 +1,6 @@
 <!-- A price on a card: a double click opens PriceEditor next to it. -->
 <div bind:this={node} class="price" class:open={price.open?.score === score} class:look={isSeen} class:unseen={isHidden(score)}
-    data-drag-tool={isHidden(score) ? 'pocket' : lab('shelf') && !choice.editorFree ? 'tag' : undefined} data-score={choice.scores.indexOf(score)} role="button" tabindex="-1" aria-label="Change price" title={isHidden(score) ? 'The player does not see it. Double-click to change, drag to put it into the pocket or back.' : 'Double-click to change'} {ondblclick}>
+    data-drag-tool={isHidden(score) ? 'pocket' : !choice.editorFree ? 'tag' : undefined} data-score={choice.scores.indexOf(score)} role="button" tabindex="-1" aria-label="Change price" title={isHidden(score) ? 'The player does not see it. Double-click to change, drag to put it into the pocket or back.' : 'Double-click to change'} {ondblclick}>
     {@render children()}
 </div>
 
@@ -8,7 +8,6 @@
     import { onMount, untrack, type Snippet } from 'svelte';
     import type { Choice, Score } from '$core/store/types';
     import { choiceMap } from '$core/store/state/app.svelte';
-    import { lab } from './flags.svelte';
     import { isHidden, isSimple, openForm, price } from './price.svelte';
 
     let { score, choice, children }: { score: Score; choice: Choice; children: Snippet } = $props();

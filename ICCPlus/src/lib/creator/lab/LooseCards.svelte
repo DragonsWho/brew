@@ -21,7 +21,6 @@
     import { dropStep } from '$lib/store/editor/history.svelte';
     import { tick } from 'svelte';
     import { boxOf, fieldOf, fitHeight, looseUnder } from './loose.svelte';
-    import { lab } from './flags.svelte';
     import { cardThing } from '$lib/store/editor/shelf.svelte';
     import { insertChoice } from '$lib/store/editor/objects';
     import { cardEdit } from './price.svelte';
@@ -79,7 +78,7 @@
             lines.x.push(...[rect.left, rect.left + rect.width / 2, rect.right].map((at) => (at - field.rect.left) / field.unit));
             lines.y.push(...[rect.top, rect.top + rect.height / 2, rect.bottom].map((at) => (at - field.rect.top) / field.unit));
         }
-        drag = { isCopy: kind === 'move' && lab('shelf') && (e.ctrlKey || e.metaKey), kind, row, choice: box?.choice, from: { ...(box ? $state.snapshot(freeOf(box.choice)!) as Free : { x: 0, y: 0, w: 0, text: 1 }) }, height: field.rect.height, x: e.clientX, y: e.clientY, unit: field.unit, isMoving: kind !== 'move', box, lines };
+        drag = { isCopy: kind === 'move' && (e.ctrlKey || e.metaKey), kind, row, choice: box?.choice, from: { ...(box ? $state.snapshot(freeOf(box.choice)!) as Free : { x: 0, y: 0, w: 0, text: 1 }) }, height: field.rect.height, x: e.clientX, y: e.clientY, unit: field.unit, isMoving: kind !== 'move', box, lines };
     }
     function move(e: PointerEvent) {
         if (!drag) {

@@ -38,26 +38,16 @@
         </div>
     {/key}
 {/if}
-{#if pointEdit.advanced && lab('all-settings')}
+{#if pointEdit.advanced}
     {@const point = pointEdit.advanced}
     {#key point}
-        <SideDrawer title={point.name || 'Points'} label="All settings of the points" isOver width={384} onback={() => pointEdit.advanced = undefined} onclose={() => pointEdit.advanced = undefined}>
+        <SideDrawer title={point.name || 'Points'} label="All settings of the points" isOver onback={() => pointEdit.advanced = undefined} onclose={() => pointEdit.advanced = undefined}>
             <div class="whole">
                 <Fields of={point} fields={POINT} isAllOpen />
                 <label>Id<input value={point.id} onchange={(e) => e.currentTarget.value = rename(point, pointTypeMap, 'point', e.currentTarget.value.trim())} /></label>
             </div>
         </SideDrawer>
     {/key}
-{:else if pointEdit.advanced}
-    {@const point = pointEdit.advanced}
-    <Dialog open escapeKeyAction={dlgVariables.currentDialog === 'none' ? 'close' : ''} surface$style="width: 800px; max-width: calc(100vw - 32px);" onSMUIDialogClosed={() => pointEdit.advanced = undefined}>
-        <Title class="dialog-title" tabindex={0} autofocus>{point.name || 'Points'}</Title>
-        <Content class="pb-0">
-            <PointForm {point} />
-            <Button onclick={() => { dlgVariables.point = point; dlgVariables.currentDialog = 'appPointSettings'; }}><Label>Colors and icon</Label></Button>
-        </Content>
-        <Actions><Button action="close"><Label class="dialog-actions--btn">Close</Label></Button></Actions>
-    </Dialog>
 {/if}
 
 {#snippet sees(label: string, isOn: boolean, set: (on: boolean) => void, title = '', disabled = false)}
@@ -66,18 +56,13 @@
 
 <script lang="ts">
     import { t } from '$lib/store/editor/words.svelte';
-    import Button, { Label } from '@smui/button';
-    import Dialog, { Actions, Content, Title } from '@smui/dialog';
-    import { dlgVariables } from '$core/store/state/ui.svelte';
     import { pointTypeMap } from '$core/store/state/app.svelte';
     import { rename } from '$lib/store/editor/lists';
     import { POINT } from './fields';
     import Fields from './Fields.svelte';
-    import { lab } from './flags.svelte';
     import SideDrawer from './SideDrawer.svelte';
     import { pricesIn, editWords, removePoint, setStart, wordsOf } from '$lib/store/editor/objects';
     import { untrack } from 'svelte';
-    import PointForm from '../Features/PointForm.svelte';
     import { isTouch } from './phone.svelte';
     import { pointEdit } from './price.svelte';
 

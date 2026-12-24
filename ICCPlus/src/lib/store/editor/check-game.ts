@@ -125,7 +125,9 @@ export function checkGame(): Problem[] {
         for (const id of `${item.activateThisChoice ?? ''}`.split(',').map((x) => x.split('/ON#')[0])) for (const one of groupMap.get(id)?.elements ?? [id]) given.add(one);
         if (item.addToAllowChoice) for (const id of item.idOfAllowChoice ?? []) roomier.add(id);
     }
-    const placeOf = (id: string) => choiceMap.get(id)!;
+    // The list of all cards may be a moment behind the rows: after an undo, say.
+    const places = new Map(app.rows.flatMap((row) => row.isResultRow || row.isGroupRow ? [] : row.objects.map((choice) => [choice.id, { choice, row }] as const)));
+    const placeOf = (id: string) => (places.get(id) ?? choiceMap.get(id))!;
     const asks = (id: string) => [...placeOf(id).choice.requireds ?? [], ...placeOf(id).row.requireds ?? []];
     const needs = new Map<string, string[]>(), bans = new Map<string, string[]>();
     const needsOf = (id: string) => needs.get(id) ?? needs.set(id, certain(asks(id), true)).get(id)!;

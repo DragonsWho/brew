@@ -8,7 +8,7 @@ import JSZip from 'jszip';
 import { chromium } from 'playwright-core';
 import { CHROME, CHROME_ARGS, MIME, ROOT } from './lib.mjs';
 
-const dist = path.resolve(process.argv[2] || path.join(ROOT, 'ICCPlus/dist')), shots = process.argv[3], search = process.argv[4] ?? '?lab=next&next=next-menu,settings-panel';
+const dist = path.resolve(process.argv[2] || path.join(ROOT, 'ICCPlus/dist')), shots = process.argv[3], search = process.argv[4] ?? '';
 const games = new Map(); // name → files of the packed game
 const server = http.createServer(async (req, res) => {
     const name = decodeURIComponent(new URL(req.url, 'http://x').pathname).replace(/\/$/, '/index.html'), [, , game, ...rest] = name.split('/');
@@ -35,6 +35,7 @@ try {
     page.on('pageerror', (error) => errors.push(error.message));
     await page.goto(base + search);
     await page.getByRole('button', { name: /New project/ }).click();
+    await page.getByRole('button', { name: 'Dark', exact: true }).click();
     await page.getByRole('button', { name: 'Graphite', exact: true }).click();
     await page.locator('[aria-label="Heading title"][contenteditable=true]').waitFor();
     await page.keyboard.type('The lighthouse');

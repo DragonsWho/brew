@@ -1,5 +1,5 @@
 <div id="bgm-player" style="display:none"></div>
-{#if currentComponent.value === 'appCyoaCreator' || (lab('studio') && currentComponent.value === 'appMain')}
+{#if currentComponent.value === 'appCyoaCreator' || (isStudio && currentComponent.value === 'appMain')}
     <CreatorMain bCreatorMode={true} />
 {:else if currentComponent.value === "appMain"}
     <Dialog
@@ -54,8 +54,6 @@
 <Snackbar bind:this={snackbar} labelText={snackbarVariables.labelText} timeoutMs={snackbarVariables.timeoutMs}>
     <SnackbarLabel class="text-center" />
 </Snackbar>
-<LabPanel />
-<StartCard />
 
 <script lang="ts">
     import Button, { Label, Icon as BtnIcon } from '@smui/button';
@@ -64,9 +62,8 @@
     import Snackbar, {Label as SnackbarLabel } from '@smui/snackbar';
     import ViewerMain from '$lib/viewer/ViewerMain.svelte';
     import InfoMain from '$lib/information/InfoMain.svelte';
-    import { lab } from '$lib/creator/lab/flags.svelte';
-    import LabPanel from '$lib/creator/lab/LabPanel.svelte';
-    import StartCard from '$lib/creator/lab/StartCard.svelte';
+    import { isStudio } from '$lib/creator/lab/studio';
+    import '$lib/creator/lab/studio.css';
     import { app, currentComponent, currentTheme, activatedMap, tmpActivatedMap } from '$core/store/state/app.svelte';
     import { appVersion } from '$core/store/constants';
     import { bgmPlayer, waitingBgmList, bgmVariables } from '$core/store/media/bgm.svelte';
@@ -77,6 +74,8 @@
     import { getDate, setShortcut } from '$lib/store/editor/ui-misc';
     import { useAltMenu } from '$lib/store/editor/state.svelte';
     import { onDestroy, onMount } from 'svelte';
+
+    document.body.classList.toggle('studio', isStudio);
 
     let open = $state(true);
     let snackbar: Snackbar;
@@ -89,7 +88,7 @@
 
     function autoModeWatcher() {
 		// Brew is dark until its author wants it light; ?classic follows the system, as ICC does.
-		const t = localStorage.getItem('theme') ?? (lab('studio') ? 'dark' : '');
+		const t = localStorage.getItem('theme') ?? (isStudio ? 'dark' : '');
         const themeDarkLink: HTMLLinkElement | null = document.head.querySelector('#theme-dark');
         const themeLightLink: HTMLLinkElement | null = document.head.querySelector('#theme-light');
         const isSupport = isMediaSupport();
@@ -133,7 +132,7 @@
     // Studio offers explicit light/dark choices independent of the system palette.
     $effect(() => {
         document.documentElement.classList.remove('dark-first'); // index.html
-        if (!lab('studio')) return;
+        if (!isStudio) return;
         const dark = currentTheme.value === 'dark';
         document.body.classList.toggle('studio-dark', dark);
         const links = document.querySelectorAll<HTMLLinkElement>('#theme-light, #theme-dark');

@@ -21,7 +21,6 @@
         </FormField>
     </Title>
     <Content class="p-0">
-        <DesignHint {kind} {data} />
         <Card class="no-shadow">
             <CardContent>
                 <div class:disabled={disabled ?? !isOwn} class="container-fluid">
@@ -56,16 +55,13 @@
     import Checkbox from '@smui/checkbox';
     import Dialog, { Title, Content, Actions } from '@smui/dialog';
     import FormField from '@smui/form-field';
-    import DesignHint from '../lab/DesignHint.svelte';
     import Toggle from '$core/shared/Toggle.svelte';
     import ImageUpload from '$core/store/ImageUpload.svelte';
 
-    let { open, onclose, title, kind, styling = $bindable(), data, flag, defaults = {}, own = {}, disabled, children }: {
+    let { open, onclose, title, styling = $bindable(), data, flag, defaults = {}, own = {}, disabled, children }: {
         open: boolean;
         onclose: () => void;
         title: string;
-        /** Name of its hint (lab/DesignHint). */
-        kind: string;
         /** `stylingOf(data, defaults)`; replaced when the own look is switched on. */
         styling: Styling;
         data?: Designed;

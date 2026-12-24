@@ -1,4 +1,4 @@
-<!-- The author arranges the editor (lab own-bar): the toolbar, the menu, the side of the panels. bar.svelte.ts keeps it. -->
+<!-- The author arranges the editor: the toolbar, the menu, the side of the panels. bar.svelte.ts keeps it. -->
 <SideDrawer title="Arrange the editor" {onclose}>
     <div class="arrange">
         <section>

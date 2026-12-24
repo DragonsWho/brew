@@ -10,41 +10,6 @@
         Design
     </Title>
     <Content>
-        {#if lab('design-grouped')}
-            {@const by = (n: string) => designMenuComponent.find((m) => m.name === n)}
-            <table class="lab-design-table">
-                <thead><tr><th></th><th>Box: spacing, borders, shadow</th><th>Images</th></tr></thead>
-                <tbody>
-                    {#each [['Rows', 'Manage Row Design', 'Manage Row Image Design'], ['Choices', 'Manage Choice Design', 'Manage Choices Image Design'], ['Addons', 'Manage Addon Design', 'Manage Addon Image Design']] as [what, box, img] (what)}
-                        <tr>
-                            <th>{what}</th>
-                            <td><Button onclickcapture={by(box)?.action} variant="raised"><Label>{what} box</Label></Button></td>
-                            <td><Button onclickcapture={by(img)?.action} variant="raised"><Label>{what} images</Label></Button></td>
-                        </tr>
-                    {/each}
-                </tbody>
-            </table>
-            <h6 class="lab-design-group">Whole project</h6>
-            <div class="row p-2 pt-0">
-                {#each [['Manage Text Design', 'Text', 'Fonts, sizes and colours of titles and text.'], ['Manage Background Design', 'Backgrounds', 'Colours and images behind the page, rows and choices.'], ['Manage Filter Design', 'Selected look', 'How picked choices and choices you cannot take yet look.'], ['Manage Point-Bar Design', 'Point bar', 'The bar with the points at the bottom.'], ['Manage Multi Choice Design', 'Counters', 'The +/- counter of choices taken several times.'], ['Manage Backpack Design', 'Backpack', 'The summary of picked choices.']] as [name, label, hint] (name)}
-                    <div class="col-sm-6 col-12 d-flex align-items-center gap-3 py-1">
-                        <Button onclickcapture={by(name)?.action} variant="raised" style="min-width: 190px"><Label>{label}</Label></Button>
-                        <span class="lab-design-hint">{hint}</span>
-                    </div>
-                {/each}
-            </div>
-            <h6 class="lab-design-group">Share a design</h6>
-            <div class="row p-2 pt-0 align-items-center">
-                <div class="col-sm-6 col-12">
-                    <div class="hide-file-ui">
-                        <Textfield bind:files={valueTypeFiles} label="Import Design" type="file" input$accept="application/json" class="w-100"/>
-                    </div>
-                </div>
-                <div class="col-sm-6 col-12">
-                    <Button onclickcapture={exportDesign} variant="raised"><Label>Export Design</Label></Button>
-                </div>
-            </div>
-        {:else}
         <div class="row p-2">
             <div class="col-12">
                 Hover over the buttons to see what they do.
@@ -71,7 +36,6 @@
                 </div>
             {/each}
         </div>
-        {/if}
     </Content>
     <Actions>
         <Button action="close">
@@ -124,7 +88,6 @@
     import Textfield from '$core/custom/textfield/index';
 	import { app } from '$core/store/state/app.svelte';
     import { importDesignFile, exportDesignFile } from './design-io';
-    import { lab } from './lab/flags.svelte';
 
     let { open, onclose }: { open: boolean; onclose: () => void } = $props();
     const designMenuComponent = [{
@@ -200,9 +163,3 @@
         exportDesignFile(app.styling);
     }
 </script>
-<style>
-    .lab-design-table { width: 100%; border-collapse: separate; border-spacing: 8px; }
-    .lab-design-table th { text-align: left; font-weight: 600; opacity: .8; }
-    .lab-design-group { margin: 12px 8px 4px; font-weight: 600; opacity: .8; }
-    .lab-design-hint { opacity: .75; font-size: 14px; }
-</style>

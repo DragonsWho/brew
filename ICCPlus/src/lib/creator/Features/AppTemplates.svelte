@@ -9,11 +9,6 @@
     <Content>
         <Card class="no-shadow">
             <CardContent>
-                {#if lab('templates-preview')}
-                    <p class="lab-tpl-note">Click a look to apply it to the whole project. It replaces your fonts and colours –
-                        use Design → Export Design first if you want to keep the current look.</p>
-                    <TemplatePreviews onpick={changeStyling} />
-                {:else}
                 <div class="container-fluid p-0">
                     <div class="row gy-4">
                         <div class="col-md-3 col-sm-6 col-12">
@@ -58,7 +53,6 @@
                         </div>
                     </div>
                 </div>
-                {/if}
             </CardContent>
         </Card>
     </Content>
@@ -74,8 +68,6 @@
     import Dialog, { Title, Content, Actions } from '@smui/dialog';
     import { app } from '$core/store/state/app.svelte';
     import { styleTemplates as makeStyleTemplates } from './style-templates';
-    import { lab } from '../lab/flags.svelte';
-    import TemplatePreviews from '../lab/TemplatePreviews.svelte';
     
     let { open, onclose }: { open: boolean; onclose: () => void } = $props();
     const styleTemplates = makeStyleTemplates();
@@ -84,6 +76,3 @@
         Object.assign(app.styling, styleTemplates[num]);
     }
 </script>
-<style>
-    .lab-tpl-note { margin: 0 0 12px; opacity: .8; }
-</style>

@@ -2,7 +2,7 @@
 // Every ready look can be read: contrast by WCAG, 4.5 for texts, 3 for big titles.
 import { expect, it } from 'vitest';
 import { defaultApp } from '$core/store/state/app.svelte';
-import { LOOKS, PLAIN, styleOf } from '$lib/creator/lab/looks';
+import { LOOKS, MIX, PLAIN, styleOf } from '$lib/creator/lab/looks';
 import { contrast } from '$lib/store/editor/color';
 
 const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
@@ -28,4 +28,7 @@ it('writes only fields ICC knows', () => {
     const unknown = LOOKS.flatMap((look) => Object.keys(styleOf(look))).filter((key) => !(key in defaultApp.styling));
     expect([...new Set(unknown)]).toEqual([]);
     expect(new Set(LOOKS.map((look) => look.name)).size).toBe(LOOKS.length);
+    for (const mood of ['Light', 'Dark', 'Vivid']) expect(LOOKS.filter((look) => look.mood === mood).length).toBe(20); // four full rows
+    expect(new Set(MIX).size).toBe(19);
+    expect(MIX.every(Boolean)).toBe(true);
 });

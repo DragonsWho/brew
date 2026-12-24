@@ -1,4 +1,4 @@
-<DesignDialog {open} {onclose} title="Addon Design" kind="addonDesign" bind:styling {data} flag="privateAddonIsOn" defaults={addonStyling} own={{ useAddonDesign: true }} disabled={false}>
+<DesignDialog {open} {onclose} title="Addon Design" bind:styling {data} flag="privateAddonIsOn" defaults={addonStyling} own={{ useAddonDesign: true }} disabled={false}>
     {#snippet children(pickImage)}
         {#if typeof data === 'undefined'}
             <div class="col-12 pb-3">

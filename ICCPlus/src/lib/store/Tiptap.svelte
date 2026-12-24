@@ -1,6 +1,6 @@
 {#if editor}
-    <div bind:this={header} class:format-folded={lab('compact-format') && !showTools} class="d-flex justify-space-between position-relative tiptap-headmenu p-1">
-        {#if lab('compact-format')}
+    <div bind:this={header} class:format-folded={isStudio && !showTools} class="d-flex justify-space-between position-relative tiptap-headmenu p-1">
+        {#if isStudio}
             <button type="button" class="rich-button format-toggle" aria-label="Formatting" title="Formatting"
                 aria-expanded={showTools} onmousedown={(event) => event.preventDefault()} onclick={() => showTools = !showTools}>Aa</button>
         {/if}
@@ -94,7 +94,7 @@
     import Button, { Label } from '@smui/button';
     import ColorPicker, { ChromeVariant } from '$lib/custom/svelte-awesome-color-picker';
     import List, { Item, Text } from '@smui/list';
-    import { lab } from '../creator/lab/flags.svelte';
+    import { isStudio } from '../creator/lab/studio';
     import StarterKit from '@tiptap/starter-kit';
     import TextAlign from '@tiptap/extension-text-align'
     import Textfield from '$core/custom/textfield/Textfield.svelte';

@@ -11,23 +11,24 @@ import path from 'node:path';
 import { chromium } from 'playwright-core';
 import * as P from './page.mjs';
 import * as C from './creator-page.mjs';
+import { openPublished, saveWindow } from './brew-page.mjs';
 import { ROOT, WORK, BASE, CHROME, CHROME_ARGS, args, loadCorpus, openPage, prng, hashStr, runSuite, finishSuite } from './lib.mjs';
 
 const GAME = 'https://game.test/g/';
-const tb = (icon) => `.mdc-drawer .mdc-deprecated-list-item:has(.${icon}), .mdc-top-app-bar button:has(.${icon})`;
 const EDIT = 'Edited by compat-save';
 
-async function saveDialog(page) {
-  if (await page.locator('.mdc-dialog--open').count()) return;
-  await page.waitForSelector('.mdc-drawer, .mdc-top-app-bar', { timeout: 15000 });
-  if (!(await page.evaluate(C.clickNth, [tb('mdi-content-save'), 0]))) throw new Error('no save/load');
-  await page.locator('.mdc-dialog--open .lab-ofc').waitFor({ timeout: 15000 });
+/** The numbered slots: a dialog of ICC Plus behind the window for saving. */
+async function slots(page) {
+  await (await saveWindow(page)).getByRole('button', { name: 'Numbered save slots' }).click();
+  await page.locator('.mdc-dialog--open').waitFor({ timeout: 15000 });
 }
 async function closeAll(page) {
   for (let i = 0; i < 8 && (await page.evaluate(C.openDialogs)); i++) { await page.keyboard.press('Escape'); await page.waitForTimeout(150); }
+  const done = page.getByRole('complementary', { name: /^(Save and open|Open)$/ }).getByRole('button', { name: 'Done', exact: true });
+  if (await done.count()) await done.click();
 }
 async function save(page) {
-  await saveDialog(page);
+  await slots(page);
   const dl = page.waitForEvent('download', { timeout: 30000 });
   await page.getByRole('button', { name: /save to disk/i }).click({ timeout: 20000 });
   const saved = JSON.parse(fs.readFileSync(await (await dl).path(), 'utf8'));
@@ -37,8 +38,7 @@ async function save(page) {
   return saved;
 }
 async function openEditor(page) {
-  await page.goto(BASE + 'index.html?lab', { waitUntil: 'domcontentloaded', timeout: 30000 });
-  await page.getByRole('button', { name: /open cyoa creator/i }).click({ timeout: 30000 });
+  await page.goto(BASE + 'index.html', { waitUntil: 'domcontentloaded', timeout: 30000 });
 }
 
 // Every differing leaf (at most 40) as "path old -> new".
@@ -57,16 +57,11 @@ async function check(browser, editorDir, game, clicks) {
   const cors = { 'access-control-allow-origin': '*' };
   await ctx.route(GAME + '**', (r) => (r.request().url() === GAME + 'project.json'
     ? r.fulfill({ status: 200, headers: cors, contentType: 'application/json', body: bytes }) : r.fulfill({ status: 404, headers: cors, body: '' })));
-  await page.addInitScript(() => localStorage.setItem('cafeicc-lab', '{"open-from-cafe":true}'));
   const diffs = [];
   const compare = (step, want, got) => diffs.push(...leaves(want, got).map((d) => `${step} ${d}`));
   try {
     await openEditor(page);
-    await saveDialog(page);
-    await page.locator('.lab-ofc input').fill(GAME);
-    await page.locator('.lab-ofc-row button').click();
-    await page.locator('.lab-ofc-info, .lab-ofc-error').first().waitFor({ timeout: 60000 });
-    if (await page.locator('.lab-ofc-error').count()) throw new Error(await page.locator('.lab-ofc-error').innerText());
+    await openPublished(page, GAME);
     await closeAll(page);
     compare('open', orig, await save(page));
 
@@ -86,16 +81,16 @@ async function check(browser, editorDir, game, clicks) {
     // One edit, then a browser slot and a reload.
     const want = structuredClone(orig);
     want.rows[0].debugTitle = EDIT;
-    await edit(page);
+    await page.evaluate((title) => { window.debugApp.rows[0].debugTitle = title; }, EDIT);
     compare('edit', want, await save(page));
-    await saveDialog(page);
+    await slots(page);
     await page.locator('.mdc-dialog--open button:has(.mdi-content-save)').first().click();
     await page.locator('.mdc-dialog--open button:has(.mdi-play)').first().waitFor({ timeout: 30000 });
     await openEditor(page);
-    await saveDialog(page);
+    await slots(page);
     await page.locator('.mdc-dialog--open button:has(.mdi-play)').first().click();
     await page.getByRole('button', { name: /^(yes|ok|confirm|load)$/i }).last().click();
-    await page.locator('.lab-ofc-info').first().waitFor({ timeout: 60000 });
+    await page.waitForFunction((title) => window.debugApp?.rows[0]?.debugTitle === title, EDIT, { timeout: 60000 });
     await page.waitForTimeout(500);
     await closeAll(page);
     compare('slot', want, await save(page));
@@ -103,15 +98,6 @@ async function check(browser, editorDir, game, clicks) {
     if (diffs.length) res.diff = { step: `${diffs.length} fields`, what: diffs[0] };
     return { res, dump: { diffs } };
   } finally { await ctx.close(); }
-}
-
-// Through the UI: open the first row's editor and type its debug title.
-async function edit(page) {
-  const field = page.getByLabel('Debug Title', { exact: true }).first();
-  if (!(await field.count())) await page.evaluate(C.clickRowWrench, 0);
-  await field.waitFor({ timeout: 10000 });
-  await field.fill(EDIT);
-  await field.blur();
 }
 
 const o = args(process.argv.slice(2));

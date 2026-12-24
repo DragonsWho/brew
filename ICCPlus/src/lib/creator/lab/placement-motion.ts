@@ -28,13 +28,11 @@ export async function showPlacement(row: number, choice?: number, pickup?: Point
     const previous = new Map<Element, DOMRect>();
     const startY = window.scrollY;
     if (!reduced) {
-        const siblings = isRow ? '.studio-main [data-place-row]' : `${section} :is([data-place-choice], [data-card])`;
+        const siblings = isRow ? '.studio-main [data-place-row]' : `${section} [data-card]`;
         for (const node of document.querySelectorAll(siblings)) previous.set(node, node.getBoundingClientRect());
     }
     await tick();
-    // A form in a row that is open for editing, else the card on the page.
-    const item = document.querySelector(isRow ? section : `${section} [data-place-choice="${choice}"]`)
-        ?? (isRow ? null : document.querySelector(`${section} [data-card="${CSS.escape(app.rows[row]?.objects[choice]?.id ?? '')}"]`));
+    const item = document.querySelector(isRow ? section : `${section} [data-card="${CSS.escape(app.rows[row]?.objects[choice]?.id ?? '')}"]`);
     if (!item) return;
     const rect = item.getBoundingClientRect();
     const bar = item.closest('.s-main')?.querySelector('.pointBar')?.getBoundingClientRect();

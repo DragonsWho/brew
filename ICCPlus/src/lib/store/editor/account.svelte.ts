@@ -5,7 +5,7 @@ import { t } from './words.svelte';
 import { app } from '$core/store/state/app.svelte';
 import { readProject } from '$core/store/format/read';
 import { initializeApp } from '$core/store/format/load';
-import { lab } from '$lib/creator/lab/flags.svelte';
+import { isStudio } from '$lib/creator/lab/studio';
 import { compatSource } from '$lib/compat/session.svelte';
 import { draftHooks, drafts, forgetDraft, gameId, keepDraft, newVisit, readDraft, readDrafts, type Draft, openDraft } from './drafts.svelte';
 import { lighten } from './lighten';
@@ -300,7 +300,7 @@ const SHELF = 'brew-shelf';
 let isShelving = false, changes = 0, shelfTimer = 0;
 /** Both sides get what the other one has; the later change of each thing counts. `rev`: that of the account. A base without a time: there is something new here. */
 async function syncShelf(rev: number) {
-    if (!kept || isShelving || !lab('shelf')) return;
+    if (!kept || isShelving || !isStudio) return;
     isShelving = true;
     let isAgain = false;
     try {

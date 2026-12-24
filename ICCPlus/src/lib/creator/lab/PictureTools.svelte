@@ -5,21 +5,19 @@
     {#key frame}<PictureFrame {...frame} find={() => pictureOf(frame!.item)} onreplace={(file) => put(frame!, file)} onclose={() => frame = undefined} />{/key}
 {:else if found}
     {@const { rect, side, head } = found}
-    {#if lab('picture-edges')}
-        <!-- Where an edge of the picture is the edge of the heading, the picture goes first: the heading answers beside its text. -->
-        {#if head && !(rect && rect.left - head.left < 20)}
-            <button class="edge x wide" aria-label="Width of the heading" style:left={head.left + 'px'} style:top={head.top + 'px'} style:height={head.height + 'px'} onpointerdown={(e) => press(e, 'head', -1)}></button>
-        {/if}
-        {#if head && !(rect && head.right - rect.right < 20)}
-            <button class="edge x wide" aria-label="Width of the heading, right" style:left={head.right + 'px'} style:top={head.top + 'px'} style:height={head.height + 'px'} onpointerdown={(e) => press(e, 'head', 1)}></button>
-        {/if}
-        {#if rect}
-            {#if side <= 0}<button class="edge x" aria-label="Width of the picture" style:left={rect.left + 'px'} style:top={rect.top + 'px'} style:height={rect.height + 'px'} onpointerdown={(e) => press(e, 'width', -1)}></button>{/if}
-            {#if side >= 0}<button class="edge x" aria-label="Width of the picture, right" style:left={rect.right + 'px'} style:top={rect.top + 'px'} style:height={rect.height + 'px'} onpointerdown={(e) => press(e, 'width', 1)}></button>{/if}
-            {#if lab('picture-frame')}<button class="edge y" aria-label="Height of the picture" style:left={rect.left + 'px'} style:top={rect.bottom + 'px'} style:width={rect.width + 'px'} onpointerdown={(e) => press(e, 'height', 1)}></button>{/if}
-        {/if}
+    <!-- Where an edge of the picture is the edge of the heading, the picture goes first: the heading answers beside its text. -->
+    {#if head && !(rect && rect.left - head.left < 20)}
+        <button class="edge x wide" aria-label="Width of the heading" style:left={head.left + 'px'} style:top={head.top + 'px'} style:height={head.height + 'px'} onpointerdown={(e) => press(e, 'head', -1)}></button>
     {/if}
-    {#if rect && lab('picture-frame') && !drag}
+    {#if head && !(rect && head.right - rect.right < 20)}
+        <button class="edge x wide" aria-label="Width of the heading, right" style:left={head.right + 'px'} style:top={head.top + 'px'} style:height={head.height + 'px'} onpointerdown={(e) => press(e, 'head', 1)}></button>
+    {/if}
+    {#if rect}
+        {#if side <= 0}<button class="edge x" aria-label="Width of the picture" style:left={rect.left + 'px'} style:top={rect.top + 'px'} style:height={rect.height + 'px'} onpointerdown={(e) => press(e, 'width', -1)}></button>{/if}
+        {#if side >= 0}<button class="edge x" aria-label="Width of the picture, right" style:left={rect.right + 'px'} style:top={rect.top + 'px'} style:height={rect.height + 'px'} onpointerdown={(e) => press(e, 'width', 1)}></button>{/if}
+        <button class="edge y" aria-label="Height of the picture" style:left={rect.left + 'px'} style:top={rect.bottom + 'px'} style:width={rect.width + 'px'} onpointerdown={(e) => press(e, 'height', 1)}></button>
+    {/if}
+    {#if rect && !drag}
         <button class="open" style:left={rect.left + rect.width / 2 + 'px'} style:top={Math.max(rect.top, 0) + 8 + 'px'} onclick={() => frame = { item: found!.item, row: found!.row, img: found!.img! }}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 1v17h17M1 6h17v17"/></svg> Fit
         </button>
@@ -39,7 +37,6 @@
     import { joinSteps, mark } from '$lib/store/editor/history.svelte';
     import { paintOver } from '$lib/store/editor/paint.svelte';
     import { bareHeading, isWholeRow, setPictureWidth, pictureWidth } from '$lib/store/editor/picture-size';
-    import { lab } from './flags.svelte';
     import PictureFrame from './PictureFrame.svelte';
     import { cardEdit, pictureAsk, rowEdit } from './price.svelte';
 
@@ -130,7 +127,7 @@
         frame = { item, row, img: img!, ratio };
     }
     function open(e: MouseEvent) {
-        const hit = lab('picture-frame') && !frame && e.target instanceof Element ? find(e.target) : undefined;
+        const hit = !frame && e.target instanceof Element ? find(e.target) : undefined;
         if (hit?.img) frame = { item: hit.item, row: hit.row, img: hit.img };
     }
 
@@ -147,7 +144,7 @@
     });
 
     // A file from the computer lands on a card or on a heading.
-    const hasFile = (e: DragEvent) => lab('picture-drop') && !document.querySelector('.mdc-dialog--open') && !!e.dataTransfer?.types.includes('Files');
+    const hasFile = (e: DragEvent) => !document.querySelector('.mdc-dialog--open') && !!e.dataTransfer?.types.includes('Files');
     function dragOver(e: DragEvent) {
         if (!hasFile(e)) return;
         e.preventDefault(); // or the browser would open the file instead of the editor
@@ -159,7 +156,7 @@
         const home = card ? choiceMap.get(card.dataset.card!) : undefined, row = home?.row ?? app.rows[Number(section?.dataset.placeRow)];
         const item = home?.choice as Choice | undefined ?? row;
         const at = card ?? section?.querySelector('.row-header') ?? section;
-        landing = item && at && !row.isEditModeOn ? { item, row, rect: at.getBoundingClientRect(), label: card ? t('Picture of this card') : t('Picture of this row') } : undefined;
+        landing = item && at ? { item, row, rect: at.getBoundingClientRect(), label: card ? t('Picture of this card') : t('Picture of this row') } : undefined;
     }
     async function receive(e: DragEvent) {
         if (!hasFile(e)) return;
@@ -172,11 +169,11 @@
     /** A copied picture: into the open frame, the card or the row whose window is open, else what is under the mouse. */
     function paste(e: ClipboardEvent) {
         const file = [...e.clipboardData?.files ?? []].find((x) => x.type.startsWith('image/'));
-        if (!file || !lab('picture-drop') || e.clipboardData?.getData('text/plain') || document.querySelector('.mdc-dialog--open')) return;
+        if (!file || e.clipboardData?.getData('text/plain') || document.querySelector('.mdc-dialog--open')) return;
         const { open } = cardEdit, el = document.elementFromPoint(pointer.x, pointer.y);
         const card = el?.closest<HTMLElement>('[data-place-row] [data-card]'), home = card ? choiceMap.get(card.dataset.card!) : undefined;
         const row = home?.row ?? app.rows[Number(el?.closest<HTMLElement>('[data-place-row]')?.dataset.placeRow ?? -1)];
-        const to = frame ?? (open ? { item: open.choice, row: open.row } : rowEdit.open ? { item: rowEdit.open.row, row: rowEdit.open.row } : row && !row.isEditModeOn ? { item: home?.choice as Choice | undefined ?? row, row } : undefined);
+        const to = frame ?? (open ? { item: open.choice, row: open.row } : rowEdit.open ? { item: rowEdit.open.row, row: rowEdit.open.row } : row ? { item: home?.choice as Choice | undefined ?? row, row } : undefined);
         e.preventDefault();
         e.stopPropagation();
         if (!to) {
@@ -203,7 +200,7 @@
         delete (to.item as { imageLink?: string }).imageLink;
         if (!frame && isRow(to.item) && to.item.title === '' && app.editorReadableIds) bareHeading(to.item);
         joinSteps(from.step);
-        if (!lab('picture-frame') || file.type === 'image/gif') return frame = undefined;
+        if (file.type === 'image/gif') return frame = undefined;
         await tick();
         const img = pictureOf(to.item);
         await img?.decode().catch(() => {});

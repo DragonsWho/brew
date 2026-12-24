@@ -1,12 +1,11 @@
-<!-- The everyday settings of a row, beside its title; the rest is one button away (EditRow.svelte). -->
+<!-- The everyday settings of a row, beside its title; the rest is one button away (AllSettings.svelte). -->
 <SidePanel {at} {by} label="Row settings" title={rowName(row)} {onclose}
-    tools={[isShort() ? { name: 'All settings', act: openAll } : { name: 'Requirements', act: needs, isOn: row.requireds.length > 0 }, { name: 'Copy', act: copy }, { name: 'Delete', act: drop }]}>
+    tools={[{ name: 'All settings', act: openAll }, { name: 'Copy', act: copy }, { name: 'Delete', act: drop }]}>
     {#if !row.isButtonRow}
         <section>
             {#if !row.title || !row.titleText}<div class="line first">{#if !row.title}<button onclick={() => writeIn('title')}>+ Title</button>{/if}{#if !row.titleText}<button onclick={() => writeIn('text')}>+ Text</button>{/if}</div>{/if}
             <PictureButtons item={row} {row} {onclose} />
             {#if row.image}<PicturePlace kind="row" template={row.template} onpick={(template) => row.template = template} />{/if}
-            {#if !isShort() && lab('scenes')}<div class="line"><button title="Layers behind the row that change with the choices" onclick={() => { const open = { row }; onclose(); sceneEdit.open = open; }}>{row.scene ? 'Scene behind the row: change' : '+ Scene behind the row'}</button></div>{/if}
         </section>
     {/if}
     <section>
@@ -24,20 +23,18 @@
         </div>
         {#if row.allowedChoices === 1}<small>Another card takes the place of the first.</small>{/if}
     </section>
-    {#if isShort()}
+    <section>
+        <h4>Shown only when</h4>
+        {#each row.requireds as one (one)}<button class="item" onclick={needs}><span>{reqSentence(one)}</span></button>{/each}
+        <button class="item add" onclick={needs}><svg class="sign" viewBox="0 0 24 24" aria-hidden="true"><path d={KEY}/></svg>{row.requireds.length ? 'Change' : '+ Requirement'}</button>
+    </section>
+    {#if !row.isButtonRow}
         <section>
-            <h4>Shown only when</h4>
-            {#each row.requireds as one (one)}<button class="item" onclick={needs}><span>{reqSentence(one)}</span></button>{/each}
-            <button class="item add" onclick={needs}><svg class="sign" viewBox="0 0 24 24" aria-hidden="true"><path d={KEY}/></svg>{row.requireds.length ? 'Change' : '+ Requirement'}</button>
+            <h4>Dialogue</h4>
+            <button class="item add" title="A conversation under the heading; its answers can take cards" onclick={() => { const it = row; onclose(); talk.open = it; }}>{row.talk ? 'Change' : '+ Dialogue under the heading'}</button>
         </section>
-        {#if lab('living-text') && !row.isButtonRow}
-            <section>
-                <h4>Dialogue</h4>
-                <button class="item add" title="A conversation under the heading; its answers can take cards" onclick={() => { const it = row; onclose(); talk.open = it; }}>{row.talk ? 'Change' : '+ Dialogue under the heading'}</button>
-            </section>
-        {/if}
     {/if}
-    {#if lab('loose-cards') && !row.isResultRow && !row.isGroupRow}
+    {#if !row.isResultRow && !row.isGroupRow}
         <section>
             <h4>Anywhere on the row</h4>
             <div class="line">
@@ -60,7 +57,6 @@
             {#if kind === 'button'}<option value="button">A button</option>{/if}
         </select>
     </section>
-    {#if !isShort()}<section><button class="all" onclick={openAll}>All settings</button></section>{/if}
 </SidePanel>
 
 <script lang="ts">
@@ -69,17 +65,14 @@
     import type { Row } from '$core/store/types';
     import { rowName } from '$lib/store/editor/labels';
     import { shelveRow } from './shelf-out';
-    import { cloneRow, deleteRow } from '$lib/store/editor/rows';
-    import { lab } from './flags.svelte';
+    import { deleteRow } from '$lib/store/editor/rows';
     import { addPicture, letLoose, putBack } from './loose.svelte';
     import PictureButtons from './PictureButtons.svelte';
     import PicturePlace from './PicturePlace.svelte';
-    import { showPlacement } from './placement-motion';
     import { openForm } from './price.svelte';
     import { rule } from './rule.svelte';
     import { KEY } from './icons';
     import { reqSentence } from './req-sentence';
-    import { isShort, sceneEdit } from './scene.svelte';
     import { talk } from './writing.svelte';
     import SidePanel from './SidePanel.svelte';
 
@@ -98,11 +91,9 @@
         openForm(it);
     }
     function copy() {
-        const it = row, at = app.rows.indexOf(it);
+        const it = row;
         onclose();
-        if (lab('shelf')) return shelveRow(it);
-        cloneRow(it, at);
-        showPlacement(at + 1);
+        return shelveRow(it);
     }
     function drop() {
         const it = row;

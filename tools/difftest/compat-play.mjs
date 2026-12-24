@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright-core';
 import * as P from './page.mjs';
-import * as C from './creator-page.mjs';
+import { openPublished } from './brew-page.mjs';
 import { ROOT, WORK, BASE, MIME, CHROME, CHROME_ARGS, args, play, firstDiff, runSuite, finishSuite } from './lib.mjs';
 
 const GAME = 'https://game.test/g/';
@@ -30,13 +30,8 @@ async function enter(page, game) {
     const ok = file.startsWith(game.dir) && fs.existsSync(file) && fs.statSync(file).isFile();
     return r.fulfill({ status: ok ? 200 : 404, headers: { 'access-control-allow-origin': '*' }, contentType: MIME[path.extname(file)] || 'application/octet-stream', body: ok ? fs.readFileSync(file) : '' });
   });
-  await page.addInitScript(() => { try { localStorage.setItem('cafeicc-lab', '{"open-from-cafe":true}'); } catch { /* sandbox */ } });
-  await page.goto(BASE + 'index.html?lab', { waitUntil: 'domcontentloaded', timeout: 30000 });
-  await page.getByRole('button', { name: /open cyoa creator/i }).click({ timeout: 30000 });
-  await page.waitForSelector('.mdc-drawer, .mdc-top-app-bar');
-  await page.evaluate(C.clickNth, ['.mdc-drawer .mdc-deprecated-list-item:has(.mdi-content-save), .mdc-top-app-bar button:has(.mdi-content-save)', 0]);
-  await page.locator('.lab-ofc input').fill(GAME);
-  await page.locator('.lab-ofc-row button').click();
+  await page.goto(BASE + 'index.html', { waitUntil: 'domcontentloaded', timeout: 30000 });
+  await openPublished(page, GAME);
   const button = page.getByRole('button', { name: /play on its own engine/i });
   await button.waitFor({ timeout: 60000 });
   const popup = page.context().waitForEvent('page');

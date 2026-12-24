@@ -5,7 +5,7 @@ import type { Choice, PointType, Row, Score } from '$core/store/types';
 import type { CardList } from '$lib/store/editor/deeds';
 import type { Thing } from '$lib/store/editor/shelf.svelte';
 import type { Stamp } from '$lib/store/editor/stamps';
-import { lab } from './flags.svelte';
+import { isStudio } from './studio';
 
 type Open = { score: Score; choice: Choice; at: HTMLElement };
 /** The condition of a case of a price while it is chosen on the page (RuleEditor.svelte); `score`: a case that is there already. */
@@ -34,10 +34,10 @@ export const pointEdit = $state<{ open: { point: PointType; at: DOMRect; isNew?:
 
 /** The settings of a row (RowPanel.svelte) and of a card (CardPanel.svelte), beside their tools. */
 export const rowEdit = $state<{ open: { row: Row; at: HTMLElement; /** Where it was asked for, from the corner of `at`. */ by?: { x: number; y: number } } | undefined }>({ open: undefined });
-/** All settings of a row or a card, at the side of the page (FormDrawer.svelte). */
+/** All settings of a row or a card, at the side of the page (AllSettings.svelte). */
 export const form = $state<{ open: { row: Row; choice?: Choice } | undefined }>({ open: undefined });
 export function openForm(row: Row, choice?: Choice) {
-    if (lab('page-tools')) form.open = { row, choice };
+    if (isStudio) form.open = { row, choice };
     else (choice ?? row).isEditModeOn = true;
 }
 /** Cards for another card to take or drop, clicked on the page (PickCards.svelte). */

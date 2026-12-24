@@ -1,4 +1,4 @@
-<DesignDialog {open} {onclose} title="Addon Image Design" kind="addonImage" bind:styling {data} flag="privateAddonImageIsOn" defaults={addonImageStyling} own={{ useAddonImage: true }} disabled={false}>
+<DesignDialog {open} {onclose} title="Addon Image Design" bind:styling {data} flag="privateAddonImageIsOn" defaults={addonImageStyling} own={{ useAddonImage: true }} disabled={false}>
     {#if typeof data === 'undefined'}
         <div class="col-12 pb-3">
             <Toggle of={styling} key="useAddonImage" switch>Use a Seperate Design?</Toggle>

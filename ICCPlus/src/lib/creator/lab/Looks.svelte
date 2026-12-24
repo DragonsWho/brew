@@ -1,10 +1,10 @@
 <!-- Ready looks as small pages; a click puts one on. -->
 <div class="moods" role="group" aria-label="Mood">
-    {#each ['All', 'Light', 'Dark', 'Vivid'] as name (name)}<button aria-pressed={mood === name} onclick={() => mood = name}>{t(name)}</button>{/each}
+    {#each ['Mix', 'Light', 'Dark', 'Vivid'] as name (name)}<button aria-pressed={mood === name} onclick={() => mood = name}>{t(name)}</button>{/each}
 </div>
 <div class="looks">
-    {#if blank && mood === 'All'}<button class="look none" onclick={blank}>Blank</button>{/if}
-    {#each LOOKS.filter((look) => mood === 'All' || look.mood === mood) as look (look.name)}
+    {#if blank && mood === 'Mix'}<button class="look none" onclick={blank}>Blank</button>{/if}
+    {#each shown as look (look.name)}
         {@const { head, card, taken, bar, fonts: [titleFont, textFont] } = look}
         {@const frame = (color: string) => `border:${Math.min(card.width ?? 1, 2)}px ${card.style ?? 'solid'} ${color}; border-radius:${Math.min(look.radius, 12)}px; text-align:${look.align ?? 'center'}`}
         <button class="look" aria-label={t(look.name)} aria-pressed={current === look.name} draggable={!blank} ondragstart={(e) => e.dataTransfer?.setData(LOOK, look.name)} onclick={() => onpick(look)}>
@@ -31,13 +31,13 @@
 
 <script lang="ts">
     import { t } from '$lib/store/editor/words.svelte';
-    import { onMount } from 'svelte';
     import { loadFont } from '$lib/store/editor/fonts';
-    import { LOOKS, type Look } from './looks';
+    import { LOOKS, MIX, type Look } from './looks';
 
     let { onpick, current, blank }: { onpick: (look: Look) => void; current?: string; /** A tile for no look. */ blank?: () => void } = $props();
-    let mood = $state('All');
-    onMount(() => { for (const name of new Set(LOOKS.flatMap((look) => look.fonts))) loadFont(name); });
+    let mood = $state('Mix');
+    const shown = $derived(mood === 'Mix' ? MIX : LOOKS.filter((look) => look.mood === mood));
+    $effect(() => { for (const name of new Set(shown.flatMap((look) => look.fonts))) loadFont(name); });
 </script>
 
 <style>

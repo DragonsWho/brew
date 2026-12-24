@@ -3,7 +3,6 @@
     import { onMount } from 'svelte';
     import { app } from '$core/store/state/app.svelte';
     import type { Choice, Row } from '$core/store/types';
-    import { lab } from './flags.svelte';
     import { isTouch } from './phone.svelte';
     import { finishPlacement, showPlacement } from './placement-motion';
     import { addChoice, moveChoice, moveRow } from '$lib/store/editor/rows';
@@ -21,7 +20,7 @@
         /** It can also be dropped on the middle of a card, but this one. */
         ontoCard?: (card: Choice, x: number, y: number) => void; skip?: string;
     } = $props();
-    const isCalm = lab('calm-places') && !isTouch();
+    const isCalm = !isTouch();
     const WORDS = 84; // half of a label
     const source = $derived(moving?.index === undefined ? undefined : app.rows[moving.row]?.objects[moving.index]);
     let lifted = $state<HTMLDivElement>();
@@ -36,7 +35,7 @@
     let hovered = $state('');
     let available = $state(false);
     const unchanged = (s: Slot) => moving && moving.row === s.row && s.index === (moving.index ?? moving.row);
-    const nameOf = (el?: HTMLElement) => el?.dataset.placeChoice ?? el?.dataset.card;
+    const nameOf = (el?: HTMLElement) => el?.dataset.card;
     const key = (s: Slot) => s.onto ? 'onto ' + s.onto.id : [s.row, s.index, nameOf(s.before), nameOf(s.after)].join('/');
     function hit(x:number, y:number) {
         return [...spots, ...slots].find(({ box }) => x >= box.left && x < box.right && y >= box.top && y < box.bottom);
@@ -113,12 +112,12 @@
                     box:new DOMRect(area.left, top, area.width, height), x:area.width / 2, y:height / 2 });
                 continue;
             }
-            // Open for editing: the forms. Otherwise the cards as the player sees them; some may be hidden, so each knows its place.
-            const cards = Array.from(section.querySelectorAll<HTMLElement>(data.isEditModeOn ? '[data-place-choice]' : '[data-card]'), el => ({
+            // The cards as the player sees them; some may be hidden, so each knows its place.
+            const cards = Array.from(section.querySelectorAll<HTMLElement>('[data-card]'), el => ({
                 el, rect: el.getBoundingClientRect(),
-                at: data.isEditModeOn ? Number(el.dataset.placeChoice) : data.objects.findIndex((choice) => choice.id === el.dataset.card),
+                at: data.objects.findIndex((choice) => choice.id === el.dataset.card),
             })).filter(({ rect, at }) => rect.height && at >= 0);
-            if (ontoCard && !data.isEditModeOn) for (const { rect, at } of cards) {
+            if (ontoCard) for (const { rect, at } of cards) {
                 const onto = data.objects[at], top = Math.max(0, rect.top), high = Math.min(bottom, rect.bottom) - top;
                 if (high < 40 || onto.id === skip) continue;
                 middles.push({ row, index: at, onto, label: t('Requirement of this card'), ...(isTouch() ? { box: new DOMRect(rect.right - 54, top, 50, high), x: 25, y: high / 2 } : { box: new DOMRect(rect.left + rect.width * .27, top + high * .25, rect.width * .46, high * .5), x: rect.width * .23, y: high * .25 }) });
@@ -129,9 +128,8 @@
                 end = start + 1;
                 while (end < cards.length && Math.abs(cards[end].rect.top - first.top) < 1) end++;
                 // On the page the whole row takes the card: its heading above the first line, the room below the last.
-                const isWhole = !data.isEditModeOn;
-                const top = Math.max(0, isWhole && !start ? area.top : first.top);
-                const base = Math.min(bottom, isWhole && end === cards.length ? area.bottom : first.bottom);
+                const top = Math.max(0, !start ? area.top : first.top);
+                const base = Math.min(bottom, end === cards.length ? area.bottom : first.bottom);
                 const shown = Math.max(0, first.top - top), tall = Math.min(bottom, first.bottom) - Math.max(top, first.top); // the cards in that box
                 if (base <= top) continue;
                 const vertical = end === start + 1 && first.width > area.width * .9;
@@ -242,7 +240,7 @@
             const { id } = row.objects[slot.index];
             // On the page itself the next thing is its title.
             showPlacement(slot.row, slot.index, pickup).then(() => {
-                if (!row.isEditModeOn) document.querySelector(`[data-card="${CSS.escape(id)}"] h3 > .in-place`)?.dispatchEvent(new Event('write'));
+                document.querySelector(`[data-card="${CSS.escape(id)}"] h3 > .in-place`)?.dispatchEvent(new Event('write'));
             });
         }
     }
@@ -351,15 +349,10 @@
         @keyframes appear { from { opacity:0; scale:.94; } }
         .lifted { animation:pickup .18s ease-out; }
         @keyframes pickup { from { opacity:.4; transform:translate(-50%,-85%) scale(.82); } }
-        :global([data-place-choice] > .container-fluid) { transition:translate .16s ease-out; }
         :global(.studio-main [data-card][data-nudge]) { transition:translate .16s ease-out; }
         :global([data-card][data-nudge=left]) { translate:-8px 0; }
         :global([data-card][data-nudge=right]) { translate:8px 0; }
         :global([data-card][data-nudge=up]) { translate:0 -8px; }
         :global([data-card][data-nudge=down]) { translate:0 8px; }
-        :global([data-place-choice][data-nudge=left] > .container-fluid) { translate:-12px 0; }
-        :global([data-place-choice][data-nudge=right] > .container-fluid) { translate:12px 0; }
-        :global([data-place-choice][data-nudge=up] > .container-fluid) { translate:0 -10px; }
-        :global([data-place-choice][data-nudge=down] > .container-fluid) { translate:0 10px; }
     }
 </style>

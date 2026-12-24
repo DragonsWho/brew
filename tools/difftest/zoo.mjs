@@ -15,6 +15,7 @@ import { chromium } from 'playwright-core';
 import * as P from './page.mjs';
 import { BASE, CHROME, CHROME_ARGS, ROOT, WORK, args, openPage, resolveBuild } from './lib.mjs';
 import { zooGame } from './zoo-game.mjs';
+import { saveWindow } from './brew-page.mjs';
 
 const o = args(process.argv.slice(2)), { game, plan } = zooGame();
 if (o.keep) { fs.writeFileSync(o.keep, JSON.stringify(game)); process.exit(); }
@@ -92,15 +93,15 @@ async function walk(browser, dir, bytes, isOurs) {
   return { out, wrong, looks };
 }
 
-/** As an author does it: Open project, Download JSON. */
+/** As an author does it: Open project, Save the project file. */
 async function saveInEditor(dir) {
   const { ctx, page } = await openPage(browser, dir, bytes, 1, P.seedRandom);
   await page.goto(BASE + 'index.html');
   await page.getByRole('button', { name: /Open project/ }).click();
   await page.locator('input[type=file]').first().setInputFiles({ name: 'project.json', mimeType: 'application/json', buffer: bytes });
   await page.waitForFunction((n) => window.debugApp?.rows.length === n, game.rows.length);
-  await page.getByRole('button', { name: 'Menu', exact: true }).hover();
-  const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download JSON' }).click()]);
+  const save = await saveWindow(page);
+  const [file] = await Promise.all([page.waitForEvent('download'), save.getByRole('button', { name: 'Save the project file' }).click()]);
   const text = fs.readFileSync(await file.path());
   await ctx.close();
   return text;

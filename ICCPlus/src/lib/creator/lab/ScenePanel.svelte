@@ -1,7 +1,7 @@
 <!-- The scene of a card or a row in a panel of its own: layers, their pictures and when each of them is there, how they come. -->
 <!-- While a condition is chosen on the page the panel keeps its place, or the page would jump. -->
 <div class:aside={!!rule.data} inert={!!rule.data}>
-<SideDrawer title="Scene: {choice ? choiceName(choice) : rowName(row)}" label="Scene" width={384} about={() => (choice ? stageOf({ row, choice })?.closest('[data-card]') ?? document.querySelector(`[data-place-row] [data-card="${CSS.escape(choice.id)}"]`) : stageOf({ row }))} {onclose}>
+<SideDrawer title="Scene: {choice ? choiceName(choice) : rowName(row)}" label="Scene" about={() => (choice ? stageOf({ row, choice })?.closest('[data-card]') ?? document.querySelector(`[data-place-row] [data-card="${CSS.escape(choice.id)}"]`) : stageOf({ row }))} {onclose}>
     <div class="scene-panel">
         <div class="line">
             <label class="file">+ Background<input type="file" accept="image/*" multiple onchange={(e) => add(e, 'background')} /></label>

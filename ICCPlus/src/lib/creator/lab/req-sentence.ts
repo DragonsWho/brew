@@ -1,4 +1,4 @@
-// Lab 'req-sentence': one plain sentence per requirement, read from the same fields the engine
+// One plain sentence per requirement, read from the same fields the engine
 // checks (core/store/engine/requirements.ts checkReq). Display only; never writes the requirement.
 import { choiceMap, pointTypeMap, groupMap, rowMap, wordMap, globalReqMap } from '$core/store/state/app.svelte';
 import { many, t } from '$lib/store/editor/words.svelte';

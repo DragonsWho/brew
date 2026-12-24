@@ -1,4 +1,4 @@
-<DesignDialog {open} {onclose} title="Choice Design" kind="choiceDesign" bind:styling {data} flag="privateObjectIsOn" defaults={objectStyling}>
+<DesignDialog {open} {onclose} title="Choice Design" bind:styling {data} flag="privateObjectIsOn" defaults={objectStyling}>
     {#snippet children(pickImage)}
         <div class="col-12 pb-3">
             <Toggle of={styling} key="objectHeight">If this is checked then every choice in a row will have identical height.</Toggle>

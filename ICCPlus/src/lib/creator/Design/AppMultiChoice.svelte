@@ -1,4 +1,4 @@
-<DesignDialog {open} {onclose} title="Multi Choice" kind="multiChoice" bind:styling {data} flag="privateMultiChoiceIsOn" defaults={multiChoiceStyling}>
+<DesignDialog {open} {onclose} title="Multi Choice" bind:styling {data} flag="privateMultiChoiceIsOn" defaults={multiChoiceStyling}>
     <div class="row">
         <div class="col-12 px-3 text-center">Tier number</div>
         <div class="col-sm-6 col-12 gy-2">

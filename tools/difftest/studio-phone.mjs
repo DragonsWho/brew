@@ -54,8 +54,13 @@ export async function onPhone(browser, base) {
     page.on('dialog', (dialog) => dialog.accept());
     await page.reload();
 
-    // The first tap on the pencil opens the settings.
-    await tools.getByRole('button', { name: 'Edit card' }).tap();
+    // A long press opens the settings; there are no tools on a card before that.
+    const hold = (el) => el.evaluate((it) => {
+        const { left, top } = it.getBoundingClientRect();
+        it.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: left + 12, clientY: top + 12 }));
+    });
+    assert.equal(await tools.evaluate((el) => getComputedStyle(el).opacity), '0');
+    await hold(card);
     const panel = page.getByRole('dialog', { name: 'Card settings' });
     await isSheet(panel);
     const prices = () => card.locator('.price p').count(), before = await prices();
@@ -103,14 +108,14 @@ export async function onPhone(browser, base) {
     await page.evaluate(() => { window.debugApp.editorReadableIds = false; window.debugApp.rows[0].objects[0].title = ''; });
     const faint = title.and(page.locator('.ghost'));
     assert.equal(await faint.count(), 0);
-    await tools.getByRole('button', { name: 'Edit card' }).tap();
+    await hold(card);
     await isSheet(panel);
     await faint.tap();
     await page.locator('[data-card] [contenteditable=true]').waitFor();
     await page.keyboard.type('Named');
     await page.waitForTimeout(400); // the wait for a second tap is over
     await page.keyboard.press('Escape');
-    assert.deepEqual(await page.evaluate(() => { const { title, isActive } = window.debugApp.rows[0].objects[0]; return [title, !!isActive]; }), ['Named', false]);
+    assert.deepEqual(await page.evaluate(() => { const { title, isActive } = window.debugApp.rows[0].objects[0]; return [title.replace(/<[^>]*>/g, ''), !!isActive]; }), ['Named', false]);
     assert.equal(await panel.count(), 0);
 
     // Both kinds of points are whole on the bar.
@@ -118,9 +123,10 @@ export async function onPhone(browser, base) {
     assert.ok(bar[0] <= bar[1], `the points are cut: ${bar}`);
 
     // A game of one's own, another one over it, and after a reload the last is one tap away.
-    const home = async () => { await page.getByRole('button', { name: 'Menu', exact: true }).tap(); await page.getByRole('button', { name: /Home/ }).tap(); };
+    const home = async () => { await page.getByRole('button', { name: 'Menu', exact: true }).tap(); await page.getByRole('button', { name: 'CYOA Brew' }).tap(); };
     const begin = async (name) => {
         await page.getByRole('button', { name: /New project/ }).tap();
+        await button('Dark').tap();
         await button('Graphite').tap();
         await page.waitForFunction(() => window.debugApp.rows.length === 1);
         await page.locator('[aria-label="Heading title"]').dblclick();

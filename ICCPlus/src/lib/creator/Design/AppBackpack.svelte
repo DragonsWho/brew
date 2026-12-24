@@ -1,4 +1,4 @@
-<DesignDialog {open} {onclose} title="Backpack" kind="backpack" bind:styling>
+<DesignDialog {open} {onclose} title="Backpack" bind:styling>
     {#snippet children(pickImage)}
         <div class="col-12 pb-3">
             <Toggle of={styling} key="useBackpackDesign" switch>Use a Seperate Design?</Toggle>

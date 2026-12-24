@@ -6,7 +6,7 @@
     <div class="over" style:left={over.rect.x + 'px'} style:top={over.rect.y + 'px'} style:width={over.rect.width + 'px'} style:height={over.rect.height + 'px'}><span>{t(NAME[over.part])}</span></div>
 {/if}
 
-<aside bind:this={node} class="paint" class:left={isLeft()} class:top={panelSide() === 'top'} style:--width="{widthOf(330)}px" aria-label="Paint">
+<aside bind:this={node} class="paint" class:left={panelSide() === 'left'} class:top={panelSide() === 'top'} style:--width="{WIDTH}px" aria-label="Paint">
     <header>
         {#if part}
             <button aria-label="Back to the palette" title="Look of the game" onclick={() => at = undefined}>←</button>
@@ -15,11 +15,11 @@
             <button aria-label="Back to the palette" title="Look of the game" onclick={() => room = 'palette'}>←</button>
             <b>{room === 'looks' ? 'Ready looks' : room === 'agent' ? 'Ask your AI' : room === 'frames' ? 'Frames and effects' : 'Every detail'}</b>
         {:else}
-            {#if hasBack()}<button aria-label="Back to the menu" onclick={() => { paint.on = false; shell.isMenu = true; }}>←</button>{/if}
+            <button aria-label="Back to the menu" onclick={() => { paint.on = false; shell.isMenu = true; }}>←</button>
             <b>Look of the game</b>
         {/if}
-        {#if !lab('top-bar')}<button class="undo" class:twice={isOwn() && bar.tools.includes('undo')} disabled={!history.canUndo} title="Undo (Ctrl+Z)" aria-label="Undo" onclick={undo}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6L4 11L9 16M4 11H14a6 6 0 0 1 0 12" transform="translate(0 -3)"/></svg></button>
-        <button class="undo" class:twice={isOwn() && bar.tools.includes('redo')} disabled={!history.canRedo} title="Redo (Ctrl+Shift+Z)" aria-label="Redo" onclick={redo}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6L20 11L15 16M20 11H10a6 6 0 0 0 0 12" transform="translate(0 -3)"/></svg></button>{/if}
+        <button class="undo" class:twice={bar.tools.includes('undo')} disabled={!history.canUndo} title="Undo (Ctrl+Z)" aria-label="Undo" onclick={undo}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6L4 11L9 16M4 11H14a6 6 0 0 1 0 12" transform="translate(0 -3)"/></svg></button>
+        <button class="undo" class:twice={bar.tools.includes('redo')} disabled={!history.canRedo} title="Redo (Ctrl+Shift+Z)" aria-label="Redo" onclick={redo}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6L20 11L15 16M20 11H10a6 6 0 0 0 0 12" transform="translate(0 -3)"/></svg></button>
         <PanelSide />
         <button class="done" onclick={() => paint.on = false}>Done</button>
     </header>
@@ -89,10 +89,8 @@
                 <p>{others.length === 1 ? 'One place has a look' : `${others.length} places have looks`} of their own and stay as they are. <button onclick={() => dropOwn(others, fields)}>Make them the same</button></p>
             {/if}
             {#if framed}<button class="all" onclick={() => { at = undefined; room = 'frames'; }}>Frame: {(app.editorSkin as Skin).name}</button>{/if}
-            {#if lab('design-fields')}
-                {#if isWhole}<div class="whole-part">{#key `${part}${look}${scope}`}<Fields of={design} fields={DETAIL.filter(({ group }) => DETAIL_OF[look && part !== 'image' ? look : part!].includes(group))} write={set} isAllOpen />{/key}</div>{/if}
-                <button class="all" aria-expanded={isWhole} onclick={() => isWhole = !isWhole}>{isWhole ? 'Fewer settings' : 'All settings'}</button>
-            {:else}<button class="all" onclick={() => dialog = part}>All settings</button>{/if}
+            {#if isWhole}<div class="whole-part">{#key `${part}${look}${scope}`}<Fields of={design} fields={DETAIL.filter(({ group }) => DETAIL_OF[look && part !== 'image' ? look : part!].includes(group))} write={set} isAllOpen />{/key}</div>{/if}
+            <button class="all" aria-expanded={isWhole} onclick={() => isWhole = !isWhole}>{isWhole ? 'Fewer settings' : 'All settings'}</button>
         {:else}
             {#if app.rows.some((row) => row.isPrivateStyling || row.objects.some((choice) => choice.isPrivateStyling)) && history.canUndo}
                 <p class="own">Some rows or cards keep a look of their own. <button onclick={() => dropOwn(app.rows.flatMap((row) => [row, ...row.objects]).filter((item) => item.isPrivateStyling))}>Repaint them too</button></p>
@@ -106,14 +104,8 @@
                 <AskAgent />
             {:else if room === 'details'}
                 <p class="lead">Most is one click away on the page itself. Here is all of it, for the whole game.</p>
-                {#if lab('design-fields')}
-                    <input class="find" type="search" placeholder="Find a setting…" aria-label="Find a setting" bind:value={query} />
-                    <Fields of={app.styling} fields={DETAIL} {query} isFolded />
-                {:else}<div class="details">
-                    {#each DETAILS as [name, what, all, picture] (name)}
-                        <span class="detail"><button onclick={() => whole = all}>{t(name)}<small>{t(what)}</small></button>{#if picture}<button onclick={() => whole = picture}>Pictures</button>{/if}</span>
-                    {/each}
-                </div>{/if}
+                <input class="find" type="search" placeholder="Find a setting…" aria-label="Find a setting" bind:value={query} />
+                <Fields of={app.styling} fields={DETAIL} {query} isFolded />
                 <h4>Take the look with you</h4>
                 <div class="doors">
                     <button onclick={() => exportDesignFile(app.styling)}>Save to a file</button>
@@ -125,7 +117,7 @@
                     <button onclick={() => room = 'looks'}>Ready looks</button>
                     <button onclick={() => room = 'frames'}>Frames and effects</button>
                     <button onclick={() => room = 'agent'}>Ask your AI</button>
-                    {#if lab('design-in-paint')}<button onclick={() => room = 'details'}>Every detail</button>{/if}
+                    <button onclick={() => room = 'details'}>Every detail</button>
                 </div>
             {/if}
         {/if}
@@ -134,17 +126,10 @@
 {#if picture && at}
     <ImageUpload open={true} onclose={() => picture = ''} imgObject={styleFor(picture, scope, at)} imgProp={picture} canHaveURL={true} />
 {/if}
-{#if whole}
-    {@const Whole = whole}
-    <Whole open={true} onclose={() => whole = undefined} />
-{/if}
-{#if Dialog && at}
-    <Dialog open={true} onclose={() => dialog = undefined} data={scope === 'one' ? at.choice : scope === 'row' ? at.row : undefined} />
-{/if}
 
 <script lang="ts">
     import { t } from '$lib/store/editor/words.svelte';
-    import { tick, type Component } from 'svelte';
+    import { tick } from 'svelte';
     import ImageUpload from '$core/store/ImageUpload.svelte';
     import { app, choiceMap } from '$core/store/state/app.svelte';
     import { checkRequirements } from '$core/store/engine/requirements';
@@ -153,26 +138,13 @@
     import { history, redo, undo } from '$lib/store/editor/history.svelte';
     import { dropOwn, exceptions, paintOver, scopeOf, styleFor, type Place, type Scope, type Values } from '$lib/store/editor/paint.svelte';
     import { textFonts } from '$lib/store/editor/state.svelte';
-    import { bar, isOwn } from './bar.svelte';
+    import { bar } from './bar.svelte';
     import PanelSide from './PanelSide.svelte';
-    import { hasBack, isLeft, panelSide, roomFor, shell, widthOf } from './shell.svelte';
-    import AppBackground from '../Design/AppBackground.svelte';
-    import AppChoiceDesign from '../Design/AppChoiceDesign.svelte';
-    import AppChoiceImage from '../Design/AppChoiceImage.svelte';
-    import AppFilter from '../Design/AppFilter.svelte';
-    import AppPointbar from '../Design/AppPointbar.svelte';
-    import AppAddonDesign from '../Design/AppAddonDesign.svelte';
-    import AppAddonImage from '../Design/AppAddonImage.svelte';
-    import AppBackpack from '../Design/AppBackpack.svelte';
-    import AppMultiChoice from '../Design/AppMultiChoice.svelte';
-    import AppRowDesign from '../Design/AppRowDesign.svelte';
-    import AppRowImage from '../Design/AppRowImage.svelte';
-    import AppText from '../Design/AppText.svelte';
+    import { panelSide, roomFor, shell, WIDTH } from './shell.svelte';
     import { exportDesignFile, importDesignFile } from '../design-io';
     import type { Item } from './fields';
     import Fields from './Fields.svelte';
     import { DETAIL, DETAIL_OF } from './look-fields';
-    import { isNext, lab } from './flags.svelte';
     import { FONTS, useFonts } from '$lib/store/editor/fonts';
     import { huesOf, recipe } from '$lib/store/editor/palette';
     import { isPicture, LOOKS, styleOf, type Look } from './looks';
@@ -191,10 +163,6 @@
     type Control = { kind: 'color' | 'font' | 'align' | 'fit' | 'range' | 'switch'; field: string; label: string; on?: string; with?: Values; behind?: string; min?: number; max?: number; unit?: string; show?: (value: unknown) => number; values?: (n: number) => Values };
     const NAME: Record<Part, string> = { page: 'Page', head: 'Row heading', rowTitle: 'Row title', rowText: 'Row text', rowImage: 'Row picture', card: 'Card', title: 'Card title', text: 'Card text', price: 'Price', image: 'Card picture', addonTitle: 'Addon title', addonText: 'Addon text', bar: 'Point bar' };
     const TEXT: Partial<Record<Part, [field: string, looks: string]>> = { rowTitle: ['rowTitle', ''], rowText: ['rowText', ''], title: ['objectTitle', 'CTitle'], text: ['objectText', 'CText'], price: ['scoreText', 'SText'], addonTitle: ['addonTitle', 'ATitle'], addonText: ['addonText', 'AText'] };
-    const DIALOG: Record<Part, Component<any>> = { page: AppBackground, head: AppRowDesign, rowTitle: AppText, rowText: AppText, rowImage: AppRowImage, card: AppChoiceDesign, title: AppText, text: AppText, price: AppText, image: AppChoiceImage, addonTitle: AppText, addonText: AppText, bar: AppPointbar };
-
-    const DETAILS: [string, string, Component<any>, Component<any>?][] = [['Cards', 'Spacing, border, shadow, gradient', AppChoiceDesign, AppChoiceImage], ['Rows', 'Spacing, border, shadow, gradient', AppRowDesign, AppRowImage], ['Addons', 'The small parts inside a card', AppAddonDesign, AppAddonImage],
-        ['Texts', 'Every font, size and color', AppText], ['Backdrops', 'Behind the page, rows and cards', AppBackground], ['Taken and locked', 'What changes on such cards', AppFilter], ['Point bar', '', AppPointbar], ['Counter', '– and + of cards taken several times', AppMultiChoice], ['Backpack', '', AppBackpack]];
 
     let node: HTMLElement;
     let at = $state<At>();
@@ -203,17 +171,14 @@
     let pulse = $state(0);
     let over = $state<{ part: Part; rect: DOMRect }>();
     let room = $state<'palette' | 'looks' | 'frames' | 'agent' | 'details'>('palette');
-    let whole = $state.raw<Component<any>>(); // an old dialog, for the whole game
     let picture = $state('');
     let picking = $state(''); // the field whose color is being chosen
     let isWhole = $state(false), query = $state('');
     /** The design in force for what was clicked, field by field. */
     const design = new Proxy({} as Item, { get: (_, field) => typeof field === 'string' ? read(field) : undefined });
     const hues = $derived(huesOf(recipe()));
-    let dialog = $state<Part>();
     const part = $derived(at?.part);
     const worn = $derived(LOOKS.find((x) => x.page === app.styling.backgroundColor && x.card.bg === app.styling.objectBgColor && x.taken.bg === app.styling.selFilterBgColor && x.fonts[0] === app.styling.objectTitle)?.name);
-    const Dialog = $derived(dialog && (look && dialog !== 'image' ? AppFilter : DIALOG[dialog]));
 
     const isCard = $derived(!!at?.choice);
     const states = $derived(isCard && part !== 'image');
@@ -248,10 +213,10 @@
         if (part === 'card') return [color('objectBgColor', 'Fill', { on: 'objectBgColorIsOn', with: { objectGradientIsOn: false } }), ...border('object'), corners('object'),
             range('objectDropShadowBlur', 'Shadow', 40, { show: (v) => read('objectDropShadowIsOn') ? Number(v) : 0, values: (n) => ({ objectDropShadowIsOn: n > 0, objectUseBoxShadowIsOn: true, objectDropShadowBlur: n, ...(read('objectDropShadowIsOn') ? {} : { objectDropShadowColor: '#00000055', objectDropShadowV: 3 }) }) }),
             { kind: 'fit', field: 'objectBackgroundImage', label: 'Backdrop' },
-            ...(lab('design-in-paint') ? [range('objectMargin', 'Between', 40, { unit: 'px' }), range('objectTextPadding', 'Inside', 40, { unit: 'px' }), { kind: 'switch', field: 'objectHeight', label: 'Same height' } as Control] : [])];
+            range('objectMargin', 'Between', 40, { unit: 'px' }), range('objectTextPadding', 'Inside', 40, { unit: 'px' }), { kind: 'switch', field: 'objectHeight', label: 'Same height' } as Control];
         if (part === 'head') return [color('rowBgColor', 'Fill', { on: 'rowBgColorIsOn', with: { rowGradientIsOn: false } }), ...border('row'), corners('row'), { kind: 'fit', field: 'rowBackgroundImage', label: 'Backdrop' }];
         if (part === 'page') return [color('backgroundColor', 'Fill', scope === 'all' ? {} : { on: 'bgColorIsOn' }), { kind: 'fit', field: 'backgroundImage', label: 'Picture' },
-            ...(lab('design-in-paint') ? [range('rowBodyMarginSides', 'Sides', 30, { unit: '%' }), range('rowBodyMarginTop', 'Above rows', 100, { unit: 'px' }), range('rowBodyMarginBottom', 'Below rows', 100, { unit: 'px' }), range('rowHeaderMarginBottom', 'Under titles', 60, { unit: 'px' })] : [])];
+            range('rowBodyMarginSides', 'Sides', 30, { unit: '%' }), range('rowBodyMarginTop', 'Above rows', 100, { unit: 'px' }), range('rowBodyMarginBottom', 'Below rows', 100, { unit: 'px' }), range('rowHeaderMarginBottom', 'Under titles', 60, { unit: 'px' })];
         if (part === 'image') return [range('objectImageWidth', 'Width', 100, { min: 10, unit: '%' }), corners('objectImg'), ...border('objectImg')];
         if (part === 'rowImage') return [range('rowImageWidth', 'Width', 100, { min: 10, unit: '%' }), corners('rowImg'), ...border('rowImg')];
         return [color('barBackgroundColor', 'Fill'), color('barTextColor', 'Text', { behind: app.styling.barBackgroundColor }), color('barPointPos', 'Number', { behind: app.styling.barBackgroundColor }),
@@ -324,7 +289,7 @@
         if (bar) return { part: 'bar', el: bar };
         const section = el.closest<HTMLElement>('[data-place-row]');
         const row = app.rows[Number(section?.dataset.placeRow)];
-        if (!el.closest('.s-main') && !el.classList.contains('ab-0') || el.closest('.studio-row-head, .studio-draft, .studio-insert, .music-player')) return;
+        if (!el.closest('.s-main') && !el.classList.contains('ab-0') || el.closest('.music-player')) return;
         const card = el.closest<HTMLElement>('[data-card]');
         if (card) {
             const choice = choiceMap.get(card.dataset.card!)?.choice as Choice | undefined;
@@ -340,21 +305,21 @@
         }
         return { part: 'page', row, el: section?.querySelector('.row-bg') ?? document.querySelector('.ab-0')! };
     }
-    const isMine = (el: Element) => node.contains(el) || !!el.closest('.mdc-dialog, .lab-panel, nav');
+    const isMine = (el: Element) => node.contains(el) || !!el.closest('.mdc-dialog, nav');
     function aim(e: PointerEvent) {
         const el = e.target as Element;
-        const found = el instanceof Element && !isMine(el) && !dialog && !picture && !whole ? find(e) : undefined;
+        const found = el instanceof Element && !isMine(el) && !picture ? find(e) : undefined;
         over = found && { part: found.part, rect: (TEXT[found.part] ? lettersOf(found.el) : found.el).getBoundingClientRect() };
     }
     function hold(e: MouseEvent) {
         const el = e.target as Element;
-        if (dialog || picture || whole || isMine(el) || !find(e)) return;
+        if (picture || isMine(el) || !find(e)) return;
         e.preventDefault();
         e.stopPropagation();
     }
     function pick(e: MouseEvent) {
         const el = e.target as Element;
-        const found = dialog || picture || whole || isMine(el) ? undefined : find(e);
+        const found = picture || isMine(el) ? undefined : find(e);
         if (!found) return;
         hold(e);
         // With the frames open a click on a sticker or a line opens it in the list.
@@ -371,7 +336,7 @@
         pulse++;
     }
     function keys(e: KeyboardEvent) {
-        if (dialog || picture || whole) return;
+        if (picture) return;
         if (e.key === 'Escape') {
             e.stopPropagation();
             // First what is open in the panel, then the panel.
@@ -386,7 +351,7 @@
     // Everything the next change will reach lights up for a moment.
     const WHERE: Record<Part, string> = { page: '.row-bg', head: '.row-header', rowTitle: '.row-header h2', rowText: '.row-header p', rowImage: '.row-header img', card: '', title: 'h3', text: 'p.mb-0', price: '.price p', image: 'img', addonTitle: '.addon h3', addonText: '.addon p', bar: '.pointBar' };
     const marks = $derived.by(() => {
-        const base = '[data-place-row],[data-place-row] *{cursor:crosshair !important}[data-place-row] :is(.choice-edit-button,.row-edit-button,.rule-key.on-card,.add-card,.card-tools,.row-tools){display:none !important}' + roomFor(widthOf(330)) + (isNext ? '' : '@media(min-width:1000px){.lab-panel{right:342px !important}}');
+        const base = '[data-place-row],[data-place-row] *{cursor:crosshair !important}[data-place-row] :is(.choice-edit-button,.row-edit-button,.rule-key.on-card,.add-card,.card-tools,.row-tools){display:none !important}' + roomFor();
         if (!at || !part) return base;
         const row = app.rows.indexOf(at.row!);
         const card = scope === 'one' ? `[data-card="${CSS.escape(at.choice!.id)}"]` : '[data-card]';
@@ -443,11 +408,6 @@
     .doors :is(button, .file) { height:38px; padding:0; line-height:38px; text-align:center; background:var(--input); border-radius:7px; cursor:pointer; }
     .doors .file:hover { background:color-mix(in srgb, var(--input), currentColor 12%); }
     .file input { display:none; }
-    .details { display:grid; gap:2px; margin:0 -8px; }
-    .detail { display:flex; align-items:stretch; }
-    .detail button:first-child { flex:1; padding:7px 8px; text-align:left; font-weight:600; }
-    .detail button + button { padding:0 10px; opacity:.85; }
-    .detail small { display:block; font-size:12.5px; font-weight:400; opacity:.75; }
     h4 { margin:20px 0 8px; font:600 13px system-ui; opacity:.75; }
     .switch { width:18px; height:18px; accent-color:var(--action); }
     .own { margin-top:0; }

@@ -1,5 +1,5 @@
 <!-- What the whole game has: points, words, groups… Short lists that are changed where they stand, at the side of the page. -->
-<SideDrawer title={here ? t(here.title) : (isNewFrame() ? 'Points and lists' : 'Features')} width={400} onback={here && (() => open(undefined))} {onclose}>
+<SideDrawer title={here ? t(here.title) : 'Points and lists'} onback={here && (() => open(undefined))} {onclose}>
     {#if !here}
         <div class="menu">
             {#each SECTIONS as s (s.id)}
@@ -102,13 +102,11 @@
     import AppCategories from '../Features/AppCategories.svelte';
     import AppDefaults from '../Features/AppDefaults.svelte';
     import AppSymbols from '../Features/AppSymbols.svelte';
-    import { lab } from './flags.svelte';
     import GroupSettings from './GroupSettings.svelte';
     import { GEAR } from './icons';
     import { pointEdit, stampOn } from './price.svelte';
     import { reqSentence } from './req-sentence';
     import { rule } from './rule.svelte';
-    import { isNewFrame } from './shell.svelte';
     import SideDrawer from './SideDrawer.svelte';
 
     let { onclose }: { onclose: () => void } = $props();
@@ -126,7 +124,7 @@
     const RARE = [['New rows and cards', 'defaults', 'What they start with'], ['Design groups', 'designGroup', 'One look for chosen rows or cards'], ['Symbols', 'symbols', 'Signs to copy; clean-up of all pictures and looks']];
 
     // With the panel of settings: what new rows start with is there, pictures get lighter by themselves for the player.
-    const rare = $derived(!lab('settings-panel') ? RARE : app.rowDesignGroups?.length || app.objectDesignGroups?.length ? RARE.filter(([, id]) => id === 'designGroup') : []);
+    const rare = $derived(app.rowDesignGroups?.length || app.objectDesignGroups?.length ? RARE.filter(([, id]) => id === 'designGroup') : []);
     let at = $state<string>();
     const here = $derived(SECTIONS.find((s) => s.id === at));
     let old = $state('');

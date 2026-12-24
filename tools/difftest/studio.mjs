@@ -1,5 +1,6 @@
 // Studio walk-through: node tools/difftest/studio.mjs [http://localhost:8192/ | <editor dist>]
 // Without a URL it serves the built editor (default ICCPlus/dist) itself. Last line is in the suites' format.
+// ONLY=doors,page,placing,start,drafts,accounts,undo,phone: some of its parts.
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import http from 'node:http';
@@ -33,6 +34,18 @@ async function useTool(tools, name) {
     await tools.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished.catch(() => {}))));
     await tools.getByRole('button', { name }).click();
 }
+/** What the menu of the project opens. */
+async function choose(page, name) {
+    if (!await page.locator('.project-menu').count()) await page.getByRole('button', { name: 'Menu', exact: true }).click();
+    await page.locator('.project-menu').getByRole('button', { name }).click();
+}
+/** A thing from the shelf onto the page: the slots are there then. */
+async function fromShelf(page, name, isCommon = false) {
+    const tray = page.getByRole('group', { name: 'Shelf', exact: true });
+    if (!await tray.count()) await page.getByRole('button', { name: 'Shelf', exact: true }).click();
+    await tray.getByRole('button', { name: isCommon ? 'All games' : 'This game' }).click();
+    await tray.locator('.thing .name', { hasText: name }).first().click();
+}
 // The other half of the walk, at the same time in windows of its own: a new game from a look, the demo, a row copied between tabs.
 async function startOfGame(base) {
     const context = await browser.newContext(), errors = [];
@@ -44,6 +57,7 @@ async function startOfGame(base) {
     };
     const page = await open('');
     await page.getByRole('button', { name: /New project/ }).click();
+    await page.getByRole('button', { name: 'Dark', exact: true }).click();
     await page.getByRole('button', { name: 'Graphite', exact: true }).click();
     await page.locator('[aria-label="Heading title"][contenteditable=true]').waitFor();
     await page.keyboard.type('The lighthouse');
@@ -188,36 +202,44 @@ async function startOfGame(base) {
     assert.match(await demo.evaluate(() => document.activeElement.getAttribute('aria-label')), /title/);
     await demo.keyboard.press('Escape');
     assert.match((await item('gives')).text, /<span data-not="if-1">Nothing <span data-if="if-2">at all<\/span><\/span>$/);
-    // Test and balance: one click clears and brings back, a play is kept, goes back to a section and on.
-    const pill = demo.locator('.play-pill'), test = demo.locator('.test'), pointsNow = () => demo.evaluate(() => window.debugApp.pointTypes.map((x) => x.startingSum).join());
+    // Test builds: one click clears and brings back, a play is kept, goes back to a section and on.
+    const checks = demo.getByRole('complementary', { name: 'Check' }), test = demo.locator('.test'), pointsNow = () => demo.evaluate(() => window.debugApp.pointTypes.map((x) => x.startingSum).join());
     const click = (id) => demo.locator(`[data-card=${id}]`).click({ position: { x: 20, y: 60 } });
-    if (await pill.count()) await pill.getByRole('button', { name: 'Clear what is taken' }).click();
+    const clear = async () => { // by the menu
+        await demo.getByRole('button', { name: 'Menu', exact: true }).click();
+        const button = demo.locator('.project-menu').getByRole('button', { name: /taken: clear$/ });
+        if (await button.count()) await button.click();
+        await demo.keyboard.press('Escape');
+    };
+    await clear();
     const empty = await pointsNow();
     await click('gives');
     await click('mage');
-    await pill.getByRole('button', { name: '2 taken' }).waitFor(); // a click waits whether it becomes a double one
+    await choose(demo, /^Check/);
+    await checks.getByRole('tab', { name: 'Test builds' }).click();
+    await test.getByText('2 taken').waitFor(); // a click waits whether it becomes a double one
     const full = await pointsNow();
-    await pill.getByRole('button', { name: 'Clear what is taken' }).click();
-    assert.equal(await pointsNow(), empty);
-    await pill.getByRole('button', { name: 'Bring back' }).click();
-    await pill.getByRole('button', { name: '2 taken' }).click();
-    assert.equal(await pointsNow(), full);
+    await test.getByRole('button', { name: 'Clear', exact: true }).click();
+    await demo.waitForFunction((was) => window.debugApp.pointTypes.map((x) => x.startingSum).join() === was, empty);
+    await test.getByRole('button', { name: 'Bring back' }).click();
+    await demo.waitForFunction((was) => window.debugApp.pointTypes.map((x) => x.startingSum).join() === was, full);
     await test.getByRole('button', { name: '+ Save this build' }).click();
     assert.equal(await test.getByLabel('Name of the test build').inputValue(), 'Gives, Mage');
     await test.locator('li button', { hasText: 'Prices' }).click();
     await test.getByText('1 taken').waitFor();
     await test.getByRole('button', { name: 'Go on to the end' }).click();
     await test.getByText('2 taken').waitFor();
-    await test.getByRole('button', { name: 'Clear', exact: true }).click();
+    await clear();
+    await choose(demo, /^Check/);
+    await checks.getByRole('tab', { name: 'Test builds' }).click();
     await test.getByRole('button', { name: 'Load' }).click();
     await test.getByText('2 taken').waitFor();
-    // The game as a player meets it, and back to what was taken.
     await test.getByRole('button', { name: 'Clear', exact: true }).click();
     await test.getByRole('button', { name: 'Delete Gives, Mage' }).click();
     // What is broken in the rules, told at once after a change.
-    await demo.getByRole('complementary', { name: 'Test and balance' }).getByRole('tab', { name: 'Check' }).click();
+    await checks.getByRole('tab', { name: 'Check' }).click();
     await test.getByText('No broken rules').waitFor();
-    await demo.getByRole('complementary', { name: 'Test and balance' }).getByRole('button', { name: 'Done' }).click();
+    await checks.getByRole('button', { name: 'Done' }).click();
     // Another price while some card is taken: chosen by a click, then the amount.
     const costs = demo.locator('[data-card=costs]'), amounts = async () => (await item('costs')).scores.map((one) => [one.value, one.requireds.map((req) => (req.required ? '' : 'not ') + req.reqId).join()]);
     const plainPrice = await amounts();
@@ -320,7 +342,8 @@ async function startOfGame(base) {
     // A dialogue in one card: written as text, played at once, takes a card and gives it back.
     await card('Mage').hover();
     await demo.locator('[data-card-tools=mage]').getByRole('button', { name: 'Edit card' }).click();
-    await demo.getByRole('button', { name: '+ Dialogue in this card' }).click();
+    await demo.getByRole('dialog', { name: 'Card settings' }).getByRole('button', { name: 'All settings' }).click();
+    await demo.getByRole('complementary', { name: 'All settings of the card' }).getByRole('button', { name: /^\+ Dialogue/ }).click();
     const sheet = demo.getByRole('dialog', { name: 'Dialogue' });
     await demo.keyboard.type('Yes?\n> Teach me\nWhat for?\n> To help {take Costs}\nTake it.');
     await sheet.getByRole('button', { name: '+ Answer', exact: true }).click();
@@ -350,6 +373,10 @@ async function startOfGame(base) {
     await demo.waitForFunction(() => !document.getAnimations().some((a) => a.id.startsWith('studio-')));
     const panel = lets.locator('.card-tools').nth(3);
     await useTool(panel, 'Copy card');
+    await fromShelf(demo, 'Lets go', true);
+    await demo.getByRole('button', { name: 'After choice 4 in row 5' }).click();
+    await demo.waitForFunction(() => window.debugApp.rows[4].objects.length === 7);
+    await demo.getByRole('button', { name: 'Close the shelf' }).click();
     assert.equal((await names(4))[4], 'Lets go');
     await demo.waitForFunction(() => !document.getAnimations().some((a) => a.id.startsWith('studio-')));
     await useTool(panel, 'Delete card');
@@ -425,7 +452,8 @@ async function startOfGame(base) {
     assert.deepEqual((await cardOf()).slice(0, 2), [false, false]);
     await its.getByRole('button', { name: 'All settings' }).click();
     const drawer = demo.getByRole('complementary', { name: 'All settings of the card' });
-    await drawer.getByText('Functions:').waitFor();
+    await drawer.getByLabel('Find a setting').fill('takes other');
+    await drawer.getByLabel('Find a setting').fill('');
     await card('Rogue').waitFor();
     assert.ok(await demo.evaluate(() => window.debugApp.rows.every((row) => row.objects.every((x) => !x.isEditModeOn))));
     await drawer.getByRole('button', { name: 'Done' }).click();
@@ -436,7 +464,8 @@ async function startOfGame(base) {
     const openRogue = async () => { await card('Rogue').hover(); await rogue.hover(); await rogue.getByRole('button', { name: 'Edit card' }).click(); };
     const pull = async (x, y, dx, dy) => { await demo.mouse.move(x, y); await demo.mouse.down(); await demo.mouse.move(x + dx, y + dy, { steps: 5 }); await demo.mouse.up(); };
     await openRogue();
-    await its.getByRole('button', { name: 'Place it anywhere' }).click();
+    await its.getByRole('button', { name: 'All settings' }).click();
+    await drawer.getByRole('button', { name: /^Place it anywhere/ }).click();
     await its.getByRole('button', { name: 'Back into the row' }).waitFor();
     await its.getByRole('button', { name: 'Close' }).click();
     const [was, start] = [await loose(), await card('Rogue').boundingBox()];
@@ -470,9 +499,12 @@ async function startOfGame(base) {
 
     // Its companions go into the other game: points and the cards they need are known there or left out.
     await demo.locator('[data-place-row="2"]').hover();
+    await demo.getByRole('button', { name: 'Shelf', exact: true }).click();
+    await demo.getByRole('button', { name: 'All games' }).click();
+    await demo.getByRole('button', { name: 'Close the shelf' }).click();
+    await demo.locator('[data-place-row="2"]').hover();
     await useTool(demo.locator('[data-place-row="2"] .row-tools'), 'Copy row');
-    await page.getByRole('button', { name: 'Clipboard' }).click();
-    await page.getByRole('button', { name: 'Insert copied row' }).click();
+    await fromShelf(page, 'Requirements', true);
     await page.locator('.slot').last().click();
     await page.waitForFunction(() => window.debugApp.rows.length === 2);
     assert.deepEqual(await page.evaluate(() => {
@@ -490,18 +522,12 @@ async function startOfGame(base) {
     const look = () => blank.evaluate(() => { const { objectBorderIsOn, objectBorderRadiusTopLeft, backgroundColor } = window.debugApp.styling; return [objectBorderIsOn, objectBorderRadiusTopLeft > 0, parseInt(backgroundColor.slice(1, 3), 16) > 128]; });
     const wasLight = (await look())[2];
     assert.deepEqual((await look()).slice(0, 2), [true, true]);
-    await blank.getByRole('button', { name: 'Menu', exact: true }).hover();
-    await blank.getByRole('button', { name: 'Switch theme' }).click();
+    await choose(blank, /^(Light|Dark) editor$/);
     await blank.waitForFunction((was) => (parseInt(window.debugApp.styling.backgroundColor.slice(1, 3), 16) > 128) !== was, wasLight);
-    await blank.mouse.move(400, 400);
-    // Features: short lists beside the game. A word follows its new name into the texts, a group takes the cards that are clicked, a shared requirement has the panel of the key.
-    const go = async (text) => {
-        await blank.getByRole('button', { name: 'Menu', exact: true }).hover();
-        await blank.getByRole('navigation').getByText(text, { exact: true }).click();
-        await blank.mouse.move(400, 400);
-    };
+    await blank.keyboard.press('Escape');
+    // Points and lists: short lists beside the game. A word follows its new name into the texts, a group takes the cards that are clicked, a shared requirement has the panel of the key.
     const side = blank.locator('.drawer'), list = (name) => side.locator('.menu button', { hasText: new RegExp('^' + name) }).click(), back = () => side.getByRole('button', { name: 'Back' }).click();
-    await go('Features');
+    await choose(blank, /^Points and lists/);
     await list('Words');
     await side.getByRole('button', { name: '+ Word' }).click();
     await blank.evaluate(() => { window.debugApp.rows[0].titleText = 'Hello, [word]!'; });
@@ -519,24 +545,24 @@ async function startOfGame(base) {
     }
     await blank.waitForFunction(() => window.debugApp.groups[0]?.elements.length === 2);
     await blank.keyboard.press('Escape');
-    await go('Features');
+    await choose(blank, /^Points and lists/);
     await list('Shared requirements');
     await side.getByRole('button', { name: '+ Requirement' }).click();
     await side.getByLabel('Name', { exact: true }).fill('Ready');
     await side.getByRole('button', { name: 'Set', exact: true }).click();
+    await side.getByRole('button', { name: 'Panels at the right' }).click(); // the panel is over the first card
     await blank.locator('[data-card]').first().click();
     await blank.getByRole('dialog', { name: 'Requirements' }).getByRole('button', { name: 'Done' }).click();
     assert.deepEqual(await blank.evaluate(() => window.debugApp.globalRequirements.map((x) => [x.name, x.requireds.map((r) => r.type)])), [['Ready', ['id']]]);
     await blank.keyboard.press('Escape');
     await blank.keyboard.press('Escape');
     await side.waitFor({ state: 'detached' });
-    // Design is the brush, with the space around the cards; the old dialogs are one list.
-    await go('Design');
+    // Design is the brush, with the space around the cards; every field is in one list.
+    await choose(blank, /^Look/);
     const brush = blank.getByRole('complementary', { name: 'Paint' });
     await brush.getByRole('button', { name: 'Every detail' }).click();
-    await brush.getByRole('button', { name: /^Counter/ }).click();
-    await blank.locator('.mdc-dialog--open').getByRole('button', { name: 'Close' }).click();
-    await blank.locator('.mdc-dialog').waitFor({ state: 'detached' });
+    await brush.getByLabel('Find a setting').fill('counter');
+    await brush.locator('.body').getByText(/counter/i).first().waitFor();
     await brush.getByRole('button', { name: 'Back to the palette' }).click();
     const corner = await blank.locator('[data-card]').first().boundingBox();
     await blank.mouse.click(corner.x + corner.width / 2, corner.y + corner.height - 5);
@@ -585,9 +611,7 @@ async function drafts(base) {
     page.on('pageerror', (error) => errors.push(error.message));
     const drawer = page.locator('.drawer'), title = () => page.evaluate(() => window.debugApp.rows[0].title);
     const window_ = async () => {
-        await page.getByRole('button', { name: 'Menu', exact: true }).hover();
-        await page.getByRole('navigation').getByText('Save / Load', { exact: true }).click();
-        await page.mouse.move(300, 500);
+        await choose(page, /^Save and open/);
     };
     const visit = async () => {
         await page.goto(base);
@@ -705,9 +729,8 @@ async function undoing(base) {
     await walk('Control+z', states.length - 1, 0);
     assert.ok(await page.evaluate(() => window.debugApp.rows[0].objects[0].isActive));
     await walk('Control+Shift+z', 0, states.length - 1);
-    // The menu has them too, for those without a keyboard.
-    await page.getByRole('button', { name: 'Menu', exact: true }).hover();
-    await page.getByRole('navigation').getByRole('button', { name: 'Undo', exact: true }).click();
+    // The toolbar has them too, for those without a keyboard.
+    await page.getByRole('complementary', { name: 'Insert tools' }).getByRole('button', { name: 'Undo', exact: true }).click();
     await calm();
     assert.equal(await state(), states.at(-2));
     assert.deepEqual(errors, []);
@@ -770,11 +793,7 @@ async function accounts(base) {
             open: () => drawer.locator('li').first().getByRole('button', { name: 'Open', exact: true }).click().then(() => drawer.waitFor({ state: 'detached' })),
             keep: async (title) => {
                 await page.evaluate((title) => { window.debugApp.rows[0].title = title; }, title);
-                if (!await drawer.count()) {
-                    await page.getByRole('button', { name: 'Menu', exact: true }).hover();
-                    await page.getByRole('navigation').getByText('Save / Load', { exact: true }).click();
-                    await page.mouse.move(300, 500);
-                }
+                if (!await drawer.count()) await choose(page, /^Save and open/);
                 await drawer.getByRole('button', { name: 'Keep now' }).click();
             },
         };
@@ -848,7 +867,7 @@ async function accounts(base) {
 
     // The shelf for all games goes along, and is no game among the others.
     const shelf = async ({ page, go, start, open }) => {
-        await go('&lab=next&next=shelf');
+        await go();
         await start(/Open project/);
         assert.equal(await page.getByText('Shelf', { exact: true }).count(), 0);
         await open();
@@ -871,692 +890,526 @@ async function accounts(base) {
     await Promise.all([a.page.context().close(), b.page.context().close()]);
 }
 
-try {
-    const page = await browser.newPage();
-    const errors = [];
-    page.on('pageerror', error => errors.push(error.message));
-    const click = text => page.getByText(text, { exact: true }).first().click();
-    await page.goto(url.href + '?classic');
-    await page.getByText(/Open Cyoa Creator/i).first().waitFor();
-    assert.equal(await page.locator('.studio-home').count(), 0);
+/** A new game with one row of two cards, the rest of the page is the window of the browser. */
+async function twoCards(base) {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, acceptDownloads: true }), page = await context.newPage(), errors = [];
+    page.setDefaultTimeout(15000);
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.goto(base);
+    await page.getByRole('button', { name: /New project/ }).click();
+    await page.getByRole('button', { name: 'Blank', exact: true }).click();
+    await page.locator('[aria-label="Heading title"][contenteditable=true]').waitFor();
+    await page.keyboard.press('Escape');
+    await page.evaluate(() => {
+        const [row] = window.debugApp.rows;
+        Object.assign(row, { title: 'The last dream', titleText: 'The moon is sinking.', allowedChoices: 1, objectWidth: 'col-sm-6' });
+        row.objects.splice(2);
+        for (const [i, [title, text]] of [['The forest', 'Follow the fireflies into the pines.'], ['The river', 'Board the last ferry before dawn.']].entries()) Object.assign(row.objects[i], { title, text });
+    });
+    await page.locator('[data-card]').nth(1).getByText('The river').waitFor();
+    return { page, errors };
+}
+/** The page itself: writing, prices, requirements, the look, a picture, points. */
+async function onThePage(base) {
+    const { page, errors } = await twoCards(base);
+    // Writing on the card and prices from the palette, the row stays closed.
+    const card = n => page.locator('[data-card]').nth(n);
+    const tools = page.getByRole('complementary', { name: 'Insert tools' }), undo = tools.getByRole('button', { name: 'Undo', exact: true });
+    const objects = () => page.evaluate(() => window.debugApp.rows[0].objects.map(o => [o.title, o.text, o.scores.map(s => [s.beforeText, s.value, s.afterText]), !!o.isActive]));
+    const [[title0, text0], [title1, text1]] = await objects();
+    const active = async () => (await objects()).map(o => o[3]);
+    const title = card(0).getByLabel('Choice title');
+    await title.click();
+    await page.waitForFunction(() => window.debugApp.rows[0].objects[0].isActive);
+    await title.click();
+    await page.waitForFunction(() => !window.debugApp.rows[0].objects[0].isActive);
+    // A click far below the cards opens nothing.
+    await page.mouse.click(300, 600);
+    assert.equal(await page.locator('[contenteditable=true]').count(), 0);
+    await title.dblclick();
+    await page.keyboard.press('End');
+    await page.keyboard.type(' & more');
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Control+End');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('1 < 2');
+    // The click that ends writing does not select the card under it.
+    const other = await card(1).boundingBox();
+    await page.mouse.click(other.x + other.width / 2, other.y + 20);
+    await page.waitForTimeout(400);
+    assert.equal(await page.locator('[contenteditable=true]').count(), 0);
+    assert.deepEqual(await active(), [false, false]);
+    assert.deepEqual((await objects())[0], [`${title0} & more`, `${text0}\n1 &lt; 2`, [], false]);
+    const drag = async (from, to) => {
+        const a = await from.boundingBox(), b = await to.boundingBox();
+        await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+        await page.mouse.down();
+        await page.mouse.move(a.x - 30, a.y - 20, { steps: 4 });
+        await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 4 });
+        await page.mouse.up();
+    };
+    await drag(page.getByRole('button', { name: 'Insert price' }), card(1));
+    await page.getByLabel('Amount').waitFor();
+    await page.keyboard.type('12');
+    await page.getByRole('button', { name: 'More', exact: true }).click();
+    assert.deepEqual((await objects())[1], [title1, text1, [['Cost:', 13, 'Points']], false]);
+    const amount = page.getByLabel('Amount');
+    const price = async () => (await objects())[1][2][0];
+    for (const [typed, expected] of [['+4', ['Gain:', -4, 'Points']], ['7', ['Gain:', -7, 'Points']], ['-13', ['Cost:', 13, 'Points']]]) {
+        await amount.fill('');
+        await amount.pressSequentially(typed);
+        assert.deepEqual(await price(), expected);
+    }
+    await page.getByRole('button', { name: 'Takes', exact: true }).click();
+    assert.deepEqual(await price(), ['Gain:', -13, 'Points']);
+    // A click beside it only closes it; one click on the price selects the card, a double click opens it again.
+    const beside = await card(0).boundingBox();
+    await page.mouse.click(beside.x + 6, beside.y + 6);
+    await page.waitForTimeout(400);
+    assert.equal(await page.getByLabel('Amount').count(), 0);
+    assert.deepEqual(await active(), [false, false]);
+    const shown = card(1).locator('.price p');
+    await shown.click();
+    await page.waitForFunction(() => window.debugApp.rows[0].objects[1].isActive);
+    // The price of a selected card changes with it still selected.
+    const sum = () => page.evaluate(() => window.debugApp.pointTypes[0].startingSum);
+    const before = await sum();
+    await shown.dblclick();
+    await amount.fill('');
+    await amount.pressSequentially('20');
+    assert.equal(await sum(), before + 7);
+    await amount.fill('');
+    await amount.pressSequentially('13');
+    await page.keyboard.press('Enter');
+    assert.deepEqual([await sum(), await active()], [before, [false, true]]);
+    await page.waitForTimeout(300);
+    await shown.click();
+    await page.waitForFunction(() => !window.debugApp.rows[0].objects[1].isActive);
+    await shown.dblclick();
+    await page.getByLabel('Amount').waitFor();
+    await page.waitForTimeout(400);
+    assert.deepEqual(await active(), [false, false]);
+    await page.getByRole('button', { name: 'Delete price' }).click();
+    assert.deepEqual((await objects())[1][2], []);
 
-    url.search = 'lab=studio&without=new-page,demo-game,page-tools,features-panel,save-window'; // these start in startOfGame
-    const start = startOfGame(url.origin + url.pathname), keeping = drafts(url.origin + url.pathname), sharing = accounts(url.origin + url.pathname), taking = undoing(url.origin + url.pathname), phoning = onPhone(browser, url.origin + url.pathname);
-    start.catch(() => {}); // told at the end
-    keeping.catch(() => {});
-    sharing.catch(() => {});
-    taking.catch(() => {});
-    await page.goto(url.href);
-    const menu = page.getByRole('button', { name: 'Menu', exact: true });
+    // Requirements: the key of a card, then clicks on the page. The clicks select nothing.
+    const rules = () => page.evaluate(() => window.debugApp.rows[0].objects.map(o => o.requireds.map(r => [r.type, r.required, window.debugApp.rows[0].objects.findIndex(x => x.id === r.reqId)])));
+    const editor = page.getByRole('dialog', { name: 'Requirements' });
+    const needs = async (i) => { // from the settings of the card
+        await card(i).click({ button: 'right', position: { x: 5, y: 5 } });
+        await page.getByRole('dialog', { name: 'Card settings' }).getByRole('button', { name: /Requirement$|^Change$/ }).click();
+    };
+    await needs(1);
+    await card(0).click();
+    assert.deepEqual([await rules(), await active()], [[[], [['id', true, 0]]], [false, false]]);
+    await editor.getByRole('button', { name: /^Not with/ }).click();
+    await card(0).locator('.in-place').first().dblclick();
+    assert.deepEqual(await rules(), [[], [['id', true, 0]]].map(() => []), 'a double click takes it in and out');
+    await card(0).click();
+    assert.deepEqual([await rules(), await active()], [[[['id', false, 1]], [['id', false, 0]]], [false, false]]);
+    await page.keyboard.press('Escape');
+    await card(0).click({ position: { x: 5, y: 5 } });
+    await page.waitForFunction(() => window.debugApp.rows[0].objects[0].isActive);
+    await card(1).click({ position: { x: 5, y: 5 } });
+    await page.waitForTimeout(200);
+    assert.deepEqual(await active(), [true, false], 'the ban holds');
+    await card(0).click({ position: { x: 5, y: 5 } });
+    await page.waitForFunction(() => !window.debugApp.rows[0].objects[0].isActive);
+    await needs(0);
+    await editor.getByRole('button', { name: /^Remove/ }).click();
+    assert.deepEqual(await rules(), [[], []]);
+    // As text: a name is completed, a card puts in its own, a mistake changes nothing.
+    await editor.getByRole('button', { name: 'As text' }).click();
+    const text = editor.getByRole('textbox');
+    await text.pressSequentially('not ' + (await card(0).locator('.in-place').first().innerText()).trim().slice(0, 4));
+    await page.keyboard.press('Tab');
+    await editor.getByRole('alert').waitFor(); // a choice cannot need itself
+    assert.deepEqual((await rules()).flat(), []);
+    await text.fill('');
+    await card(1).click();
+    await page.waitForFunction(() => window.debugApp.rows[0].objects[0].requireds.length === 1);
+    assert.deepEqual([await rules(), await active()], [[[['id', true, 1]], []], [false, false]]);
+    await text.fill('');
+    assert.deepEqual((await rules()).flat(), []);
+    await editor.getByRole('button', { name: 'Done' }).click();
+
+    // Paint mode: the palette of the game, a warning and its fix, the answer of an AI, a ready look, one card painted differently, three steps back. The clicks select nothing.
+    const design = () => page.evaluate(() => JSON.stringify([window.debugApp.styling, window.debugApp.rows]));
+    const plain = await design();
+    await page.getByRole('button', { name: 'Paint', exact: true }).click();
+    const brush = page.getByRole('complementary', { name: 'Paint' });
+    assert.equal(await brush.getByRole('button', { name: 'Grimoire', exact: true }).count(), 0, 'ready looks wait behind their button');
+    const styling = (field) => page.evaluate((name) => window.debugApp.styling[name], field);
+    const paintColor = async (name, hex) => {
+        await brush.getByRole('button', { name, exact: true }).click();
+        await brush.getByLabel(`${name}: code`).fill(hex);
+        await brush.getByLabel(`${name}: code`).press('Enter');
+    };
+    await brush.getByRole('button', { name: 'Opposite' }).click();
+    await brush.getByRole('button', { name: 'Rich' }).click();
+    await brush.getByText('Everything can be read').waitFor();
+    await brush.getByLabel('Border', { exact: true }).fill('4');
+    assert.deepEqual([await styling('objectBorderIsOn'), await styling('objectBorderWidth')], [true, 4]);
+    // The field of colors: only hues of the palette; a point on it is taken.
+    await brush.getByRole('button', { name: 'Page', exact: true }).click();
+    const box = await brush.getByRole('slider', { name: 'Page: color' }).boundingBox();
+    await page.mouse.click(box.x + box.width * .2, box.y + box.height * .4);
+    const picked = await styling('backgroundColor');
+    // Closed and opened again: the points and what was set by hand are as they were.
+    const dots = () => brush.locator('.wheel i').evaluateAll((all) => all.map((el) => el.getAttribute('style')));
+    const left = await dots();
+    await brush.getByRole('button', { name: 'Done' }).click();
+    await page.getByRole('button', { name: 'Paint', exact: true }).click();
+    assert.deepEqual(await dots(), left);
+    await brush.getByRole('button', { name: 'Vivid' }).click();
+    assert.equal(await styling('backgroundColor'), picked, 'a color set by hand stays');
+    await brush.getByRole('button', { name: 'Page: let it follow' }).click();
+    assert.notEqual(await styling('backgroundColor'), picked);
+    await paintColor('Cards', '#2e7d32');
+    await paintColor('Text', '#388e3c');
+    await brush.getByText('Text on a card almost cannot be read').waitFor();
+    while (await brush.getByRole('button', { name: 'Fix' }).count()) await brush.getByRole('button', { name: 'Fix' }).first().click();
+    assert.equal(await styling('objectBgColor'), '#2e7d32');
+    await brush.getByRole('button', { name: /^Frames and effects/ }).click();
+    await brush.getByRole('button', { name: '+ Build your own' }).click();
+    await brush.getByRole('button', { name: '+ Sticker' }).click();
+    await brush.getByRole('button', { name: 'moon', exact: true }).click();
+    const frameNow = () => card(0).evaluate((el) => { return getComputedStyle(el.parentElement, '::after').backgroundImage; }), round = await frameNow();
+    await brush.getByRole('button', { name: 'step', exact: true }).click();
+    assert.notEqual(await frameNow(), round, 'the frame follows the shape');
+    assert.deepEqual(await page.evaluate(() => window.debugApp.editorSkin.pieces.map((x) => x.art ?? x.kind)), ['line', 'moon']);
+    assert.equal(await brush.getByRole('button', { name: 'Stitched' }).locator('.sample').evaluate((el) => getComputedStyle(el.parentElement, '::before').content), 'none', 'the frames of the game do not leak into the samples');
+    // A second version with a line of its own: the cards of a row take turns. One color changed everywhere. A strip between the rows.
+    const isLike = async () => (await frameNow()) === await card(1).evaluate((el) => getComputedStyle(el.parentElement, '::after').backgroundImage);
+    assert.ok(await isLike());
+    await brush.getByRole('button', { name: 'One more version' }).click();
+    await brush.getByRole('button', { name: '+ Line' }).click();
+    assert.ok(!await isLike(), 'cards take turns');
+    await brush.getByRole('button', { name: 'Color line', exact: true }).click();
+    await brush.getByRole('button', { name: 'glow', exact: true }).click();
+    assert.deepEqual(await page.evaluate(() => { const { pieces, variants } = window.debugApp.editorSkin; return [pieces[0].color, variants[0][0].color]; }), ['glow', 'glow']);
+    // A piece pointed at in the list is lit up on the page and nothing is saved; a click on a line of a card opens it in the list.
+    const kept = () => page.evaluate(() => window.debugApp.customCSS), wasKept = await kept(), wasFrame = await frameNow();
+    await brush.locator('li .head').nth(1).hover();
+    await page.waitForTimeout(100);
+    assert.notEqual(await frameNow(), wasFrame);
+    assert.equal(await kept(), wasKept);
+    await brush.getByRole('button', { name: 'Version 1' }).or(brush.locator('.tabs button').first()).first().click();
+    const framed = await card(1).boundingBox();
+    await page.mouse.click(framed.x + framed.width / 2, framed.y + framed.height - 2);
+    assert.equal(await brush.locator('.tabs [aria-pressed=true]').textContent(), '2', 'the version of that card');
+    assert.equal(await brush.locator('li.open').count(), 1);
+    await brush.getByText('Around the cards').click();
+    await brush.getByRole('checkbox', { name: 'Between the rows' }).check();
+    assert.match(await page.locator('.row-bg').first().evaluate((el) => getComputedStyle(el, '::after').backgroundImage), /svg/);
+    await brush.getByRole('button', { name: 'None', exact: true }).first().click();
+    await brush.getByRole('button', { name: 'Back to the palette' }).click();
+    await brush.getByRole('button', { name: 'Ask your AI' }).click();
+    await brush.getByLabel('Paste its answer here').fill('nothing');
+    await brush.getByRole('alert').waitFor();
+    await brush.getByLabel('Paste its answer here').fill('Here:\n{"palette":{"card":"#101418","text":"#e8e8e8","title":"#ffffff"},"corners":3}');
+    await brush.getByRole('status').waitFor();
+    assert.deepEqual([await styling('objectBgColor'), await styling('objectBorderRadiusTopLeft')], ['#101418', 3]);
+    while (await design() !== plain && await undo.isEnabled()) await undo.click();
+    assert.equal(await design(), plain);
+    await brush.getByRole('button', { name: 'Back to the palette' }).click();
+    await brush.getByRole('button', { name: 'Ready looks' }).click();
+    await brush.getByRole('button', { name: 'Dark', exact: true }).click();
+    await brush.getByRole('button', { name: 'Grimoire', exact: true }).click();
+    const fill = (i) => card(i).evaluate((el) => getComputedStyle(el).backgroundColor);
+    assert.deepEqual([await fill(0), await fill(1)], ['rgb(42, 31, 24)', 'rgb(42, 31, 24)']);
+    await brush.getByRole('button', { name: 'Panels at the right' }).click(); // it was over the card
+    await card(0).click({ position: { x: 8, y: 8 } });
+    await brush.getByRole('button', { name: 'This card' }).click();
+    await paintColor('Fill', '#102030');
+    assert.deepEqual([await fill(0), await fill(1), await active()], ['rgb(16, 32, 48)', 'rgb(42, 31, 24)', [false, false]]);
+    await page.locator('[data-card] h3').first().locator('.in-place-text').click();
+    await brush.locator('header b', { hasText: 'Card title' }).waitFor(); // on the letters: the title, not the card
+    await undo.click();
+    await page.keyboard.press('Control+z');
+    assert.equal(await design(), plain);
+    await brush.getByRole('button', { name: 'Done' }).click();
+
+    // A picture dropped on a card, cut to a square in its frame, taken back.
+    await page.evaluate(async () => {
+        const canvas = Object.assign(document.createElement('canvas'), { width: 60, height: 40 });
+        canvas.getContext('2d').fillRect(0, 0, 30, 40);
+        const data = new DataTransfer();
+        data.items.add(new File([await new Promise((done) => canvas.toBlob(done))], 'a.png', { type: 'image/png' }));
+        for (const type of ['dragover', 'drop']) document.querySelector('[data-card]').dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: data }));
+    });
+    const frame = page.getByRole('dialog', { name: 'Fit the picture' });
+    await frame.getByRole('button', { name: '1:1' }).click();
+    await frame.getByRole('button', { name: 'Done' }).click();
+    const picture = page.locator('[data-card] img');
+    await page.waitForFunction(() => document.querySelector('[data-card] img')?.naturalWidth === 40);
+    assert.equal(await picture.evaluate((el) => el.naturalHeight), 40);
+    await page.waitForTimeout(500); // the page scrolls to the picture
+    await picture.hover();
+    const side = await page.getByRole('button', { name: 'Width of the picture, right' }).boundingBox();
+    await page.mouse.move(side.x + 7, side.y + 20);
+    await page.mouse.down();
+    await page.mouse.move(side.x - 93, side.y + 20, { steps: 4 });
+    await page.mouse.up();
+    assert.ok(await page.evaluate(() => window.debugApp.rows[0].styling.objectImageWidth < 90));
+    await page.keyboard.press('Control+z');
+    await page.keyboard.press('Control+z');
+    assert.equal(await design(), plain);
+    assert.deepEqual(await active(), [false, false]);
+
+    // The points on the bar: new ones, their settings, a price dragged from there, the pocket, delete.
+    const points = () => page.evaluate(() => window.debugApp.pointTypes.map(p => [p.name, p.initValue, p.startingSum, p.beforeText, !!p.belowZeroNotAllowed, !!p.isNotShownPointBar, !!p.editorHidden]));
+    const settings = page.getByRole('dialog', { name: 'Points' });
+    await page.getByRole('button', { name: 'New points' }).click();
+    await page.keyboard.type('Gold');
+    await settings.getByLabel('Starts with').fill('50');
+    await settings.getByLabel('Can go below zero').uncheck();
+    await settings.getByLabel('Player sees it on the bar').uncheck();
+    assert.deepEqual((await points())[1], ['Gold', 50, 50, 'Gold:', true, true, false]);
+    await page.keyboard.press('Escape');
+    const gold = page.locator('.bar-point', { hasText: 'Gold' });
+    await drag(gold, card(0));
+    await amount.pressSequentially('8');
+    await page.keyboard.press('Enter');
+    assert.deepEqual((await objects())[0][2], [['Cost:', 8, 'Gold']]);
+    await gold.dblclick();
+    await settings.getByLabel('Name').fill('Coins');
+    assert.deepEqual((await objects())[0][2], [['Cost:', 8, 'Coins']]);
+    assert.equal((await points())[1][3], 'Coins:');
+    await settings.getByLabel('Text before').fill('Price:');
+    await settings.getByLabel('Text after').fill('');
+    await settings.getByLabel('Text after').fill('coins (each)');
+    assert.deepEqual((await objects())[0][2], [['Price:', 8, 'coins (each)']]);
+    await settings.getByLabel('Player sees it on cards').uncheck();
+    const onCard = card(0).locator('.unseen:not(.hidden-prices *) p'), inPocket = card(0).locator('.hidden-prices p');
+    const where = async () => [await onCard.count(), await inPocket.count()];
+    assert.deepEqual(await where(), [1, 0]);
+    await settings.getByLabel('I see it on the bar').uncheck();
+    await page.keyboard.press('Escape');
+    // One price of one card: dragged into the pocket and back. It is the card's edge, level with the price.
+    const into = async (from, to) => {
+        const a = await from.boundingBox();
+        await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+        await page.mouse.down();
+        await page.mouse.move(a.x + a.width / 2 + 12, a.y + a.height / 2 + 12, { steps: 3 });
+        const b = await to.boundingBox();
+        await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 4 });
+        await page.mouse.up();
+    };
+    const count = card(0).locator('.hidden-prices .count');
+    const price0 = await onCard.boundingBox();
+    await into(onCard, count);
+    assert.deepEqual(await where(), [0, 1]);
+    await card(0).hover();
+    assert.ok(Math.abs((await count.boundingBox()).y - price0.y) < 12, 'the pocket is level with the prices');
+    await count.hover();
+    await into(inPocket, card(0).locator('.in-place').first());
+    assert.deepEqual(await where(), [1, 0]);
+    assert.equal(await page.evaluate(() => 'editorHidden' in window.debugApp.rows[0].objects[0].scores[0]), false);
+    // All of a point type at once.
+    await page.getByLabel('Rarely used points').hover();
+    await page.locator('.bar-point', { hasText: 'Coins' }).dblclick();
+    await settings.getByLabel('I see it on cards').uncheck();
+    await page.keyboard.press('Escape');
+    assert.deepEqual(await where(), [0, 1]);
+    await card(0).hover();
+    await count.hover();
+    await page.locator('.hidden-prices p', { hasText: 'Price: 8 coins (each)' }).dblclick();
+    await amount.pressSequentially('9');
+    await page.keyboard.press('Enter');
+    assert.deepEqual((await objects())[0][2], [['Price:', 9, 'coins (each)']]);
+    const coins = page.locator('.bar-point', { hasText: 'Coins' });
+    await coins.waitFor({ state: 'hidden' });
+    await page.getByLabel('Rarely used points').hover();
+    await coins.dblclick();
+    await settings.getByRole('button', { name: 'Delete' }).click();
+    assert.equal((await points()).length, 2);
+    await settings.getByRole('button', { name: 'Delete with 1 price?' }).click();
+    assert.deepEqual((await points()).map(p => p[0]), ['Points']);
+    assert.deepEqual((await objects())[0][2], []);
+    await page.locator('.bar-point').dblclick();
+    await settings.getByRole('button', { name: 'All settings' }).click();
+    const all = page.getByRole('complementary', { name: 'All settings of the points' });
+    await all.getByLabel('Id', { exact: true }).waitFor();
+    await all.getByRole('button', { name: 'Done' }).click();
+    await all.waitFor({ state: 'detached' });
+    assert.deepEqual(errors, []);
+    await page.context().close();
+}
+
+/** Rows and cards find their place: new ones, moved ones, along a page that is longer than the window; and what is saved is that. */
+async function placing(base) {
+    const { page, errors } = await twoCards(base);
+    const tools = page.getByRole('complementary', { name: 'Insert tools' }), tool = (name) => tools.getByRole('button', { name, exact: true });
+    const names = () => page.evaluate(() => window.debugApp.rows.map((row) => row.objects.map((x) => x.title))), titles = () => page.evaluate(() => window.debugApp.rows.map((row) => row.title));
+    const scroll = () => page.evaluate(() => scrollY), top = () => page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    const settle = () => page.waitForFunction(() => !document.getAnimations().some((a) => a.id.startsWith('studio-')));
+    const card = (title) => page.locator('[data-card]').filter({ has: page.locator('h3', { hasText: title }) }).first(), row = (at) => page.locator(`[data-place-row="${at}"]`);
+    const slot = (name) => page.getByRole('button', { name, exact: true });
+    const written = async (title) => { await page.locator('[contenteditable=true]').waitFor(); await page.keyboard.type(title); await page.keyboard.press('Escape'); await settle(); };
+
+    // As the player has it, and back.
+    await choose(page, 'Play as a reader');
+    await page.locator('.studio-return').waitFor();
+    assert.equal(await page.locator('.card-tools, .row-tools').count(), 0);
+    await page.keyboard.press('Escape');
+    await card('The forest').click({ position: { x: 9, y: 9 } });
+    await page.waitForFunction(() => window.debugApp.rows[0].objects[0].isActive);
+
+    // The file is the game: what is taken, the limit, the order.
+    const save = async () => {
+        await choose(page, /^Save and open/);
+        const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save the project file' }).click()]);
+        await page.locator('.drawer').getByRole('button', { name: 'Done' }).click();
+        return JSON.parse(await readFile(await download.path(), 'utf8'));
+    };
+    const project = await save();
+    assert.equal(project.rows[0].allowedChoices, 1);
+    assert.deepEqual(project.rows[0].objects.map((x) => !!x.isActive), [true, false]);
+
+    // Places as wide as a card; the cards make room under the mouse and nothing is changed by looking.
+    const forest = await card('The forest').boundingBox();
+    await tool('Insert choice').click();
+    await slot('After choice 1 in row 1').waitFor();
+    await page.mouse.move(forest.x + forest.width * .8, forest.y + 35);
+    await page.locator('[data-card][data-nudge]').first().waitFor();
+    await page.keyboard.press('Escape');
+    assert.deepEqual(await names(), [['The forest', 'The river']]);
+    await tool('Insert choice').click();
+    await slot('After choice 1 in row 1').click();
+    await written('The hill');
+    assert.deepEqual(await names(), [['The forest', 'The hill', 'The river']]);
+
+    // A new row above; its cards go, and one from the other row comes and goes back.
+    await tool('Insert row').click();
+    await slot('After row 1').waitFor();
+    await slot('Before row 1').click();
+    await written('First');
+    assert.deepEqual(await titles(), ['First', 'The last dream']);
+    await page.evaluate(() => { window.debugApp.rows[0].objects.splice(0); });
+    await settle();
+    const handle = async (title) => { await card(title).evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' })); await card(title).hover(); return page.locator(`[data-card-tools="${await card(title).getAttribute('data-card')}"] .move-choice`); };
+    await (await handle('The forest')).click();
+    await slot('Current position in row 2').waitFor();
+    assert.equal(await slot('Move to empty row in row 1').count(), 0, 'what is taken counts in its row');
+    await page.keyboard.press('Escape');
+    await card('The forest').click({ position: { x: 9, y: 9 } });
+    await (await handle('The forest')).click();
+    await slot('Move to empty row in row 1').click();
+    await settle();
+    assert.deepEqual(await names(), [['The forest'], ['The hill', 'The river']]);
+    await (await handle('The forest')).click();
+    await slot('After choice 1 in row 2').click();
+    await settle();
+    assert.deepEqual(await names(), [[], ['The hill', 'The forest', 'The river']]);
+    await tool('Insert choice').click();
+    await top();
+    await slot('Add first choice in row 1').click();
+    await written('Alone');
+
+    // A long page goes along with what is dragged: the wheel, then its edges.
+    await page.evaluate(() => {
+        const { rows } = window.debugApp, copy = JSON.stringify(rows[1]);
+        for (let i = 0; i < 6; i++) rows.push(Object.assign(JSON.parse(copy), { id: 'long' + i, title: 'Long ' + i, index: 2 + i, objects: JSON.parse(copy).objects.map((x, n) => ({ ...x, id: `l${i}c${n}`, isActive: false, text: 'word '.repeat(60) })) }));
+    });
+    await page.locator('[data-card=l5c0]').waitFor();
+    const grip = await (await handle('The hill')).boundingBox();
+    await page.mouse.move(grip.x + 9, grip.y + 12);
+    await page.mouse.down();
+    await page.mouse.move(650, 400, { steps: 4 });
+    await page.locator('.veil.dragging').waitFor();
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))); // painted before the wheel turns
+    const initial = await scroll();
+    await page.mouse.wheel(0, 300);
+    await page.waitForFunction((y) => scrollY > y + 150, initial);
+    const wheel = await scroll();
+    await page.mouse.move(650, 710);
+    await page.waitForFunction((y) => scrollY > y + 120, wheel);
+    const down = await scroll();
+    await page.mouse.move(650, 12);
+    await page.waitForFunction((y) => scrollY < y - 120, down);
+    await page.mouse.move(650, 400);
+    const before = await names();
+    await page.keyboard.press('Escape');
+    await page.mouse.up();
+    await page.locator('.veil').waitFor({ state: 'detached' });
+    assert.deepEqual(await names(), before);
+
+    // Rows by their grip, folded; what is in them goes along.
+    await top();
+    await row(0).hover();
+    await useTool(row(0).locator('.row-tools'), 'Collapse row');
+    await row(1).hover();
+    await useTool(row(1).locator('.row-tools'), 'Collapse row');
+    assert.equal(await row(1).locator('.row-bg').isVisible(), false);
+    await row(0).hover();
+    await row(0).locator('.move-row').click();
+    await slot('After row 2').click();
+    await settle();
+    assert.deepEqual((await titles()).slice(0, 3), ['The last dream', 'First', 'Long 0']);
+    assert.deepEqual((await names()).slice(0, 2), [before[1], before[0]]);
+    // A row into a gap that is seen: the page stays where it is.
+    await page.evaluate(() => window.scrollTo({ top: 40, behavior: 'instant' }));
+    await tool('Insert row').click();
+    await slot('After row 2').click();
+    await written('Between');
+    assert.equal(await scroll(), 40, 'Inserting at a visible gap should preserve scroll position');
+    const placed = await save();
+    assert.deepEqual(placed.rows.map((x) => x.index), placed.rows.map((_, i) => i));
+    assert.ok(placed.rows.every((x) => x.objects.every((one, i) => one.index === i)));
+    assert.equal(new Set(placed.rows.flatMap((x) => x.objects.map((one) => one.id))).size, placed.rows.flatMap((x) => x.objects).length);
+
+    // On a narrow screen from the sheet, which closes with the first movement. By hand: dragTo looks for the target before that.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await top();
+    await page.getByRole('button', { name: 'Tools', exact: true }).click();
+    await page.waitForFunction(() => !document.querySelector('aside.is-open')?.getAnimations().length);
+    const from = await tool('Insert row').boundingBox(), had = (await titles()).length;
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(from.x + from.width / 2, from.y - 20, { steps: 4 });
+    await page.locator('aside.is-open').waitFor({ state: 'detached' });
+    const to = await row(1).boundingBox();
+    await page.mouse.move(to.x + to.width / 2, to.y + 12, { steps: 8 });
+    await page.mouse.up();
+    await page.waitForFunction((n) => window.debugApp.rows.length === n + 1, had);
+    await page.keyboard.press('Escape');
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+    await page.setViewportSize({ width: 1280, height: 720 });
+
+    // Closed and opened from the file.
+    await page.goto(base);
+    await page.getByRole('button', { name: /Open project/ }).click();
+    await page.locator('.drawer input[type=file]').first().setInputFiles({ name: 'story.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(placed)) });
+    await page.waitForFunction((n) => window.debugApp.rows.length === n, placed.rows.length);
+    assert.deepEqual(await titles(), placed.rows.map((x) => x.title));
+    assert.deepEqual(errors, []);
+    await page.context().close();
+}
+
+/** The start page: light and dark, and ?classic is the interface of ICC Plus. */
+async function doors(base) {
+    const page = await browser.newPage(), errors = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.goto(base + '?classic');
+    await page.getByText(/Open Cyoa Creator/i).first().click();
+    await page.locator('.mdc-drawer').waitFor();
+    assert.equal(await page.locator('.studio-home, [data-insert-tools]').count(), 0);
+    await page.goto(base);
     await page.getByRole('button', { name: 'Light theme' }).click(); // dark from the start, one press makes it light
     await page.getByRole('button', { name: 'Dark theme' }).click();
     await page.getByRole('button', { name: 'Light theme' }).waitFor();
     await page.reload();
     await page.getByRole('button', { name: 'Light theme' }).waitFor();
-    await page.getByRole('button', { name: /Try the demo/ }).click();
-
-    {
-        // Writing on the card and prices from the palette, the row stays closed.
-        const card = n => page.locator('[data-card]').nth(n);
-        const objects = () => page.evaluate(() => window.debugApp.rows[0].objects.map(o => [o.title, o.text, o.scores.map(s => [s.beforeText, s.value, s.afterText]), !!o.isActive]));
-        const [[title0, text0], [title1, text1]] = await objects();
-        const active = async () => (await objects()).map(o => o[3]);
-        const title = card(0).getByLabel('Choice title');
-        await title.click();
-        await page.waitForFunction(() => window.debugApp.rows[0].objects[0].isActive);
-        await title.click();
-        await page.waitForFunction(() => !window.debugApp.rows[0].objects[0].isActive);
-        // A click far below the cards opens nothing.
-        await page.mouse.click(300, 700);
-        assert.equal(await page.locator('[contenteditable=true]').count(), 0);
-        await title.dblclick();
-        await page.keyboard.press('End');
-        await page.keyboard.type(' & more');
-        await page.keyboard.press('Enter');
-        await page.keyboard.press('Control+End');
-        await page.keyboard.press('Enter');
-        await page.keyboard.type('1 < 2');
-        // The click that ends writing does not select the card under it.
-        const other = await card(1).boundingBox();
-        await page.mouse.click(other.x + other.width / 2, other.y + 20);
-        await page.waitForTimeout(400);
-        assert.equal(await page.locator('[contenteditable=true]').count(), 0);
-        assert.deepEqual(await active(), [false, false]);
-        assert.deepEqual((await objects())[0], [`${title0} & more`, `${text0}\n1 &lt; 2`, [], false]);
-        const drag = async (from, to) => {
-            const a = await from.boundingBox(), b = await to.boundingBox();
-            await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
-            await page.mouse.down();
-            await page.mouse.move(a.x - 30, a.y - 20, { steps: 4 });
-            await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 4 });
-            await page.mouse.up();
-        };
-        await drag(page.getByRole('button', { name: 'Insert price' }), card(1));
-        await page.getByLabel('Amount').waitFor();
-        await page.keyboard.type('12');
-        await page.getByRole('button', { name: 'More', exact: true }).click();
-        assert.deepEqual((await objects())[1], [title1, text1, [['Cost:', 13, 'Points']], false]);
-        const amount = page.getByLabel('Amount');
-        const price = async () => (await objects())[1][2][0];
-        for (const [typed, expected] of [['+4', ['Gain:', -4, 'Points']], ['7', ['Gain:', -7, 'Points']], ['-13', ['Cost:', 13, 'Points']]]) {
-            await amount.fill('');
-            await amount.pressSequentially(typed);
-            assert.deepEqual(await price(), expected);
-        }
-        await page.getByRole('button', { name: 'Takes', exact: true }).click();
-        assert.deepEqual(await price(), ['Gain:', -13, 'Points']);
-        // A click beside it only closes it; one click on the price selects the card, a double click opens it again.
-        const beside = await card(0).boundingBox();
-        await page.mouse.click(beside.x + 6, beside.y + 6);
-        await page.waitForTimeout(400);
-        assert.equal(await page.getByLabel('Amount').count(), 0);
-        assert.deepEqual(await active(), [false, false]);
-        const shown = card(1).locator('.price p');
-        await shown.click();
-        await page.waitForFunction(() => window.debugApp.rows[0].objects[1].isActive);
-        // The price of a selected card changes with it still selected.
-        const sum = () => page.evaluate(() => window.debugApp.pointTypes[0].startingSum);
-        const before = await sum();
-        await shown.dblclick();
-        await amount.fill('');
-        await amount.pressSequentially('20');
-        assert.equal(await sum(), before + 7);
-        await amount.fill('');
-        await amount.pressSequentially('13');
-        await page.keyboard.press('Enter');
-        assert.deepEqual([await sum(), await active()], [before, [false, true]]);
-        await page.waitForTimeout(300);
-        await shown.click();
-        await page.waitForFunction(() => !window.debugApp.rows[0].objects[1].isActive);
-        await shown.dblclick();
-        await page.getByLabel('Amount').waitFor();
-        await page.waitForTimeout(400);
-        assert.deepEqual(await active(), [false, false]);
-        await page.getByRole('button', { name: 'Delete price' }).click();
-        assert.deepEqual((await objects())[1][2], []);
-
-        // Requirements: the key of a card, then clicks on the page. The clicks select nothing.
-        const rules = () => page.evaluate(() => window.debugApp.rows[0].objects.map(o => o.requireds.map(r => [r.type, r.required, window.debugApp.rows[0].objects.findIndex(x => x.id === r.reqId)])));
-        const editor = page.getByRole('dialog', { name: 'Requirements' });
-        const key = i => page.locator('[data-place-row="0"] .rule-key.on-card').nth(i);
-        await card(1).hover();
-        await key(1).click();
-        await card(0).click();
-        assert.deepEqual([await rules(), await active()], [[[], [['id', true, 0]]], [false, false]]);
-        await editor.getByRole('button', { name: /^Not with/ }).click();
-        await card(0).locator('.in-place').first().dblclick();
-        assert.deepEqual(await rules(), [[], [['id', true, 0]]].map(() => []), 'a double click takes it in and out');
-        await card(0).click();
-        assert.deepEqual([await rules(), await active()], [[[['id', false, 1]], [['id', false, 0]]], [false, false]]);
-        await page.keyboard.press('Escape');
-        await card(0).click({ position: { x: 5, y: 5 } });
-        await page.waitForFunction(() => window.debugApp.rows[0].objects[0].isActive);
-        await card(1).click({ position: { x: 5, y: 5 } });
-        await page.waitForTimeout(200);
-        assert.deepEqual(await active(), [true, false], 'the ban holds');
-        await card(0).click({ position: { x: 5, y: 5 } });
-        await page.waitForFunction(() => !window.debugApp.rows[0].objects[0].isActive);
-        await key(0).click();
-        await editor.getByRole('button', { name: /^Remove/ }).click();
-        assert.deepEqual(await rules(), [[], []]);
-        // As text: a name is completed, a card puts in its own, a mistake changes nothing.
-        await editor.getByRole('button', { name: 'As text' }).click();
-        const text = editor.getByRole('textbox');
-        await text.pressSequentially('not ' + (await card(0).locator('.in-place').first().innerText()).trim().slice(0, 4));
-        await page.keyboard.press('Tab');
-        await editor.getByRole('alert').waitFor(); // a choice cannot need itself
-        assert.deepEqual((await rules()).flat(), []);
-        await text.fill('');
-        await card(1).click();
-        await page.waitForFunction(() => window.debugApp.rows[0].objects[0].requireds.length === 1);
-        assert.deepEqual([await rules(), await active()], [[[['id', true, 1]], []], [false, false]]);
-        await text.fill('');
-        assert.deepEqual((await rules()).flat(), []);
-        await editor.getByRole('button', { name: 'Done' }).click();
-
-        // Paint mode: the palette of the game, a warning and its fix, the answer of an AI, a ready look, one card painted differently, three steps back. The clicks select nothing.
-        const design = () => page.evaluate(() => JSON.stringify([window.debugApp.styling, window.debugApp.rows]));
-        const plain = await design();
-        await page.getByRole('button', { name: 'Paint', exact: true }).click();
-        const brush = page.getByRole('complementary', { name: 'Paint' });
-        assert.equal(await brush.getByRole('button', { name: 'Grimoire', exact: true }).count(), 0, 'ready looks wait behind their button');
-        const styling = (field) => page.evaluate((name) => window.debugApp.styling[name], field);
-        const paintColor = async (name, hex) => {
-            await brush.getByRole('button', { name, exact: true }).click();
-            await brush.getByLabel(`${name}: code`).fill(hex);
-            await brush.getByLabel(`${name}: code`).press('Enter');
-        };
-        await brush.getByRole('button', { name: 'Opposite' }).click();
-        await brush.getByRole('button', { name: 'Rich' }).click();
-        await brush.getByText('Everything can be read').waitFor();
-        await brush.getByLabel('Border', { exact: true }).fill('4');
-        assert.deepEqual([await styling('objectBorderIsOn'), await styling('objectBorderWidth')], [true, 4]);
-        // The field of colors: only hues of the palette; a point on it is taken.
-        await brush.getByRole('button', { name: 'Page', exact: true }).click();
-        const box = await brush.getByRole('slider', { name: 'Page: color' }).boundingBox();
-        await page.mouse.click(box.x + box.width * .2, box.y + box.height * .4);
-        const picked = await styling('backgroundColor');
-        // Closed and opened again: the points and what was set by hand are as they were.
-        const dots = () => brush.locator('.wheel i').evaluateAll((all) => all.map((el) => el.getAttribute('style')));
-        const left = await dots();
-        await brush.getByRole('button', { name: 'Done' }).click();
-        await page.getByRole('button', { name: 'Paint', exact: true }).click();
-        assert.deepEqual(await dots(), left);
-        await brush.getByRole('button', { name: 'Vivid' }).click();
-        assert.equal(await styling('backgroundColor'), picked, 'a color set by hand stays');
-        await brush.getByRole('button', { name: 'Page: let it follow' }).click();
-        assert.notEqual(await styling('backgroundColor'), picked);
-        await paintColor('Cards', '#2e7d32');
-        await paintColor('Text', '#388e3c');
-        await brush.getByText('Text on a card almost cannot be read').waitFor();
-        while (await brush.getByRole('button', { name: 'Fix' }).count()) await brush.getByRole('button', { name: 'Fix' }).first().click();
-        assert.equal(await styling('objectBgColor'), '#2e7d32');
-        await brush.getByRole('button', { name: /^Frames and effects/ }).click();
-        await brush.getByRole('button', { name: '+ Build your own' }).click();
-        await brush.getByRole('button', { name: '+ Sticker' }).click();
-        await brush.getByRole('button', { name: 'moon', exact: true }).click();
-        const frameNow = () => card(0).evaluate((el) => { return getComputedStyle(el.parentElement, '::after').backgroundImage; }), round = await frameNow();
-        await brush.getByRole('button', { name: 'step', exact: true }).click();
-        assert.notEqual(await frameNow(), round, 'the frame follows the shape');
-        assert.deepEqual(await page.evaluate(() => window.debugApp.editorSkin.pieces.map((x) => x.art ?? x.kind)), ['line', 'moon']);
-        assert.equal(await brush.getByRole('button', { name: 'Stitched' }).locator('.sample').evaluate((el) => getComputedStyle(el.parentElement, '::before').content), 'none', 'the frames of the game do not leak into the samples');
-        // A second version with a line of its own: the cards of a row take turns. One color changed everywhere. A strip between the rows.
-        const isLike = async () => (await frameNow()) === await card(1).evaluate((el) => getComputedStyle(el.parentElement, '::after').backgroundImage);
-        assert.ok(await isLike());
-        await brush.getByRole('button', { name: 'One more version' }).click();
-        await brush.getByRole('button', { name: '+ Line' }).click();
-        assert.ok(!await isLike(), 'cards take turns');
-        await brush.getByRole('button', { name: 'Color line', exact: true }).click();
-        await brush.getByRole('button', { name: 'glow', exact: true }).click();
-        assert.deepEqual(await page.evaluate(() => { const { pieces, variants } = window.debugApp.editorSkin; return [pieces[0].color, variants[0][0].color]; }), ['glow', 'glow']);
-        // A piece pointed at in the list is lit up on the page and nothing is saved; a click on a line of a card opens it in the list.
-        const kept = () => page.evaluate(() => window.debugApp.customCSS), wasKept = await kept(), wasFrame = await frameNow();
-        await brush.locator('li .head').nth(1).hover();
-        await page.waitForTimeout(100);
-        assert.notEqual(await frameNow(), wasFrame);
-        assert.equal(await kept(), wasKept);
-        await brush.getByRole('button', { name: 'Version 1' }).or(brush.locator('.tabs button').first()).first().click();
-        const framed = await card(1).boundingBox();
-        await page.mouse.click(framed.x + framed.width / 2, framed.y + framed.height - 2);
-        assert.equal(await brush.locator('.tabs [aria-pressed=true]').textContent(), '2', 'the version of that card');
-        assert.equal(await brush.locator('li.open').count(), 1);
-        await brush.getByText('Around the cards').click();
-        await brush.getByRole('checkbox', { name: 'Between the rows' }).check();
-        assert.match(await page.locator('.row-bg').first().evaluate((el) => getComputedStyle(el, '::after').backgroundImage), /svg/);
-        await brush.getByRole('button', { name: 'None', exact: true }).first().click();
-        await brush.getByRole('button', { name: 'Back to the palette' }).click();
-        await brush.getByRole('button', { name: 'Ask your AI' }).click();
-        await brush.getByLabel('Paste its answer here').fill('nothing');
-        await brush.getByRole('alert').waitFor();
-        await brush.getByLabel('Paste its answer here').fill('Here:\n{"palette":{"card":"#101418","text":"#e8e8e8","title":"#ffffff"},"corners":3}');
-        await brush.getByRole('status').waitFor();
-        assert.deepEqual([await styling('objectBgColor'), await styling('objectBorderRadiusTopLeft')], ['#101418', 3]);
-        while (await design() !== plain && await brush.getByRole('button', { name: 'Undo' }).isEnabled()) await brush.getByRole('button', { name: 'Undo' }).click();
-        assert.equal(await design(), plain);
-        await brush.getByRole('button', { name: 'Back to the palette' }).click();
-        await brush.getByRole('button', { name: 'Ready looks' }).click();
-        await brush.getByRole('button', { name: 'Grimoire', exact: true }).click();
-        const fill = (i) => card(i).evaluate((el) => getComputedStyle(el).backgroundColor);
-        assert.deepEqual([await fill(0), await fill(1)], ['rgb(42, 31, 24)', 'rgb(42, 31, 24)']);
-        await card(0).click({ position: { x: 8, y: 8 } });
-        await brush.getByRole('button', { name: 'This card' }).click();
-        await paintColor('Fill', '#102030');
-        assert.deepEqual([await fill(0), await fill(1), await active()], ['rgb(16, 32, 48)', 'rgb(42, 31, 24)', [false, false]]);
-        await page.locator('[data-card] h3').first().locator('.in-place-text').click();
-        await brush.locator('header b', { hasText: 'Card title' }).waitFor(); // on the letters: the title, not the card
-        await brush.getByRole('button', { name: 'Undo' }).click();
-        await page.keyboard.press('Control+z');
-        assert.equal(await design(), plain);
-        await brush.getByRole('button', { name: 'Done' }).click();
-
-        // A picture dropped on a card, cut to a square in its frame, taken back.
-        await page.evaluate(async () => {
-            const canvas = Object.assign(document.createElement('canvas'), { width: 60, height: 40 });
-            canvas.getContext('2d').fillRect(0, 0, 30, 40);
-            const data = new DataTransfer();
-            data.items.add(new File([await new Promise((done) => canvas.toBlob(done))], 'a.png', { type: 'image/png' }));
-            for (const type of ['dragover', 'drop']) document.querySelector('[data-card]').dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: data }));
-        });
-        const frame = page.getByRole('dialog', { name: 'Fit the picture' });
-        await frame.getByRole('button', { name: '1:1' }).click();
-        await frame.getByRole('button', { name: 'Done' }).click();
-        const picture = page.locator('[data-card] img');
-        await page.waitForFunction(() => document.querySelector('[data-card] img')?.naturalWidth === 40);
-        assert.equal(await picture.evaluate((el) => el.naturalHeight), 40);
-        await page.waitForTimeout(500); // the page scrolls to the picture
-        await picture.hover();
-        const side = await page.getByRole('button', { name: 'Width of the picture, right' }).boundingBox();
-        await page.mouse.move(side.x + 7, side.y + 20);
-        await page.mouse.down();
-        await page.mouse.move(side.x - 93, side.y + 20, { steps: 4 });
-        await page.mouse.up();
-        assert.ok(await page.evaluate(() => window.debugApp.rows[0].styling.objectImageWidth < 90));
-        await page.keyboard.press('Control+z');
-        await page.keyboard.press('Control+z');
-        assert.equal(await design(), plain);
-        assert.deepEqual(await active(), [false, false]);
-
-        // The points on the bar: new ones, their settings, a price dragged from there, the pocket, delete.
-        const points = () => page.evaluate(() => window.debugApp.pointTypes.map(p => [p.name, p.initValue, p.startingSum, p.beforeText, !!p.belowZeroNotAllowed, !!p.isNotShownPointBar, !!p.editorHidden]));
-        const settings = page.getByRole('dialog', { name: 'Points' });
-        await page.getByRole('button', { name: 'New points' }).click();
-        await page.keyboard.type('Gold');
-        await settings.getByLabel('Starts with').fill('50');
-        await settings.getByLabel('Can go below zero').uncheck();
-        await settings.getByLabel('Player sees it on the bar').uncheck();
-        assert.deepEqual((await points())[1], ['Gold', 50, 50, 'Gold:', true, true, false]);
-        await page.keyboard.press('Escape');
-        const gold = page.locator('.bar-point', { hasText: 'Gold' });
-        await drag(gold, card(0));
-        await amount.pressSequentially('8');
-        await page.keyboard.press('Enter');
-        assert.deepEqual((await objects())[0][2], [['Cost:', 8, 'Gold']]);
-        await gold.dblclick();
-        await settings.getByLabel('Name').fill('Coins');
-        assert.deepEqual((await objects())[0][2], [['Cost:', 8, 'Coins']]);
-        assert.equal((await points())[1][3], 'Coins:');
-        await settings.getByLabel('Text before').fill('Price:');
-        await settings.getByLabel('Text after').fill('');
-        await settings.getByLabel('Text after').fill('coins (each)');
-        assert.deepEqual((await objects())[0][2], [['Price:', 8, 'coins (each)']]);
-        await settings.getByLabel('Player sees it on cards').uncheck();
-        const onCard = card(0).locator('.unseen:not(.hidden-prices *) p'), inPocket = card(0).locator('.hidden-prices p');
-        const where = async () => [await onCard.count(), await inPocket.count()];
-        assert.deepEqual(await where(), [1, 0]);
-        await settings.getByLabel('I see it on the bar').uncheck();
-        await page.keyboard.press('Escape');
-        // One price of one card: dragged into the pocket and back. It is the card's edge, level with the price.
-        const into = async (from, to) => {
-            const a = await from.boundingBox();
-            await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
-            await page.mouse.down();
-            await page.mouse.move(a.x + a.width / 2 + 12, a.y + a.height / 2 + 12, { steps: 3 });
-            const b = await to.boundingBox();
-            await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 4 });
-            await page.mouse.up();
-        };
-        const count = card(0).locator('.hidden-prices .count');
-        const price0 = await onCard.boundingBox();
-        await into(onCard, count);
-        assert.deepEqual(await where(), [0, 1]);
-        await card(0).hover();
-        assert.ok(Math.abs((await count.boundingBox()).y - price0.y) < 12, 'the pocket is level with the prices');
-        await count.hover();
-        await into(inPocket, card(0).locator('.in-place').first());
-        assert.deepEqual(await where(), [1, 0]);
-        assert.equal(await page.evaluate(() => 'editorHidden' in window.debugApp.rows[0].objects[0].scores[0]), false);
-        // All of a point type at once.
-        await page.getByLabel('Rarely used points').hover();
-        await page.locator('.bar-point', { hasText: 'Coins' }).dblclick();
-        await settings.getByLabel('I see it on cards').uncheck();
-        await page.keyboard.press('Escape');
-        assert.deepEqual(await where(), [0, 1]);
-        await card(0).hover();
-        await count.hover();
-        await page.locator('.hidden-prices p', { hasText: 'Price: 8 coins (each)' }).dblclick();
-        await amount.pressSequentially('9');
-        await page.keyboard.press('Enter');
-        assert.deepEqual((await objects())[0][2], [['Price:', 9, 'coins (each)']]);
-        const coins = page.locator('.bar-point', { hasText: 'Coins' });
-        await coins.waitFor({ state: 'hidden' });
-        await page.getByLabel('Rarely used points').hover();
-        await coins.dblclick();
-        await settings.getByRole('button', { name: 'Delete' }).click();
-        assert.equal((await points()).length, 2);
-        await settings.getByRole('button', { name: 'Delete with 1 price?' }).click();
-        assert.deepEqual((await points()).map(p => p[0]), ['Points']);
-        assert.deepEqual((await objects())[0][2], []);
-        await page.locator('.bar-point').dblclick();
-        await settings.getByRole('button', { name: 'All settings' }).click();
-        await page.locator('.mdc-dialog--open').getByText('Add a + or - in front of the scores.').waitFor();
-        await page.keyboard.press('Escape');
-        await page.locator('.mdc-dialog--open').waitFor({ state: 'detached' }).catch(() => {});
-    }
-    // The rest of this walk starts from the untouched demo.
-    await page.reload();
-    await page.getByRole('button', { name: /Try the demo/ }).click();
-    const row = page.locator('#studio-row-0');
-    await page.evaluate(() => document.fonts.ready);
-    await row.waitFor();
-    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-    const before = await row.boundingBox();
-    assert.equal(before.x, 0);
-    assert.equal(before.width, page.viewportSize().width);
-    await page.mouse.move(0, 70);
-    await page.getByRole('button', { name: 'Features' }).waitFor();
-    assert.deepEqual(await row.boundingBox(), before);
-    await page.mouse.move(800, 420);
-    assert.equal(await menu.getAttribute('aria-expanded'), 'false');
-    await menu.hover();
-    await click('Features');
-    await page.getByRole('searchbox').fill('sound');
-    await page.getByText('Sound effects', { exact: true }).waitFor();
-    assert.equal(await page.getByText('Variables', { exact: true }).count(), 0);
-    await page.keyboard.press('Escape');
-    await menu.hover();
-    await click('Preview game');
-    await page.locator('.studio-return').waitFor();
-    assert.equal(await page.locator('.toolbar--row').count(), 0);
-    await page.keyboard.press('Escape');
-    await click('Edit row');
-    const advanced = page.locator('.studio-advanced');
-    await advanced.nth(2).waitFor();
-    for (const index of [0, 1]) {
-        await advanced.nth(index).click();
-        assert.equal(await advanced.nth(index).getAttribute('aria-expanded'), 'true');
-        await advanced.nth(index).click();
-    }
-    await click('Preview');
-    await click('The forest');
-    await page.waitForFunction(() => window.debugApp.rows[0].objects[0].isActive);
-    const download = page.waitForEvent('download');
-    await menu.hover();
-    await click('Download JSON');
-    const project = JSON.parse(await readFile(await (await download).path(), 'utf8'));
-    assert.equal(project.styling.backgroundColor, '#999999FF');
-    assert.equal(project.styling.barBackgroundColor, '#9DA3AEFF');
-    assert.equal(project.rows[0].allowedChoices, 1);
-    assert.deepEqual(project.rows[0].objects.map(o => o.isActive), [true, false]);
-    await click('Edit row');
-    await page.getByRole('button', { name: 'New choice', exact: true }).click();
-    await advanced.nth(3).waitFor();
-    await page.setViewportSize({ width: 2400, height: 1050 });
-    assert.equal((await page.locator('.studio-row-form').boundingBox()).width, 1280);
-    assert.equal((await page.locator('.studio-row-head').boundingBox()).width, 1280);
-    assert.equal(await page.locator('[aria-label="Create New Choice"]').count(), 0);
-    await page.locator('.insert-choice').first().click();
-    await advanced.nth(4).waitFor();
-    const saved = page.waitForEvent('download');
-    await menu.hover();
-    await click('Download JSON');
-    const objects = JSON.parse(await readFile(await (await saved).path(), 'utf8')).rows[0].objects;
-    assert.deepEqual(objects.map(o => o.index), [0, 1, 2, 3]);
-    assert.equal(objects[0].id, project.rows[0].objects[0].id);
-    assert.equal(objects[2].id, project.rows[0].objects[1].id);
-    assert.equal(new Set(objects.map(o => o.id)).size, 4);
-
-    await page.getByLabel('Add requirement', { exact: true }).click();
-    await page.getByRole('button', { name: 'As text' }).click();
-    await page.getByRole('button', { name: 'Classic form' }).click();
-    await click('Add True/False Requirement');
-    await click('Add Comparison Requirement');
-    await click('Close');
-    const summaries = page.locator('.condition-list .summary');
-    await summaries.nth(1).waitFor();
-    assert.equal(await page.locator('.condition-editor').count(), 1);
-    assert.ok((await page.locator('.condition-editor').boundingBox()).height < 120);
-    await page.getByLabel('Copy requirement', { exact: true }).click();
-    await summaries.first().click();
-    assert.equal(await summaries.first().getAttribute('aria-expanded'), 'true');
-    assert.equal(await page.locator('.condition-editor').count(), 1);
-    const toggle = page.getByRole('button', { name: 'Requirements (2)', exact: true });
-    await toggle.click();
-    assert.equal(await summaries.count(), 0);
-    await toggle.click();
-    assert.equal(await summaries.count(), 2);
-    assert.equal(await page.locator('.condition-editor').count(), 0);
-    assert.equal(await page.locator('.studio-insert').count(), 0);
-    const tools = page.getByRole('complementary', { name: 'Insert tools' });
-    const tool = name => tools.getByRole('button', { name, exact: true });
-    await click('Row settings');
-    await page.locator('.settings-grid').waitFor();
-    assert.equal(await page.locator('.mdc-dialog--open').count(), 0);
-    await click('Row settings');
-    const first = page.locator('[data-place-choice="0"]').first();
-    const rect = await first.boundingBox();
-    const x = rect.x + rect.width * .8;
-    const y = rect.y + 35;
-    await tool('Insert choice').click();
-    const middle = page.getByRole('button', { name: 'After choice 1 in row 1' });
-    await middle.waitFor();
-    assert.ok((await middle.boundingBox()).width > rect.width * .9);
-    assert.equal(await page.locator('.marker').count(), 0);
-    await page.mouse.move(x, y);
-    await page.locator('[data-nudge="right"]').waitFor();
-    assert.deepEqual(await first.boundingBox(), rect);
-    await page.keyboard.press('Escape');
-    assert.equal(await page.locator('[data-place-choice]').count(), 4);
-    await tool('Insert choice').click();
-    await page.mouse.click(x, y);
-    const lastCard = page.locator('[data-place-choice="4"]');
-    await lastCard.waitFor();
-    await tool('Insert choice').click();
-    await lastCard.evaluate(el => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
-    await page.getByRole('button', { name: 'Before choice 5 in row 1' }).waitFor();
-    await page.keyboard.press('Escape');
-    await row.evaluate(el => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
-    await tool('Clipboard').click();
-    await tool('Apply copied requirements').dragTo(first, { targetPosition: { x: 90, y: 25 } });
-    await page.locator('.aim').waitFor({ state: 'detached' });
-    await tool('Clipboard').click();
-    await tool('Apply copied requirements').click();
-    await page.mouse.click(300, 32);
-    await page.getByRole('button', { name: 'Requirements (3)', exact: true }).waitFor();
-    await tool('Insert row').click();
-    const beforeRow = page.getByRole('button', { name: 'Before row 1', exact: true });
-    assert.ok((await beforeRow.boundingBox()).height > 150);
-    await page.getByRole('button', { name: 'After row 1', exact: true }).waitFor();
-    await page.mouse.click(300, 32);
-    await page.locator('#studio-row-1').waitFor();
-    const settle = () => page.evaluate(() => Promise.all(document.getAnimations()
-        .filter(a => a.id.startsWith('studio-')).map(a => a.finished.catch(() => {}))));
-    await settle();
-    const checkTools = page.waitForEvent('download');
-    await menu.hover();
-    await click('Download JSON');
-    const placed = JSON.parse(await readFile(await (await checkTools).path(), 'utf8')).rows;
-    assert.equal(placed.length, 2);
-    assert.equal(placed[1].objects.length, 5);
-    assert.equal(placed[1].requireds.length, 3);
-    assert.equal(placed[1].objects[2].id, objects[1].id);
-    assert.equal(placed[1].objects[0].requireds.length, 1);
-    assert.deepEqual(placed[1].objects[0].requireds[0], placed[1].requireds[1]);
-    const original = page.locator('#studio-row-1');
-    const handles = original.locator('.move-choice');
-    assert.equal(await original.locator('.choice-arrow:visible').count(), 0);
-    await handles.first().evaluate(el => el.scrollIntoView({block:'center', behavior:'instant'}));
-    await handles.first().hover();
-    await page.mouse.down();
-    await page.mouse.move(650, 450, {steps:4});
-    await page.locator('.veil.dragging').waitFor();
-    const scroll = () => page.evaluate(() => scrollY);
-    // Wait for Chromium to paint the drag overlay before sending a wheel event.
-    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-    const initial = await scroll();
-    await page.mouse.wheel(0, 300);
-    await page.waitForFunction(y => scrollY > y + 150, initial);
-    const wheel = await scroll();
-    await page.mouse.move(650, page.viewportSize().height - 10);
-    await page.waitForFunction(y => scrollY > y + 120, wheel);
-    const down = await scroll();
-    await page.mouse.move(650, 12);
-    await page.waitForFunction(y => scrollY < y - 120, down);
-    await page.mouse.move(650, 450);
-    await page.keyboard.press('Escape');
-    await page.mouse.up();
-    await page.locator('.veil').waitFor({state:'detached'});
-    await row.evaluate(el => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
-    const saveRows = async () => {
-        const download = page.waitForEvent('download');
-        await menu.hover();
-        await click('Download JSON');
-        return JSON.parse(await readFile(await (await download).path(), 'utf8')).rows;
-    };
-    await handles.first().click();
-    await page.getByRole('button', { name: 'Current position in row 2' }).waitFor();
-    await page.keyboard.press('Escape');
-    await handles.first().dragTo(original.locator('[data-place-choice="1"]'), { targetPosition: { x: 50, y: 40 } });
-    const reordered = await saveRows();
-    assert.deepEqual(reordered[1].objects.map(o => o.index), [0, 1, 2, 3, 4]);
-    assert.deepEqual(reordered[1].objects[1], { ...placed[1].objects[0], index: 1 });
-    assert.equal(reordered[1].objects[0].id, placed[1].objects[1].id);
-    // An active card can move within its row without changing selection counters.
-    await handles.nth(1).click();
-    await row.evaluate(el => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
-    assert.equal(await page.getByRole('button', { name: /Move to empty row/ }).count(), 0);
-    await page.keyboard.press('Escape');
-    await handles.first().click();
-    await row.evaluate(el => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
-    await page.getByRole('button', { name: /Move to empty row/ }).click();
-    const transferred = await saveRows();
-    assert.deepEqual(transferred[0].objects[0], reordered[1].objects[0]);
-    assert.deepEqual(transferred[1].objects.map(o => o.index), [0, 1, 2, 3]);
-    assert.equal(transferred[1].objects[0].id, placed[1].objects[0].id);
-    await row.locator('.move-choice').first().click();
-    await original.locator('[data-place-choice="0"]').evaluate(el => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
-    await page.getByRole('button', { name: 'After choice 1 in row 2' }).click();
-    await row.locator('[data-place-choice]').waitFor({ state:'detached' });
-    await row.evaluate(el => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
-    await tool('Insert choice').click();
-    const empty = page.getByRole('button', { name: 'Add first choice in row 1' });
-    await empty.waitFor();
-    await page.evaluate(() => window.scrollTo(0, 0));
-    await page.waitForFunction(() => document.querySelector('.slot.empty')?.getBoundingClientRect().height > 200);
-    await page.mouse.click(300, 32);
-    const newCard = row.locator('[data-place-choice="0"]');
-    await newCard.waitFor();
-    // A drag that starts within milliseconds of the insertion misses its slot: let the card land first.
-    await page.waitForFunction(() => !document.getAnimations().some(a => a.id.startsWith('studio-')));
-    await tool('Insert choice').dragTo(newCard, { targetPosition: { x: 100, y: 30 } });
-    await row.locator('[data-place-choice="1"]').waitFor();
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await newCard.evaluate(el => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
-    await page.getByRole('button', { name: 'Tools', exact: true }).click(); // on a narrow screen they are in a sheet
-    await tool('Insert choice').click();
-    const topSlot = page.getByRole('button', { name: 'Before choice 1 in row 1' });
-    await topSlot.hover();
-    assert.ok((await topSlot.boundingBox()).width > 300);
-    assert.equal(await newCard.evaluate(el => getComputedStyle(el.firstElementChild).translate), 'none');
-    await page.keyboard.press('Escape');
-    await page.emulateMedia({ reducedMotion: 'no-preference' });
-    await menu.hover();
-    await click('Add row');
-    await page.locator('#studio-row-2').waitFor();
-    // The page may still be gliding to the new row, which would undo this scroll: repeat until it holds.
-    const secondHeader = original.locator('.studio-row-head');
-    for (let held = 0; held < 3;) {
-        await secondHeader.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
-        await page.waitForTimeout(150);
-        held = await secondHeader.evaluate(el => { const r = el.getBoundingClientRect(); return Math.abs((r.top + r.bottom - innerHeight) / 2) < 4; }) ? held + 1 : 0;
-    }
-    await page.getByRole('button', { name: 'Tools', exact: true }).click(); // on a narrow screen they are in a sheet
-    // By hand: dragTo looks for the target before it moves, and the sheet closes only with the first movement.
-    await page.waitForFunction(() => !document.querySelector('aside.is-open')?.getAnimations().length);
-    const from = await tool('Insert row').boundingBox(), to = await secondHeader.boundingBox();
-    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
-    await page.mouse.down();
-    await page.mouse.move(from.x + from.width / 2, from.y - 20, { steps: 4 });
-    await page.locator('aside.is-open').waitFor({ state: 'detached' });
-    await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 8 });
-    await page.mouse.up();
-    await page.locator('#studio-row-3').waitFor();
-    const withMiddle = await saveRows();
-    assert.equal(withMiddle[0].id, placed[0].id);
-    assert.equal(withMiddle[1].objects.length, 0);
-    assert.equal(withMiddle[2].id, placed[1].id);
-    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await row.evaluate(el => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
-    await row.getByRole('button', {name: 'Collapse row'}).click();
-    await original.getByRole('button', {name: 'Collapse row'}).click();
-    await row.locator('.move-row').click();
-    await page.getByRole('button', { name: 'After row 2', exact:true }).click();
-    const movedRows = await saveRows();
-    assert.deepEqual(movedRows.map(r => r.id), [withMiddle[1].id, withMiddle[0].id, withMiddle[2].id, withMiddle[3].id]);
-    assert.deepEqual(movedRows.map(r => r.index), [0,1,2,3]);
-    assert.equal(await original.locator('.row-bg').isVisible(), false);
-    await original.locator('.move-row').dragTo(row.locator('.studio-row-head'));
-    const restoredRows = await saveRows();
-    assert.deepEqual(restoredRows.map(r => r.id), withMiddle.map(r => r.id));
-    assert.deepEqual(restoredRows[0].objects, withMiddle[0].objects);
-    await settle();
-    await page.evaluate(() => window.scrollTo({top:40, behavior:'instant'}));
-    await tool('Insert row').click();
-    await page.getByRole('button', { name: 'After row 2', exact: true }).click();
-    await page.locator('#studio-row-4').waitFor();
-    await settle();
-    assert.equal(await scroll(), 40, 'Inserting at a visible gap should preserve scroll position');
-    await menu.hover();
-    await click('UI lab');
-    await page.mouse.move(700, 300);
-    await click('Original');
-    await page.locator('.studio-main').waitFor({ state: 'detached' });
-    await click('Studio');
-    await page.locator('#studio-row-1').waitFor();
-    await page.reload();
-    await page.getByRole('button', { name: /Open project/ }).click();
-    await page.locator('.mdc-dialog--open').first().waitFor();
-    await page.keyboard.press('Escape');
-    await page.getByRole('button', { name: /New project/ }).click();
-    const title = page.locator('.inline-title [contenteditable=true]');
-    await title.waitFor();
-    await title.fill('A story');
-    await page.getByLabel('Template', { exact: true }).selectOption({ label: 'Image Left' });
-    await page.getByLabel('Choices per row', { exact: true }).selectOption({ label: '3 per row' });
-    const limit = page.getByLabel('Allowed Choices', { exact: true });
-    await limit.fill('2');
-    await limit.press('Tab');
-    assert.equal(await page.locator('.row-layout').getByText('No limit').count(), 0);
-    const fold = await page.getByRole('button', { name: 'Collapse row' }).boundingBox();
-    assert.ok(fold.x > page.viewportSize().width * 0.75);
-    await page.getByLabel('Row note').fill('Revise later');
-    const format = page.locator('.inline-title .format-toggle');
-    const bold = page.locator('.inline-title [aria-label=bold]');
-    assert.equal(await bold.isVisible(), false);
-    await title.press('Control+a');
-    await format.click();
-    await bold.click();
-    await title.locator('strong, b').first().waitFor();
-    await format.click();
-    await page.getByRole('button', { name: 'Collapse row' }).click();
-    await page.locator('.row-folded').waitFor();
-    assert.equal(await page.locator('.row-bg').isVisible(), false);
-    await page.getByRole('button', { name: 'Expand row' }).click();
-    assert.equal(await page.locator('.row-bg').isVisible(), true);
-    await menu.hover();
-    await click('Preview game');
-    await page.getByText('A story', { exact: true }).waitFor();
-    assert.equal(await page.getByText('Revise later').count(), 0);
-    await page.keyboard.press('Escape');
-    assert.equal(await page.getByLabel('Row note').inputValue(), 'Revise later');
-    assert.equal(await page.locator('.studio-advanced').count(), 1);
-    const canvas = page.locator('.ab-0');
-    const background = () => canvas.evaluate(el => getComputedStyle(el).backgroundColor);
-    assert.equal(await background(), 'rgb(153, 153, 153)');
-    await menu.hover();
-    await click('Switch theme');
-    assert.equal(await background(), 'rgb(153, 153, 153)');
-    const editedSave = page.waitForEvent('download');
-    await menu.hover();
-    await click('Download JSON');
-    const edited = JSON.parse(await readFile(await (await editedSave).path(), 'utf8'));
-    assert.equal(edited.rows[0].template, 3);
-    assert.equal(edited.rows[0].objectWidth, 'col-md-4');
-    assert.equal(edited.rows[0].allowedChoices, 2);
-    assert.equal(edited.rows[0].editorNote, 'Revise later');
-    assert.match(edited.rows[0].title, /<(strong|b)>A story/);
-    await page.reload();
-    await page.getByRole('button', { name: /Open project/ }).click();
-    await page.locator('input[type=file][accept*=".json"]').first().setInputFiles({
-        name: 'story.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(edited)),
-    });
-    await page.getByText('Data loaded successfully.', { exact: true }).first().waitFor();
-    await click('Close');
-    await page.getByLabel('Row note').waitFor();
-    assert.equal(await page.getByLabel('Row note').inputValue(), 'Revise later');
-    await start;
-    await keeping;
-    await sharing;
-    await taking;
-    await phoning;
     assert.deepEqual(errors, []);
-    console.log('same 1, DIFF 0; Studio walk-through passed');
-} catch (error) {
-    console.error(error);
-    console.log('same 0, DIFF 1; Studio walk-through failed');
-    process.exitCode = 1;
-} finally {
-    await browser.close();
-    server?.close();
+    await page.close();
 }
+
+const base = url.origin + url.pathname, only = process.env.ONLY?.split(',');
+const parts = { doors, page: onThePage, placing, start: startOfGame, drafts, accounts, undo: undoing, phone: (at) => onPhone(browser, at) };
+const results = await Promise.all(Object.entries(parts).filter(([name]) => !only || only.includes(name)).map(([name, part]) => part(base).then(() => true, (error) => { console.error(`${name}:`, error); return false; })));
+const failed = results.filter((isGood) => !isGood).length;
+console.log(`same ${results.length - failed}, DIFF ${failed}; Studio walk-through ${failed ? 'failed' : 'passed'}`);
+process.exitCode = failed ? 1 : 0;
+await browser.close();
+server?.close();

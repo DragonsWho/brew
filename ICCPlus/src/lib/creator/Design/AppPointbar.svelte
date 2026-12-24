@@ -1,4 +1,4 @@
-<DesignDialog {open} {onclose} title="Point Bar" kind="pointbar" bind:styling>
+<DesignDialog {open} {onclose} title="Point Bar" bind:styling>
     {#snippet children(pickImage)}
         <div class="row">
             <div class="col-lg-3 col-sm-6 col-12 gy-2 mb-3">

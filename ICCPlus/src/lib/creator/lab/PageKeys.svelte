@@ -1,4 +1,4 @@
-<!-- Copy, cut and paste on the page, and the bin while Shift is held (lab shelf). What is written or marked keeps the keys of the browser. -->
+<!-- Copy, cut and paste on the page, and the bin while Shift is held. What is written or marked keeps the keys of the browser. -->
 <svelte:window oncopy={(e) => take(e, false)} oncut={(e) => take(e, true)} onpaste={paste} {onkeydown} onkeyup={(e) => { if (e.key === 'Shift') bin = undefined; }} onblur={() => bin = undefined} onpointermove={(e) => look(e.shiftKey)} onscrollcapture={() => bin = undefined} />
 {#if bin}<button class="bin" aria-label="Delete at once" title="Delete at once (Ctrl+Z brings it back)" style:left="{bin.x}px" style:top="{bin.y}px" onclick={(e) => { const it = bin!; e.stopPropagation(); bin = undefined; remove(it); }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13M10.500 11v5M13.500 11v5"/></svg></button>{/if}
 
