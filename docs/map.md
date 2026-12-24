@@ -83,7 +83,7 @@ editor's canvas; `Toggle` = one yes/no option.
 `core/loader/`: `styles.ts` (the drawings), `config.ts` (which one a game has, written into the page by the export), `art.ts` (the same, with the author's code cleaned: use this one for a page), `progress.ts` (what it shows while the project comes). `ICCPlus_Viewer/build-loader.js` puts the first one into the built viewer.
 
 ## Viewer chrome
-`core/player/`: what the player has besides the page, opened from `core/shared/PointBar.svelte` in the viewer and in the editor's play mode. `Builds` (this build,
+`core/player/` (always in English: only the editor is translated): what the player has besides the page, opened from `core/shared/PointBar.svelte` in the viewer and in the editor's play mode. `Builds` (this build,
 those of the browser, those on cyoa.cafe, a code), `PlayMenu`, `Settings`, all in `Sheet`, colored like the game (`look.ts`). `build.ts`: the build as text and as
 the site keeps it. `cafe.svelte.ts`: the messages to the page of cyoa.cafe around the game. The site's `cheat_shim.js` depends on: the classes `pointBar`,
 `pointbar-icons`, `pointbar-center--*`, the label `Open Import Window`, whose `contextmenu` sent by a script opens a hidden form with `Area To Import` and
