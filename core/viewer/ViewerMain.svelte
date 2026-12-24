@@ -1,5 +1,6 @@
 <div bind:clientWidth={width} bind:this={thisDiv} class="ab-0{app.styling.isBackgroundOverlay ? ' bg-overlay' : ''}" style={pageStyle()}>
     <div class="fadeOverlay" style={fadeStyle()}></div>
+    {#if isAlive(app.scene)}<SceneLayers scene={app.scene!} isPage /><SceneLayers scene={app.scene!} isPage front />{/if}
     {@render menuBar?.(thisDiv, topPointBar)}
     <Drawer bind:open={menuOpen} style="top: 0;" variant="modal">
         <Content class="navigation-drawer">
@@ -98,6 +99,8 @@
 <Tooltip />
 
 <script lang="ts">
+    import SceneLayers from '../shared/SceneLayers.svelte';
+    import { isAlive } from '../store/layout/scene';
     import type { Snippet } from 'svelte';
     import Drawer, { Content, Scrim } from '@smui/drawer';
     import IconButton from '@smui/icon-button';

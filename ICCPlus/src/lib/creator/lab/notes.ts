@@ -380,4 +380,9 @@ export const NOTES: LabNote[] = [
         what: 'One window for sections, cards and tools: type, arrows, Enter. Find can also be put on the toolbar and into the menu.',
         why: 'The usual shortcut (Notion, Figma, VS Code). In a long game it is faster than any list.',
     },
+    {
+        id: 'scenes', isNext: true, group: '6. New', title: 'Scenes: a background and somebody on it',
+        what: 'In the settings of a card, or of a row: + Scene. A panel of its own with layers. Each layer has one or several pictures, and each picture its “When…”: another face, another room. How a layer comes and how many seconds it takes. Drag it on the page.',
+        why: 'The way of visual novels. The settings of the card get one button; everything else is in the panel.',
+    },
 ];

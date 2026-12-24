@@ -5,7 +5,7 @@
 
 <div bind:this={node} class="rule-editor" role="dialog" aria-label="Requirements">
     <header>
-        <span><b>{name}</b> {isTextRule(data) ? talk.open ? 'is there when' : 'are there when' : isPrice ? 'is another one when' : isShared(data) ? 'holds when' : isScore(data) ? 'counts when' : isTakeable(data) ? 'can be taken when' : isRow(data) ? 'is shown when' : 'is available when'}</span>
+        <span><b>{name}</b> {isVariant(data) ? 'is there when' : isTextRule(data) ? talk.open ? 'is there when' : 'are there when' : isPrice ? 'is another one when' : isShared(data) ? 'holds when' : isScore(data) ? 'counts when' : isTakeable(data) ? 'can be taken when' : isRow(data) ? 'is shown when' : 'is available when'}</span>
         {#if isTextRule(data) && !talk.open && data.requireds.length}<button class="else" onclick={() => addOtherwise((data as { id: string }).id)}>+ Otherwise</button>{/if}
         <button class="done" onclick={close}>Done</button>
     </header>
@@ -146,6 +146,7 @@
     import RuleText from './RuleText.svelte';
     import { openForm, PRICE_RULE } from './price.svelte';
     import { rule, showCard } from './rule.svelte';
+    import { isVariant } from './scene.svelte';
     import { addOtherwise, isTextRule, talk } from './writing.svelte';
 
     const OPERATORS = [['2', 'at least'], ['4', 'at most'], ['3', 'exactly'], ['1', 'more than'], ['5', 'less than'], ['6', 'not']];
@@ -157,7 +158,7 @@
     const sharedOnes = $derived((app.globalRequirements ?? []).filter((it) => it !== data && it.requireds.length));
     const owner = $derived(isScore(data) ? [...choiceMap.values()].find(({ choice }) => choice.scores?.includes(data))?.choice : undefined);
     const isPrice = $derived('id' in data && data.id === PRICE_RULE);
-    const name = $derived(isTextRule(data) ? talk.open ? t('This answer') : t('These words') : isPrice ? t('The price') : isShared(data) ? data.name || t('This requirement') : isScore(data) ? t('The price of {}', plainText(owner?.title ?? '') || t('this choice')) : plainText(data.title) || (isRow(data) ? t('This row') : t('This choice')));
+    const name = $derived(isVariant(data) ? t('This picture') : isTextRule(data) ? talk.open ? t('This answer') : t('These words') : isPrice ? t('The price') : isShared(data) ? data.name || t('This requirement') : isScore(data) ? t('The price of {}', plainText(owner?.title ?? '') || t('this choice')) : plainText(data.title) || (isRow(data) ? t('This row') : t('This choice')));
     // svelte-ignore state_referenced_locally
     let slot = $state<Slot>(rules.any.length && !rules.needs.length ? rules.any[0] : rules.not.length && !rules.needs.length ? 'not' : 'needs');
 

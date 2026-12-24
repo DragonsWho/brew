@@ -4,7 +4,7 @@
     {#if choice.template >= 4 || choice.template === 1 || (app.minimizeTemplate && windowWidth <= app.smallerScreenPx) || row.choicesShareTemplate}
         <div class="d-column{sAddons ? '' : ' flex-fill'} w-100 p-0 align-items-center" style={sAddons ? objectFilter : undefined}>
             {@render oriTitle()}
-            {#if (choice.template === 1 || (app.minimizeTemplate && windowWidth <= app.smallerScreenPx) || row.choicesShareTemplate) && choice.image && !row.objectImageRemoved}
+            {#if (choice.template === 1 || (app.minimizeTemplate && windowWidth <= app.smallerScreenPx) || row.choicesShareTemplate) && hasPicture && !row.objectImageRemoved}
                 {@render choiceImage()}
             {/if}
             <div class="w-100">
@@ -22,12 +22,12 @@
                 {@render counter(1)}
                 {@render requireds()}
                 {@render counter(2)}
-                {#if choice.template === 5 && (!app.minimizeTemplate || windowWidth > app.smallerScreenPx) && choice.image && !row.objectImageRemoved}
+                {#if choice.template === 5 && (!app.minimizeTemplate || windowWidth > app.smallerScreenPx) && hasPicture && !row.objectImageRemoved}
                     {@render choiceImage()}
                 {/if}
                 {@render choiceText()}
                 {@render counter(3)}
-                {#if choice.template === 4 && (!app.minimizeTemplate || windowWidth > app.smallerScreenPx) && choice.image && !row.objectImageRemoved}
+                {#if choice.template === 4 && (!app.minimizeTemplate || windowWidth > app.smallerScreenPx) && hasPicture && !row.objectImageRemoved}
                     {@render choiceImage()}
                 {/if}
             </div>
@@ -76,7 +76,9 @@
 {/snippet}
 
 {#snippet choiceImage()}
-    {#if choice.imageSourceTooltip}
+    {#if isAlive(choice.scene)}
+        <div class="card-scene" style={objectImage} style:aspect-ratio="100 / {choice.scene!.height || CARD_HEIGHT}"><SceneLayers scene={choice.scene!} /><SceneLayers scene={choice.scene!} front /></div>
+    {:else if choice.imageSourceTooltip}
         <img use:tooltip={choice.imageSourceTooltip} oncontextmenu={() => copyTooltip(choice.imageSourceTooltip)} src={choice.image} style={objectImage} alt="" loading={preloadImages ? 'eager' : 'lazy'}>
     {:else}
         <img src={choice.image} style={objectImage} alt="" loading={preloadImages ? 'eager' : 'lazy'}>
@@ -155,7 +157,7 @@
 <!-- Templates 2/3: image column and text column, placed left/right. -->
 {#snippet imageColumn()}
     <div class="p-0 align-items-center" style="max-width: {choiceImageBoxWidth}%">
-        {#if choice.image && !row.objectImageRemoved}
+        {#if hasPicture && !row.objectImageRemoved}
             {@render choiceImage()}
         {/if}
     </div>
@@ -219,6 +221,8 @@
 	import { replaceText } from '../store/text/words';
     import { shownText } from '$core/store/text/living';
     import Talk from './Talk.svelte';
+    import SceneLayers from './SceneLayers.svelte';
+    import { CARD_HEIGHT, isAlive } from '../store/layout/scene';
 	import { selectObject, deselectObject, selectedOneMore, selectedOneLess } from '../store/engine/select';
     import { tooltip } from '../custom/tooltip/store.svelte';
     
@@ -277,8 +281,10 @@
         return ` ${result.join(' ')}`;
     });
     let isActive = $derived(choice.isActive);
+    let canClickMore = $derived(!!choice.isAction || !!choice.allowSelectByClick && choice.multipleUseVariable === 0);
+    let hasPicture = $derived(!!choice.image || isAlive(choice.scene));
     let oriRow = $derived(row.isResultRow ? ownRow(row, choice.id) : row);
-    let look: Look = $derived(!isEnabled ? 'req' : isActive ? 'sel' : 'unsel');
+    let look: Look = $derived(!isEnabled ? 'req' : isActive && !choice.isAction ? 'sel' : 'unsel');
     let padding = $derived(`padding: ${objectStyle.objectTextPadding}px;`);
     let objectTitle = $derived(css({
         ...textCss(textStyle, 'objectTitle', lookColor(filterStyle, look, 'CTitle')),
@@ -290,10 +296,10 @@
     let oriTitleKey = $derived(replaceText(oriRow.title !== '' ? oriRow.title : oriRow.debugTitle || ''));
     let choiceTitleKey = $derived(shownText(replaceText(choice.title), choice.textRules));
     /** A title alone, like "Next": a skin gives it a frame of its own (editor: skin.ts). */
-    let isSmall = $derived(!!app.editorSkin && !choice.text && !choice.talk && !choice.image && !choice.scores?.length && !choice.addons?.length);
+    let isSmall = $derived(!!app.editorSkin && !choice.text && !choice.talk && !hasPicture && !choice.scores?.length && !choice.addons?.length);
     let choiceTextKey = $derived(shownText(replaceText(choice.text), choice.textRules));
     let multiChoiceCounter = $derived.by(() => {
-        if (choice.showMulInAddon) return false;
+        if (choice.showMulInAddon || choice.isAction) return false;
         if (choice.hideMultipleCounter) return isEnabled;
         return true;
     });
@@ -310,7 +316,7 @@
             if (!filterStyle[`${look}OverlayOnImage`]) parts.bgImage = '';
         }
         if (gradient) parts.bgImage = gradient;
-        if (isEnabled && app.isPointerCursor && !choice.isNotSelectable && (!choice.isSelectableMultiple || (choice.allowSelectByClick && choice.multipleUseVariable === 0))) {
+        if (isEnabled && app.isPointerCursor && !choice.isNotSelectable && (!choice.isSelectableMultiple || canClickMore)) {
             parts.cursor = 'cursor: pointer;';
         }
         return parts;
@@ -381,7 +387,7 @@
         }
 
         if (choice.isSelectableMultiple) {
-            if (choice.allowSelectByClick && choice.multipleUseVariable === 0) {
+            if (canClickMore) {
                 if (target) {
                     if (closestByClassPrefix(target, 'multi-', 'choice')) return;
                 }
@@ -396,3 +402,7 @@
         }
     }
 </script>
+
+<style>
+    .card-scene { position:relative; isolation:isolate; overflow:hidden; }
+</style>

@@ -1,5 +1,6 @@
 <!-- A row as the player sees it. The editor wraps it (creator/AppRow.svelte) and adds its own parts through the snippets. -->
-<div class="row-bg row-{row.id}-bg row-bg-{row.id} text-center{rowBodyBgColor && rowBodyBgColor.isBackgroundOverlay ? ' bg-overlay' : ''}{!head && !open && !isEnabled ? ' hidden' : ''} {rowClass}" style={rowBody} {@attach measure}>
+<div class="row-bg row-{row.id}-bg row-bg-{row.id} text-center{rowBodyBgColor && rowBodyBgColor.isBackgroundOverlay ? ' bg-overlay' : ''}{!head && !open && !isEnabled ? ' hidden' : ''} {rowClass}" class:has-scene={!!scene} style={rowBody} style:min-height={scene?.height ? `${scene.height}cqw` : undefined} {@attach measure}>
+    {#if scene}<SceneLayers {scene} /><SceneLayers {scene} front />{/if}
     {#if head}
         {@render head()}
     {:else}
@@ -36,6 +37,8 @@
     import type { Snippet } from 'svelte';
     import type { Attachment } from 'svelte/attachments';
     import AppObject from './AppObject.svelte';
+    import SceneLayers from '../shared/SceneLayers.svelte';
+    import { isAlive } from '../store/layout/scene';
     import ViewRow, { type RowEdit } from '../shared/ViewRow.svelte';
     import { app, groupMap, rowDesignMap, globalReqMap, choiceMap, activatedMap } from '../store/state/app.svelte';
     import { getStyling, hexToRgba } from '../store/styling/styling';
@@ -59,6 +62,7 @@
 
     let rowStyle = $derived(getStyling('privateRowIsOn', row));
 
+    let scene = $derived(isAlive(row.scene) && !isBackpack ? row.scene : undefined);
     let isEnabled = $derived(checkRequirements(row.requireds));
     let rowJustify = $derived(row.rowJustify ? ` justify-${row.rowJustify}` : '');
 
@@ -209,3 +213,7 @@
         return styles.join(' ');
     });
 </script>
+
+<style>
+    .has-scene { position:relative; isolation:isolate; }
+</style>

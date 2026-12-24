@@ -56,6 +56,7 @@ export function imagesToZip(zip: JSZip, project: App, { folder = 'images/', only
 
     if (!onlyViewer) {
         moveStyle(project.styling, PAGE);
+        project.pictures?.forEach((one, i) => move(one, 'image', `P${i + 1}`));
         moveRows(project.rows, 'R');
         moveRows(project.backpack, 'BR');
         project.rowDesignGroups?.forEach((group, i) => moveStyle(group.styling, ROW, `RD${i + 1}_`));
