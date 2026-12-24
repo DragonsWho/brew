@@ -985,7 +985,7 @@ export type DefaultSettings = {
 export type ViewerConfig = {
     title: string,
     favicon: string,
-    /** Which drawing (core/loader/styles.ts), 'ring' for the one of ICC; 'own' for loadingArt; missing: see loaderOf(). */ loadingStyle?: string,
+    /** Which drawing (core/loader/styles.ts), 'own' for loadingArt; missing: see loaderOf(). */ loadingStyle?: string,
     loadingWords?: 'none' | 'title' | 'own',
     /** An id of BACKS or 'picture' (loadingBgImage). */ loadingBack?: string,
     loadingBgColor2?: string,
@@ -993,6 +993,7 @@ export type ViewerConfig = {
     /** Pixels. */ loadingBgBlur?: number,
     loadingPlace?: 'middle' | 'low',
     /** Percent. */ loadingSize?: number,
+    /** `Wheel` of core/loader/styles.ts; what is missing is as in WHEEL. */ loadingWheel?: Record<string, any>,
     /** SVG or HTML. */ loadingArt?: string,
     /** Goes before loadingArt. */ loadingArtImage?: string,
     loadingArtFills?: boolean,

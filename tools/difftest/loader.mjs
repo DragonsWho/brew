@@ -74,12 +74,12 @@ try {
     assert.equal((await config()).loadingStyle, undefined);
 
     const open = () => press('Loading screen and tab'), panel = page.getByRole('complementary', { name: 'Loading screen and tab' });
-    const names = ['Cafe', 'Line', 'Blocks', 'Stripes', 'The mark', 'Potion', 'Cauldron', 'Cards', 'Paths', 'Magic circle', 'Book', 'Die', 'Constellation', 'Title', 'Ring', 'Your own'], made = [];
+    const names = ['Cafe', 'Line', 'Blocks', 'Stripes', 'Wheel', 'Title', 'Your own', 'The mark', 'Cards'], made = [];
     await open();
     for (const name of names) {
         await press(name, panel);
         const { loadingStyle: id, loadingCircleColor } = await config();
-        if (shots && ['Cafe', 'Line', 'Ring', 'Your own'].includes(name)) { await page.waitForTimeout(1500); await page.screenshot({ path: path.join(shots, `panel-${id}.png`) }); }
+        if (shots && ['Cafe', 'Wheel', 'Your own'].includes(name)) { await page.waitForTimeout(1500); await page.screenshot({ path: path.join(shots, `panel-${id}.png`) }); }
         await press('Done', panel);
         made.push([id, loadingCircleColor, await pack()]);
         await open();
@@ -88,14 +88,14 @@ try {
         const seen = await look(id, game), css = await game.zip.file('css/loading.css').async('string');
         assert(css.includes(`--circle:${color}`), id);
         assert.deepEqual(seen.middle, [500, 325], id);
-        assert.match(seen.text, id === 'ring' ? /LOADING\s+\d+ KB/ : id === 'dots' ? /^\s*\d+ KB/ : id === 'own' ? /^\s*\d+ %/ : ['line', 'blocks', 'stripes', 'title'].includes(id) ? /The lighthouse\s+\d+ %/ : /Loading\s+\d+ %/, id);
+        assert.match(seen.text, id === 'dots' ? /^\s*\d+ KB/ : id === 'own' || id === 'wheel' ? /^\s*\d+ %/ : ['line', 'blocks', 'stripes', 'title'].includes(id) ? /The lighthouse\s+\d+ %/ : /Loading\s+\d+ %/, id);
     }));
 
     // A color of the author's own stays when the style changes; the game's colors; a title of one's own.
-    await press('Potion', panel);
+    await press('The mark', panel);
     await page.evaluate(() => { window.debugApp.viewerConfig.loadingCircleColor = '#ff00aa'; });
-    await press('Book', panel);
-    assert.deepEqual([(await config()).loadingStyle, (await config()).loadingCircleColor], ['book', '#ff00aa']);
+    await press('Cards', panel);
+    assert.deepEqual([(await config()).loadingStyle, (await config()).loadingCircleColor], ['cards', '#ff00aa']);
     await press('Colors of the style', panel);
     assert.notEqual((await config()).loadingCircleColor, '#ff00aa');
     await press('Colors of the game', panel);
@@ -114,14 +114,24 @@ try {
     await look('code', code);
     await open();
     // A drawing of ours as code looks as it did.
-    await press('Potion', panel);
+    await press('Cards', panel);
     await panel.locator('summary', { hasText: 'CSS' }).click();
     await press('Change this drawing as code', panel);
     await press('Done', panel);
-    await look('potion-as-code', await pack());
+    await look('cards-as-code', await pack());
     await open();
     await panel.getByRole('button', { name: 'Begin again' }).click();
     await page.evaluate(() => { delete window.debugApp.viewerConfig.loadingCss; });
+    // The cat in the wheel.
+    await press('Wheel', panel);
+    await press('Colors of the style', panel);
+    await panel.getByLabel('Made of').selectOption({ label: 'Cat' });
+    assert.equal((await config()).loadingCircleColor, '#dc9d58');
+    await press('Done', panel);
+    await look('cat', await pack());
+    await open();
+    await panel.getByLabel('Made of').selectOption({ label: 'Petals' });
+    assert.equal((await config()).loadingCircleColor, '#222226');
     // A picture behind it, and one in place of the drawing: both are files of the game.
     const png = await page.screenshot({ clip: { x: 0, y: 0, width: 400, height: 260 } }), logo = await page.screenshot({ clip: { x: 340, y: 40, width: 220, height: 50 } });
     await press('Picture', panel);

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { safeLoader } from '$core/loader/art';
 import { fieldsOf, hasOwnTitle, loaderOf, STOCK_RING, writeLoader } from '$core/loader/config';
 import { loadedPart, loadedText, loadingScreen } from '$core/loader/progress';
-import { FIRST_LOADER, loaderCss, LOADERS, OWN, RING } from '$core/loader/styles';
+import { FIRST_LOADER, loaderCss, LOADERS, OWN } from '$core/loader/styles';
 import type { ViewerConfig } from '$core/store/types';
 
 const config = (more: Partial<ViewerConfig> = {}) => ({ title: 'CYOA Plus 2', favicon: '', useSeparateImages: false, useLocalViewer: false, ...STOCK_RING, ...more }) as ViewerConfig;
@@ -24,7 +24,15 @@ describe('the loading screen of a game', () => {
         expect(css).toContain('--bgImg:url("../images/Loading.png")');
         expect(css).not.toContain('.loader');
     });
-    it('can be the stock ring if that is chosen', () => expect(loaderOf(config({ loadingStyle: RING }), 'Game').loader).toBeUndefined());
+    it('is ours, too, where the style is one we do not know', () => expect(loaderOf(config({ loadingStyle: 'gone' }), 'Game').loader?.id).toBe(FIRST_LOADER));
+    it('is a wheel by its settings, whatever a project says', () => {
+        const wheel = (loadingWheel: any) => loaderOf(config({ loadingStyle: 'wheel', loadingWheel }), 'Game').loader!;
+        expect(wheel({ count: 7, shape: 'dots' }).art.match(/<svg/g)).toHaveLength(8);
+        expect(wheel({ count: 1e9 }).art.match(/<svg/g)).toHaveLength(25);
+        expect(wheel({ speed: '1s} body{display:none' }).css).toBe(wheel(undefined).css);
+        expect(wheel({ isFilling: true }).css).not.toContain('animation');
+        expect(wheel({ shape: 'cat' }).art).toContain('class="head"');
+    });
     it('has the drawing and the colors that were chosen', () => {
         for (const loader of LOADERS) {
             const it = loaderOf(config({ ...fieldsOf(loader), loadingCircleColor: '#123456' }), 'My game'), to = element(), css = writeLoader(to, CSS, it);

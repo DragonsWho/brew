@@ -12,7 +12,6 @@
             </button>
             {#if loader.id === 'title'}<button aria-pressed={isOwn} title={t(OWN.what)} onclick={() => take(OWN)}><span class="thumb code" aria-hidden="true">&lt;/&gt;</span>Your own</button>{/if}
         {/each}
-        <button aria-pressed={!now.loader} title={t('The one of ICC Plus 2')} onclick={() => take()}><span class="thumb" aria-hidden="true" style:--bg={STOCK_RING.loadingBgColor}><i class="ring" style:--track={STOCK_RING.loadingTrackColor} style:--circle={STOCK_RING.loadingCircleColor}></i></span>Ring</button>
     </div>
 
     {#if isOwn}
@@ -23,6 +22,11 @@
             <textarea rows="9" spellcheck="false" aria-label="SVG" value={config.loadingArt || OWN.art} oninput={(e) => later('loadingArt', e.currentTarget.value)}></textarea>
             <p>SVG or HTML with its own styles. <code>--part</code> goes from 0 to 1 while the game loads.</p>
         {/if}
+    {/if}
+
+    {#if now.loader?.id === 'wheel'}
+        <h4>The wheel</h4>
+        <Fields of={wheel} fields={WHEEL_FIELDS} flat write={writeWheel} />
     {/if}
 
     <h4>Words</h4>
@@ -39,7 +43,7 @@
     <Fields of={shown} fields={GROUND} flat {write} />
 
     <h4>Colors and place</h4>
-    <div class="under"><button onclick={likeGame}>Colors of the game</button>{#if now.loader}<button onclick={() => write(colorsOf(now.loader!))}>Colors of the style</button>{/if}</div>
+    <div class="under"><button onclick={likeGame}>Colors of the game</button>{#if now.loader}<button onclick={() => write(colorsOf(isCat() ? { ...now.loader!, colors: CAT_COLORS } : now.loader!))}>Colors of the style</button>{/if}</div>
     <Fields of={shown} fields={LOOK} flat {write} />
 
     <details>
@@ -67,8 +71,8 @@
     import { onDestroy } from 'svelte';
     import { app } from '$core/store/state/app.svelte';
     import { safeLoader } from '$core/loader/art';
-    import { fieldsOf, hasOwnTitle, STOCK_RING, STOCK_TITLE } from '$core/loader/config';
-    import { BACKS, LOADER_BASE, loaderClass, loaderHtml, LOADERS, loaderVars, OWN, PICTURE, RING, type Loader } from '$core/loader/styles';
+    import { fieldsOf, hasOwnTitle, STOCK_TITLE, wheelIn } from '$core/loader/config';
+    import { BACKS, CAT_COLORS, LIMITS, LOADER_BASE, loaderClass, loaderHtml, LOADERS, loaderVars, OWN, PICTURE, type Loader, type LoaderColors } from '$core/loader/styles';
     import { readable } from '$lib/store/editor/color';
     import { tabTitle } from '$lib/store/editor/drafts.svelte';
     import { readPalette } from '$lib/store/editor/palette';
@@ -84,7 +88,7 @@
     const isOwn = $derived(now.loader?.id === OWN.id);
     /** The fields as they count: a game nobody has touched holds those of ICC and shows ours. */
     const filled = $derived<Item>({
-        loadingStyle: now.loader?.id ?? RING, loadingType: now.type, loadingWords: now.words, loadingBgImage: now.image, loadingBgColor: now.colors.bg, loadingTrackColor: now.colors.track,
+        loadingStyle: now.loader?.id, loadingType: now.type, loadingWords: now.words, loadingBgImage: now.image, loadingBgColor: now.colors.bg, loadingTrackColor: now.colors.track,
         loadingCircleColor: now.colors.circle, loadingTextColor: now.colors.color, loadingTextShadow: now.colors.shadow, loadingTextFont: now.font,
     });
     const shown = $derived<Item>({
@@ -122,6 +126,25 @@
         { key: 'loadingPlace', name: 'Stands', group: GROUP, kind: 'select', when: isDrawn, options: () => [{ value: 'middle', text: 'In the middle' }, { value: 'low', text: 'At the bottom' }] },
         { key: 'loadingSize', name: 'Size', group: GROUP, kind: 'range', min: 40, max: 250, unit: '%', when: isDrawn },
     ];
+    const range = (key: keyof typeof LIMITS, name: string, more: Partial<Field> = {}): Field => ({ key, name, group: GROUP, kind: 'range', min: LIMITS[key][0], max: LIMITS[key][1], ...more });
+    const isMade = (it: Item) => it.shape !== 'cat';
+    const WHEEL_FIELDS: Field[] = [
+        { key: 'shape', name: 'Made of', group: GROUP, kind: 'select', options: () => [{ value: 'petals', text: 'Petals' }, { value: 'strokes', text: 'Strokes' }, { value: 'dots', text: 'Dots' }, { value: 'cat', text: 'Cat' }] },
+        range('count', 'How many', { when: isMade }),
+        range('width', 'Thickness', { unit: '%', when: isMade }),
+        range('length', 'Length', { unit: '%', when: (it) => isMade(it) && it.shape !== 'dots' }),
+        range('tail', 'Trail', { unit: '%', when: (it) => isMade(it) && !it.isFilling }),
+        range('speed', 'One turn', { unit: 'sec', step: .1, when: (it) => !isMade(it) || !it.isFilling }),
+        { key: 'isFilling', name: 'It fills up while the game loads', group: GROUP },
+    ];
+    const wheel = $derived<Item>(wheelIn(config));
+    /** The cat comes with its fur, unless the author has chosen colors. */
+    function writeWheel(values: Item) {
+        const next = { ...wheel, ...values }, plain = LOADERS.find(({ id }) => id === 'wheel')!.colors;
+        const [before, after] = [wheel.shape, next.shape].map((shape) => shape === 'cat' ? CAT_COLORS : plain);
+        const isUntouched = before !== after && (Object.keys(before) as (keyof LoaderColors)[]).every((key) => now.colors[key] === before[key]);
+        write({ ...isUntouched ? colorsOf({ ...now.loader!, colors: after }) : {}, loadingWheel: next });
+    }
     const FILLS: Field[] = [{ key: 'loadingArtFills', name: 'It fills up while the game loads', group: GROUP }];
     const ICON: Field[] = [{ key: 'favicon', name: 'Icon', group: GROUP, kind: 'picture', help: 'Square, 32 × 32 is enough.' }];
     const PACKING: Field[] = [
@@ -130,17 +153,16 @@
     ];
 
     /** What the author has chosen stays; what came with the style before goes with it. Colors only all together. */
-    function take(loader?: Loader) {
+    function take(loader: Loader) {
         flush();
-        const ring = { ...STOCK_RING, loadingStyle: RING, loadingWords: 'own', loadingText: config.loadingText, loadingBgImage: now.image };
-        const before: Item = now.loader ? fieldsOf(now.loader) : ring, next: Item = loader ? fieldsOf(loader) : ring;
+        const before: Item = now.loader ? { ...fieldsOf(now.loader), ...isCat() ? colorsOf({ ...now.loader, colors: CAT_COLORS }) : {} } : {}, next: Item = fieldsOf(loader);
         const isColor = (key: string) => /Color$|Shadow$/.test(key), hasColors = Object.keys(before).some((key) => isColor(key) && filled[key] !== before[key]);
         const values: Item = {};
-        for (const key in next) if (key === 'loadingStyle' || (isColor(key) ? !hasColors : filled[key] === before[key])) values[key] = next[key];
+        for (const key in next) if (key === 'loadingStyle' || (isColor(key) ? !hasColors : !now.loader || filled[key] === before[key])) values[key] = next[key];
         write(values);
-        if (!loader) { if (config.loadingType === 'ind0') config.loadingType = 'ind2'; delete config.loadingBack; }
         play();
     }
+    const isCat = () => now.loader?.id === 'wheel' && wheel.shape === 'cat';
     const colorsOf = (loader: Loader): Item => ({ ...Object.fromEntries(Object.entries(fieldsOf(loader)).filter(([key]) => /Color$|Shadow$/.test(key))), loadingBgColor2: undefined });
     function likeGame() {
         const { page, accent, border, title, rowTitle } = readPalette(app.styling);
@@ -225,7 +247,6 @@ What I want to see: `;
     .thumb :global(.loader *) { animation-play-state:paused !important; }
     .styles button:is(:hover, :focus-visible) .thumb :global(.loader *) { animation-play-state:running !important; }
     .code { display:grid; place-items:center; background:var(--input); color:var(--ink); font:600 22px ui-monospace, monospace; }
-    .ring { position:absolute; top:50%; left:50%; width:52px; height:52px; border:3px solid var(--track); border-top-color:var(--circle); border-right-color:var(--circle); border-radius:50%; transform:translate(-50%, -50%) rotate(20deg); }
     .backs { display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; margin-bottom:10px; }
     .backs button { height:46px; border-radius:8px; box-shadow:inset 0 0 0 1px #8886; }
     .backs button[aria-pressed=true] { outline:3px solid var(--action); outline-offset:1px; }

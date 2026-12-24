@@ -16,7 +16,7 @@ export type Field = {
     /** `check` if nothing is said. `many`: a list of ids, `one`: an id, `picture`: a data URL. */
     kind?: 'number' | 'range' | 'text' | 'long' | 'code' | 'select' | 'many' | 'one' | 'color' | 'picture';
     help?: string;
-    unit?: string; min?: number; max?: number;
+    unit?: string; min?: number; max?: number; step?: number;
     options?: () => Option[];
     /** Shown only then; a field that belongs to another one stands under it. */
     when?: (it: Item) => boolean;

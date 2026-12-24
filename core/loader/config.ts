@@ -1,6 +1,6 @@
 // Which loading screen a game has, by its `viewerConfig`.
 import type { ViewerConfig } from '../store/types';
-import { BACKS, FIRST_LOADER, loaderById, loaderClass, loaderCss, loaderHtml, loaderVars, OWN, PICTURE, pictureArt, type Loader, type LoaderColors, type Words } from './styles';
+import { BACKS, FIRST_LOADER, LIMITS, loaderById, loaderClass, loaderCss, loaderHtml, loaderVars, OWN, PICTURE, pictureArt, SHAPES, WHEEL, wheelOf, type Loader, type LoaderColors, type Wheel, type Words } from './styles';
 
 /** What ICC Plus 2 writes into every new game: who has only this has chosen nothing. */
 export const STOCK_RING = {
@@ -12,7 +12,7 @@ const STOCK_TITLES = ['', STOCK_TITLE, 'CYOA Plus 2'];
 export const hasOwnTitle = (title: string | undefined) => !STOCK_TITLES.includes((title ?? '').trim());
 
 export type GameLoader = {
-    /** Missing for the ring of ICC, which stays as its author made it. */ loader?: Loader;
+    /** Missing for a ring of ICC its author has changed: it stays as it was, but is no style to choose here. */ loader?: Loader;
     colors: LoaderColors; font: string; type: string; words: Words; /** HTML. */ text: string;
     /** An id of BACKS, `picture`, or nothing for a ring of ICC: its picture is stretched as it was there. */ back?: string;
     /** The second color of the background. */ second: string; image: string; dim: number; blur: number;
@@ -29,10 +29,23 @@ function mix(first: string, second: string, share: number) {
 }
 const ownLoader = (config: ViewerConfig): Loader => ({ ...OWN, art: config.loadingArtImage ? pictureArt(config.loadingArtImage, !!config.loadingArtFills) : config.loadingArt || OWN.art });
 
+/** A project can come from anybody: numbers are numbers here, and within their limits. */
+export function wheelIn(config: ViewerConfig): Wheel {
+    const it: Wheel = { ...WHEEL, ...config.loadingWheel };
+    for (const key of Object.keys(LIMITS) as (keyof typeof LIMITS)[]) { const [least, most] = LIMITS[key], n = Number(it[key]); it[key] = Number.isFinite(n) ? Math.min(most, Math.max(least, n)) : WHEEL[key]; }
+    it.count = Math.round(it.count);
+    return { ...it, shape: SHAPES.includes(it.shape) ? it.shape : WHEEL.shape, isFilling: !!it.isFilling };
+}
+function styleOf(config: ViewerConfig): Loader {
+    if (config.loadingStyle === OWN.id) return ownLoader(config);
+    const loader = loaderById(config.loadingStyle) ?? loaderById(FIRST_LOADER)!;
+    return loader.id === 'wheel' ? { ...loader, ...wheelOf(wheelIn(config)) } : loader;
+}
+
 /** `title`: of the game, plain text. For a page take it from art.ts: there the author's drawing is cleaned. */
 export function loaderOf(config: ViewerConfig, title: string): GameLoader {
     const isStock = !config.loadingStyle && Object.entries(STOCK_RING).every(([key, value]) => config[key as keyof typeof STOCK_RING] === value);
-    const loader = isStock ? loaderById(FIRST_LOADER) : config.loadingStyle === OWN.id ? ownLoader(config) : loaderById(config.loadingStyle);
+    const loader = isStock || config.loadingStyle ? styleOf(config) : undefined;
     const words = config.loadingWords ?? (loader && config.loadingText === STOCK_RING.loadingText ? loader.words : 'own');
     const colors = isStock && loader ? loader.colors
         : { bg: config.loadingBgColor, track: config.loadingTrackColor, circle: config.loadingCircleColor, color: config.loadingTextColor, shadow: config.loadingTextShadow };

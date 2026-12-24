@@ -20,31 +20,9 @@ const round = (n: number) => Math.round(n * 100) / 100;
 const at = (r: number, degrees: number, x = 100, y = 100) => [round(x + r * Math.sin(degrees * Math.PI / 180)), round(y - r * Math.cos(degrees * Math.PI / 180))];
 
 const MARK = 'M42 53C27 41 19 33 24 22Q29 13 42 22Q55 13 60 22C65 33 57 41 42 53M20 28Q9 20 1 25Q6 9 21 7Q14 14 24 17ZM64 28Q75 20 83 25Q78 9 63 7Q70 14 60 17ZM29 15Q22 11 27 1Q28 10 39 17ZM55 15Q62 11 57 1Q56 10 45 17Z';
-const FLASK = 'M84 28V74A52 52 0 1 0 116 74V28Z';
-const POT = 'M38 86C28 150 58 172 100 172S172 150 162 86Z';
-const BRANCHES: [step: number, path: string, isTaken: boolean][] = [
-    [0, 'M100 186V146', true],
-    [1, 'M100 146C100 122 56 128 56 102', false], [1, 'M100 146C100 122 144 128 144 102', true],
-    [2, 'M56 102C56 82 32 84 32 62', false], [2, 'M56 102C56 82 78 84 78 62', false],
-    [2, 'M144 102C144 82 122 84 122 62', true], [2, 'M144 102C144 82 168 84 168 62', false],
-    [3, 'M32 62C32 44 18 42 18 24', false], [3, 'M32 62C32 44 44 42 44 24', false], [3, 'M78 62C78 44 72 42 72 24', false],
-    [3, 'M122 62C122 44 102 42 102 24', true], [3, 'M122 62C122 44 134 42 134 24', false], [3, 'M168 62C168 44 156 42 156 24', false], [3, 'M168 62C168 44 182 42 182 24', false],
-];
-const RUNES = ['M0-7V7M0-7L5-2', 'M-4-7V7M4-7V7M-4-2L4 2', 'M0-7V7M-5-4L0 0 5-4', 'M-4 7V-7L4-2-4 2', 'M-5-7L5 7M5-7L-5 7', 'M0-7L5 0 0 7-5 0Z', 'M4-7L-4 0 4 7', 'M0-7V7M-4 2L4-2', 'M-4 7V-7L4 0V7', 'M0-7V7M0-7L-5-1M0-7L5-1', 'M-4-7H4L-4 7H4', 'M-4-7V7L4 1-4-2'];
-const SWORD: [number, number, number][] = [[42, 164, 3], [60, 144, 4], [46, 118, 3], [84, 154, 3], [98, 100, 3], [136, 58, 3], [170, 26, 5], [148, 74, 3], [108, 114, 3]];
-const SWORD_LINES = [[0, 1], [1, 2], [1, 3], [1, 4], [4, 5], [5, 6], [6, 7], [7, 8], [8, 1]];
-const corner = (i: number) => at(84, i * 60), inner = [at(46, 0, 100, 104), at(46, 120, 100, 104), at(46, 240, 100, 104)];
-const FACES = [
-    [inner[0], inner[1], inner[2]], [corner(0), inner[0], corner(1)], [corner(1), inner[0], inner[1]], [corner(1), inner[1], corner(2)], [corner(2), inner[1], corner(3)],
-    [corner(3), inner[1], inner[2]], [corner(3), inner[2], corner(4)], [corner(4), inner[2], corner(5)], [corner(5), inner[2], inner[0]], [corner(5), inner[0], corner(0)],
-].map((face) => `M${face.map((p) => p.join(' ')).join('L')}Z`);
-const scatter = (i: number) => round((Math.sin(i * 12.9898 + 4) * 43758.5453 % 1 + 1) % 1 * 196 + 2);
-const star = (points: number, step: number, r: number) => `M${times(points, (i) => `${i ? 'L' : ''}${at(r, i * step * 360 / points).join(' ')}`)}Z`;
 
 /** Of `count` things the one with `--i` is lit when its turn comes. */
 const lit = (count: number, more = 'var(--i)') => `opacity:clamp(0, calc(var(--part) * ${count} - ${more}), 1)`;
-/** A line with pathLength="1" draws itself in its turn. */
-const drawn = (count: number) => `stroke-dasharray:1 1; stroke-dashoffset:calc(1 - clamp(0, calc(var(--part) * ${count} - var(--i)), 1))`;
 
 // The dots of cyoa.cafe: a wave runs through five of them. How high one is follows cos^6, so it is written down in steps; only transform and
 // opacity move, which goes on while the browser is busy reading a large project (a canvas would stand still).
@@ -56,6 +34,59 @@ const wave = (name: string, css: (f: number) => string) => {
     return `@keyframes loader-${name} { ${at.map((f, i) => isFlat(i) ? '' : `${round(i / STEPS * 100)}% { ${css(f)} }`).filter(Boolean).join(' ')} }`;
 };
 const fine = (n: number) => Math.round(n * 1000) / 1000;
+
+/** The wheel is drawn by its settings (`viewerConfig.loadingWheel`). */
+export const SHAPES = ['petals', 'strokes', 'dots', 'cat'] as const;
+export type Wheel = {
+    shape: (typeof SHAPES)[number]; count: number;
+    /** Percent: of the room one has, of the radius, of the turn. */ width: number; length: number; tail: number;
+    /** Seconds for one turn. */ speed: number; isFilling: boolean;
+};
+export const WHEEL: Wheel = { shape: 'petals', count: 12, width: 80, length: 46, tail: 100, speed: 1.2, isFilling: false };
+export const LIMITS = { count: [4, 24], width: [15, 100], length: [10, 90], tail: [10, 100], speed: [.4, 6] } as const;
+export const CAT_COLORS: LoaderColors = { bg: '#e2dad8', track: '#3a3440', circle: '#dc9d58', color: '#3a3440', shadow: '#f2cd98' };
+
+function pieceOf({ shape, count, width, length }: Wheel) {
+    const far = 97, share = width / 100, near = far * (1 - length / 100), room = 2 * Math.sin(Math.PI / count);
+    if (shape === 'dots') { const r = far * room / (2 + room) * share; return `<circle cx="100" cy="${round(100 - far + r)}" r="${round(r)}"/>`; }
+    if (shape === 'strokes') { const w = Math.min((far + near) / 2 * room * share, far - near); return `<rect x="${round(100 - w / 2)}" y="${round(100 - far)}" width="${round(w)}" height="${round(far - near)}" rx="${round(w / 2)}"/>`; }
+    const half = 180 / count * share, inset = Math.min(5, (far - near) / 5, near * room * share / 4), turn = (r: number) => inset / r * 180 / Math.PI;
+    const [a, b, c, d] = [[far - inset, -1], [far - inset, 1], [near + inset, 1], [near + inset, -1]].map(([r, side]) => at(r, side * Math.max(.5, half - turn(r))).join(' '));
+    return `<path stroke-width="${round(inset * 2)}" d="M${a}A${round(far - inset)} ${round(far - inset)} 0 0 1 ${b}L${c}A${round(near + inset)} ${round(near + inset)} 0 0 0 ${d}Z"/>`;
+}
+// It runs after its own tail; with `isFilling` it grows longer and longer. Up is away from the middle, it runs to the right.
+const body = (name: string) => `<circle class="${name}" pathLength="360" cx="100" cy="100" r="64" transform="rotate(-90 100 100)"/>`;
+const limb = (d: string) => `<path class="line" d="${d}"/><path class="fur" d="${d}"/>`;
+const CAT = svg(`${limb('M98 38C78 38 62 46 51 58')}${limb('M104 26L88 14')}${limb('M104 46L88 52')}${body('long line')}${body('long fur')}${body('long belly')}${times(9, (i) => `<path class="stripe" style="--at:${22 + i * 28}" transform="rotate(${22 + i * 28} 100 100)" d="M100 19V31"/>`)}<g class="head">${limb('M100 54L126 58')}${limb('M104 28L130 20')}<path class="face" d="M82 24L84 2 97 10Q106 7 115 10L128 2 130 24Q134 52 106 54 78 52 82 24Z"/><path class="ear" d="M87 9L88 17 93 12ZM125 9L124 17 119 12Z"/><path class="mark" d="M100 11V18M106 10V20M112 11V18M81 34L70 32M81 40L71 42M131 34L142 32M131 40L141 42M106 39V42M106 42Q102 47 98 43M106 42Q110 47 114 43"/><circle class="eye" cx="96" cy="31" r="3.2"/><circle class="eye" cx="116" cy="31" r="3.2"/><path class="nose" d="M103 36H109L106 40Z"/></g>`);
+const catCss = ({ speed, isFilling }: Wheel) => `.loader-wheel .loader-art { --len:${isFilling ? 'calc(.12 + var(--part) * .88)' : 1}; animation:loader-chase ${fine(speed * 1.5)}s linear infinite; }
+.loader-wheel path, .loader-wheel circle { fill:none; stroke-linecap:round; stroke-linejoin:round; }
+.loader-wheel .line { stroke:var(--track); stroke-width:17; }
+.loader-wheel .fur { stroke:var(--circle); stroke-width:10; }
+.loader-wheel .long { stroke-dasharray:calc(var(--len) * 285px) 720px; }
+.loader-wheel .long.line { stroke-width:43; }
+.loader-wheel .long.fur { stroke-width:36; }
+.loader-wheel .belly { stroke:var(--shadow); stroke-width:11; }
+.loader-wheel .stripe { stroke:var(--track); stroke-width:4; opacity:clamp(0, calc(var(--len) * 285 - var(--at) - 10), .6); }
+.loader-wheel .head { transform-origin:100px 100px; transform:rotate(calc(var(--len) * 285deg)); }
+.loader-wheel .face { fill:var(--circle); stroke:var(--track); stroke-width:4; }
+.loader-wheel .ear { fill:var(--shadow); }
+.loader-wheel .mark { stroke:var(--track); stroke-width:2.2; }
+.loader-wheel .eye, .loader-wheel .nose { fill:var(--track); }
+@keyframes loader-chase { to { transform:rotate(360deg); } }`;
+export function wheelOf(it: Wheel): { art: string; css: string } {
+    if (it.shape === 'cat') return { art: CAT, css: catCss(it) };
+    const { count, tail, speed, isFilling } = it, piece = pieceOf(it), turned = (i: number) => `<g transform="rotate(${round(i * 360 / count)} 100 100)">${piece}</g>`;
+    // Every lit one is an svg of its own: the browser fades whole elements while it is busy.
+    const left = (i: number) => fine(Math.max(0, 1 - (count - i) % count / count * 100 / tail));
+    return {
+        art: svg(times(count, turned), ' class="off"') + times(count, (i) => svg(turned(i), ` class="on" style="--i:${i}; --o:${left(i)}"`)),
+        css: `.loader-wheel .loader-art { filter:drop-shadow(0 0 6px var(--shadow)); }
+.loader-wheel svg { fill:var(--circle); stroke:var(--circle); stroke-width:0; stroke-linejoin:round; }
+.loader-wheel .off { fill:var(--track); stroke:var(--track); }
+.loader-wheel .on { ${isFilling ? lit(count) : `opacity:var(--o); animation:loader-fade ${fine(speed)}s calc(var(--i) * ${fine(speed / count)}s - ${fine(speed)}s) linear infinite`}; }
+@keyframes loader-fade { 0% { opacity:1; } ${tail < 100 ? `${tail}% { opacity:0; } ` : ''}100% { opacity:0; } }`,
+    };
+}
 
 const BAR = `width:calc(var(--size) * 1.5)`;
 const OVER = (id: string) => `.loader-${id} .loader-text { order:-1; margin:0 0 20px; }
@@ -111,6 +142,11 @@ ${OVER('stripes')}
 @keyframes loader-run { to { background-position:28.284px 0; } }`,
     },
     {
+        id: 'wheel', name: 'Wheel', what: 'It turns; its shape is yours to set',
+        colors: { bg: '#f7f7f8', track: '#dfdfe3', circle: '#222226', color: '#55555c', shadow: '#f7f7f8' }, font: 'Arial', words: 'none', type: 'ind2',
+        ...wheelOf(WHEEL),
+    },
+    {
         id: 'title', name: 'Title', what: 'Only the name of the game, large, filling with color',
         colors: { bg: '#f7f5f1', track: '#d9d4cb', circle: '#1b1a19', color: '#5d5852', shadow: '#f7f5f1' }, font: 'Georgia', words: 'title', type: 'ind2',
         art: '',
@@ -130,39 +166,6 @@ ${OVER('stripes')}
 @keyframes loader-ember { 0% { transform:translateY(0); opacity:0; } 20% { opacity:.9; } 100% { transform:translate(3px, -34px); opacity:0; } }`,
     },
     {
-        id: 'potion', name: 'Potion', what: 'A flask fills, waves and bubbles',
-        colors: { bg: '#11181b', track: '#54666c', circle: '#35c98a', color: '#dcefe8', shadow: '#0e6b4a' }, font: 'Arial', words: 'own', type: 'ind2',
-        art: svg(`<defs><clipPath id="loader-flask"><path d="${FLASK}"/></clipPath></defs><g clip-path="url(#loader-flask)"><g class="level"><path class="back" d="M-100 176q25-12 50 0t50 0 50 0 50 0 50 0 50 0 50 0V400H-100Z"/><path class="front" d="M-100 180q25 10 50 0t50 0 50 0 50 0 50 0 50 0 50 0V400H-100Z"/></g>${times(6, (i) => `<circle class="bubble" style="--i:${i}" cx="${[78, 96, 112, 126, 88, 106][i]}" cy="166" r="${[4, 2.5, 5, 3, 2, 3.5][i]}"/>`)}</g><path class="glass" d="${FLASK}"/><path class="glass" d="M76 28H124"/><path class="shine" d="M64 104A42 42 0 0 0 62 138"/><path class="cork" d="M88 24V12H112V24Z"/>`),
-        css: `.loader-potion .level { transform:translateY(calc(var(--part) * -112px)); }
-.loader-potion .front, .loader-potion .back { fill:var(--circle); animation:loader-wave 3s linear infinite; }
-.loader-potion .back { opacity:.45; animation-duration:4.6s; animation-direction:reverse; }
-.loader-potion .bubble { fill:var(--color); opacity:0; animation:loader-bubble 2.6s calc(var(--i) * -.47s) ease-in infinite; }
-.loader-potion .glass { fill:none; stroke:var(--track); stroke-width:5; stroke-linecap:round; stroke-linejoin:round; }
-.loader-potion .shine { fill:none; stroke:var(--color); stroke-width:5; stroke-linecap:round; opacity:.55; }
-.loader-potion .cork { fill:var(--track); }
-@keyframes loader-wave { to { transform:translateX(100px); } }
-@keyframes loader-bubble { 0% { transform:translateY(0) scale(.4); opacity:0; } 25% { opacity:.55; } 100% { transform:translateY(calc(var(--part) * -92px - 6px)); opacity:0; } }`,
-    },
-    {
-        id: 'cauldron', name: 'Cauldron', what: 'It boils over the fire, its marks light up',
-        colors: { bg: '#1b1512', track: '#4d4038', circle: '#f58a2a', color: '#f4e4d2', shadow: '#c2470d' }, font: 'Georgia', words: 'own', type: 'ind2',
-        art: svg(`<g class="steam">${times(3, (i) => `<path style="--i:${i}" d="M${[72, 100, 128][i]} 66c-10-10 10-16 0-28s8-14 2-24"/>`)}</g><g class="fire">${times(5, (i) => `<path style="--i:${i}" d="M${[58, 78, 100, 122, 142][i]} 198c-13 0-13-13-5-20 1 5 4 5 4 1 0-7 2-10 6-14 0 9 9 13 9 22 0 7-6 11-14 11Z"/>`)}</g><ellipse class="brew" cx="100" cy="84" rx="60" ry="13"/>${times(5, (i) => `<circle class="pop" style="--i:${i}" cx="${[66, 86, 106, 124, 140][i]}" cy="${[82, 87, 80, 87, 82][i]}" r="${[6, 8, 5, 9, 5][i]}"/>`)}<path class="pot" d="${POT}"/><path class="rim" d="M34 84C34 104 166 104 166 84"/><path class="ear" d="M36 104c-16-2-18 22-1 22M164 104c16-2 18 22 1 22"/><g class="signs">${times(7, (i) => { const [x, y] = [58 + i * 14, round(134 + 7 * Math.sin(i / 6 * Math.PI))]; return `<path d="M${x} ${y - 6}l4 6-4 6-4-6Z"/><path class="lit" style="--i:${i}" d="M${x} ${y - 6}l4 6-4 6-4-6Z"/>`; })}</g>`),
-        css: `.loader-cauldron .pot { fill:var(--track); }
-.loader-cauldron .rim, .loader-cauldron .ear { fill:none; stroke:var(--track); stroke-width:10; stroke-linecap:round; }
-.loader-cauldron .rim { filter:brightness(1.35); }
-.loader-cauldron .ear { stroke-width:6; }
-.loader-cauldron .brew, .loader-cauldron .pop { fill:var(--circle); }
-.loader-cauldron .pop { transform-box:fill-box; transform-origin:50% 100%; animation:loader-pop 1.7s calc(var(--i) * -.61s) ease-out infinite; }
-.loader-cauldron .steam path { fill:none; stroke:var(--color); stroke-width:4; stroke-linecap:round; opacity:0; animation:loader-steam 3.6s calc(var(--i) * -1.2s) ease-in-out infinite; }
-.loader-cauldron .fire { opacity:calc(.35 + var(--part) * .65); }
-.loader-cauldron .fire path { fill:var(--circle); transform-box:fill-box; transform-origin:50% 100%; animation:loader-fire .9s calc(var(--i) * -.37s) ease-in-out infinite alternate; }
-.loader-cauldron .signs path { fill:var(--bg); opacity:.55; }
-.loader-cauldron .signs .lit { fill:var(--circle); ${lit(7)}; filter:drop-shadow(0 0 4px var(--shadow)); }
-@keyframes loader-pop { 0% { transform:scale(0); opacity:1; } 70% { transform:scale(1.1); opacity:1; } 100% { transform:scale(1.35); opacity:0; } }
-@keyframes loader-steam { 0% { transform:translateY(14px); opacity:0; } 45% { opacity:.3; } 100% { transform:translateY(-12px); opacity:0; } }
-@keyframes loader-fire { from { transform:scale(.9, .75); } to { transform:scale(1, 1.12); } }`,
-    },
-    {
         id: 'cards', name: 'Cards', what: 'A hand of cards, taken one by one',
         colors: { bg: '#222226', track: '#4b4b55', circle: '#ff4358', color: '#ececf0', shadow: '#8f1424' }, font: 'Arial', words: 'own', type: 'ind2',
         art: svg(times(5, (i) => `<g class="card" style="--i:${i}"><g class="up"><rect class="paper" x="68" y="50" width="64" height="92" rx="7"/><rect class="picture" x="75" y="57" width="50" height="38" rx="3"/><path class="words" d="M76 106H118M76 116H124M76 126H106"/><g class="lit"><rect class="edge" x="68" y="50" width="64" height="92" rx="7"/><rect class="scene" x="75" y="57" width="50" height="38" rx="3"/><path class="tick" d="M90 76l8 8 13-16"/></g></g></g>`)),
@@ -178,71 +181,8 @@ ${OVER('stripes')}
 .loader-cards svg { animation:loader-sway 4s ease-in-out infinite alternate; }
 @keyframes loader-sway { from { transform:rotate(-1.5deg); } to { transform:rotate(1.5deg); } }`,
     },
-    {
-        id: 'paths', name: 'Paths', what: 'A tree of choices grows, one way is taken',
-        colors: { bg: '#f4f1ea', track: '#d6cfc2', circle: '#b81f33', color: '#2c2723', shadow: '#f4f1ea' }, font: 'Georgia', words: 'own', type: 'ind2',
-        art: svg(`<g class="ways">${BRANCHES.map(([, d]) => `<path d="${d}"/>`).join('')}</g><g class="grown">${[...BRANCHES].sort((a, b) => Number(a[2]) - Number(b[2])).map(([step, d, isTaken]) => `<path${isTaken ? ' class="taken"' : ''} pathLength="1" style="--i:${step}" d="${d}"/>`).join('')}</g>${BRANCHES.map(([step, d, isTaken]) => { const [x, y] = d.split(/[ VC]/).slice(-2), end = step ? [x, y] : ['100', '146']; return `<circle class="end" cx="${end[0]}" cy="${end[1]}" r="5"/><circle class="end lit${isTaken ? ' taken' : ''}" style="--i:${step + 1}" cx="${end[0]}" cy="${end[1]}" r="${isTaken ? 7 : 5}"/>`; }).join('')}<circle class="pulse" cx="100" cy="186" r="7"/><circle class="root" cx="100" cy="186" r="7"/>`),
-        css: `.loader-paths path { fill:none; stroke-width:4; stroke-linecap:round; }
-.loader-paths .ways path { stroke:var(--track); }
-.loader-paths .grown path { stroke:var(--color); stroke-width:3; stroke-linecap:butt; opacity:.55; ${drawn(4)}; }
-.loader-paths .grown .taken { stroke:var(--circle); stroke-width:6; opacity:1; }
-.loader-paths .end { fill:var(--track); }
-.loader-paths .lit { fill:var(--color); ${lit(5)}; }
-.loader-paths .lit.taken, .loader-paths .root { fill:var(--circle); }
-.loader-paths .pulse { fill:none; stroke:var(--circle); stroke-width:2; transform-origin:100px 186px; animation:loader-ripple 1.8s ease-out infinite; }
-@keyframes loader-ripple { from { transform:scale(1); opacity:.9; } to { transform:scale(2.6); opacity:0; } }`,
-    },
-    {
-        id: 'circle', name: 'Magic circle', what: 'Runes turn, the star is drawn line by line',
-        colors: { bg: '#120f1e', track: '#3b3560', circle: '#b497ff', color: '#e2dafc', shadow: '#6a3df0' }, font: 'Georgia', words: 'own', type: 'ind2',
-        art: svg(`<circle class="ring" cx="100" cy="100" r="92"/><circle class="ring thin" cx="100" cy="100" r="68"/><g class="runes">${times(12, (i) => { const [x, y] = at(80, i * 30); return `<g transform="translate(${x} ${y}) rotate(${i * 30})"><path d="${RUNES[i]}"/><path class="lit" style="--i:${i}" d="${RUNES[i]}"/></g>`; })}</g><g class="star"><path d="${star(7, 3, 66)}"/><path class="done" pathLength="1" style="--i:0" d="${star(7, 3, 66)}"/></g><circle class="done" pathLength="1" style="--i:0" cx="100" cy="100" r="92" transform="rotate(-90 100 100)"/><circle class="heart" cx="100" cy="100" r="9"/>`),
-        css: `.loader-circle circle, .loader-circle path { fill:none; stroke:var(--track); stroke-width:2.5; stroke-linecap:round; stroke-linejoin:round; }
-.loader-circle .thin { stroke-width:1.5; }
-.loader-circle .done { stroke:var(--circle); stroke-width:3; stroke-linecap:butt; ${drawn(1)}; }
-.loader-circle .runes .lit { stroke:var(--circle); stroke-width:3; ${lit(12)}; }
-.loader-circle .runes, .loader-circle .star { transform-origin:100px 100px; animation:loader-turn 40s linear infinite; }
-.loader-circle .star { animation-duration:60s; animation-direction:reverse; }
-.loader-circle .heart { fill:var(--circle); stroke:none; transform-origin:100px 100px; transform:scale(calc(.4 + var(--part) * .8)); }
-.loader-circle svg { filter:drop-shadow(0 0 7px var(--shadow)); }`,
-    },
-    {
-        id: 'book', name: 'Book', what: 'Pages turn, the lines get written',
-        colors: { bg: '#2a1e18', track: '#8a7056', circle: '#8c2f2b', color: '#f3e6cd', shadow: '#120b08' }, font: 'Georgia', words: 'own', type: 'ind2',
-        art: svg(`<path class="cover" d="M10 52Q56 40 100 54 144 40 190 52V158Q144 146 100 160 56 146 10 158Z"/><path class="page" d="M18 48Q60 36 100 50V152Q60 138 18 150Z"/><path class="page" d="M182 48Q140 36 100 50V152Q140 138 182 150Z"/>${times(12, (i) => { const y = 60 + i % 6 * 14, x = i < 6 ? 30 : 112, end = i % 6 === 5 ? 34 : 58, bend = i < 6 ? [-4, 4] : [4, -4]; const d = `M${x} ${y + (i < 6 ? 2 : 6)}q${end / 2} ${bend[0] - 3} ${end} ${bend[1]}`; return `<path class="line" d="${d}"/><path class="line ink" pathLength="1" style="--i:${i}" d="${d}"/>`; })}<path class="leaf" d="M100 50Q140 36 182 48V150Q140 138 100 152Z"/><path class="spine" d="M100 50V156"/><path class="ribbon" d="M140 148v32l7-7 7 7v-30Z"/>`),
-        css: `.loader-book .cover, .loader-book .ribbon { fill:var(--circle); }
-.loader-book .page, .loader-book .leaf { fill:var(--color); }
-.loader-book .line { fill:none; stroke:var(--track); stroke-width:3; stroke-linecap:round; opacity:.3; }
-.loader-book .ink { opacity:1; stroke:var(--bg); stroke-linecap:butt; ${drawn(12)}; }
-.loader-book .spine { fill:none; stroke:var(--track); stroke-width:2; }
-.loader-book .leaf { stroke:var(--track); stroke-width:1.5; transform-origin:100px 100px; animation:loader-leaf 3.4s ease-in-out infinite; }
-.loader-book svg { filter:drop-shadow(0 10px 14px var(--shadow)); }
-@keyframes loader-leaf { 0%, 45% { transform:scaleX(1) skewY(0); opacity:0; } 46% { opacity:1; } 70% { transform:scaleX(0) skewY(-14deg); } 96% { transform:scaleX(-1) skewY(0); opacity:1; } 100% { transform:scaleX(-1); opacity:0; } }`,
-    },
-    {
-        id: 'die', name: 'Die', what: 'A twenty-sided die rolls, the number is in it',
-        colors: { bg: '#10211f', track: '#2f4f4b', circle: '#f0b93a', color: '#fbf1d6', shadow: '#0a1413' }, font: 'Georgia', words: 'own', type: 'ind2',
-        art: svg(`<g class="die">${FACES.map((d, i) => `<path d="${d}"/>${i ? `<path class="lit" style="--i:${i - 1}" d="${d}"/>` : ''}`).join('')}</g>`),
-        css: `.loader-die .die { transform-origin:100px 100px; animation:loader-roll 3.6s cubic-bezier(.3, 0, .2, 1) infinite; }
-.loader-die path { fill:var(--track); stroke:var(--bg); stroke-width:3; stroke-linejoin:round; }
-.loader-die .lit { fill:var(--circle); ${lit(9)}; }
-.loader-die svg { filter:drop-shadow(0 12px 12px var(--shadow)); }
-.loader-die.ind2 .loader-count { position:absolute; left:0; right:0; top:calc(var(--size) * .52); margin:0; transform:translateY(-50%); font-size:calc(var(--size) * .082); font-weight:700; opacity:1; }
-@keyframes loader-roll { 0%, 48% { transform:rotate(0); } 78% { transform:rotate(380deg) scale(1.04); } 88% { transform:rotate(355deg); } 100% { transform:rotate(360deg); } }`,
-    },
-    {
-        id: 'stars', name: 'Constellation', what: 'Stars join into a sword',
-        colors: { bg: '#0b1330', track: '#3d4d80', circle: '#ffe9a8', color: '#dfe8ff', shadow: '#ffc94d' }, font: 'Georgia', words: 'own', type: 'ind2',
-        art: svg(`<g class="sky">${times(26, (i) => `<circle style="--i:${i}" cx="${scatter(i * 2)}" cy="${scatter(i * 2 + 1)}" r="${[.8, 1.3, 1, 1.6][i % 4]}"/>`)}</g>${SWORD_LINES.map(([a, b], i) => `<path pathLength="1" style="--i:${i}" d="M${SWORD[a].slice(0, 2).join(' ')}L${SWORD[b].slice(0, 2).join(' ')}"/>`).join('')}${SWORD.map(([x, y, r], i) => { const turn = SWORD_LINES.findIndex((line) => line.includes(i)); return `<circle class="far" cx="${x}" cy="${y}" r="${r}"/><path class="near" style="--i:${turn}" d="M${x} ${y - r * 3}Q${x} ${y} ${x + r * 3} ${y} ${x} ${y} ${x} ${y + r * 3} ${x} ${y} ${x - r * 3} ${y} ${x} ${y} ${x} ${y - r * 3}Z"/>`; }).join('')}`),
-        css: `.loader-stars .sky circle { fill:var(--color); animation:loader-twinkle 3s calc(var(--i) * -.7s) ease-in-out infinite alternate; }
-.loader-stars .far { fill:var(--track); }
-.loader-stars path { fill:none; stroke:var(--circle); stroke-width:1.5; stroke-opacity:.75; ${drawn(9)}; }
-.loader-stars .near { fill:var(--circle); stroke:none; ${lit(9)}; filter:drop-shadow(0 0 5px var(--shadow)); }
-@keyframes loader-twinkle { from { opacity:.12; } to { opacity:.7; } }`,
-    },
 ];
 
-/** The ring of ICC Plus 2, as it was: css/loading.css of the viewer. */
-export const RING = 'ring';
 export const FIRST_LOADER = 'dots';
 
 /** What an author starts from who wants to draw one: small, and it shows how `--part` is used. */
@@ -292,7 +232,6 @@ export const LOADER_BASE = `@property --part { syntax:'<number>'; inherits:true;
 .loader-text:empty { display:none; }
 .loader-named .loader-text { font-size:clamp(24px, 5vmin, 44px); font-weight:600; line-height:1.15; }
 @keyframes loader-breathe { 50% { opacity:.82; } }
-@keyframes loader-turn { to { transform:rotate(360deg); } }
 @media (prefers-reduced-motion:reduce) { .loader * { animation:none !important; } }
 `;
 /** Takes the ring of css/loading.css off the element, which has to keep its id. */

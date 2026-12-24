@@ -162,7 +162,7 @@ TS types: `ViewerConfig`.
 |---|---|---|---|---|---|---|
 | `title` * | `string` | "CYOA Brew" ("CYOA Plus 2" in ICC; both mean: no title) | v2.0.0 (generic - not dated) | 34 | AppViewerConfig › Loading Preview › Tab Title | UI: Tab Title |
 | `favicon` * | `string` | "" | v2.9.0 | 9 | – | ? |
-| `loadingStyle` | `string` | – | CYOA Brew | 0 | LoaderSettings | the drawing, an id of `core/loader/styles.ts`, `own` or `ring`. Missing: ours if the loading fields are those ICC writes by itself, else the author's ring |
+| `loadingStyle` | `string` | – | CYOA Brew | 0 | LoaderSettings | the drawing, an id of `core/loader/styles.ts` or `own`. Missing: ours if the loading fields are those ICC writes by itself, else the author's ring |
 | `loadingWords` | `none, title, own` | of the style | CYOA Brew | 0 | LoaderSettings | nothing, the name of the game, or `loadingText` |
 | `loadingBack` | `string` | "plain" | CYOA Brew | 0 | LoaderSettings | an id of `BACKS`, or `picture` for `loadingBgImage` |
 | `loadingBgColor2` | `string` | mixed | CYOA Brew | 0 | LoaderSettings | second color of the background |
@@ -170,6 +170,7 @@ TS types: `ViewerConfig`.
 | `loadingBgBlur` | `number` | 0 | CYOA Brew | 0 | LoaderSettings | blur of the picture, px |
 | `loadingPlace` | `middle, low` | "middle" | CYOA Brew | 0 | LoaderSettings | where the loader stands |
 | `loadingSize` | `number` | 100 | CYOA Brew | 0 | LoaderSettings | percent |
+| `loadingWheel` | `Wheel` | `WHEEL` | CYOA Brew | 0 | LoaderSettings | the style `wheel`: `shape`, `count`, `width`, `length`, `tail`, `speed`, `isFilling` |
 | `loadingArt` | `string` | an example | CYOA Brew | 0 | LoaderSettings | `own`: SVG or HTML with its styles; cleaned before it reaches a page |
 | `loadingArtImage` | `string` | – | CYOA Brew | 0 | LoaderSettings | `own`: a picture instead of `loadingArt` |
 | `loadingArtFills` | `boolean` | – | CYOA Brew | 0 | LoaderSettings | that picture fills up while the game loads |
