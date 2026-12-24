@@ -92,7 +92,7 @@ experiment.
     what they do and do it, a line under each heading says where that is set; Examples in the menu opens it in a tab of its own. What is copied in one tab can be inserted in another
     (`store/editor/shared-clip.ts`): points and words come along, requirements that name choices of the other game are left out.
     `?without=new-page,demo-game` starts as before.
-26. Mark cards on the toolbar (`store/editor/stamps.ts`): several times, only a text, groups – dragged onto a card or clicked onto
+26. Mark cards on the toolbar (`store/editor/stamps.ts`; what a group does and who names it: `GroupSettings`, `store/editor/groups.ts`): several times, only a text, groups – dragged onto a card or clicked onto
     many. A ready look can be dragged from the paint panel onto one card or row.
 27. The scroll bar has the rows on it in colors (`ScrollMap.svelte`); not on touch screens.
 

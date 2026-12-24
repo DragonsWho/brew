@@ -10,7 +10,7 @@ export const TOOLS: Record<string, Tool> = {
     choice: { name: 'Card', label: 'Insert choice', what: 'A new card; drag it to its place', path: 'M12 20H3V4h18v8M7 8h10M7 12h5m5 1v8m-4-4h8', drag: 'choice' },
     price: { name: 'Price', label: 'Insert price', what: 'Drop it on a card', path: 'M3 12V4h8l10 10-8 7zM7.500 8h.01', drag: 'price' },
     marks: { name: 'Marks', label: 'Mark cards', what: 'Several times, only a text, groups', path: 'M20 13V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h7zM20 13h-5a2 2 0 0 0-2 2v5' },
-    clipboard: { name: 'Clipboard', what: 'There when something is copied', path: 'M9 3h6v4H9zM15 5h4v16H5V5h4' },
+    clipboard: { name: 'Clipboard', what: 'What was copied: a card, a section, requirements', path: 'M9 3h6v4H9zM15 5h4v16H5V5h4' },
     point: { name: 'Points', label: 'New points', what: 'A new kind of points', path: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8.500v7M8.500 12h7' },
     look: { name: 'Look', label: 'Paint', what: 'Colors, fonts, frames', path: 'M20 3L9.500 13.500M7 13.500c-3 0-3.500 2-3.500 4S3 20.500 2 21c5 .8 8-1 8-4 0-2-1.200-3.500-3-3.500z' },
     scene: { name: 'Scene', what: 'Then click a card or a row: a background and somebody on it', path: 'M3 4h18v16H3zM3 16l5-5 4 4 3-3 6 6M15.500 8.500h.01' },

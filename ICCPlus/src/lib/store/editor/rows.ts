@@ -20,6 +20,9 @@ export function rowContext(e: MouseEvent, row: Row, num: number) {
 
 export function cloneChoice(row: Row, choice: Choice, at: number) {
     insertChoice(row, choice, at);
+    if (!lab('demo-game')) return;
+    app.tmpChoice = [copyOf(choice)]; // as with rows
+    shareClip('tmpChoice', app.tmpChoice);
 }
 function dropChoice(row: Row, at: number) {
     removeChoice(row, at);

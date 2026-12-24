@@ -277,6 +277,7 @@ async function startOfGame(base) {
     }
     await demo.keyboard.press('Escape');
     await demo.getByRole('button', { name: 'Mark cards' }).click();
+    await demo.getByRole('button', { name: 'Settings of Pair' }).click();
     await demo.getByRole('button', { name: 'Only one of Pair' }).click();
     const bans = () => demo.evaluate(() => window.debugApp.rows.flatMap((x) => x.objects).flatMap((x) => x.requireds.filter((req) => req.editorGroup).map((req) => x.id + '-' + req.orRequireds.map((one) => one.reqId))));
     assert.deepEqual(await bans(), ['gives-mage', 'mage-gives']);

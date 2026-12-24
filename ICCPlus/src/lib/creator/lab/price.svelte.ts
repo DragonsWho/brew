@@ -56,4 +56,4 @@ export function closeGone() {
 /** A picture for a row or a card, or the one it has into the frame (PictureTools.svelte). */
 export const pictureAsk = $state<{ now?: { item: Row | Choice; row: Row; what?: File } }>({});
 /** Asks the toolbar to put this on the cards that are clicked (InsertTools.svelte). */
-export const stampOn = $state<{ ask: Stamp | undefined }>({ ask: undefined });
+export const stampOn = $state<{ ask: Stamp | undefined; /** A group some card or row shall ask for. */ need?: string }>({ ask: undefined });

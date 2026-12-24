@@ -1,7 +1,7 @@
 import { many, t } from './words.svelte';
 import { app, groupMap, objectDesignMap } from '$core/store/state/app.svelte';
 import { deleteDiscount } from '$core/store/engine/discount';
-import type { Row, Choice, SelectableAddon, Addon } from '$core/store/types';
+import type { Row, Choice, SelectableAddon, Addon, Requireds } from '$core/store/types';
 import { exportData } from './import-export';
 import { openMenu, showSnack } from './ui-misc';
 import { foreignId, settle, shareClip } from './shared-clip';
@@ -74,7 +74,9 @@ function pasteAddon(row: Row, choice: Choice) {
     const addons = pasted('tmpAddon');
     if (addons) insertAddons(row, choice, addons);
 }
-function pasteRequired(data: Row | Choice | Addon) {
+/** Those that write themselves for a group stay with it. */
+export const copyRequired = (list: Requireds[]) => copy('tmpRequired', list.filter((req) => !req.editorGroup));
+export function pasteRequired(data: { requireds: Requireds[] }) {
     data.requireds ??= [];
     data.requireds.push(...pasted('tmpRequired') ?? []);
 }

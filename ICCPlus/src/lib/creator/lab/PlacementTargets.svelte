@@ -2,17 +2,20 @@
     import { t } from '$lib/store/editor/words.svelte';
     import { onMount } from 'svelte';
     import { app } from '$core/store/state/app.svelte';
+    import type { Row } from '$core/store/types';
     import { lab } from './flags.svelte';
     import { isTouch } from './phone.svelte';
     import { finishPlacement, showPlacement } from './placement-motion';
     import { addChoice, moveChoice, moveRow } from '$lib/store/editor/rows';
 
-    let { canvas, close, moving, drag, placeRow }: {
+    let { canvas, close, moving, drag, placeRow, placeCard }: {
         canvas: HTMLDivElement;
         close: () => void;
         moving?: { row: number; index?: number };
         drag?: { x:number; y:number };
         placeRow?: (index: number) => void;
+        /** What goes there in place of a new card. */
+        placeCard?: (row: Row, index: number) => void;
     } = $props();
     const isCalm = lab('calm-places') && !isTouch();
     const WORDS = 84; // half of a label
@@ -200,7 +203,7 @@
         const liftedBox = lifted?.getBoundingClientRect();
         const pickup = liftedBox ? { x: liftedBox.left + liftedBox.width / 2, y: liftedBox.top + liftedBox.height / 2 } : undefined;
         const origin = moving;
-        const rowAction = placeRow;
+        const rowAction = placeRow, cardAction = placeCard; // gone after close()
         close();
         if (rowAction) {
             if (origin) {
@@ -215,6 +218,11 @@
             if (index !== undefined) showPlacement(slot.row, index, pickup);
         } else {
             const row = app.rows[slot.row];
+            if (cardAction) {
+                cardAction(row, slot.index);
+                void showPlacement(slot.row, slot.index, pickup);
+                return;
+            }
             addChoice(row, slot.index);
             const { id } = row.objects[slot.index];
             // On the page itself the next thing is its title.

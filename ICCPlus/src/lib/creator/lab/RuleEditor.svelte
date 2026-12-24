@@ -64,6 +64,8 @@
             {#if app.pointTypes.length}<button onclick={() => addPoints(data, app.pointTypes[0].id)}>+ Points</button>{/if}
             <button onclick={() => addCount(data)} title="At least so many choices taken from a row or a group">+ How many taken</button>
             {#if sharedOnes.length}<select aria-label="Shared requirement" title="A requirement with a name, from Features" value="" onchange={(e) => { addShared(data, e.currentTarget.value); e.currentTarget.value = ''; }}><option value="" hidden>+ Shared</option>{#each sharedOnes as it (it.id)}<option value={it.id}>{it.name || it.id}</option>{/each}</select>{/if}
+            {#if data.requireds.length}<button title="For another card or section" onclick={() => copyRequired(data.requireds)}>Copy these</button>{/if}
+            {#if app.tmpRequired?.length}<button title={app.tmpRequired.map(reqSentence).join('\n')} onclick={() => pasteRequired(data)}>Paste the copied</button>{/if}
             {@render written()}
             <button class="more" title="As text: and, or, if, sums, shared requirements" aria-label="As text" onclick={() => isText = true}><i class="mdi mdi-cog"></i></button>
         </footer>
@@ -142,6 +144,7 @@
     import { plainText } from '$core/store/text/html';
     import type { Addon, Choice, Requireds } from '$core/store/types';
     import { addCount, addPoints, addShared, countIn, idOf, isMutual, isRow, isScore, isShared, isTakeable, kindOf, modeOf, modesFor, modeName, nameGroups, placeOf, putAlone, putTogether, setMode, setOperator, sortRules, takeOut, toggleChoice, type Mode, type Slot, type Target } from '$lib/store/editor/requirements';
+    import { copyRequired, pasteRequired } from '$lib/store/editor/clipboard';
     import { nameFor, writeRules } from '$lib/store/editor/rule-text';
     import { reqSentence } from './req-sentence';
     import RuleText from './RuleText.svelte';

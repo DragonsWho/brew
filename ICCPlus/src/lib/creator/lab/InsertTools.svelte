@@ -1,5 +1,11 @@
 <script lang="ts">
-    import { t } from '$lib/store/editor/words.svelte';
+    import { many, t } from '$lib/store/editor/words.svelte';
+    import { pasteObject } from '$lib/store/editor/clipboard';
+    import { removeGroup } from '$lib/store/editor/lists';
+    import { addCount, countIn } from '$lib/store/editor/requirements';
+    import GroupSettings from './GroupSettings.svelte';
+    import { GEAR } from './icons';
+    import { rule } from './rule.svelte';
     import { untrack } from 'svelte';
     import { isNarrow } from './phone.svelte';
     import PlacementTargets from './PlacementTargets.svelte';
@@ -14,14 +20,14 @@
     import { paint } from './paint.svelte';
     import { pointEdit, price, putInPocket, stampOn } from './price.svelte';
     import { pasteRow } from '$lib/store/editor/rows';
-    import { onlyOneKey, setOnlyOne, syncOnlyOnes } from '$lib/store/editor/only-one';
+    import { onlyOneKey, syncOnlyOnes } from '$lib/store/editor/only-one';
     import { addGroup, canStamp, has, nameOf, toggle, type Stamp } from '$lib/store/editor/stamps';
     import { choiceName, rowName } from '$lib/store/editor/labels';
     import { sceneEdit } from './scene.svelte';
     import { reqSentence } from './req-sentence';
 
     let { canvas, insertRow, panel, show, onplay }: { canvas: HTMLDivElement; insertRow: (index: number) => void; panel?: Panel; show: (panel: Panel) => void; onplay: () => void } = $props();
-    type Mode = 'row' | 'choice' | 'paste' | 'pasteRow' | 'price' | 'pocket' | 'stamp' | 'scene';
+    type Mode = 'row' | 'choice' | 'paste' | 'pasteRow' | 'price' | 'pocket' | 'stamp' | 'scene' | 'pasteChoice' | 'need';
     type Target = { row: number; choice?: number; card?: Choice; any?: Choice; label: string; rect: DOMRect; isPocket?: boolean };
     let mode = $state<Mode>();
     type Origin = { row: number; index?: number };
@@ -38,6 +44,9 @@
     let stamp = $state<Stamp>();
     const dragged = $derived(mode === 'pocket' ? hiddenText : mode === 'stamp' && stamp ? nameOf(stamp) : mode === 'price' ? (pointTypeMap.get(pointId ?? '') ?? app.pointTypes[0])?.name || t('Points') : '');
     let marks = $state(false); // the list of what can be put on cards is open
+    let groupId = $state<string>(); // whose settings are open there
+    let isSure = $state(false);
+    let needed = $state(''); // the group that a card or a row shall ask for
     let newGroup = $state('');
     $effect(() => { void onlyOneKey(); untrack(syncOnlyOnes); });
     let target = $state<Target>();
@@ -54,9 +63,9 @@
     }
     // ---- What the toolbar has ----
     const own = $derived(isOwn());
-    const hasCopy = $derived(!!app.tmpRow?.length || !!app.tmpRequired?.length);
+    const hasCopy = $derived(!!app.tmpRow?.length || !!app.tmpChoice?.length || !!app.tmpRequired?.length);
     const tools = $derived.by(() => {
-        if (own) return bar.tools.filter((id) => id !== 'clipboard' || hasCopy);
+        if (own) return bar.tools;
         const isShort = lab('tools-short'), has: [string, unknown][] = [['row', true], ['choice', true], ['price', lab('quick-prices')], ['look', lab('paint') && !(isShort && (lab('next-menu') || lab('top-bar')))],
             ['marks', lab('stamps')], ['clipboard', !isShort || hasCopy], ...['-1', 'undo', 'redo'].map((id): [string, unknown] => [id, lab('tool-undo') && !lab('top-bar')])];
         return has.flatMap(([id, is]) => is ? [id] : []);
@@ -79,6 +88,7 @@
         }
         select();
         if (id === 'marks' || id === 'clipboard') {
+            groupId = undefined;
             if (id === 'marks') marks = !isAgain;
             else clipboard = !isAgain;
             isOpen = wasOpen;
@@ -177,6 +187,18 @@
         stampOn.ask = undefined;
         untrack(() => pickStamp(next));
     });
+    $effect(() => {
+        if (!stampOn.need) return;
+        const next = stampOn.need;
+        stampOn.need = undefined;
+        untrack(() => { select('need'); needed = next; });
+    });
+    function openGroup(id: string) {
+        select();
+        groupId = id;
+        marks = true;
+        isOpen = isNarrow();
+    }
     const stampOf = (text = ''): Stamp => text === 'many' || text === 'info' ? { kind: text } : { kind: 'group', id: text.slice(6) };
 
     function grip(e: MouseEvent) {
@@ -288,7 +310,7 @@
         const card = elements.find(el => el.matches('[data-place-choice], [data-card]')) as HTMLElement | undefined;
         const at = card && (card.dataset.card === undefined ? Number(card.dataset.placeChoice) : data.objects.findIndex((x) => x.id === card.dataset.card));
         const index = at === -1 ? undefined : at;
-        return { row, choice: index, label: mode === 'scene' ? t('Scene of {}', index === undefined ? rowName(data) : choiceName(data.objects[index])) : index === undefined ? t('Apply to row {}', row + 1) : t('Apply to choice {}', index + 1),
+        return { row, choice: index, label: mode === 'need' ? t('{} needs some of “{}”', index === undefined ? rowName(data) : choiceName(data.objects[index]), nameOf({ kind: 'group', id: needed })) : mode === 'scene' ? t('Scene of {}', index === undefined ? rowName(data) : choiceName(data.objects[index])) : index === undefined ? t('Apply to row {}', row + 1) : t('Apply to choice {}', index + 1),
             rect: (card ?? section.querySelector('.studio-row-form') ?? section).getBoundingClientRect() };
     }
 
@@ -322,7 +344,7 @@
     }
 
     function refresh() {
-        if ((mode === 'paste' || mode === 'price' || mode === 'stamp' || mode === 'scene') && pointer) target = locate(pointer.x, pointer.y);
+        if ((mode === 'paste' || mode === 'price' || mode === 'stamp' || mode === 'scene' || mode === 'need') && pointer) target = locate(pointer.x, pointer.y);
     }
 
     function putDown(e: MouseEvent) {
@@ -351,6 +373,13 @@
             sceneEdit.open = { row, choice: hit.choice === undefined ? undefined : row.objects[hit.choice] };
             return;
         }
+        if (action === 'need') {
+            const to = hit.choice === undefined ? row : row.objects[hit.choice];
+            addCount(to);
+            countIn(to.requireds[to.requireds.length - 1], 'group:' + needed);
+            rule.data = to;
+            return;
+        }
         if (action === 'paste') {
             const dest = hit.choice === undefined ? row : row.objects[hit.choice];
             dest.requireds.push(...JSON.parse(JSON.stringify(app.tmpRequired ?? [])));
@@ -365,9 +394,9 @@
     onscrollcapture={refresh}
     onresize={() => { page = { w: innerWidth, h: innerHeight }; refresh(); }} />
 
-{#if mode === 'row' || mode === 'pasteRow' || mode === 'choice'}
+{#if mode === 'row' || mode === 'pasteRow' || mode === 'choice' || mode === 'pasteChoice'}
     <PlacementTargets bind:this={targets} {canvas} {moving} {drag} close={() => select()}
-        placeRow={mode === 'choice' ? undefined : mode === 'pasteRow' ? pasteRow : insertRow} />
+        placeCard={mode === 'pasteChoice' ? pasteObject : undefined} placeRow={mode === 'choice' || mode === 'pasteChoice' ? undefined : mode === 'pasteRow' ? pasteRow : insertRow} />
 {:else if mode}
     <button class="aim" aria-label="Place item" onpointermove={aim} onclick={putDown}></button>
     {#if (mode === 'price' || mode === 'pocket' || mode === 'stamp') && drag}
@@ -380,6 +409,7 @@
     {/if}
     <div class="hint">
         {target?.label ?? (mode === 'stamp' && stamp ? `${nameOf(stamp)}: click cards` : mode === 'price' ? 'Choose a card' : mode === 'pocket' ? 'Drop it on its card or into the pocket there' : 'Choose a row or card')}
+        {#if mode === 'stamp' && stamp?.kind === 'group'}{@const { id } = stamp}<button onclick={() => openGroup(id)}>What the group does…</button>{/if}
         <button aria-label="Cancel placement" onclick={() => select()}><kbd>Esc</kbd> ×</button>
     </div>
 {/if}
@@ -423,54 +453,80 @@
         {#if id === 'clipboard' && clipboard}{@render copied()}{/if}
     {/if}
 {/snippet}
+{#snippet head(title: string, back?: () => void)}
+    <div class="head">
+        {#if back}<button class="small" aria-label="Back to the marks" onclick={back}>←</button>{/if}
+        <strong>{title}</strong>
+        <button class="small" aria-label="Close the list" title="Close" onclick={() => select()}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke-linecap="round"/></svg></button>
+    </div>
+{/snippet}
 {#snippet marksList()}
+    {@const group = app.groups.find(({ id }) => id === groupId)}
     <section class="marks">
-        <p>Drag onto a card, or click and then click cards.</p>
-        {@render chip({ kind: 'many' }, 'many', 'more than once')}
-        {@render chip({ kind: 'info' }, 'info', 'cannot be taken')}
-        <strong>Groups</strong>
-        {#each app.groups as group (group.id)}
-            <div class="group">
-                {@render chip({ kind: 'group', id: group.id }, 'group:' + group.id, `${group.elements.length} ${group.elements.length === 1 ? 'card' : 'cards'}`)}
-                {#if lab('only-one')}<button class="one" aria-pressed={!!group.editorOnlyOne} aria-label="Only one of {group.name || group.id}" title="The player can take only one card of this group, wherever the cards stand" onclick={() => setOnlyOne(group.id, !group.editorOnlyOne)}>only one</button>{/if}
-            </div>
-        {/each}
-        <form onsubmit={(e) => { e.preventDefault(); if (newGroup.trim()) pickStamp({ kind: 'group', id: addGroup(newGroup.trim()).id }); newGroup = ''; }}>
-            <input placeholder="New group…" aria-label="New group" bind:value={newGroup} />
-        </form>
+        {#if group}
+            {@render head(t('Group'), () => groupId = undefined)}
+            <input aria-label="Name of the group" bind:value={group.name} />
+            <GroupSettings {group} onleave={() => { if (mode === undefined) select(); }} />
+            <button class="gone" onblur={() => isSure = false} onclick={() => { if (!isSure) isSure = true; else { isSure = false; groupId = undefined; removeGroup(group); } }}>{isSure ? 'Click again: the cards stay, the group goes' : 'Delete the group'}</button>
+        {:else}
+            {@render head(t('Marks'))}
+            <p>Drag onto a card, or click and then click cards.</p>
+            {@render chip({ kind: 'many' }, 'many', t('more than once'))}
+            {@render chip({ kind: 'info' }, 'info', t('cannot be taken'))}
+            <strong>Groups</strong>
+            <p>Cards that share a rule: only one of them, or “needs 2 of these”. The gear says what a group does.</p>
+            {#each app.groups as group (group.id)}
+                <div class="group">
+                    {@render chip({ kind: 'group', id: group.id }, 'group:' + group.id, `${group.elements.length} ${many(group.elements.length, 'card', 'cards')}${group.editorOnlyOne ? ` · ${t('only one')}` : ''}`)}
+                    <button class="small" aria-label="Settings of {group.name || group.id}" title="What the group does, its cards" onclick={() => groupId = group.id}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={GEAR}/></svg></button>
+                </div>
+            {/each}
+            <form onsubmit={(e) => { e.preventDefault(); if (newGroup.trim()) pickStamp({ kind: 'group', id: addGroup(newGroup.trim()).id }); newGroup = ''; }}>
+                <input placeholder="New group…" aria-label="New group" bind:value={newGroup} />
+            </form>
+        {/if}
     </section>
 {/snippet}
 {#snippet copied()}
     <section>
-        <strong>Clipboard</strong>
+        {@render head(t('Clipboard'))}
         {#if app.tmpRow?.length}
-            <button onclick={() => select('pasteRow')}>Insert copied row</button>
+            <p>A section: click, then choose its place.</p>
+            <button aria-label="Insert copied row" onclick={() => select('pasteRow')}>{rowName(app.tmpRow[0])}</button>
+        {/if}
+        {#if app.tmpChoice?.length}
+            <p>A card: click, then choose its place.</p>
+            <button aria-label="Insert copied card" onclick={() => select('pasteChoice')}>{choiceName(app.tmpChoice[0])}</button>
         {/if}
         {#if app.tmpRequired?.length}
-            <p>Click or drag to apply a copy.</p>
+            <p>Requirements: drag onto a card or a section, or click both.</p>
             <button data-drag-tool="paste" aria-label="Apply copied requirements" onclick={() => select('paste')}>
                 {#each app.tmpRequired as rule}<span>{reqSentence(rule)}</span>{/each}
             </button>
-        {:else}
-            <p>Copy a requirement using its clipboard icon. It will appear here.</p>
         {/if}
+        {#if !hasCopy}<p>Nothing is copied yet. Copy a card or a section, or press “Copy these” in the window of requirements, and it is here: for this game and for one open in another tab.</p>{/if}
     </section>
 {/snippet}
 
 {#snippet chip(what: Stamp, key: string, hint: string)}
-    <button data-drag-tool="stamp" data-stamp={key} onclick={() => pickStamp(what)}>{nameOf(what)}<em>{t(hint)}</em></button>
+    <button data-drag-tool="stamp" data-stamp={key} onclick={() => pickStamp(what)}>{nameOf(what)}<em>{hint}</em></button>
 {/snippet}
 {#if mode === 'stamp' && stamp}
     <svelte:element this={'style'}>{marked}</svelte:element>
 {/if}
 
 <style>
-    .marks strong { display:block; margin-top:10px; }
-    .marks button { display:flex; justify-content:space-between; align-items:baseline; gap:10px; padding:7px 10px; margin-top:5px; }
-    .group { display:flex; gap:4px; }
+    .marks > strong { display:block; margin-top:12px; }
+    .head { display:flex; align-items:center; gap:4px; margin:-6px -6px 4px 0; }
+    .head strong { flex:1; font-size:15px; }
+    section .small { flex:none; display:grid; place-items:center; width:34px; height:34px; margin:0; padding:0; background:transparent; cursor:pointer; }
+    section .small:hover { background:#85889438; }
+    .small svg { width:18px; height:18px; }
+    .marks .gone { justify-content:center; margin-top:12px; background:transparent; box-shadow:inset 0 0 0 1px #8886; cursor:pointer; }
+    .marks > button, .group > button:first-child { display:flex; justify-content:space-between; align-items:baseline; gap:10px; padding:7px 10px; margin-top:5px; }
+    .group { display:flex; align-items:center; gap:4px; margin-top:5px; }
+    .group > button:first-child { margin:0; }
     .group > :global(button:first-child) { flex:1; min-width:0; }
-    .marks .one { flex:none; width:auto; align-items:center; white-space:nowrap; font-size:12px; opacity:.65; }
-    .marks .one[aria-pressed=true] { opacity:1; background:var(--action); color:#fff; }
     .marks em { flex:none; font-size:12px; font-style:normal; opacity:.7; text-align:right; }
     .marks { max-height:70vh; overflow:auto; }
     .marks input { width:100%; height:34px; margin-top:5px; padding:0 10px; border:0; border-radius:6px; background:var(--input); color:inherit; font:inherit; }
@@ -484,7 +540,7 @@
     button:hover { background:#85889438; }
     button[aria-pressed=true], button[aria-expanded=true], small { background:var(--action); color:white; }
     small { position:absolute; top:0; right:0; font:11px system-ui; padding:1px 4px; border-radius:10px; }
-    section { position:absolute; right:calc(100% + 6px); width:min(270px, 75vw); padding:14px; }
+    section { position:absolute; right:calc(100% + 6px); width:min(300px, 75vw); padding:14px; }
     section p { margin:6px 0; }
     section button { width:100%; background:var(--input); text-align:left; cursor:grab; overflow-wrap:anywhere; max-height:40vh; overflow:auto; }
     span { display:block; }

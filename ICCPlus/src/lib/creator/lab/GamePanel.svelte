@@ -57,8 +57,9 @@
 {#snippet group(it: Group)}
     <input aria-label="Name" bind:value={it.name} />
     <button class="put" title="Click the cards on the page that belong to it" onclick={() => { stampOn.ask = { kind: 'group', id: it.id }; onclose(); }}>Pick cards</button>
+    <button class="x" aria-label="Settings of {it.name}" title="What the group does, its cards" aria-expanded={groupOpen === it.id} onclick={() => groupOpen = groupOpen === it.id ? undefined : it.id}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={GEAR}/></svg></button>
     {@render gone(it, it.name, it.elements.length, () => removeGroup(it))}
-    {#if it.elements.length}<small class="cards">{it.elements.slice(0, 8).map((id) => titleOf(id)).join(', ')}{it.elements.length > 8 ? ` and ${it.elements.length - 8} more` : ''}</small>{/if}
+    {#if groupOpen === it.id}<GroupSettings group={it} onleave={onclose} />{:else if it.elements.length}<small class="cards">{it.elements.slice(0, 8).map((id) => titleOf(id)).join(', ')}{it.elements.length > 8 ? ` and ${it.elements.length - 8} more` : ''}</small>{/if}
 {/snippet}
 {#snippet shared(it: GlobalRequirement)}
     <input aria-label="Name" placeholder="Name, for example Rich" bind:value={it.name} />
@@ -102,6 +103,8 @@
     import AppDefaults from '../Features/AppDefaults.svelte';
     import AppSymbols from '../Features/AppSymbols.svelte';
     import { lab } from './flags.svelte';
+    import GroupSettings from './GroupSettings.svelte';
+    import { GEAR } from './icons';
     import { pointEdit, stampOn } from './price.svelte';
     import { reqSentence } from './req-sentence';
     import { rule } from './rule.svelte';
@@ -109,10 +112,11 @@
     import SideDrawer from './SideDrawer.svelte';
 
     let { onclose }: { onclose: () => void } = $props();
+    let groupOpen = $state<string>();
     // In the order of how many of 146 real games use them.
     const SECTIONS = [
         { id: 'points', title: 'Points', one: 'Points', old: 'point', what: 'What cards cost and give', help: 'Name and what the player starts with. On the page: + on the point bar makes new ones, dragged onto a card they become a price.', list: () => app.pointTypes, add: addPoint },
-        { id: 'groups', title: 'Groups', one: 'Group', old: 'group', what: 'Cards that belong together', help: 'For requirements like “two of Magic”, for sales, and for a row that shows what was taken.', list: () => app.groups, add: () => addGroup(`Group ${app.groups.length + 1}`) },
+        { id: 'groups', title: 'Groups', one: 'Group', old: 'group', what: 'Cards that belong together', help: 'A group does nothing by itself. Its gear says what it is for: only one of the cards, a requirement like “two of Magic”, a section that shows what was taken.', list: () => app.groups, add: () => addGroup(`Group ${app.groups.length + 1}`) },
         { id: 'words', title: 'Words', one: 'Word', old: 'word', what: 'Text that changes while playing', help: 'Write the left one in any text, the player reads the right one. A card can change it or ask the player: All settings of the card, Functions.', list: () => app.words, add: addWord },
         { id: 'sounds', title: 'Sounds', one: 'Sound file', old: 'sfx', what: 'Played when a card is taken', help: 'Short files, best under 100 KB.', list: () => app.soundEffects, add: undefined },
         { id: 'backpack', title: 'Backpack and build', one: '', old: '', what: 'What was taken, to look at and to keep', help: '', list: () => app.backpack, add: undefined },
