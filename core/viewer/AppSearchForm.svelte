@@ -1,133 +1,62 @@
-<Dialog
-    bind:open
-    surface$style="width: 800px; max-width: calc(100vw - 32px); min-height: 600px;"
-    onSMUIDialogClosed={onclose}
->
-    <Title class="px-3 pb-0 toolbar toolbar__dialog" tabindex={0} autofocus>
-        Search
-    </Title>
-    <Autocomplete
-        bind:this={sField}
-        options={getSearchables()}
-        getOptionLabel={getChoiceLabel}
-        bind:value={searchVal}
-        showMenuWithNoInput={false}
-        textfield$variant="outlined"
-        class="w-100 p-0"
-        isSearch={true}
-        selectOnExactMatch={false}
-    />
-    <Content class="p-0">
-        <div class="row g-0" bind:clientWidth={width} style={background}>
-            {#each searchResult as val, i}
-                <div class="d-flex mb-2 justify-center">
-                    {#if card}
-                        {@render card(val.row, val.choice as Choice, i, width)}
-                    {:else}
-                        <AppObject row={val.row} choice={val.choice as Choice} windowWidth={width} isSearch={true} />
-                    {/if}
-                </div>
-            {/each}
-        </div>
-    </Content>
-    <Actions>
-        <Button action="close">
-            <Label class="dialog-actions--btn">Cancel</Label>
-        </Button>
-    </Actions>
-</Dialog>
+<Sheet title="Find a card" width={800} bare {onclose}>
+    <div class="play">
+        <!-- svelte-ignore a11y_autofocus -->
+        <input type="search" aria-label="Words on the card" placeholder="Words on the card" autofocus bind:value={query} />
+        {#if query.trim().length > 1}
+            <div class="found" bind:clientWidth={width} style={background}>
+                {#each found.slice(0, MOST) as { row, choice }, i (choice.id)}
+                    {#if card}{@render card(row, choice, i, width)}{:else}<AppObject {row} {choice} windowWidth={width} isSearch={true} />{/if}
+                {/each}
+            </div>
+            <p>{found.length ? found.length > MOST ? `The first ${MOST} of ${found.length}` : '' : 'No such card'}</p>
+        {/if}
+    </div>
+</Sheet>
 <script lang="ts">
-    import { plainText } from '../store/text/html';
     import type { Snippet } from 'svelte';
-    import Autocomplete from '../custom/autocomplete/Autocomplete.svelte';
-    import Button, { Label } from '@smui/button';
-    import Dialog, { Title, Content, Actions } from '@smui/dialog';
-	import { choiceMap } from '../store/state/app.svelte';
-	import { getSearchables } from '../store/search/searchables.svelte';
-	import { hexToRgba } from '../store/styling/styling';
+    import { plainText } from '../store/text/html';
+    import Sheet from '../player/Sheet.svelte';
+    import { app, choiceMap } from '../store/state/app.svelte';
+    import { getSearchables } from '../store/search/searchables.svelte';
+    import { hexToRgba } from '../store/styling/styling';
     import AppObject from './AppObject.svelte';
-    import { app } from '../store/state/app.svelte';
     import type { Choice, Row } from '../store/types';
 
-    let { open, onclose, card }: {
-        open: boolean;
+    let { onclose, card }: {
         onclose: () => void;
         /** Editor only, instead of AppObject: row, choice, index, width. */
         card?: Snippet<[Row, Choice, number, number]>;
     } = $props();
-    let searchVal = $state('');
-    let sField = $state<any>();
+    const MOST = 30;
+    let query = $state('');
     let width = $state(0);
-    let searchResult = $derived.by(() => {
-        const result = [];
-        if (sField && sField.sResult) {
-            for (let i = 0; i < sField.sResult.length; i++) {
-                const cMap = choiceMap.get(sField.sResult[i]);
 
-                if (typeof cMap !== 'undefined') {
-                    const choice = cMap.choice;
-
-                    if (typeof choice.parentId !== 'undefined') {
-                        const pMap = choiceMap.get(choice.parentId);
-
-                        if (typeof pMap !== 'undefined') {
-                            result.push(pMap);
-                        }
-                    } else {
-                        result.push(cMap);
-                    }
-                }
-            }
-        } else {
-            const cMap = choiceMap.get(searchVal);
-
-            if (typeof cMap !== 'undefined') {
-                const choice = cMap.choice;
-
-                if (typeof choice.parentId !== 'undefined') {
-                    const pMap = choiceMap.get(choice.parentId);
-
-                    if (typeof pMap !== 'undefined') {
-                        result.push(pMap);
-                    }
-                } else {
-                    result.push(cMap);
-                }
-            }
+    const has = (html: string | undefined, words: string) => plainText(html ?? '').toLowerCase().includes(words);
+    /** By the title first, then by the text; a part of a card stands for its card. */
+    const found = $derived.by(() => {
+        const words = query.trim().toLowerCase(), byTitle = new Map<string, { row: Row; choice: Choice }>(), byText = new Map(byTitle);
+        if (words.length < 2) return [];
+        for (const id of getSearchables()) {
+            const one = choiceMap.get(id), whole = one && 'parentId' in one.choice && one.choice.parentId ? choiceMap.get(one.choice.parentId) : one;
+            if (!one || !whole) continue;
+            const to = has(one.choice.title, words) ? byTitle : has(one.choice.text, words) ? byText : undefined;
+            to?.set(whole.choice.id, whole as { row: Row; choice: Choice });
         }
-
-        return result;
+        return [...byTitle.values(), ...[...byText.values()].filter(({ choice }) => !byTitle.has(choice.id))];
     });
-    let background = $derived.by(() => {
-        const styles: string[] = [];
-
-        styles.push('min-height: 451px;')
-        if (app.styling.backgroundImage) {
-            styles.push(`background-image: url('${app.styling.backgroundImage}');`);
-        }
-        styles.push(`background-color: ${hexToRgba(app.styling.backgroundColor)};`);
-        if (app.styling.isBackgroundRepeat) {
-            styles.push(`background-repeat: repeat;`);
-        } else if (app.styling.isBackgroundFitIn) {
-            styles.push(`background-size: 100% 100%;`);
-        } else {
-            styles.push(`background-size: cover;`);
-        }
-
-        if(app.useVW) {
-            styles.push(`font-size: 0.835vw;`);
-        }
-        
-        return styles.join(' '); 
-    });
-
-    function getChoiceLabel(str: string) {
-        const cMap = choiceMap.get(str);
-        if (typeof cMap !== 'undefined') {
-            const choice = cMap.choice;
-            return plainText(choice.title);
-        }
-        return '';
-    }
-
+    const background = $derived([
+        app.styling.backgroundImage && `background-image: url('${app.styling.backgroundImage}');`,
+        `background-color: ${hexToRgba(app.styling.backgroundColor)};`,
+        app.styling.isBackgroundRepeat ? 'background-repeat: repeat;' : app.styling.isBackgroundFitIn ? 'background-size: 100% 100%;' : 'background-size: cover;',
+        app.useVW && 'font-size: 0.835vw;',
+    ].filter(Boolean).join(' '));
 </script>
+
+<style>
+    input { display:block; width:calc(100% - 36px); min-height:42px; margin:16px 18px; padding:8px 13px; border:1px solid var(--line); border-radius:9px; background:var(--field); color:inherit; font:16px/1.4 system-ui,sans-serif; }
+    ::placeholder { color:var(--soft); opacity:1; }
+    .found { display:flex; flex-direction:column; align-items:center; gap:8px; padding:0 8px; }
+    .found:not(:empty) { padding:12px 8px; }
+    p { margin:0; padding:0 18px; color:var(--soft); }
+    p:not(:empty) { padding:12px 18px 16px; }
+</style>

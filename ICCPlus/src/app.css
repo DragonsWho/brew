@@ -282,10 +282,6 @@ img {
     object-fit: contain;
     object-position: center;
 }
-.pointBar {
-    height: 56px;
-    box-shadow: 0 2px 4px -1px rgba(0,0,0,.2),0 4px 5px 0 rgba(0,0,0,.14),0 1px 10px 0 rgba(0,0,0,.12);
-}
 .mdc-drawer--mini {
     position: fixed;
     width: 56px;
@@ -298,48 +294,6 @@ img {
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-}
-.pointbar-center--creator {
-    flex: 1 0 auto !important;
-    max-width: calc(90vw - 152px);
-    overflow-x: auto;
-    overflow-y: hidden;
-    white-space: nowrap;
-    padding: 0;
-    justify-content: space-around;
-}
-.pointbar-center--viewer {
-    flex: 1 0 auto !important;
-    max-width: calc(90vw - 96px);
-    overflow-x: auto;
-    overflow-y: hidden;
-    white-space: nowrap;
-    padding: 0;
-    justify-content: space-around;
-}
-@media (max-width: 650px) {
-    /* Several kinds of points: the sides take what they need, the middle scrolls from its first point. */
-    .pointBar section.mdc-top-app-bar__section {
-        flex: 0 0 auto !important;
-        min-width: 0;
-        padding-left: 4px;
-        padding-right: 4px;
-    }
-    .pointBar section.pointbar-center--creator, .pointBar section.pointbar-center--viewer {
-        flex: 1 1 0 !important;
-        max-width: none;
-        padding: 0;
-        justify-content: safe space-around;
-    }
-    /* Margin and padding of a point are set on it twice. */
-    .pointbar-center--creator > div, .pointbar-center--viewer > div {
-        margin: 0 !important;
-        padding: 0 !important;
-    }
-}
-.pointbar-icons {
-    font-size: 32px;
-    padding: 0px;
 }
 .counter-icons {
     width: 36px;

@@ -89,15 +89,7 @@
             <MusicBar style={useAltMenu.value ? 'max-width: 100vw;' : 'max-width: calc(100vw - 56px);'} />
         {/if}
         {#if pointBarIsOn() || barEdit}
-            <PointBar place="creator" position="max-width: {useAltMenu.value ? '100%' : 'calc(100% - 56px)'}; bottom: 0;" openBackpack={() => currentDialog = 'dlgBackpack'} edit={barEdit}>
-                {#snippet start(iconStyle)}
-                    {#if app.importedChoicesIsOpen && (!studio || preview)}
-                        <IconButton class="pointbar-icons" onclickcapture={() => currentDialog = 'appBuildForm'} aria-label="Open Import Window" style={iconStyle}>
-                            <i class="mdi mdi-format-list-checks"></i>
-                        </IconButton>
-                    {/if}
-                {/snippet}
-            </PointBar>
+            <PointBar place="creator" position="max-width: {useAltMenu.value ? '100%' : 'calc(100% - 56px)'}; bottom: 0;" isPlay={preview} hasBuilds={!studio} edit={barEdit} />
         {/if}
         <div class="container-fluid p-0">
             <div bind:this={mainDiv}  class="row gx-0">
@@ -188,12 +180,8 @@
     {#if !paint.on && !form.open}<SaveWindow onclose={saveClosed} />{/if}
 {:else if currentDialog === 'appSaveLoad'}
     <AppSaveLoad open={currentDialog === 'appSaveLoad'} onclose={() => (currentDialog = 'none')} />
-{:else if currentDialog === 'appBuildForm'}
-    <AppBuildForm open={currentDialog === 'appBuildForm'} onclose={() => (currentDialog = 'none')} />
 {:else if currentDialog === 'appIdSearch'}
     <AppIdSearch open={currentDialog === 'appIdSearch'} onclose={() => (currentDialog = 'none')} />
-{:else if currentDialog === 'dlgBackpack'}
-    <DlgBackpack open={currentDialog === 'dlgBackpack'} onclose={() => (currentDialog = 'none')} />
 {:else if currentDialog === 'appRowList' && mainDiv}
     <AppRowList open={currentDialog === 'appRowList'} onclose={() => (currentDialog = 'none')} mainDiv={mainDiv} />
 {:else if currentDialog === 'appGlobalSettings' && floating}
@@ -201,7 +189,7 @@
 {:else if currentDialog === 'appGlobalSettings'}
     <AppGlobalSettings open={currentDialog === 'appGlobalSettings'} onclose={() => (currentDialog = 'none')} />
 {:else if currentDialog === 'appSearchForm'}
-    <AppSearchForm open={currentDialog === 'appSearchForm'} onclose={() => (currentDialog = 'none')}>
+    <AppSearchForm onclose={() => (currentDialog = 'none')}>
         {#snippet card(row, choice, index, windowWidth)}
             <AppObject {row} {choice} {index} {windowWidth} isSearch={true} bCreatorMode={true} />
         {/snippet}
@@ -437,13 +425,11 @@
     import PointBar from '$core/shared/PointBar.svelte';
     import PlayDialogs from '$core/shared/PlayDialogs.svelte';
     import { fadeStyle, pageStyle, pointBarIsOn, rowWidthClass } from '$core/shared/page-style';
-    import AppBuildForm from '$core/shared/AppBuildForm.svelte';
     import AppDesign from './AppDesign.svelte';
 	import AppFeature from './AppFeature.svelte';
     import AppSaveLoad from './AppSaveLoad.svelte';
 	import AppRow from './AppRow.svelte';
 	import AppObject from './AppObject.svelte';
-    import DlgBackpack from '$core/viewer/DlgBackpack.svelte';
 	import AppButtonSettings from './AppButtonSettings.svelte';
 	import AppCreateMultipleChoice from './AppCreateMultipleChoice.svelte';
     import AppPointSettings from './Features/AppPointSettings.svelte';
@@ -519,7 +505,7 @@
         icon: 'mdi mdi-clipboard-list'
     }]);
     
-    let currentDialog = $state<'none' | 'test' | 'arrange' | 'shelf' | 'appFeature' | 'appDesign' | 'appSaveLoad' | 'appBuildForm' | 'appIdSearch' | 'dlgBackpack' | 'appRowList' | 'appGlobalSettings' | 'appSearchForm'>('none');
+    let currentDialog = $state<'none' | 'test' | 'arrange' | 'shelf' | 'appFeature' | 'appDesign' | 'appSaveLoad'  | 'appIdSearch'  | 'appRowList' | 'appGlobalSettings' | 'appSearchForm'>('none');
     let { bCreatorMode }: { bCreatorMode: boolean } = $props();
     $effect.pre(takeOver);
     const floating = $derived(studio && bCreatorMode && !preview);

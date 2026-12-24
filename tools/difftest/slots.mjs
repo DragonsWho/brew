@@ -32,8 +32,17 @@ const names = (page) => page.locator(`${dialog} .row.gx-0`).evaluateAll((rows) =
 const ok = (page) => page.getByRole('button', { name: /^ok$/i }).last().click();
 const chosen = (page) => page.evaluate(() => window.debugApp.rows[0].objects.filter((c) => c.isActive).map((c) => c.id));
 
+// The viewer: core/player/Builds.svelte.
+const kept = (page, name) => page.getByRole('dialog').getByRole('listitem').filter({ hasText: name });
+const builds = (page) => page.locator('[role=dialog] li b').allTextContents();
+async function bringIn(page, code) {
+  await page.getByLabel('Code of a build').fill(code);
+  await page.locator('form:has(textarea) button').click();
+  await page.getByText('The build is loaded.').waitFor();
+}
+
 async function openSlots(page, app) {
-  if (app === 'viewer') await page.locator('button.pointbar-icons:has(.mdi-format-list-checks)').first().click();
+  if (app === 'viewer') return void await page.getByRole('button', { name: 'Builds' }).click();
   await page.waitForTimeout(400);
   await page.evaluate(C.clickNth, ['.mdc-drawer .mdc-deprecated-list-item:has(.mdi-content-save), .mdc-top-app-bar button:has(.mdi-content-save)', 0]);
   await page.locator(`${dialog} .mdi-menu-right`).waitFor();
@@ -47,43 +56,40 @@ async function start(page, app) {
 
 const suites = {
   'viewer: save, load, delete': ['viewer', [], async (page) => {
-    await page.locator(`${dialog} input.mdc-text-field__input`).nth(1).click();
-    await page.keyboard.type('Mine');
+    await bringIn(page, 'aaa');
+    await page.getByLabel('Name of the build').fill('Mine');
     await page.keyboard.press('Enter');
-    await page.locator(`${dialog} .mdi-play`).waitFor();
+    await kept(page, 'Mine').waitFor();
     await start(page, 'viewer');
-    assert.equal((await names(page))[1], 'Mine');
-    await page.locator(`${dialog} button:has(.mdi-play)`).click();
-    await ok(page);
-    await page.locator(`${dialog} button:has(.mdi-trash-can)`).click();
-    await ok(page);
-    await page.locator(`${dialog} .mdi-play`).waitFor({ state: 'detached' });
+    await kept(page, 'Mine').getByRole('button', { name: 'Load' }).click();
+    await page.getByText('“Mine” is loaded.').waitFor();
+    assert.deepEqual(await chosen(page), ['aaa']);
+    await page.getByRole('button', { name: 'Delete “Mine”' }).click();
+    await page.getByRole('button', { name: 'Delete it' }).click();
+    await kept(page, 'Mine').waitFor({ state: 'detached' });
     await start(page, 'viewer');
-    assert.equal((await names(page)).join(''), '');
+    await page.waitForTimeout(300);
+    assert.deepEqual(await builds(page), []);
   }],
   'viewer: slots of a page in a folder': ['viewer', [['cyoaPlusDB', 1, { cyoaStore: [undefined, []], buildStore: [undefined, [
     [slot('aaa', 'Not mine'), '/game/slot-0'], [slot('aaa', 'Not mine'), '/game/autoSave'], [slot('bbb', 'Fifth'), '/slot-4'], [slot('aaa', 'Auto Save'), '/autoSave'],
   ]] }]], async (page) => {
-    assert.deepEqual((await names(page)).filter(Boolean), ['Auto Save', 'Fifth']);
-    await page.locator(`${dialog} button:has(.mdi-play)`).click();
-    await ok(page);
+    await kept(page, 'Fifth').waitFor();
+    assert.deepEqual(await builds(page), ['Auto Save', 'Fifth']);
+    await kept(page, 'Fifth').getByRole('button', { name: 'Load' }).click();
     await page.waitForFunction(() => window.debugApp.rows[0].objects[1].isActive);
     assert.deepEqual(await chosen(page), ['bbb']);
   }],
   'viewer: builds of ICC': ['viewer', [['cyoaDB', 1, { buildStore: [{ keyPath: 'title' }, Array.from({ length: 120 }, (_, i) => [{ title: `Old ${String(i).padStart(3, '0')}`, value: ['aaa', 'bbb'] }])] }]], async (page) => {
-    await page.locator(`${dialog} .mdc-switch, ${dialog} button[role=switch]`).first().click();
-    await page.getByText('Old 000').waitFor();
-    await page.locator(`${dialog} button:has(.mdi-play)`).first().click();
-    await ok(page);
+    await kept(page, 'Old 000').getByRole('button', { name: 'Load' }).click();
     await page.waitForFunction(() => window.debugApp.rows[0].objects.every((c) => c.isActive));
   }],
   'viewer: slots of the first ICC Plus 2': ['viewer', [['cyoaDB', 3, {
     cyoaStore: [undefined, [[slot(project, 'Project'), '/slot-0']]],
     buildStore: [undefined, [[slot('bbb', 'Second'), '/slot-1'], [{ title: 'Oldest', value: 'aaa' }, 'Oldest']]],
   }]], async (page) => {
-    assert.equal((await names(page))[1], 'Second');
-    await page.locator(`${dialog} .mdc-switch, ${dialog} button[role=switch]`).first().click();
-    await page.getByText('Oldest').waitFor({ timeout: 5000 });
+    await kept(page, 'Second').waitFor();
+    await kept(page, 'Oldest').waitFor({ timeout: 5000 });
     await page.waitForFunction(async () => (await indexedDB.databases()).find((db) => db.name === 'cyoaDB')?.version === 1);
   }],
   'viewer: save while another tab holds the old database': ['viewer', [], async (page) => {
@@ -97,8 +103,9 @@ const suites = {
       request.onerror = () => reject(request.error);
     }));
     await start(page, 'viewer');
-    await page.locator(`${dialog} button:has(.mdi-content-save)`).first().click();
-    await page.locator(`${dialog} .mdi-play`).waitFor({ timeout: 5000 });
+    await bringIn(page, 'aaa');
+    await page.getByRole('button', { name: 'Save in this browser' }).click();
+    await kept(page, 'Build 1').waitFor({ timeout: 5000 });
   }],
   'editor: save, load': ['editor', [['cyoaPlusDB', 1, { buildStore: [undefined, []] }]], async (page) => { // the viewer had made the database without a place for projects
     await page.locator(`${dialog} button:has(.mdi-content-save)`).first().click();

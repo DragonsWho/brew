@@ -33,7 +33,7 @@ async function closeAll(page) {
     await page.waitForTimeout(250);
     if (await page.evaluate(C.openDialogs)) { await page.evaluate(C.closeTopDialog); await page.waitForTimeout(250); }
   }
-  await page.keyboard.press('Escape'); // side menu; its text stays in the page until the closing animation ends
+  await page.keyboard.press('Escape'); // our windows; side menu; its text stays in the page until the closing animation ends
   await page.waitForFunction(() => ![...document.querySelectorAll('.mdc-drawer--modal')].some((d) => d.getClientRects().length), null, { timeout: 5000 }).catch(() => {});
   await page.waitForTimeout(100);
 }
@@ -47,6 +47,10 @@ async function openMenuItem(page, icon) {
   await page.waitForTimeout(500);
   return ok;
 }
+
+// The windows of the player are ours since 2026-12 (core/player); the reference may still have those of ICC Plus.
+const hasOurs = (page) => page.evaluate(() => !!document.querySelector('.pointbar-icons[aria-label="Builds"]'));
+const press = (page, name) => page.getByRole('dialog').getByRole('button', { name, exact: true }).first().click({ timeout: 3000 }).then(() => true, () => false);
 
 async function loaded(page, o) {
   await page.goto(BASE + 'index.html?classic', { waitUntil: 'domcontentloaded', timeout: 30000 });
@@ -80,20 +84,26 @@ async function walkGame(browser, buildDir, game, o) {
   const before = await settle(page, P.snapshot);
   t.steps.push({ step: 'before save', snap: before, errors: [] });
 
-  await step('Save/Load', async () => (await openMenuItem(page, 'mdi-content-save')) ? settle(page, C.uiSnap, null) : undefined);
+  const ours = await hasOurs(page);
   await step('Save slot 1', async () => {
+    if (ours) {
+      await page.getByRole('button', { name: 'Builds', exact: true }).click();
+      if (!(await press(page, 'Save in this browser'))) return { saved: false };
+      await page.getByRole('dialog').getByRole('listitem').first().waitFor({ timeout: 3000 });
+      return { saved: true };
+    }
+    if (!(await openMenuItem(page, 'mdi-content-save'))) return undefined;
+    if (!before.active?.length && !(await page.evaluate(() => window.debugApp?.rows.some((row) => row.objects.some((it) => it.isActive))))) return { saved: false };
     if (!(await click(page, '.mdc-dialog__content button:has(.mdi-content-save)', 0, 'dialog'))) return undefined;
     await page.waitForTimeout(800);
-    return settle(page, C.uiSnap, null);
+    return { saved: true };
   });
   await closeAll(page);
-  await step('Build Form', async () => (await openMenuItem(page, 'mdi-format-list-checks')) ? settle(page, C.uiSnap, null) : undefined);
-  await closeAll(page);
-  await step('Backpack', async () => (await click(page, 'button[aria-label="Open Backpack Window"]')) ? settle(page, C.uiSnap, null) : undefined);
+  await step('Backpack', async () => (await click(page, 'button[aria-label="Open Backpack Window"]')) ? page.waitForTimeout(700).then(() => page.locator('#backpackDialog').innerText()).then((text) => text.replace(/\s+/g, ' ')) : undefined);
   await step('Backpack > Download Image', async () => {
-    if (!(await page.evaluate(C.openDialogs))) return undefined;
+    if (!(await page.locator('#backpackDialog').count())) return undefined;
     const dl = page.waitForEvent('download', { timeout: 30000 }).catch(() => null);
-    if (!(await click(page, 'button', 0, 'dialog', 'download image'))) return undefined;
+    if (!(ours ? await press(page, 'Save as a picture') : await click(page, 'button', 0, 'dialog', 'download image'))) return undefined;
     const d = await dl;
     return { download: !!d, name: d ? d.suggestedFilename().replace(/\d+/g, '#') : null };
   });
@@ -102,6 +112,13 @@ async function walkGame(browser, buildDir, game, o) {
   try { await loaded(page, o); } catch { t.steps.push({ step: 'reload', snap: 'noload', errors: [] }); await ctx.close(); return t; }
   await step('after reload', () => settle(page, P.snapshot));
   await step('Load slot 1', async () => {
+    if (ours) {
+      await page.getByRole('button', { name: 'Builds', exact: true }).click();
+      if (!(await press(page, 'Load')) || !(await page.getByRole('dialog').getByRole('listitem').count())) { await closeAll(page); return { slot: 'empty' }; }
+      await page.waitForTimeout(800);
+      await closeAll(page);
+      return settle(page, P.snapshot);
+    }
     if (!(await openMenuItem(page, 'mdi-content-save'))) return undefined;
     if (!(await click(page, '.mdc-dialog__content button:has(.mdi-play)', 0, 'dialog'))) return { slot: 'empty' };
     await page.waitForTimeout(400);

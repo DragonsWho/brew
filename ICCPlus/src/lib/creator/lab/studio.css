@@ -116,3 +116,5 @@ html:has(> body.studio) { scrollbar-color:#80838b #c4c6cb; }
 html:has(> body.studio-dark) { scrollbar-color:#5c5c64 #1b1b1d; }
 body.studio [data-place-row] { scrollbar-color:auto; }
 body.studio-dark :is(.drawer, .paint, .project-menu, .side-panel, .find, .rule-editor, .price-editor, .point-editor, .talk-sheet, .text-tools, .page-menu, .pocket-list, aside[data-insert-tools], .studio-home, .mdc-dialog__surface) { color-scheme:dark; }
+/* A window of the player (core/player/Sheet.svelte) is over everything that stands on the page. */
+body:has(.player-sheet) :is(.studio-return, .map[role=scrollbar]) { visibility:hidden; }

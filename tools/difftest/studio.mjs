@@ -1367,6 +1367,12 @@ async function placing(base) {
     await choose(page, 'Play as a reader');
     await page.locator('.studio-return').waitFor();
     assert.equal(await page.locator('.card-tools, .row-tools').count(), 0);
+    // The player's own buttons are there; Escape closes their window first, then the play mode.
+    await page.getByRole('button', { name: 'Builds', exact: true }).click();
+    await page.getByRole('dialog', { name: 'Builds' }).waitFor();
+    await page.keyboard.press('Escape');
+    await page.getByRole('dialog', { name: 'Builds' }).waitFor({ state: 'detached' });
+    assert.equal(await page.locator('.studio-return').count(), 1);
     await page.keyboard.press('Escape');
     await card('The forest').click({ position: { x: 9, y: 9 } });
     await page.waitForFunction(() => window.debugApp.rows[0].objects[0].isActive);

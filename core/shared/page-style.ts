@@ -5,13 +5,13 @@ import type { Row } from '../store/types';
 
 export const pointBarIsOn = () => app.pointTypes.length > 0 || app.backpack.length > 0 || !!app.importedChoicesIsOpen;
 
-export function pageStyle() {
+export function pageStyle(isBarAtTop = false) {
     const s = app.styling;
     return [
         s.backgroundImage && `background-image: url('${s.backgroundImage}');`,
         `background-color: ${hexToRgba(s.backgroundColor)};`,
         s.isBackgroundRepeat ? 'background-repeat: repeat;' : s.isBackgroundFitIn ? 'background-size: 100% 100%;' : 'background-size: cover;',
-        pointBarIsOn() && 'padding-bottom: 56px;',
+        pointBarIsOn() && `padding-${isBarAtTop ? 'top' : 'bottom'}: var(--bar-height, 56px);`,
         app.useVW && 'font-size: 0.835vw;',
     ].filter(Boolean).join(' ');
 }
