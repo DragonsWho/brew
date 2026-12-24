@@ -33,8 +33,10 @@ function initialFlags() {
     const flags: Record<string, boolean> = {};
     const without = query.get('without')?.split(',') ?? [];
     // ?next=a,b: those proposals, for tests.
-    const asked = isNext ? { ...load(NEXT_KEY), ...Object.fromEntries((query.get('next')?.split(',') ?? []).map((id) => [id, true])) } : {} as Record<string, boolean>;
-    for (const note of NOTES) flags[note.id] = note.isNext ? !!asked[note.id] : recommended(note.id) && !without.includes(note.id);
+    // A proposal newer than what this browser keeps is on: it was added to be looked at.
+    const kept = load(NEXT_KEY), isNew = (id: string) => !query.has('next') && Object.keys(kept).length > 0 && !(id in kept);
+    const asked = isNext ? { ...kept, ...Object.fromEntries((query.get('next')?.split(',') ?? []).map((id) => [id, true])) } : {} as Record<string, boolean>;
+    for (const note of NOTES) flags[note.id] = note.isNext ? !!asked[note.id] || isNext && !note.startOff && isNew(note.id) : recommended(note.id) && !without.includes(note.id);
     return flags;
 }
 

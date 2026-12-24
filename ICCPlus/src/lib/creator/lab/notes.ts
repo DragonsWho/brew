@@ -382,7 +382,7 @@ export const NOTES: LabNote[] = [
     },
     {
         id: 'short-window', isNext: true, group: '3. Old windows', title: 'A short window of a card and of a row',
-        what: 'The gear on top opens all settings, the key is on the button of the requirements. Width, a scene, a dialogue in a card and Place it anywhere are in all settings; what a card already has stays in its window. A row has its dialogue here: under the heading, across the page. Scene is also a tool for the toolbar (Arrange): click it, then a card or a row. Needs “All settings” above.',
+        what: 'The gear on top opens all settings, the key is on the button of the requirements. Width, a scene, a dialogue in a card and Place it anywhere are in all settings; what a card already has stays in its window. A row has its dialogue here: under the heading, across the page. Scene is also a tool for the toolbar (Arrange): click it, then a card or a row. All settings open at the side with it.',
         why: 'The window had grown to twelve buttons, some of them twice, and the ones for few authors scared the new ones.',
     },
     {

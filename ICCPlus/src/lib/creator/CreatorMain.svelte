@@ -85,7 +85,7 @@
     {#if floating && cardEdit.open}{#key cardEdit.open}<CardPanel {...cardEdit.open} onclose={() => cardEdit.open = undefined} />{/key}{/if}
     {#if floating && !paint.on && !rule.data && !preview && lab('loose-cards')}<LooseCards />{/if}
     {#if floating && !paint.on && form.open}
-        {#if lab('all-settings')}<AllSettings {...form.open} onclose={() => form.open = undefined} />{:else}<FormDrawer {...form.open} onclose={() => form.open = undefined} />{/if}
+        {#if lab('all-settings') || lab('short-window')}<AllSettings {...form.open} onclose={() => form.open = undefined} />{:else}<FormDrawer {...form.open} onclose={() => form.open = undefined} />{/if}
     {/if}
     {#if floating && !paint.on && sceneEdit.open}{#key sceneEdit.open}<ScenePanel {...sceneEdit.open} onclose={() => sceneEdit.open = undefined} />{/key}{/if}
     {#if lab('scroll-map') && studio && !preview && (!paint.on || isOwn()) && mainDiv}<ScrollMap canvas={mainDiv} />{/if}
