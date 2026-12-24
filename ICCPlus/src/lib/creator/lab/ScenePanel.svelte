@@ -1,12 +1,14 @@
 <!-- The scene of a card or a row in a panel of its own: layers, their pictures and when each of them is there, how they come. -->
 <!-- While a condition is chosen on the page the panel keeps its place, or the page would jump. -->
 <div class:aside={!!rule.data} inert={!!rule.data}>
-<SideDrawer title="Scene: {choice ? choiceName(choice) : rowName(row)}" label="Scene" width={384} {onclose}>
+<SideDrawer title="Scene: {choice ? choiceName(choice) : rowName(row)}" label="Scene" width={384} about={() => (choice ? stageOf({ row, choice })?.closest('[data-card]') ?? document.querySelector(`[data-place-row] [data-card="${CSS.escape(choice.id)}"]`) : stageOf({ row }))} {onclose}>
     <div class="scene-panel">
         <div class="line">
             <label class="file">+ Background<input type="file" accept="image/*" multiple onchange={(e) => add(e, 'background')} /></label>
             <label class="file">+ Figure<input type="file" accept="image/*" multiple onchange={(e) => add(e, 'figure')} /></label>
+            <button aria-expanded={isDrawing} aria-pressed={isDrawing} title="An SVG with its own motion, by an AI or from its code" onclick={() => isDrawing = !isDrawing}>+ Drawing</button>
         </div>
+        {#if isDrawing}<SceneDraw height={scene?.height} ontake={(image, isCover, name) => { isDrawing = false; at = item.scene?.layers.length ?? 0; const layer = addLayer(item, isCover ? 'background' : 'figure', [keepPicture(image, name || 'drawing')], name); at = item.scene!.layers.indexOf(layer); }} />{/if}
         {#if !scene?.layers.length}
             <p>A background, and somebody on it who changes with the choices of the player. Several files at once become several pictures of one layer: faces, clothes, a room by day and by night.</p>
             {#if choice?.image}<button class="wide" onclick={fromCard}>Start with the picture of the card</button>{/if}
@@ -52,9 +54,12 @@
                 <li class:now={n === shownIn(layer)} class:peeked={peek.layer === layer && peek.n === n}>
                     <button class="thumb" title={peek.layer === layer && peek.n === n ? 'Back to what the choices say' : 'Look at it on the page'} aria-label="Look at picture {n + 1}" aria-pressed={peek.layer === layer && peek.n === n} onclick={() => look(layer, n)}><img src={imageOf(one.picture)} alt="" /></button>
                     <button class="when" title="When it is there" onclick={() => { peek.layer = undefined; rule.data = one as never; }}>{one.requireds.length ? one.requireds.map((req) => reqSentence(req)).join(', ') : n ? 'When…' : layer.pictures.length > 1 ? 'Otherwise' : 'Always'}</button>
+                    {#if layer.pictures.length > 1}<span class="order"><button title="Earlier" aria-label="Earlier" disabled={!n} onclick={() => order(layer, n, -1)}>▴</button><button title="Later: it hides those above it" aria-label="Later" disabled={n === layer.pictures.length - 1} onclick={() => order(layer, n, 1)}>▾</button></span>{/if}
+                    {#if isDrawingOf(imageOf(one.picture))}<button class="icon" title="Change the drawing" aria-label="Change the drawing" aria-expanded={redrawn === one} onclick={() => redrawn = redrawn === one ? undefined : one}>✎</button>{/if}
                     <label class="icon" title="Replace the picture">⟳<input type="file" accept="image/*" onchange={(e) => replace(e, one)} /></label>
                     <button class="icon" title="Remove" aria-label="Remove the picture" onclick={() => drop(layer, n)}>×</button>
                 </li>
+                {#if redrawn === one}{#key one.picture}<SceneDraw old={codeOf(imageOf(one.picture))} ontake={(image, _, name) => one.picture = keepPicture(image, name || nameOfPicture(one.picture))} />{/key}{/if}
             {/each}
         </ul>
         {#if layer.pictures.slice(1).some((one) => !one.requireds.length)}<p class="warn">A picture without a condition hides those above it. Set its “When…”.</p>{/if}
@@ -74,6 +79,18 @@
         {#if layer.time !== 0}<label class="field">Seconds<input type="range" aria-label="Seconds" min=".1" max="4" step=".1" value={layer.time ?? TIME} oninput={(e) => layer.time = e.currentTarget.valueAsNumber} /><output>{(layer.time ?? TIME).toFixed(1)}</output></label>{/if}
         <p>{layer.enter === 'flash' ? 'Seen for a moment each time another picture is on.' : 'The pictures of one layer change into each other in the same time.'}</p>
 
+        <h4>It moves</h4>
+        <select class="wide" aria-label="It moves" value={layer.sway ?? 'none'} onchange={(e) => { const sway = e.currentTarget.value as NonNullable<Layer['sway']>; if (sway === 'none') delete layer.sway; else layer.sway = sway; }}>{#each MOVES as [value, name] (value)}<option {value}>{t(name)}</option>{/each}</select>
+        {#if layer.sway && layer.sway !== 'none'}
+            <label class="field">Speed<input type="range" min="-2" max="2" step=".1" value={Math.log2(layer.pace ?? 1)} oninput={(e) => { layer.pace = +(2 ** e.currentTarget.valueAsNumber).toFixed(2); }} /><output>×{+(layer.pace ?? 1).toFixed(1)}</output></label>
+            {#if layer.sway === 'own'}
+                <label class="own">What should it do?<textarea rows="2" bind:value={wish} placeholder="It bows, then looks up"></textarea></label>
+                <button class="wide" onclick={copyMove}>{isCopied ? '✓ Copied' : 'Copy the task for an AI'}</button>
+                <label class="own">Paste its answer here, or write CSS steps<textarea rows="4" spellcheck="false" value={layer.motion ?? ''} oninput={(e) => { const text = e.currentTarget.value, steps = readMotion(text); isStill = !!text.trim() && !steps; if (steps) layer.motion = steps; else delete layer.motion; }} placeholder={'50% { transform: translateY(-2%) rotate(2deg) }'}></textarea></label>
+                {#if isStill}<p class="warn">There is no step in it that moves anything.</p>{/if}
+            {:else if layer.sway !== 'spin'}<label class="field">Strength<input type="range" min=".2" max="4" step=".1" value={layer.reach ?? 1} oninput={(e) => layer.reach = e.currentTarget.valueAsNumber} /><output>×{+(layer.reach ?? 1).toFixed(1)}</output></label>{/if}
+        {/if}
+
         <h4>Place</h4>
         <div class="line" role="group" aria-label="Place">
             <button aria-pressed={!!layer.isCover} onclick={() => Object.assign(layer, { isCover: true, x: 50, y: 50 })}>Fills the scene</button>
@@ -84,7 +101,6 @@
         <details>
             <summary>More</summary>
             <label class="field">Name<input type="text" bind:value={layer.name} /></label>
-            <label class="field">Moves<select value={layer.sway ?? 'none'} onchange={(e) => { const sway = e.currentTarget.value as NonNullable<Layer['sway']>; if (sway === 'none') delete layer.sway; else layer.sway = sway; }}>{#each MOVES as [value, name] (value)}<option {value}>{t(name)}</option>{/each}</select></label>
             <label class="field">Opacity<input type="range" min="5" max="100" value={layer.opacity ?? 100} oninput={(e) => layer.opacity = e.currentTarget.valueAsNumber} /><output>{layer.opacity ?? 100}</output></label>
             <label class="field">Depth<input type="range" min="-100" max="100" step="5" value={layer.depth ?? 0} oninput={(e) => layer.depth = e.currentTarget.valueAsNumber} /><output>{layer.depth ?? 0}</output></label>
             <p>Depth: how far it shifts while the page scrolls. Left of the middle is far away.</p>
@@ -101,7 +117,11 @@
     import { peek } from '$core/store/layout/scene-peek.svelte';
     import type { Choice, Row } from '$core/store/types';
     import { choiceName, rowName } from '$lib/store/editor/labels';
+    import { codeOf, isDrawing as isDrawingOf, moveTask } from '$lib/store/editor/scene-draw';
     import { addLayer, keepPicture, moveLayer, tidyScene, variants } from '$lib/store/editor/scenes';
+    import { readMotion } from '$core/store/layout/motion';
+    import { stageOf } from './scene.svelte';
+    import SceneDraw from './SceneDraw.svelte';
     import { reqSentence } from './req-sentence';
     import { rule } from './rule.svelte';
     import SceneStage from './SceneStage.svelte';
@@ -109,11 +129,13 @@
 
     let { row, choice, onclose }: { row: Row; choice?: Choice; onclose: () => void } = $props();
     const COMES = [['fade', 'Fades in'], ['left', 'From the left'], ['right', 'From the right'], ['up', 'From below'], ['grow', 'Grows'], ['flash', 'Flashes and is gone'], ['cut', 'At once']];
-    const MOVES = [['none', 'Stands still'], ['breathe', 'Breathes'], ['float', 'Floats'], ['sway', 'Sways'], ['drift', 'Drifts slowly']];
+    const MOVES = [['none', 'Stands still'], ['breathe', 'Breathes'], ['float', 'Floats'], ['sway', 'Sways'], ['swing', 'Swings, hung from the top'], ['drift', 'Drifts slowly'], ['tremble', 'Trembles'], ['flicker', 'Flickers like a flame'], ['pulse', 'Pulses'], ['spin', 'Turns round'], ['own', 'By steps of its own…']];
     // svelte-ignore state_referenced_locally
     const item = choice ?? row;
     const scene = $derived(item.scene), hadPicture = $derived(!!choice?.image);
     let at = $state((item.scene?.layers.length ?? 0) - 1), isPicking = $state(false);
+    let isDrawing = $state(false), redrawn = $state<Variant>();
+    let wish = $state(''), isCopied = $state(false), isStill = $state(false);
     let timer: ReturnType<typeof setTimeout> | undefined;
     const capital = (text: string) => text[0].toUpperCase() + text.slice(1);
     const others = (layer: Layer) => (app.pictures ?? []).filter((one) => !layer.pictures.some(({ picture }) => picture === one.id));
@@ -149,6 +171,17 @@
         peek.layer = undefined;
         scene!.layers.splice(i, 1);
         at = open ? scene!.layers.indexOf(open) : -1;
+    }
+    function order(layer: Layer, n: number, by: 1 | -1) {
+        peek.layer = undefined;
+        const [one] = layer.pictures.splice(n, 1);
+        layer.pictures.splice(n + by, 0, one);
+    }
+    const nameOfPicture = (id: string) => app.pictures?.find((one) => one.id === id)?.name ?? '';
+    async function copyMove() {
+        await navigator.clipboard.writeText(moveTask(wish));
+        isCopied = true;
+        setTimeout(() => isCopied = false, 2000);
     }
     function drop(layer: Layer, n: number) {
         peek.layer = undefined;
@@ -189,6 +222,8 @@
     button:disabled { opacity:.3; }
     [aria-pressed=true], [aria-pressed=true]:hover:not(:disabled) { background:var(--action); color:#fff; }
     input[type=file] { display:none; }
+    input { accent-color:var(--action); }
+    select { appearance:auto; }
     input[type=range] { flex:1; min-width:0; }
     .line { display:flex; gap:6px; }
     .line > * { flex:1; min-width:0; padding:0 8px; }
@@ -206,6 +241,10 @@
     img { width:46px; height:32px; object-fit:contain; border-radius:4px; background:repeating-conic-gradient(#8884 0 25%, transparent 0 50%) 0 0 / 10px 10px; }
     .icon { flex:0 0 30px; display:grid; place-items:center; min-height:32px; padding:0; border-radius:7px; background:transparent; cursor:pointer; }
     .settings { padding:0 12px 12px; }
+    .order { flex:none; display:grid; }
+    .order button { width:22px; min-height:16px; padding:0; border-radius:4px; background:transparent; font-size:12px; line-height:1; }
+    .own { display:block; margin-top:6px; font-size:13px; }
+    textarea { display:block; width:100%; margin:4px 0 8px; padding:7px 9px; border:0; border-radius:8px; background:var(--input); color:inherit; font:13px/1.4 system-ui; resize:vertical; }
     h4 { margin:12px 0 6px; font:600 13px/1.4 system-ui; opacity:.85; }
     ul { margin:0 0 8px; }
     ul li { display:flex; align-items:center; gap:4px; margin-bottom:4px; padding:3px; border-radius:9px; }

@@ -2,6 +2,7 @@
 // cannot be taken. For the rules nothing changes, the card stays where it is in the list of its row. The place is kept on the card
 // (`editorFree`) and written out as CSS (game-css.ts), so any ICC Plus 2 viewer shows it.
 // All lengths are percents of the width of the row (cqw): the layout is the same on every screen, only its size differs.
+import { readMotion } from '$core/store/layout/motion';
 import type { Choice, Row } from '$core/store/types';
 
 export const FORMS: Record<string, string> = {
@@ -46,16 +47,6 @@ export const isForm = (text: string) => text in FORMS || OWN_FORM.test(text);
 /** A polygon in percents, written with or without the signs. */
 const outline = (form: string) => FORMS[form] ?? `polygon(${form.split(',').map((point) => point.trim().split(/\s+/).map((x) => (x.endsWith('%') ? x : `${x}%`)).join(' ')).join(', ')})`;
 
-const MOVING = /^(transform|translate|rotate|scale|opacity|filter|clip-path|transform-origin|animation-timing-function)$/;
-/** Steps of an animation, written by hand or by an AI: only what moves, turns, sizes or fades. Nothing left: undefined. */
-export function readMotion(text: string): string | undefined {
-    const steps: string[] = [];
-    for (const [, at, body] of text.slice(0, 6000).replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/((?:from|to|[\d.]+%)(?:\s*,\s*(?:from|to|[\d.]+%))*)\s*\{([^{}]*)\}/g)) {
-        const kept = body.split(';').map((x) => x.trim()).filter((x) => MOVING.test(x.split(':')[0].trim()) && !/url\(|!important|[<>\\@]/i.test(x));
-        if (kept.length) steps.push(`${at.replace(/\s+/g, ' ')} { ${kept.join('; ')} }`);
-    }
-    return steps.length ? steps.slice(0, 40).join('\n') : undefined;
-}
 /** What to give an AI for a motion of one's own. Not used now, kept for later. */
 export const motionTask = (wish: string) => `Write the motion of a picture or a card on the page of a game, as the steps of one CSS animation: ${wish.trim() || 'something lively that fits'}.
 Answer with the steps only, no @keyframes and no words around them, for example:

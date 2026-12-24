@@ -5,7 +5,7 @@ import { app } from '../state/app.svelte';
 import { checkRequirements } from '../engine/requirements';
 import type { Requireds } from '../types';
 
-export const SWAYS = ['none', 'float', 'sway', 'breathe', 'drift'] as const;
+export const SWAYS = ['none', 'float', 'sway', 'breathe', 'drift', 'swing', 'tremble', 'flicker', 'pulse', 'spin', 'own'] as const;
 export const WEATHERS = ['snow', 'rain', 'petals', 'leaves', 'sparks', 'fireflies', 'bubbles', 'stars', 'fog'] as const;
 export const BLENDS = ['normal', 'multiply', 'screen', 'overlay', 'soft-light', 'color-dodge', 'luminosity'] as const;
 export const ENTERS = ['fade', 'left', 'right', 'up', 'grow', 'flash'] as const;
@@ -29,7 +29,11 @@ export type Layer = {
     time?: number;
     /** How far it shifts while the page scrolls: less than 0 is far away, more is near. */
     depth?: number;
+    /** How it moves while it is there; `own`: the steps in `motion`. */
     sway?: (typeof SWAYS)[number];
+    /** Times as fast, times as far. */
+    pace?: number; reach?: number;
+    motion?: string;
     /** Percent. */
     opacity?: number;
     blend?: (typeof BLENDS)[number];

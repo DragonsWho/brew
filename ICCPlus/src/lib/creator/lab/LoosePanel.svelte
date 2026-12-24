@@ -35,7 +35,8 @@
 <script lang="ts">
     import { t } from '$lib/store/editor/words.svelte';
     import type { Choice, Row } from '$core/store/types';
-    import { BLENDS, FORMS, freeOf, isForm, isPicture, MOVES, readMotion, type Free } from '$lib/store/editor/free';
+    import { readMotion } from '$core/store/layout/motion';
+    import { BLENDS, FORMS, freeOf, isForm, isPicture, MOVES, type Free } from '$lib/store/editor/free';
     import { tick } from 'svelte';
     import { choiceName } from '$lib/store/editor/labels';
     import { moveLayer, pileOf, type Thing } from './layers';

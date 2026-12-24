@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
+import { readMotion } from '$core/store/layout/motion';
 import { expect, it } from 'vitest';
-import { freeCss, isForm, readMotion, type Free } from '../../ICCPlus/src/lib/store/editor/free';
+import { freeCss, isForm, type Free } from '../../ICCPlus/src/lib/store/editor/free';
 import type { Choice, Row } from '../../core/store/types';
 
 const free: Free = { x: 10, y: -5, w: 20, text: 1.2 };
