@@ -31,7 +31,7 @@ describe('the loading screen of a game', () => {
         expect(wheel({ count: 1e9 }).art.match(/<svg/g)).toHaveLength(25);
         expect(wheel({ speed: '1s} body{display:none' }).css).toBe(wheel(undefined).css);
         expect(wheel({ isFilling: true }).css).not.toContain('animation');
-        expect(wheel({ shape: 'cat' }).art).toContain('class="head"');
+        expect(wheel({ shape: 'cat' }).art).toContain('class="cat"');
     });
     it('has the drawing and the colors that were chosen', () => {
         for (const loader of LOADERS) {

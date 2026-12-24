@@ -126,18 +126,20 @@ try {
     await press('Wheel', panel);
     await press('Colors of the style', panel);
     await panel.getByLabel('Made of').selectOption({ label: 'Cat' });
-    assert.equal((await config()).loadingCircleColor, '#dc9d58');
+    assert.equal((await config()).loadingCircleColor, '#ffb768');
     // In the colors of the game it follows them, also when they change later.
     await press('Colors of the game', panel);
     await page.evaluate(() => Object.assign(window.debugApp.styling, { backgroundColor: '#dcebf7', scoreTextColor: '#3f7fd0', objectTitleColor: '#17324f', rowTitleColor: '#17324f' }));
     await press('Done', panel);
     const cat = await pack(), catCss = await cat.zip.file('css/loading.css').async('string');
     assert.match(catCss, /--bg:#dcebf7/);
-    assert.doesNotMatch(catCss, /#dc9d58/);
+    assert.match(catCss, /--circle:#ffb768/); // but not its fur
     await look('cat', cat);
     await open();
-    await press('Colors of the style', panel);
     await panel.getByLabel('Made of').selectOption({ label: 'Petals' });
+    assert.equal((await config()).loadingBgColor, '#dcebf7');
+    assert.notEqual((await config()).loadingCircleColor, '#ffb768'); // the wheel itself follows the game
+    await press('Colors of the style', panel);
     assert.equal((await config()).loadingCircleColor, '#222226');
     // A picture behind it, and one in place of the drawing: both are files of the game.
     const png = await page.screenshot({ clip: { x: 0, y: 0, width: 400, height: 260 } }), logo = await page.screenshot({ clip: { x: 340, y: 40, width: 220, height: 50 } });

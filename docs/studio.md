@@ -285,7 +285,7 @@ The test uses a fresh browser context and a generated example. It needs no catal
 60. The loading screen (`LoaderSettings.svelte`): a tab of the settings, a panel from Save (`LoaderPanel.svelte`). One table in `core/loader/styles.ts` for the export, the preview and the viewer's build. A drawing knows one
     number, `--part` (0 to 1), set by `core/loader/progress.ts` in the viewer; a new one is an entry in `LOADERS`, a new background one in `BACKS`. `loaderOf()` says which one a game has: `viewerConfig.loadingStyle`,
     and where nobody has touched the fields of ICC, `FIRST_LOADER`, the dots of cyoa.cafe. A ring of ICC its author has colored stays that ring, but it cannot be chosen: a game of Brew should not look like one of ICC.
-    - `wheel` is drawn by its settings (`wheelOf()`). The cat is a joke and stays hidden there, not among the styles.
+    - `wheel` is drawn by its settings (`wheelOf()`). The cat is a joke and stays hidden there, not among the styles. Its fur does not follow the game, only what is behind it does.
     - Only CSS moves the drawings, by transform and opacity where it can be: the page is busy with the project while they run. The dots follow a formula, written down as keyframes by `wave()`.
     - Colors: `loadingColors` `game` (nothing said) follows the palette of the game (`store/editor/loader-colors.ts`), in the preview and when the page is packed; a blank game has none, there the style keeps its own.
       `style`, or `own` as soon as a color is chosen by hand. The fields hold what was seen last.

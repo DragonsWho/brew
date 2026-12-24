@@ -45,7 +45,7 @@ export type Wheel = {
 };
 export const WHEEL: Wheel = { shape: 'petals', count: 12, width: 80, length: 46, tail: 100, speed: 1.2, isFilling: false };
 export const LIMITS = { count: [4, 24], width: [15, 100], length: [10, 90], tail: [10, 100], speed: [.4, 6] } as const;
-export const CAT_COLORS: LoaderColors = { bg: '#e2dad8', track: '#3a3440', circle: '#dc9d58', color: '#3a3440', shadow: '#f2cd98' };
+export const CAT_COLORS: LoaderColors = { bg: '#e2dad8', track: '#492f35', circle: '#ffb768', color: '#492f35', shadow: '#ffe9c0' };
 
 function pieceOf({ shape, count, width, length }: Wheel) {
     const far = 97, share = width / 100, near = far * (1 - length / 100), room = 2 * Math.sin(Math.PI / count);
@@ -55,36 +55,32 @@ function pieceOf({ shape, count, width, length }: Wheel) {
     const [a, b, c, d] = [[far - inset, -1], [far - inset, 1], [near + inset, 1], [near + inset, -1]].map(([r, side]) => at(r, side * Math.max(.5, half - turn(r))).join(' '));
     return `<path stroke-width="${round(inset * 2)}" d="M${a}A${round(far - inset)} ${round(far - inset)} 0 0 1 ${b}L${c}A${round(near + inset)} ${round(near + inset)} 0 0 0 ${d}Z"/>`;
 }
-// It runs after its own tail; with `isFilling` it grows longer and longer. Up is away from the middle, it runs to the right; its back end is at the top.
-const LONG = 264, HALF = 66;
-const body = (name: string) => `<circle class="${name}" pathLength="360" cx="100" cy="100" r="${HALF - 2}" transform="rotate(-90 100 100)"/>`;
-const limb = (d: string, more = '') => `<path class="line${more}" d="${d}"/><path class="fur${more}" d="${d}"/>`;
-const TAIL = 'M96 37C80 34 72 50 58 46S44 24 58 19';
-const CAT = svg(`${limb('M104 25L90 14', ' leg')}${limb(TAIL, ' tail')}<path class="tip" d="M50.500 38C47 31 49 22 58 19"/>${body('long line')}${body('long fur')}${body('long belly')}${times(7, (i) => `<path class="stripe" style="--at:${58 + i * 28}" transform="rotate(${58 + i * 28} 100 100)" d="M100 19.500V30M106 20.500V27"/>`)}<path class="thigh" d="M121 24C132 36 128 54 110 55"/>${limb('M112 53L93 56', ' leg')}<path class="toes" d="M89.500 53.500H93M89.500 58.500H93"/><g class="head">${limb('M100 54L126 58', ' leg')}${limb('M104 28L130 20', ' leg')}<path class="face" d="M82 24L84 2 97 10Q106 7 115 10L128 2 130 24Q134 52 106 54 78 52 82 24Z"/><path class="ear" d="M87 9L88 17 93 12ZM125 9L124 17 119 12Z"/><path class="mark" d="M100 11V18M106 10V20M112 11V18M81 34L70 32M81 40L71 42M131 34L142 32M131 40L141 42M106 39V42M106 42Q102 47 98 43M106 42Q110 47 114 43"/><circle class="eye" cx="96" cy="31" r="3.2"/><circle class="eye" cx="116" cy="31" r="3.2"/><path class="nose" d="M103 36H109L106 40Z"/></g>`);
-const catCss = ({ speed, isFilling }: Wheel) => `.loader-wheel .loader-art { --len:${isFilling ? 'calc(.16 + var(--part) * .84)' : 1}; animation:loader-chase ${fine(speed * 1.5)}s linear infinite; }
-.loader-wheel path, .loader-wheel circle { fill:none; stroke-linecap:round; stroke-linejoin:round; }
-.loader-wheel .line { stroke:var(--track); }
-.loader-wheel .fur { stroke:var(--circle); }
-.loader-wheel .line.leg { stroke-width:18; }
-.loader-wheel .fur.leg { stroke-width:11; }
-.loader-wheel .line.tail { stroke-width:18; }
-.loader-wheel .fur.tail { stroke-width:11; }
-.loader-wheel .tip { stroke:var(--shadow); stroke-width:11; }
-.loader-wheel .long { stroke-dasharray:calc(var(--len) * ${LONG}px) 720px; }
-.loader-wheel .long.line { stroke-width:43; }
-.loader-wheel .long.fur { stroke-width:36; }
-.loader-wheel .belly { stroke:var(--shadow); stroke-width:10; stroke-dasharray:calc(var(--len) * ${LONG}px - 34px) 720px; stroke-dashoffset:-34px; }
-.loader-wheel .stripe { stroke:var(--track); stroke-width:3.5; opacity:clamp(0, calc(var(--len) * ${LONG} - var(--at) - 16), .55); }
-.loader-wheel .thigh, .loader-wheel .toes { stroke:var(--track); stroke-width:3; }
-.loader-wheel .toes { stroke-width:2; }
-.loader-wheel .head { transform-origin:100px 100px; transform:rotate(calc(var(--len) * ${LONG}deg)); }
-.loader-wheel .face { fill:var(--circle); stroke:var(--track); stroke-width:4; }
-.loader-wheel .ear { fill:var(--shadow); }
-.loader-wheel .mark { stroke:var(--track); stroke-width:2.2; }
-.loader-wheel .eye, .loader-wheel .nose { fill:var(--track); }
-@keyframes loader-chase { to { transform:rotate(360deg); } }`;
+// It runs after its own tail, to the left. Its darker fur is the same color laid over itself, so one color is enough for any cat.
+const CAT = `<svg viewBox="0 0 160 160" aria-hidden="true"><g class="cat" transform="translate(6 6) scale(.925)"><path class="wide" d="M17 69Q20 27 62 17"/><path class="tail" d="M17 69Q20 27 62 17"/><path class="tail dark" d="M17 69Q20 27 62 17"/><path class="tail tip" d="M51 20.5Q56 18.5 62 17"/>
+<path class="fur" d="M152 80A72 72 0 0 1 8 80Q8 62 18 48C24 40 34 47 29 56L27 60L34 63L39 57C46 50 55 58 49 66Q43 74 44 80A36 36 0 0 0 116 80L112 57L143 48Z"/><path class="belly" d="M35 82A45 45 0 0 0 125 82"/><path class="stripes" d="M12 97Q30 94 15 105ZM19 114Q38 104 24 121ZM59 147Q66 128 69 149ZM77 150Q83 125 88 150ZM131 128Q118 110 137 121ZM142 113Q125 101 146 105Z"/>
+<path class="fur" d="M115 56Q123 66 121 81C119 92 106 90 107 81Q108 70 109 56ZM152 80Q152 64 145 51L134 62Q139 71 138 80C137 91 151 92 152 80"/><g transform="translate(127 50) rotate(-35)"><path class="fur" d="M-22-6L-20-23Q-19-27-15-24L-6-16Q0-18 6-16L15-24Q19-27 20-23L22-6C32 25-32 25-22-6Z"/><path class="pink" d="M-18-11L-17-20L-11-15ZM18-11L17-20L11-15Z"/><path class="mark" d="M-5-12L-4-10M0-12V-8M5-12L4-10"/><ellipse class="muzzle" cy="7" rx="10" ry="6.5"/><path class="blush" d="M-16 5H-13M13 5H16"/><path class="face" d="M-18-4L-29-10M-18 1L-31-2M18-4L28-6M18 1L28 3M-5 5Q-3 9 0 5Q3 9 5 5M-1 3H1L0 4Z"/><circle class="eye" cx="-10" cy="-1" r="3.2"/><circle class="eye" cx="10" cy="-1" r="3.2"/><circle class="shine" cx="-11" cy="-2" r="1"/><circle class="shine" cx="9" cy="-2" r="1"/></g></g></svg>`;
+const catCss = ({ speed, isFilling }: Wheel) => `.loader-wheel .loader-art { animation:loader-chase ${fine(speed * 1.5)}s linear infinite; }
+.loader-wheel .cat { stroke:var(--track); stroke-width:4; stroke-linecap:round; stroke-linejoin:round; }
+.loader-wheel .wide, .loader-wheel .tail, .loader-wheel .belly, .loader-wheel .mark, .loader-wheel .blush, .loader-wheel .face { fill:none; }
+.loader-wheel .wide { stroke-width:17; }
+.loader-wheel .tail { stroke:var(--circle); stroke-width:10; }
+.loader-wheel .fur { fill:var(--circle); }
+.loader-wheel .dark, .loader-wheel .mark { stroke:var(--circle); mix-blend-mode:multiply; opacity:.7; }
+.loader-wheel .stripes { fill:var(--circle); stroke:none; mix-blend-mode:multiply; opacity:.7; }
+.loader-wheel .mark { stroke-width:3.5; }
+.loader-wheel .tip, .loader-wheel .belly { stroke:var(--shadow); }
+.loader-wheel .belly { stroke-width:13; }
+.loader-wheel .muzzle { fill:var(--shadow); stroke:none; }
+.loader-wheel .pink { fill:#ff9484; stroke:none; }
+.loader-wheel .blush { stroke:#ff8682; }
+.loader-wheel .face { stroke-width:2.5; }
+.loader-wheel .eye { fill:var(--track); stroke:none; }
+.loader-wheel .shine { fill:#fff; stroke:none; }
+${isFilling ? `.loader-wheel svg:first-child { opacity:.2; }
+.loader-wheel svg + svg { --rest:calc((1 - var(--part)) * 342deg); -webkit-mask-image:conic-gradient(from 10deg, transparent var(--rest), #000 calc(var(--rest) + 4deg)); mask-image:conic-gradient(from 10deg, transparent var(--rest), #000 calc(var(--rest) + 4deg)); }
+` : ''}@keyframes loader-chase { to { transform:rotate(-360deg); } }`;
 export function wheelOf(it: Wheel): { art: string; css: string } {
-    if (it.shape === 'cat') return { art: CAT, css: catCss(it) };
+    if (it.shape === 'cat') return { art: it.isFilling ? CAT + CAT : CAT, css: catCss(it) }; // twice: a pale one, and over it what is loaded, from the tail to the head
     const { count, tail, speed, isFilling } = it, piece = pieceOf(it), turned = (i: number) => `<g transform="rotate(${round(i * 360 / count)} 100 100)">${piece}</g>`;
     // Every lit one is an svg of its own: the browser fades whole elements while it is busy.
     const left = (i: number) => fine(Math.max(0, 1 - (count - i) % count / count * 100 / tail));
