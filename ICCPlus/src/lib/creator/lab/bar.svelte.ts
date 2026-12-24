@@ -11,7 +11,7 @@ export const TOOLS: Record<string, Tool> = {
     price: { name: 'Price', label: 'Insert price', what: 'Drop it on a card', path: 'M3 12V4h8l10 10-8 7zM7.500 8h.01', drag: 'price' },
     marks: { name: 'Marks', label: 'Mark cards', what: 'Several times, only a text, groups', path: 'M20 13V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h7zM20 13h-5a2 2 0 0 0-2 2v5' },
     get clipboard(): Tool {
-        return lab('shelf') ? { name: 'Shelf', what: 'Cards, sections, requirements and prices at hand: drag them there and back', path: 'M4 3v18M20 3v18M4 11h16M4 19h16M7 11V5h4v6M14 11V7h3v4M8 19v-4h7v4' }
+        return lab('shelf') ? { name: 'Shelf', what: 'Cards, sections, requirements and prices at hand: drag them there and back', path: 'M3 11V9.500A4.500 4.500 0 0 1 7.500 5h9A4.500 4.500 0 0 1 21 9.500V11M3 11h7M14 11h7M3 11v8h18v-8M10 9.500h4v4.500h-4z' }
             : { name: 'Clipboard', what: 'What was copied: a card, a section, requirements', path: 'M9 3h6v4H9zM15 5h4v16H5V5h4' };
     },
     point: { name: 'Points', label: 'New points', what: 'A new kind of points', path: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8.500v7M8.500 12h7' },

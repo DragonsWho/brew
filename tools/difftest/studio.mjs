@@ -854,7 +854,7 @@ async function accounts(base) {
         await open();
         await page.getByRole('button', { name: 'Shelf', exact: true }).click();
         await page.getByRole('button', { name: 'All games' }).click();
-        return page.locator('.shelf .thing');
+        return page.locator('.tray .thing');
     };
     const onA = await shelf(a), copied = a.page.locator('[data-place-row] [data-card]').last();
     await copied.hover();

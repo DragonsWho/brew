@@ -217,6 +217,7 @@
         stampOn.thing = undefined;
         untrack(() => bring(next.kind, next));
     });
+    $effect(() => { shelf.isOut = !!carried && (!!drag || !shelf.held); });
     const nameIt = (thing: Thing) => nameOfThing(thing, reqSentence);
     /** What is under the handle that is dragged. */
     const lifted = $derived.by(() => {

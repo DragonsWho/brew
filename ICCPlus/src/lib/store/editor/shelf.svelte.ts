@@ -15,7 +15,7 @@ import { companionsOf, keepIds, settle, type Companions } from './shared-clip';
 
 export type ThingKind = 'card' | 'row' | 'rules' | 'price';
 export type Thing = {
-    id: string; kind: ThingKind; time: number; /** Given by the author. */ name?: string;
+    id: string; kind: ThingKind; time: number; /** Of requirements their name, of others a note of the author. */ name?: string;
     /** A card, a row, or a list of requirements or prices. */ data: any;
     /** The card or row of the game it was copied from. */ of?: string;
     /** On its way out of the game: which one, and the points, words and pictures it uses. */ home?: string; with?: Companions;
@@ -29,7 +29,7 @@ const tab = newId();
 const home = () => (gameId() && gameId() !== DEMO ? gameId() : tab);
 export const isForeign = (thing: Thing) => !!thing.home && thing.home !== home();
 
-export const shelf = $state<{ /** What is shown; at first that of the game, of the demo that for all games. */ isCommon?: boolean; error: string; /** Being dragged, from here. */ held?: Thing }>({ error: '' });
+export const shelf = $state<{ /** What is shown; at first that of the game, of the demo that for all games. */ isCommon?: boolean; error: string; /** Being dragged, from here. */ held?: Thing; /** Something of it is on its way to the page. */ isOut?: boolean }>({ error: '' });
 export const isCommon = () => shelf.isCommon ?? gameId() === DEMO;
 let common = $state.raw<Thing[]>([]);
 export const thingsOn = (all: boolean) => (all ? common.filter(({ gone }) => !gone) : app.editorShelf ?? []);
@@ -72,11 +72,13 @@ export function takeOff(it: Thing) {
     if (common.some(({ id }) => id === it.id)) return void keep({ id: it.id, kind: it.kind, time: Date.now(), data: null, gone: true });
     app.editorShelf = app.editorShelf?.filter(({ id }) => id !== it.id);
 }
-export function rename(it: Thing, name: string) {
-    const next = name.trim();
-    if (common.some(({ id }) => id === it.id)) return void keep({ ...it, name: next || undefined, time: Date.now() });
-    if (next) it.name = next;
-    else delete it.name;
+export function changeThing({ id }: Thing, data: unknown, name = '') {
+    const old = common.find((one) => one.id === id), mine = app.editorShelf?.find((one) => one.id === id), next = name.trim();
+    if (old) return void keep({ ...old, data, name: next || undefined, time: Date.now() });
+    if (!mine) return;
+    mine.data = data;
+    if (next) mine.name = next;
+    else delete mine.name;
 }
 
 // ---- what comes from there ----
@@ -108,7 +110,7 @@ export function givePrices(it: Thing, to: Choice): Score[] {
     return old;
 }
 export function nameOfThing(it: Thing, say: (rule: Requireds) => string): string {
-    if (it.name) return it.name;
+    if (it.kind === 'rules' && it.name) return it.name; // of the others it is a note
     if (it.kind === 'card') return choiceName(it.data);
     if (it.kind === 'row') return rowName(it.data);
     if (it.kind === 'price') return (it.data as Score[]).map((score) => [score.beforeText, score.isRandom || score.useExpression ? '…' : Math.abs(score.value), score.afterText].filter((part) => part !== '').join(' ')).join(', ');

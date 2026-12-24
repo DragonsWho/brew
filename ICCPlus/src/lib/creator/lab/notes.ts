@@ -387,7 +387,7 @@ export const NOTES: LabNote[] = [
     },
     {
         id: 'shelf', isNext: true, group: '6. New', title: 'A shelf in place of the clipboard',
-        what: 'Shelf on the toolbar opens a panel. Drag a card, a section (by the handle) or a price there; Copy puts it there, too, and nothing appears next to the card any more. From it: between cards a copy; onto a card a question, whether it needs that one; requirements and prices onto a card, or click them and then click cards. This game or All games on top; it can be dragged into another tab with Brew. Ctrl while dragging leaves the card and moves a copy. Ctrl+C, X, V work with the card under the mouse. Hold Shift: a red bin on it, it deletes at once. The keys are in Arrange the editor.',
+        what: 'The chest on the toolbar opens a tray over the bar, things lie there as small cards. Drag a card, a section (by the handle) or a price there; Copy puts it there, too, and nothing appears next to the card any more. From it: between cards a copy; onto a card a question, whether it needs that one; requirements and prices onto a card, or click them and then click cards. The pencil of a small card is for a note. This game or All games on top: the second one is the same in every tab. Ctrl while dragging leaves the card and moves a copy. Ctrl+C, X, V work with the card under the mouse. Hold Shift: a red bin on it, it deletes at once. The keys are in Arrange the editor.',
         why: 'Copy made a double beside the card at once, and a requirement needed a search through the whole game.',
     },
     {

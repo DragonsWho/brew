@@ -272,7 +272,7 @@ The test uses a fresh browser context and a generated example. It needs no catal
     - `FindWindow` (`find-window`): Ctrl+K, Ctrl+Q; `find.ts` searches for it and for the menu.
     - `AllSettings`, `SettingsPanel`, the drawer in `PointEditor` and "Every detail" in `Paint` are made of it.
 57. The keyboard of a phone (`phone.svelte.ts`): what is written on the page is kept between the bar and the tools over the keyboard (`keepInSight`), Enter in a lone field closes it.
-58. The shelf (`shelf`): `store/editor/shelf.svelte.ts` has what lies there, `lab/Shelf.svelte` shows it. A `Thing` is a card, a row, a list of requirements or of prices. Two shelves:
+58. The shelf (`shelf`): `store/editor/shelf.svelte.ts` has what lies there, `lab/Shelf.svelte` shows it: a tray over the point bar, at the top while requirements are set; `shelf.isOut` leaves only its head. A `Thing` is a card, a row, a list of requirements or of prices. Two shelves:
     - this game: `app.editorShelf`, in the project file, outside undo (`NOT_THE_GAME`), taken out of every export for players (`forPlayers` in `download.ts`);
     - all games: IndexedDB `brewShelf`; tabs hear of a change by a BroadcastChannel. With an account it is one more "game" there, `brew-shelf` (`syncShelf` in `account.svelte.ts`): the later
       change of each thing counts, a removed one stays as `gone` for 90 days. It takes one of the places the account has for drafts.

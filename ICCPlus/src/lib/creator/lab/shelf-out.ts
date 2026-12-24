@@ -23,4 +23,4 @@ export const shelveCard = (choice: Choice) => putAway(cardThing(choice));
 export const shelveRow = (row: Row) => putAway(rowThing(row));
 export const shelveRules = (list: Requireds[]) => putAway(rulesThing(list));
 /** Over the panel of the shelf or its button. */
-export const isOverShelf = (x: number, y: number) => document.elementsFromPoint(x, y).some((el) => el.matches('[data-shelf]') || el.classList.contains('drawer') && !!el.querySelector('[data-shelf]'));
+export const isOverShelf = (x: number, y: number) => document.elementsFromPoint(x, y).some((el) => el.matches('[data-shelf]'));
