@@ -16,7 +16,7 @@
     <div class="things">
         {#each things as it (it.id)}
             {@const { kind, data } = it}
-            <div class="thing {kind}" class:held={shelf.held?.id === it.id} role="group" draggable="true" oncontextmenu={(e) => { if (e.shiftKey) return; e.preventDefault(); e.stopPropagation(); edit(it, e); }} ondragstart={(e) => lift(e, it)} ondragend={() => shelf.held = undefined}>
+            <div class="thing" data-kind={kind} class:held={shelf.held?.id === it.id} role="group" draggable="true" oncontextmenu={(e) => { if (e.shiftKey) return; e.preventDefault(); e.stopPropagation(); edit(it, e); }} ondragstart={(e) => lift(e, it)} ondragend={() => shelf.held = undefined}>
                 <button class="name" title="{nameOfThing(it, reqSentence)}: {HOW[kind]}" data-pick={kind === 'card' && it.of && !isForeign(it) && choiceMap.has(it.of) ? it.of : undefined} onclick={() => put(it)}>
                     {#if data.image}{#key data.image}<u {@attach thumb(it, data.image)}></u>{/key}{/if}
                     <b>{#if ICONS[kind]}<svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[kind]}/></svg>{/if}{nameOfThing(it, reqSentence)}</b>
@@ -121,13 +121,14 @@
     .thing { position:relative; display:flex; flex-direction:column; width:140px; min-height:92px; border:1px solid #80838b55; border-radius:10px; background:var(--input); cursor:grab; }
     .thing:hover { border-color:#80838bcc; }
     .thing.held { opacity:.45; }
-    .row { box-shadow:3px 3px 0 -1px var(--input), 3px 3px 0 0 #80838b88; }
+    /* Not classes: Bootstrap has a .card and a .row of its own. */
+    [data-kind=row] { box-shadow:3px 3px 0 -1px var(--input), 3px 3px 0 0 #80838b88; }
     .name { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; width:100%; min-height:0; padding:8px; cursor:inherit; text-align:center; }
     .name:has(u) { justify-content:flex-start; padding-top:0; }
     u { flex:none; align-self:stretch; height:54px; margin:0 -8px 3px; border-radius:9px 9px 0 0; background:#8883 center / cover no-repeat; }
     b, small { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-clamp:2; max-width:100%; overflow:hidden; overflow-wrap:anywhere; }
     b { font-weight:600; }
-    .rules b { -webkit-line-clamp:4; line-clamp:4; font-weight:500; font-size:13px; }
+    [data-kind=rules] b { -webkit-line-clamp:4; line-clamp:4; font-weight:500; font-size:13px; }
     b svg { display:inline-block; width:14px; height:14px; margin-right:5px; vertical-align:-2px; opacity:.75; }
     small { font-size:12px; line-height:1.3; opacity:.7; }
     .cost { opacity:.9; }
