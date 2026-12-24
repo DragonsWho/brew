@@ -40,8 +40,11 @@ const EXIT = find('X')[0], START = find('@')[0];
 
 // ---- what the game remembers: points the player does not see. c: the cell, f and r: one step ahead and to the right ----
 const points = [];
-const point = (id, start = 0, more = {}) => { points.push({ id, name: id, startingSum: start, initValue: start, activatedId: '', beforeText: '', afterText: '', isNotShownPointBar: true, isNotShownObjects: true, category: -1, ...more }); return id; };
-const seen = (name) => ({ name, beforeText: `${name}:`, isNotShownPointBar: false });
+// For whoever opens it in the editor: names, and all of them in the pocket of the point bar.
+const NAMES = { c: 'Where the player stands (number of the cell)', f: 'One step ahead', r: 'One step to the right', gun: 'Has the shotgun', peace: 'Is a pacifist', key: 'Has the red key', won: 'Is out', secret: 'Has found the secret', turns: 'Turns', shots: 'Shots', hurts: 'Times hurt (red flash)', gains: 'Things found (gold flash)', msg: 'Which line stands under the view', say: 'Which answer the demon gets', sight: 'How far one sees ahead', near: 'How far the first demon is', dice: 'Dice: what the demon does', luck: 'Dice: how hard', harm: 'Damage of this turn', soak: 'What the armor takes of it', ok: 'Helper: did it work', was: 'Helper: value before', talks: 'Demons talked to' };
+const nameOf = (id) => NAMES[id] ?? id.replace(/^door(.)$/, (_, x) => ({ A: 'Blue door is open', S: 'Secret wall is open', R: 'Red door is open' })[x]).replace(/^m(\d+)$/, (_, n) => `Demon ${+n + 1}: its cell`).replace(/^h(\d+)$/, (_, n) => `Demon ${+n + 1}: health`).replace(/^t(\d+)$/, (_, n) => `Thing ${+n + 1} is taken`);
+const point = (id, start = 0, more = {}) => { points.push({ id, name: nameOf(id), editorHidden: true, editorHiddenOnCards: true, startingSum: start, initValue: start, activatedId: '', beforeText: '', afterText: '', isNotShownPointBar: true, isNotShownObjects: true, category: -1, ...more }); return id; };
+const seen = (name) => ({ name, editorHidden: false, editorHiddenOnCards: false, beforeText: `${name}:`, isNotShownPointBar: false });
 point('nerve', 5, { ...seen('Nerve'), belowZeroNotAllowed: true, isNotShownObjects: false });
 point('health', 100, seen('HP')); point('armor', 0, seen('Armor')); point('ammo', 12, seen('Shells')); point('kills', 0, seen('Kills'));
 point('c', START); point('f', 1); point('r', W);
@@ -103,6 +106,8 @@ const ACTIONS = {
 
 // ---- the project ----
 const custom = (expression) => ({ required: true, requireds: [], orRequired: [], orRequireds: [], id: '', type: 'custom', reqId: expression, reqId1: '', reqId2: '', reqId3: '', reqPoints: 0, showRequired: false, operator: '1', afterText: '', beforeText: '' });
+/** What anybody can set by hand: "HP at most 70", "with the Shotgun". */
+const atMost = (id, reqPoints) => ({ ...custom(id), type: 'points', operator: '4', reqPoints, cmpType: 0, more: [], orNum: 1, selNum: 1, selFromOperators: '1' });
 const taken = (id, required = true) => ({ ...custom(id), type: 'id', required });
 const when = (expression) => [custom(spaced(expression).replace(/\{(\w+)\}/g, '{point:$1}'))];
 let scores = 0;
@@ -117,8 +122,9 @@ const row = (id, title, titleText, objects, more = {}) => ({ id, title, titleTex
 
 const pictures = new Map();
 const picture = (id, make) => { if (!pictures.has(id)) pictures.set(id, { id, name: id, image: make() }); return id; };
-const shown = (id, make, expression) => ({ picture: picture(id, make), requireds: expression ? when(expression) : [] });
+const shown = (id, make, expression) => ({ picture: picture(id, make), requireds: Array.isArray(expression) ? expression : expression ? when(expression) : [] });
 const cover = (name, list, more = {}) => ({ name, x: 50, y: 50, w: 100, isCover: true, time: 0, pictures: list, ...more });
+const place = (dx, dz) => [dz ? `${dz} ahead` : 'beside', dx && `${Math.abs(dx)} to the ${dx < 0 ? 'left' : 'right'}`].filter(Boolean).join(', ');
 function view() {
   const layers = [cover('Room', [shown('room', art.room)])], at = (dx, dz) => `{c}+({f})*${dz}+({r})*${dx}`;
   const any = (list, is) => list.map(is).join(' || ');
@@ -127,7 +133,7 @@ function view() {
     const wide = dz > 2 ? 2 : dz - 1;
     if (dz) for (let dx = -wide; dx <= wide; dx++) {
       const here = at(dx, dz), sees = (look, expression) => shown(`${look}-${dz}`, () => art.thing(look, dz), expression);
-      layers.push({ name: `${dz} ahead, ${dx}`, x: 50 + art.shift(dx, dz), y: 50, w: 100, time: 0, pictures: [
+      layers.push({ name: `Who stands ${place(dx, dz)}`, x: 50 + art.shift(dx, dz), y: 50, w: 100, time: 0, pictures: [
         sees('exit', `${here}==${EXIT}`),
         sees('gone', any(MONSTERS, ({ m, h }) => `({${h}}<=0 && ${here}=={${m}})`)),
         ...[...new Set(THINGS.map((t) => t.look))].map((look) => sees(look, any(THINGS.filter((t) => t.look === look), (t) => `({${t.got}}==0 && ${here}==${t.at})`))),
@@ -136,16 +142,16 @@ function view() {
     }
     for (let side = dz; side >= (dz ? 0 : 1); side--) for (const dx of side ? [side, -side] : [0]) {
       const is = (look, expression) => shown(`${look}-${dz}-${side}`, () => art.wall(look, side, dz), expression);
-      layers.push(cover(`Wall ${dz} ahead, ${dx}`, [is('wall', `{word:lvl_map}[${at(dx, dz)}]=="#"`), ...DOORS.map((d) => is(d.look, `{${d.open}}==0 && ${at(dx, dz)}==${d.at}`))], dx < 0 ? { isFlipped: true } : {}));
+      layers.push(cover(`Wall ${place(dx, dz)}`, [is('wall', `{word:lvl_map}[${at(dx, dz)}]=="#"`), ...DOORS.map((d) => is(d.look, `{${d.open}}==0 && ${at(dx, dz)}==${d.at}`))], dx < 0 ? { isFlipped: true } : {}));
     }
   }
   // Each time another of two equal pictures: so every shot flashes.
   const blink = (name, id, make, point, time) => cover(name, [0, 1].map((n) => shown(id, make, `{${point}}>0 && {${point}}%2==${n}`)), { enter: 'flash', time });
   layers.push(
     blink('Shot', 'burst', () => art.burst(art.W / 2, 118, 30, 'gold'), 'shots', .25),
-    cover('In hand', [shown('pistol', () => art.gun('pistol')), shown('shotgun', () => art.gun('shotgun'), '{gun}==1'), shown('wave', () => art.gun('wave'), '{peace}==1')], { y: 100 }),
+    cover('In hand', [shown('pistol', () => art.gun('pistol')), shown('shotgun', () => art.gun('shotgun'), [taken('shotgun')]), shown('wave', () => art.gun('wave'), [taken('talker')])], { y: 100 }),
     blink('Hurt', 'pain', () => art.rim('red'), 'hurts', .7), blink('Found', 'gain', () => art.rim('gold'), 'gains', .5),
-    { name: 'Face', x: 8, y: 87, w: 13, time: 0, pictures: [0, 1, 2, 3].map((n) => shown(`face-${n}`, () => art.face(n), n ? `{health}<=${[100, 70, 45, 22][n]}` : undefined)) },
+    { name: 'Face', x: 8, y: 87, w: 13, time: 0, pictures: [0, 1, 2, 3].map((n) => shown(`face-${n}`, () => art.face(n), n ? [atMost('health', [100, 70, 45, 22][n])] : undefined)) },
   );
   return { height: art.H / art.W * 100, isPixel: true, layers };
 }
@@ -170,8 +176,8 @@ const game = {
       card('talker', 'Pacifist', 'No weapons. You <i>talk</i> to them, from two steps away.', { scores: [nerve(-1), price('peace', -1)], requireds: [taken('shotgun', false), taken('pockets', false)] }),
       card('enter', 'Go down', 'There is no way back.', { selectOnce: true }),
     ], { requireds: [taken('enter', false)] }),
-    row('view', '', '', [card('eye', '', log, { scene: null, textRules: rules, isNotSelectable: true })], { objectWidth: 'col-12', requireds: alive, isInfoRow: true }),
-    row('do', '', '', [act('left'), act('forward'), act('right'), act('back'), act('use'), act('fire', { requireds: [taken('talker', false)] }), act('talk', { requireds: [taken('talker')] })], { objectWidth: 'col-4', preserveWidth: true, requireds: alive }),
+    row('view', '', '', [card('eye', '', log, { scene: null, textRules: rules, isNotSelectable: true })], { objectWidth: 'col-12', requireds: alive, isInfoRow: true, debugTitle: 'The view: one card with a scene' }),
+    row('do', '', '', [act('left'), act('forward'), act('right'), act('back'), act('use'), act('fire', { requireds: [taken('talker', false)] }), act('talk', { requireds: [taken('talker')] })], { objectWidth: 'col-4', preserveWidth: true, requireds: alive, debugTitle: 'The buttons: a click is a turn' }),
     row('dead', 'You are dead', 'The demons put your boots on the shelf with the others.', [again('again')], { requireds: [taken('enter'), ...when('{health}<=0')] }),
     row('won', 'You are out', `<span data-if="if-1">Not a single shot. The demons have a football team now.</span><span data-not="if-1">The green light spits you out behind the factory. It is Monday.</span> <span data-if="if-2">You have found the secret, too.</span><span data-not="if-2">There was one secret down there. You have walked past it.</span>`, [again('once-more')], { requireds: when('{won}==1 && {health}>0'), textRules: [{ id: 'if-1', requireds: when('{shots}==0 && {kills}==0') }, { id: 'if-2', requireds: when('{secret}==1') }] }),
   ],

@@ -1,5 +1,6 @@
 <!-- The scene of a card or a row in a panel of its own: layers, their pictures and when each of them is there, how they come. -->
-<div class:aside={!!rule.data}>
+<!-- While a condition is chosen on the page the panel keeps its place, or the page would jump. -->
+<div class:aside={!!rule.data} inert={!!rule.data}>
 <SideDrawer title="Scene: {choice ? choiceName(choice) : rowName(row)}" label="Scene" width={384} {onclose}>
     <div class="scene-panel">
         <div class="line">
@@ -180,7 +181,7 @@
 
 <style>
     * { box-sizing:border-box; }
-    .aside { display:none; }
+    .aside { opacity:.35; }
     .scene-panel { padding:0 16px 40px; font:14px/1.4 system-ui; }
     button, .file, select, input[type=text] { min-height:36px; border:0; border-radius:8px; background:var(--input); color:inherit; font:inherit; }
     button:hover:not(:disabled), .file:hover { background:color-mix(in srgb, var(--input), currentColor 12%); }
