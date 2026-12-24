@@ -4,6 +4,7 @@
     <section>
         <PictureButtons item={choice} {row} {onclose} />
         {#if choice.image && !isPicture(choice)}<PicturePlace kind="choice" template={choice.template} onpick={(template) => choice.template = template} />{/if}
+        {#if lab('scenes') && !isPicture(choice)}<button class="item add" title="Layers that change with the choices: a room, a person with several faces" onclick={() => { const open = { row, choice }; onclose(); sceneEdit.open = open; }}>{choice.scene ? 'Scene: change' : '+ Scene'}</button>{/if}
     </section>
     {#if isPicture(choice)}{#if lab('loose-cards')}<LoosePanel {row} {choice} />{/if}
     {:else}
@@ -71,6 +72,7 @@
     import { reqSentence } from './req-sentence';
     import { rule } from './rule.svelte';
     import { talk } from './writing.svelte';
+    import { sceneEdit } from './scene.svelte';
     import SidePanel from './SidePanel.svelte';
 
     let { row, choice, at, onclose }: { row: Row; choice: Choice; at: HTMLElement; onclose: () => void } = $props();

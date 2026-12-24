@@ -38,7 +38,7 @@
     .pixel { image-rendering:pixelated; }
     .shade { position:absolute; inset:0; background:#000; }
     .weather { position:absolute; }
-    .weather > div { position:absolute; inset:0; }
+    .weather > div { position:absolute; inset:0; background-repeat:repeat; /* the reset of the page says no-repeat */ }
     @media (prefers-reduced-motion:no-preference) {
         .weather > div { animation:fall var(--time) linear infinite; }
         .weather > .twinkling { animation:fall var(--time) linear infinite, twinkle 4s ease-in-out infinite; }

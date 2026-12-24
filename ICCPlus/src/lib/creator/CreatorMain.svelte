@@ -87,6 +87,7 @@
     {#if floating && !paint.on && form.open}
         {#if lab('all-settings')}<AllSettings {...form.open} onclose={() => form.open = undefined} />{:else}<FormDrawer {...form.open} onclose={() => form.open = undefined} />{/if}
     {/if}
+    {#if floating && !paint.on && sceneEdit.open}{#key sceneEdit.open}<ScenePanel {...sceneEdit.open} onclose={() => sceneEdit.open = undefined} />{/key}{/if}
     {#if lab('scroll-map') && studio && !preview && !paint.on && mainDiv}<ScrollMap canvas={mainDiv} />{/if}
     {#if paint.on && bCreatorMode && !preview}<Paint />
     {:else if bCreatorMode && !preview && !rule.data && (lab('picture-edges') || lab('picture-frame') || lab('picture-drop'))}<PictureTools />{/if}
@@ -336,6 +337,8 @@
     import RowTools from './lab/RowTools.svelte';
     import FoldedRow from './lab/FoldedRow.svelte';
     import RowPanel from './lab/RowPanel.svelte';
+    import ScenePanel from './lab/ScenePanel.svelte';
+    import { closeGoneScene, sceneEdit } from './lab/scene.svelte';
     import CardPanel from './lab/CardPanel.svelte';
     import AllSettings from './lab/AllSettings.svelte';
     import FormDrawer from './lab/FormDrawer.svelte';
@@ -441,6 +444,7 @@
     // The strip around the clock of a phone takes the color of the body.
     $effect(() => { if (isTouch()) document.body.style.backgroundColor = welcome ? theme() === 'dark' ? '#121213' : '#999' : String(app.styling.backgroundColor).slice(0, 7); });
     $effect(closeGone);
+    $effect(closeGoneScene);
     // Frames, effects and loose cards reach the player as CSS of the game; games without them are left alone.
     $effect(() => {
         if (!bCreatorMode) return;

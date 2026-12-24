@@ -6,6 +6,7 @@
             {#if !row.title || !row.titleText}<div class="line first">{#if !row.title}<button onclick={() => writeIn('title')}>+ Title</button>{/if}{#if !row.titleText}<button onclick={() => writeIn('text')}>+ Text</button>{/if}</div>{/if}
             <PictureButtons item={row} {row} {onclose} />
             {#if row.image}<PicturePlace kind="row" template={row.template} onpick={(template) => row.template = template} />{/if}
+            {#if lab('scenes')}<div class="line"><button title="Layers behind the row that change with the choices" onclick={() => { const open = { row }; onclose(); sceneEdit.open = open; }}>{row.scene ? 'Scene behind the row: change' : '+ Scene behind the row'}</button></div>{/if}
         </section>
     {/if}
     <section>
@@ -61,6 +62,7 @@
     import { showPlacement } from './placement-motion';
     import { openForm } from './price.svelte';
     import { rule } from './rule.svelte';
+    import { sceneEdit } from './scene.svelte';
     import SidePanel from './SidePanel.svelte';
 
     let { row, at, by, onclose }: { row: Row; at: HTMLElement; by?: { x: number; y: number }; onclose: () => void } = $props();

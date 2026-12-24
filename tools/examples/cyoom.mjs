@@ -43,7 +43,7 @@ const points = [];
 const point = (id, start = 0, more = {}) => { points.push({ id, name: id, startingSum: start, initValue: start, activatedId: '', beforeText: '', afterText: '', isNotShownPointBar: true, isNotShownObjects: true, category: -1, ...more }); return id; };
 const seen = (name) => ({ name, beforeText: `${name}:`, isNotShownPointBar: false });
 point('nerve', 5, { ...seen('Nerve'), belowZeroNotAllowed: true, isNotShownObjects: false });
-point('health', 100, seen('Health')); point('armor', 0, seen('Armor')); point('ammo', 12, seen('Shells')); point('kills', 0, seen('Kills'));
+point('health', 100, seen('HP')); point('armor', 0, seen('Armor')); point('ammo', 12, seen('Shells')); point('kills', 0, seen('Kills'));
 point('c', START); point('f', 1); point('r', W);
 for (const id of ['gun', 'peace', 'key', 'won', 'secret', 'turns', 'shots', 'hurts', 'gains', 'msg', 'say', 'sight', 'near', 'dice', 'luck', 'harm', 'soak', 'ok', 'was', 'talks', ...DOORS.map((d) => d.open), ...THINGS.map((t) => t.got)]) point(id);
 for (const { m, h, at, hp } of MONSTERS) { point(m, at); point(h, hp); }
@@ -183,7 +183,7 @@ game.styling = {
   backgroundColor: '#141011', rowTitle: 'Impact, Haettenschweiler, sans-serif', rowTitleColor: '#ff5a3c', rowTitleTextSize: 260, rowTitleAlign: 'center', rowText: 'Georgia, serif', rowTextColor: '#d8ccc0', rowTextTextSize: 110, rowTextAlign: 'center',
   objectTitle: 'Impact, Haettenschweiler, sans-serif', objectTitleColor: '#ffd9a0', objectTitleTextSize: 140, objectTitleAlign: 'center', objectText: 'Georgia, serif', objectTextColor: '#e4d8cc', objectTextTextSize: 100, objectTextAlign: 'center', scoreText: 'Georgia, serif', scoreTextColor: '#ff9a5c', scoreTextSize: 90, scoreTextAlign: 'center',
   objectBgColorIsOn: true, objectBgColor: '#2a1f1e', objectBorderIsOn: true, objectBorderColor: '#5c3c32', objectBorderStyle: 'solid', objectBorderWidth: 2, objectMargin: 6, objectTextPadding: 6, objectImageWidth: 100, objectImageMarginTop: 0, objectImageMarginBottom: 0, rowMargin: 3,
-  selBgColorIsOn: true, selFilterBgColorIsOn: true, selFilterBgColor: '#6a2a1c', reqFilterOpacIsOn: true, reqFilterOpac: 40, barBackgroundColor: '#1d1514', barTextColor: '#ffd9a0', barTextSize: 16, barTextFont: 'Impact, sans-serif',
+  selBgColorIsOn: true, selFilterBgColorIsOn: true, selFilterBgColor: '#6a2a1c', reqFilterOpacIsOn: true, reqFilterOpac: 40, barBackgroundColor: '#1d1514', barTextColor: '#ffd9a0', barTextSize: 15, barTextFont: 'Impact, sans-serif',
 };
 const text = JSON.stringify(game);
 fs.writeFileSync(process.argv[2] ?? 'project.json', text);

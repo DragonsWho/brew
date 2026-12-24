@@ -40,7 +40,8 @@ export function settle(items: (Row | Choice)[]): number {
         app.words.push(copyOf(word));
         wordMap.set(word.id, app.words[app.words.length - 1]);
     }
-    for (const one of foreign.pictures ?? []) if (!app.pictures?.some(({ id }) => id === one.id)) (app.pictures ??= []).push(copyOf(one));
+    if (foreign.pictures?.length) app.pictures ??= [];
+    for (const one of foreign.pictures ?? []) if (!app.pictures!.some(({ id }) => id === one.id)) app.pictures!.push(copyOf(one));
     let left = 0;
     const known = (req: Requireds): boolean => {
         if (req.type === 'id' && !own.has(req.reqId.split('/ON#')[0]) && !choiceMap.has(req.reqId.split('/ON#')[0])) return false;
