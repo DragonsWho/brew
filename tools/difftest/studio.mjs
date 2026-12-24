@@ -1146,12 +1146,34 @@ async function onThePage(base) {
     assert.equal(await picture.evaluate((el) => el.naturalHeight), 40);
     await page.waitForTimeout(500); // the page scrolls to the picture
     await picture.hover();
-    const side = await page.getByRole('button', { name: 'Width of the picture, right' }).boundingBox();
+    const edge = page.getByRole('button', { name: 'Width of the picture, right' });
+    assert.equal(await edge.count(), 0, 'nothing jumps up under a mouse that only passes');
+    await picture.click({ button: 'right' }); // its settings
+    await picture.hover();
+    const side = await edge.boundingBox();
     await page.mouse.move(side.x + 7, side.y + 20);
     await page.mouse.down();
     await page.mouse.move(side.x - 93, side.y + 20, { steps: 4 });
     await page.mouse.up();
     assert.ok(await page.evaluate(() => window.debugApp.rows[0].styling.objectImageWidth < 90));
+    await page.keyboard.press('Escape');
+    // The heading: while it is written, and a drag leaves it open for writing.
+    const heading = page.locator('[aria-label="Heading title"]').first(), margin = () => page.evaluate(() => window.debugApp.rows[0].styling?.rowMargin);
+    await heading.hover();
+    const end = page.getByRole('button', { name: 'Width of the heading, right' });
+    assert.equal(await end.count(), 0);
+    await heading.dblclick();
+    await page.mouse.move(300, 300);
+    await heading.hover();
+    const grab = await end.boundingBox();
+    await page.mouse.move(grab.x + grab.width / 2, grab.y + grab.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(grab.x - 100, grab.y + grab.height / 2, { steps: 4 });
+    await page.mouse.up();
+    assert.ok(await margin() > 0);
+    assert.equal(await heading.getAttribute('contenteditable'), 'true');
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Control+z');
     await page.keyboard.press('Control+z');
     await page.keyboard.press('Control+z');
     assert.equal(await design(), plain);

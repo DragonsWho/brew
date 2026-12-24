@@ -1,5 +1,5 @@
 # Build + unit tests + types on every push; main is also published to GitHub Pages:
-#   /          editor (add ?lab for the UI lab panel)
+#   /          editor
 #   /viewer/   viewer (empty without a project.json next to it)
 # The difftest/UI gates (tools/verify.sh) need the local game corpus and stay local.
 name: build

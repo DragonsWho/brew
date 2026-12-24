@@ -57,7 +57,7 @@
         // The player does not see these words now; the author sees them faintly.
         for (const el of node.querySelectorAll(RULE)) if (!isShown(el, rules)) el.classList.add('is-away');
     });
-    const inTools = (at: EventTarget | null) => !!(at as Element | null)?.closest?.('.text-tools');
+    const inTools = (at: EventTarget | null) => !!(at as Element | null)?.closest?.('.text-tools, .edge, .fit');
 
     // Sent by the title of the same card (Enter).
     $effect(() => {

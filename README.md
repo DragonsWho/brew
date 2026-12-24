@@ -9,7 +9,7 @@ new authors. Games and projects of ICC Plus 2 open and play as before.
 - [Design notes](docs/studio.md)
 - Docs for contributors: `CLAUDE.md`, `docs/map.md`, `docs/refactor-plan.md`, `docs/testing.md`
 
-The working name was cafeicc; code, storage keys and the `cafeicc` field of saved projects keep it.
+The working name was cafeicc (so was the repository); code, storage keys and the `cafeicc` field of saved projects keep it.
 The program that had the name Brew before, a converter of static CYOA, is now Brew Static.
 
 The upstream README follows.

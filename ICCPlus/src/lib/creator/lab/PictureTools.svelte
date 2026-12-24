@@ -1,24 +1,25 @@
-<!-- Pictures of rows and cards on the page: edges to drag, a file to drop, a button that opens the frame (PictureFrame.svelte). -->
+<!-- Pictures of rows and cards on the page: a file to drop, a double click opens the frame (PictureFrame.svelte). The edges to drag and
+     the button are there only while that card or row is edited: its text is written or its settings are open. -->
 <svelte:window onpointermove={move} onpointerup={drop} onpointercancel={drop} onscrollcapture={scrolled} ondblclick={open}
     ondragover={dragOver} ondragleave={(e) => { if (!e.relatedTarget) landing = undefined; }} ondropcapture={receive} onpastecapture={paste} />
 {#if frame}
     {#key frame}<PictureFrame {...frame} find={() => pictureOf(frame!.item)} onreplace={(file) => put(frame!, file)} onclose={() => frame = undefined} />{/key}
-{:else if found}
+{:else if found && (isEdited || drag)}
     {@const { rect, side, head } = found}
     <!-- Where an edge of the picture is the edge of the heading, the picture goes first: the heading answers beside its text. -->
     {#if head && !(rect && rect.left - head.left < 20)}
-        <button class="edge x wide" aria-label="Width of the heading" style:left={head.left + 'px'} style:top={head.top + 'px'} style:height={head.height + 'px'} onpointerdown={(e) => press(e, 'head', -1)}></button>
+        <button class="edge x wide" aria-label="Width of the heading" style:left={head.left + 'px'} style:top={head.top + 'px'} style:height={head.height + 'px'} onmousedown={keepFocus} onpointerdown={(e) => press(e, 'head', -1)}></button>
     {/if}
     {#if head && !(rect && head.right - rect.right < 20)}
-        <button class="edge x wide" aria-label="Width of the heading, right" style:left={head.right + 'px'} style:top={head.top + 'px'} style:height={head.height + 'px'} onpointerdown={(e) => press(e, 'head', 1)}></button>
+        <button class="edge x wide" aria-label="Width of the heading, right" style:left={head.right + 'px'} style:top={head.top + 'px'} style:height={head.height + 'px'} onmousedown={keepFocus} onpointerdown={(e) => press(e, 'head', 1)}></button>
     {/if}
     {#if rect}
-        {#if side <= 0}<button class="edge x" aria-label="Width of the picture" style:left={rect.left + 'px'} style:top={rect.top + 'px'} style:height={rect.height + 'px'} onpointerdown={(e) => press(e, 'width', -1)}></button>{/if}
-        {#if side >= 0}<button class="edge x" aria-label="Width of the picture, right" style:left={rect.right + 'px'} style:top={rect.top + 'px'} style:height={rect.height + 'px'} onpointerdown={(e) => press(e, 'width', 1)}></button>{/if}
-        <button class="edge y" aria-label="Height of the picture" style:left={rect.left + 'px'} style:top={rect.bottom + 'px'} style:width={rect.width + 'px'} onpointerdown={(e) => press(e, 'height', 1)}></button>
+        {#if side <= 0}<button class="edge x" aria-label="Width of the picture" style:left={rect.left + 'px'} style:top={rect.top + 'px'} style:height={rect.height + 'px'} onmousedown={keepFocus} onpointerdown={(e) => press(e, 'width', -1)}></button>{/if}
+        {#if side >= 0}<button class="edge x" aria-label="Width of the picture, right" style:left={rect.right + 'px'} style:top={rect.top + 'px'} style:height={rect.height + 'px'} onmousedown={keepFocus} onpointerdown={(e) => press(e, 'width', 1)}></button>{/if}
+        <button class="edge y" aria-label="Height of the picture" style:left={rect.left + 'px'} style:top={rect.bottom + 'px'} style:width={rect.width + 'px'} onmousedown={keepFocus} onpointerdown={(e) => press(e, 'height', 1)}></button>
     {/if}
     {#if rect && !drag}
-        <button class="open" style:left={rect.left + rect.width / 2 + 'px'} style:top={Math.max(rect.top, 0) + 8 + 'px'} onclick={() => frame = { item: found!.item, row: found!.row, img: found!.img! }}>
+        <button class="open fit" onmousedown={keepFocus} style:left={rect.left + rect.width / 2 + 'px'} style:top={Math.max(rect.top, 0) + 8 + 'px'} onclick={() => frame = { item: found!.item, row: found!.row, img: found!.img! }}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 1v17h17M1 6h17v17"/></svg> Fit
         </button>
     {/if}
@@ -39,6 +40,7 @@
     import { bareHeading, isWholeRow, setPictureWidth, pictureWidth } from '$lib/store/editor/picture-size';
     import PictureFrame from './PictureFrame.svelte';
     import { cardEdit, pictureAsk, rowEdit } from './price.svelte';
+    import { writing } from './writing.svelte';
 
     type Found = { item: Row | Choice; row: Row; img?: HTMLImageElement; rect?: DOMRect; /** Which side of the texts it is on; 0: above or below them. */ side: number; head?: DOMRect };
     type Kind = 'head' | 'width' | 'height';
@@ -46,7 +48,10 @@
     let drag = $state<{ kind: Kind; dir: number; x: number; y: number; text: string; ratio?: number }>();
     let frame = $state.raw<{ item: Row | Choice; row: Row; img: HTMLImageElement; ratio?: number; from?: { step: ReturnType<typeof mark> } }>();
     let landing = $state.raw<{ item: Row | Choice; row: Row; rect: DOMRect; label: string }>();
+    /** The text beside it stays open for writing. */
+    const keepFocus = (e: MouseEvent) => e.preventDefault();
     const isRow = (item: Row | Choice): item is Row => 'objects' in item;
+    const isEdited = $derived(!!found && (writing.now?.item === found.item || (isRow(found.item) ? rowEdit.open?.row : cardEdit.open?.choice) === found.item));
 
     function find(el: Element): Found | undefined {
         const section = el.closest<HTMLElement>('[data-place-row]');

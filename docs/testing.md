@@ -139,3 +139,7 @@ saving or the format. 2026-12-21: 36/36 same (engines 2.0.8 … 2.10.13).
 
 `node tools/difftest/perf.mjs --build baseline-2.11.4 --build <dist>`: loading and clicks in the biggest games of the corpus, `--profile`
 shows where the time goes. Measure on an idle machine; build with `--minify false` for readable names.
+
+## Before a release
+`node tools/difftest/upgrade.mjs <dist of what is live> ICCPlus/dist` – games kept in the browser by the live editor are opened by the new one on the same
+address: nothing may be lost or changed. What is live: build `origin/main` into a folder of its own (`npx vite build --outDir <folder>`).
