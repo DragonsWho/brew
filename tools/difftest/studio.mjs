@@ -1016,8 +1016,30 @@ async function accounts(base) {
     await home.getByText('account: Ann').waitFor();
     await home.getByRole('button', { name: /Of Ann/ }).click();
     await page.locator('[aria-label="Heading title"]', { hasText: 'Of Ann' }).waitFor();
-    assert.deepEqual(errors, []);
     await context.close();
+    { // Left for another game within its first minute, before the clock has sent it: the account gets it all the same.
+        games.clear();
+        who = 'Cat';
+        const context = await browser.newContext(), page = await context.newPage();
+        page.setDefaultTimeout(15000);
+        page.on('pageerror', (error) => errors.push(error.message));
+        await context.route(site + '/**', answer);
+        await page.goto(`${base}?site=${encodeURIComponent(site)}`);
+        await page.locator('.studio-home').getByText('account: Cat').waitFor();
+        await page.getByRole('button', { name: /New project/ }).click();
+        await page.getByRole('button', { name: 'Blank', exact: true }).click();
+        await page.locator('[aria-label="Heading title"][contenteditable=true]').waitFor();
+        await page.keyboard.type('Quick');
+        await page.keyboard.press('Escape');
+        await page.waitForTimeout(2500); // the quick save
+        assert.equal(games.size, 0);
+        await choose(page, 'CYOA Brew');
+        await page.getByRole('button', { name: /New project/ }).click();
+        await page.getByRole('button', { name: 'Blank', exact: true }).click();
+        await inAccount(['Quick']);
+        await context.close();
+    }
+    assert.deepEqual(errors, []);
 }
 
 /** A new game with one row of two cards, the rest of the page is the window of the browser. */

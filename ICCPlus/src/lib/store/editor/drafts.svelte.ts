@@ -95,6 +95,7 @@ function inTurn<T>(work: () => Promise<T>): Promise<T> {
     queue = turn.catch(() => {});
     return turn;
 }
+let owed = ''; // the game whose last save was a quick one: its version and the account have not heard of it
 let seen: { game: string; tree: Tree } | undefined; // the open game as it was last kept, or as it began
 /** Has the author changed something that is not kept yet? Playing changes nothing. */
 function isChanged() {
@@ -154,6 +155,7 @@ export const keepDraft = (isAsked = false, isQuick = false) => queue = queue.the
         dropRescue(id);
         await readDrafts();
         void takeThumb();
+        owed = isQuick ? id : '';
         if (isQuick) return;
         draftHooks.onKept?.(draft, project, isAsked);
         await keepVersion(id, now, compat, Date.now(), isAsked);
@@ -168,7 +170,7 @@ export const keepDraft = (isAsked = false, isQuick = false) => queue = queue.the
 export async function keepOpenGame() {
     if (!app.rows.length || gameId() === DEMO) return true;
     await queue;
-    if (!isChanged() && !drafts.failed && (isPassing() || drafts.list.some(({ id }) => id === gameId()))) return true; // it is there as it is
+    if (!isChanged() && !drafts.failed && owed !== gameId() && (isPassing() || drafts.list.some(({ id }) => id === gameId()))) return true; // it is there as it is
     await keepDraft();
     return !drafts.failed;
 }
