@@ -4,9 +4,9 @@
 import { app, choiceMap, rowMap, scoreSet } from '../state/app.svelte';
 import { appHooks } from '../state/app-hooks';
 import { getSelectedObjectId } from '../text/labels';
-import type { Choice } from '../types';
 import { isList, isObj, type Tree } from '../util/tree';
-import { each, isCopy, LISTS, playNow, putPlay, restTree, takeCopies, type Play } from './kept-play';
+import { joinGroups } from '../editing/rows';
+import { each, isCopy, isCopyId, LISTS, playNow, putPlay, restTree, takeCopies, type Play } from './kept-play';
 import { loadActivated } from './load-build';
 import { isPlayed, PLAIN } from './played-fields';
 
@@ -50,7 +50,9 @@ function rulesOf(tree: Tree): string {
         return keys.sort().map((key) => [key, see(value[key])]);
     };
     for (const name of LISTS) parts.push(JSON.stringify(see(app[name].filter((row) => !isCopy(row)))));
-    parts.push(JSON.stringify([app.pointTypes, app.groups, app.globalRequirements, app.words, app.variables].map(see)));
+    // Cards of copied rows join the groups while the game is played.
+    const groups = app.groups.map((group) => ({ ...group, elements: group.elements?.filter((id) => !isCopyId(id)) }));
+    parts.push(JSON.stringify([app.pointTypes, groups, app.globalRequirements, app.words, app.variables].map(see)));
     const rules = hash(parts.join('\n'));
     known = { tree, rules };
     return rules;
@@ -78,6 +80,13 @@ function lengthen(value: Tree): Tree {
         else if (value && typeof value === 'object') for (const key in value) search(value[key]);
     };
     if (wanted.size) search(app);
+    // cyoa.cafe keeps a player's own picture as a link: the card has it from the plain code by now (known-issues #50).
+    const known = (card: any, id: string) => {
+        const live = choiceMap.get(id)?.choice;
+        if (isMark(card?.image) && card.image.$ && !found.has(card.image.$) && live) card.image = live.image || live.defaultImage || '';
+    };
+    for (const [name, card] of Object.entries(value.of ?? {})) if (name.startsWith('c ')) known(card, name.slice(2));
+    for (const { row } of value.copies ?? []) for (const card of row.objects ?? []) for (const one of [card, ...card.addons ?? []]) known(one, one.id);
     const put = (value: Tree): Tree => {
         if (isMark(value)) {
             if (value.$ && !found.has(value.$)) throw new Error('A text of the build is not in the game.');
@@ -96,13 +105,15 @@ async function pack(text: string) {
 }
 const unpack = async (text: string) => new TextDecoder().decode(await through(Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/')), (char) => char.charCodeAt(0)), new DecompressionStream('gzip')));
 
+/** Pictures of the player do not count: cyoa.cafe puts links in their place before it keeps a build. */
+export const lengthOf = (code: string) => code.replace(/\/IMG#data:[^,]*/g, `/IMG#${' '.repeat(120)}`).length;
 /** The code of what is taken now, with the exact state if that fits into `limit` characters. */
 export async function exactCode(limit = Infinity): Promise<string> {
     const code = getSelectedObjectId(), tree = unplayed();
     if (!code || !tree || typeof CompressionStream === 'undefined') return code;
     try {
         const text = JSON.stringify(shorten(playNow(tree))), whole = `${code},${HEAD}${rulesOf(tree)}.${await pack(text)}`;
-        return whole.length <= limit ? whole : code;
+        return lengthOf(whole) <= limit ? whole : code;
     } catch (error) {
         console.error(error); // the build itself is more than nothing
         return code;
@@ -117,6 +128,8 @@ async function stateIn(code: string): Promise<Tree> {
     const [rules, packed] = entriesOf(code).find((entry) => entry.startsWith(HEAD))?.slice(HEAD.length).split('.') ?? [], tree = unplayed();
     return packed && tree && rules === rulesOf(tree) ? JSON.parse(await unpack(packed)) : undefined;
 }
+/** How many cards ask for the backpack button; copied ones ask, too. */
+const askingCopies = () => [...app.rows, ...app.backpack].filter(isCopy).flatMap(({ objects }) => objects).filter((card) => card.backpackBtnRequirement).length;
 /** Puts a build in the place of what is taken: exactly as it was saved if it says so and the game is still the same. */
 export async function loadBuild(code: string): Promise<void> {
     const plain = plainCode(code), state = await stateIn(code).catch(console.error);
@@ -128,21 +141,28 @@ export async function loadBuild(code: string): Promise<void> {
         console.error(error);
         return loadActivated(plain);
     }
+    const asking = app.hideBackpackBtn === undefined ? undefined : app.hideBackpackBtn - askingCopies();
     const old = takeCopies().map(({ row }) => row);
     putPlay(play, unplayed());
-    if (old.length || play.copies.length) index(old.map(({ id }) => id));
+    if (old.length || play.copies.length) index(old.map(({ id }) => id), play.copies);
+    if (asking !== undefined) app.hideBackpackBtn = asking + askingCopies();
 }
-/** Rows that play has copied stand in the maps like all others. */
-function index(old: string[]) {
+/** Rows that play has copied stand in the maps like all others, in the order they came. */
+function index(old: string[], copies: Play['copies']) {
     for (const id of old) rowMap.delete(id);
     for (const [id, { row }] of [...choiceMap]) if (isCopy(row)) choiceMap.delete(id);
     for (const list of [app.rows, app.backpack]) list.forEach((row, i) => {
         row.index = i;
-        if (!isCopy(row)) return;
-        rowMap.set(row.id, row);
-        for (const choice of row.objects) for (const it of [choice, ...choice.addons.filter((addon) => addon.isSelectable)] as Choice[]) {
-            choiceMap.set(it.id, { choice: it, row });
-            for (const score of it.scores ?? []) scoreSet.add(score.idx);
-        }
     });
+    for (const list of [...app.groups, ...app.objectDesignGroups]) if (list.elements?.some(isCopyId)) list.elements = list.elements.filter((id) => !isCopyId(id));
+    for (const { list, row: { id } } of copies.toSorted((a, b) => (a.at ?? 0) - (b.at ?? 0))) {
+        const row = app[list].find((one) => one.id === id)!;
+        rowMap.set(id, row);
+        // Not the parts of the cards: they have the ids of the original ones.
+        for (const choice of row.objects) {
+            choiceMap.set(choice.id, { choice, row });
+            for (const score of choice.scores) scoreSet.add(score.idx);
+        }
+        joinGroups(row);
+    }
 }

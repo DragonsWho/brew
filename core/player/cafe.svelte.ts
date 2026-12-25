@@ -7,7 +7,7 @@ export const cafe = $state<{ isHere: boolean; /** The player has a build of this
     { isHere: false, hasBuild: false, isSaving: false, note: '', isError: false });
 
 const isCafe = (origin: string) => /^https:\/\/(www\.)?cyoa\.cafe$/.test(origin) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
-let host = '', timer = 0;
+let host = '', timer = 0, isApart = false;
 const send = (kind: string, more = {}) => parent.postMessage({ source: 'cyoacafe-cheat', kind, ...more }, host);
 function done(note: string, isError = false) {
     clearTimeout(timer);
@@ -18,6 +18,7 @@ if (window.parent !== window) addEventListener('message', ({ data, origin, sourc
     if (source !== parent || data?.source !== 'cyoacafe-cheat-host' || !isCafe(origin)) return;
     host = origin;
     cafe.isHere = true;
+    if (data.kind === 'hello') isApart = !!data.fullBuilds;
     if (data.kind === 'gate') cafe.hasBuild = !!data.unlocked;
     else if (data.kind === 'builds' && Array.isArray(data.builds)) cafe.builds = data.builds;
     else if (data.kind === 'buildResult') {
@@ -40,5 +41,5 @@ export function saveToCafe(isPublic?: boolean, isNew = false) {
     Object.assign(cafe, { isSaving: true, note: '', isError: false });
     timer = window.setTimeout(() => done('cyoa.cafe did not answer. The build is not saved there.', true), 40000);
     const mayBePublic = isPublic ?? cafe.builds?.[0]?.isPublic ?? true;
-    void buildForCafe(mayBePublic).then((build) => send('postBuild', { build, newBuild: isNew, ...isPublic !== undefined && { isPublic } })).catch((error) => { console.error(error); done('Could not save the build.', true); });
+    void buildForCafe(mayBePublic, isApart).then((build) => send('postBuild', { build, newBuild: isNew, ...isPublic !== undefined && { isPublic } })).catch((error) => { console.error(error); done('Could not save the build.', true); });
 }

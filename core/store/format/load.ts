@@ -12,6 +12,7 @@ import { cleanActivated, takeAtStart } from '../engine/activation';
 import { loadActivated } from '../engine/load-build';
 import { rememberRest } from '../engine/exact-build';
 import { normaliseProject } from './normalise';
+import { withSameIds } from '../text/labels';
 import { buildMaps } from './index-maps';
 
 // Editor: several projects per session, so drop the previous one's media and selections first.
@@ -202,7 +203,7 @@ export async function initializeApp(tempApp: any) {
 
     loadFonts();
 
-    buildMaps(tempApp);
+    withSameIds(() => buildMaps(tempApp));
 
     // The project now has the current shape. Browser slots and autosave store app as it is, so without the
     // new stamp the next load would migrate it again and undo the author's edits (known-issues #5).

@@ -105,11 +105,18 @@ export function getChoiceTitle(req: Requireds) {
 export function checkInitId(id: string) {
     return rowMap.has(id) || choiceMap.has(id) || wordMap.has(id) || pointTypeMap.has(id) || rowDesignMap.has(id) || objectDesignMap.has(id) || groupMap.has(id) || variableMap.has(id) || scoreSet.has(id) || globalReqMap.has(id) || sfxMap.has(id);
 }
+let random: (() => number) | undefined;
+/** Ids that a file lacks are the same each time it is opened: a build knows prices by them (known-issues #50). */
+export function withSameIds(work: () => void) {
+    let seed = 7;
+    random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+    try { work(); } finally { random = undefined; }
+}
 export function generateId(repeated: number, strLength: number, type: string) {
     const str = 'abcdefghijklmnopqrstuvwxyz0123456789';
     let id = app.addPrefix ? `${type}-` : '';
     for (var o = 0; o < strLength; o++) {
-        id += str.charAt(Math.floor(Math.random() * str.length));
+        id += str.charAt(Math.floor((random ?? Math.random)() * str.length));
     }
     if (checkInitId(id)) {
         if (repeated > 2) {

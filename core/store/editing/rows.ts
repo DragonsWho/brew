@@ -97,8 +97,12 @@ export function duplicateRow(localChoice: Choice | SelectableAddon) {
 
     const row = rows[at];
     rowMap.set(row.id, row);
+    for (const choice of row.objects) choiceMap.set(choice.id, { choice, row });
+    joinGroups(row);
+}
+/** The cards of a copied row are in the groups of the original ones. */
+export function joinGroups(row: Row) {
     for (const choice of row.objects) {
-        choiceMap.set(choice.id, { choice, row });
         const lists = [...(choice.groups ?? []).map((id) => groupMap.get(id)), ...(choice.objectDesignGroups ?? []).map((id) => objectDesignMap.get(id))];
         for (const list of lists) {
             if (list && !list.elements.includes(choice.id)) list.elements.push(choice.id);

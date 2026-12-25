@@ -33,7 +33,7 @@ const site = await listen((_, response) => response.writeHead(200, { 'content-ty
     const send = (message) => document.querySelector('iframe').contentWindow.postMessage({ source: 'cyoacafe-cheat-host', ...message }, '${games}');
     onmessage = ({ data }) => {
         got.push(data);
-        if (data.kind === 'ready') { send({ kind: 'hello' }); send({ kind: 'gate', gameId: 'g', unlocked: false }); send({ kind: 'mode', mode: 'save' }); }
+        if (data.kind === 'ready') { send({ kind: 'hello', fullBuilds: true }); send({ kind: 'gate', gameId: 'g', unlocked: false }); send({ kind: 'mode', mode: 'save' }); }
         if (data.kind === 'listBuilds') send({ kind: 'builds', builds: saved });
         if (data.kind === 'postBuild') {
             if (!data.newBuild) saved.shift();

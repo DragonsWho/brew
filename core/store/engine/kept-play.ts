@@ -1,7 +1,7 @@
 // The state of a game that is being played, exactly: everything play has written into the project, found by comparing it with the
 // project as nobody has played it (`tree`). Put back as it was: a build code says only what is taken, not in which order.
 // The editor keeps it with each step of its history, a build carries it along (exact-build.ts).
-import { activatedMap, app, choiceMap, mdObjects, tmpActivatedMap } from '../state/app.svelte';
+import { activatedMap, app, choiceMap, mdObjects, rowMap, tmpActivatedMap } from '../state/app.svelte';
 import type { Row } from '../types';
 import { copyTree, equal, type Tree } from '../util/tree';
 import { playRecords, putPlayRecords } from './play-state';
@@ -9,12 +9,13 @@ import { PLAYED, STYLE } from './played-fields';
 import { talks } from './talk';
 
 type Obj = Record<string, any>;
-type Copy = { list: (typeof LISTS)[number]; after?: string; row: Tree };
+type Copy = { list: (typeof LISTS)[number]; after?: string; /** The how manieth of all rows it came. */ at?: number; row: Tree };
 export type Play = { of: Record<string, Obj>; copies: Copy[]; taken: Tree[]; waiting: Tree[]; talks: Tree[]; /** Cards that multiply, divide or set points, in the order they were taken. */ order: string[]; records: ReturnType<typeof playRecords> };
 
 export const LISTS = ['rows', 'backpack'] as const;
 /** Rows that play has copied from others (editing/rows.ts) come again with the choice that makes them. */
-export const isCopy = (row: Row) => /\/D#\d+$/.test(row.id);
+export const isCopy = (row: Row) => isCopyId(row.id);
+export const isCopyId = (id: string) => /\/D#\d+$/.test(id);
 
 // The fields play writes. Those of the editor and those that are only an order of things are not among them.
 const NOT_PLAY = ['isEditModeOn', 'isSimpleEditMode', 'version', 'index'];
@@ -58,13 +59,13 @@ export const isSame = (a: any, b: any) => a === b || (a === false || a === undef
 
 /** What play has made of the project; `tree` is what the author has made of it, now. */
 export function playNow(tree: Tree): Play {
-    const of: Record<string, Obj> = {};
+    const of: Record<string, Obj> = {}, order = [...rowMap.keys()];
     each(tree, (name, fields, live, node) => {
         for (const key of fields) if (!isSame(live[key], node[key])) (of[name] ??= {})[key] = copyTree(live[key]);
     });
     return {
         of,
-        copies: LISTS.flatMap((list) => app[list].flatMap((row, i) => isCopy(row) ? [{ list, after: app[list][i - 1]?.id, row: copyTree(row) }] : [])),
+        copies: LISTS.flatMap((list) => app[list].flatMap((row, i) => isCopy(row) ? [{ list, after: app[list][i - 1]?.id, at: order.indexOf(row.id), row: copyTree(row) }] : [])),
         taken: [...activatedMap].map(([id, how]) => [id, { ...how }]),
         waiting: [...tmpActivatedMap].map(([id, how]) => [id, { ...how }]),
         talks: [...talks].map(([id, said]) => [id, [...said]]),
@@ -82,7 +83,8 @@ const refill = (map: Map<string, any>, items: Tree[]) => {
 export function putPlay(play: Play, tree: Tree) {
     each(tree, (name, fields, live, node) => {
         const own = play.of[name];
-        for (const key of fields) {
+        // A row has as many flags as play has set: not all of them are on the live one.
+        for (const key of new Set([...fields, ...Object.keys(own ?? {})])) {
             const value = own && key in own ? own[key] : node[key];
             if (isSame(live[key], value)) continue;
             if (value === undefined) delete live[key];

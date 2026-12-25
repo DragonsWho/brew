@@ -114,4 +114,74 @@ describe('a build', () => {
         await loadActivated(code);
         expect([sums().gold, [...activatedMap.keys()]]).toEqual([6, ['sword']]);
     });
+    // Known-issues #50 from here on.
+    const copying = () => ({ groups: [{ id: 'g', name: 'g', elements: ['sword'], rowElements: [] }], rows: game().rows.map((one: any) => one.id === 'shop' ? { ...one, objects: one.objects.map((it: any) => it.id === 'sword' ? { ...it, groups: ['g'], backpackBtnRequirement: true } : it) } : one) });
+    it('is exact, too, where a copied card has joined a group', async () => {
+        await start(copying());
+        for (const id of ['copy', 'sword', 'sword/D#1']) await take(id);
+        for (const id of ['one', 'twice', 'one']) await more(id);
+        const code = await exactCode(), all = () => [state(), JSON.stringify(app.groups), app.hideBackpackBtn, [...rowMap.keys()]], was = all();
+        expect(app.groups[0].elements).toEqual(['sword', 'sword/D#1']);
+        await start(copying());
+        await loadBuild(code);
+        expect(all()).toEqual(was);
+        await loadBuild(code);
+        expect(all()).toEqual(was);
+    });
+    it('keeps the parts of the original card where its row has a copy', async () => {
+        const rows = game().rows;
+        rows[1].objects[0].addons = [{ id: 'gem', title: 'gem', isSelectable: true, scores: [score('s9', 'gold', 2)], requireds: [], groups: [], multipleUseVariable: 0 }];
+        await start({ rows });
+        for (const id of ['sword', 'copy']) await take(id);
+        const code = await exactCode();
+        await start({ rows });
+        await loadBuild(code);
+        expect(card('gem').choice).toBe(card('sword').choice.addons[0]);
+    });
+    it('hides again what a card has hidden in a row', async () => {
+        const rows = game().rows;
+        rows[0].objects.push(choice('dark', { isContentHidden: true, hiddenContentsRow: ['shop'], hiddenContentsType: ['1', '2', '3', '4', '5'] }));
+        await start({ rows });
+        await take('dark');
+        const was = state(), code = await exactCode();
+        expect(Object.keys(rowMap.get('shop')!).filter((key) => key.endsWith('Removed')).length).toBeGreaterThan(0);
+        await start({ rows });
+        await loadBuild(code);
+        expect(state()).toEqual(was);
+    });
+    it('knows prices without an id of their own', async () => {
+        const rows = game().rows;
+        for (const one of rows) for (const it of one.objects) for (const score of it.scores) delete score.idx;
+        await start({ rows });
+        for (const id of ['one', 'twice', 'one', 'twice']) await more(id);
+        const was = state(), code = await exactCode();
+        await start({ rows });
+        await loadBuild(code);
+        expect(state()).toEqual(was);
+    });
+    it('keeps what the dice have shown', async () => {
+        const rows = game().rows;
+        rows[0].objects.push(button('dice', [score('s7', 'gold', 0, { isRandom: true, minValue: 1, maxValue: 1000 })]));
+        rows[1].objects.push(choice('draw', { activateOtherChoice: true, isActivateRandom: true, numActivateRandom: 1, activateThisChoice: 'sword,half,mine' }));
+        await start({ rows });
+        for (const id of ['dice', 'dice', 'dice']) await more(id);
+        await take('draw');
+        const was = state(), code = await exactCode();
+        for (let i = 0; i < 3; i++) {
+            await start({ rows });
+            await loadBuild(code);
+            expect(state()).toEqual(was);
+        }
+    });
+    it('is exact with a picture that cyoa.cafe has put on its server', async () => {
+        await take('mine');
+        card('mine').choice.image = OWN;
+        for (const id of ['one', 'twice', 'one', 'twice']) await more(id);
+        const link = 'https://cyoa.cafe/api/files/build_images/x/640x480.png', was = sums();
+        const code = (await exactCode()).replace(OWN.replace(/,/g, '/CHAR#'), link);
+        expect(code).toContain(link);
+        await start();
+        await loadBuild(code);
+        expect([card('mine').choice.image, sums()]).toEqual([link, was]);
+    });
 });
