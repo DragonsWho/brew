@@ -7,7 +7,7 @@ import { type ActivatedMap, type ChoiceOptions, type PointType, type Row, type S
 import { activatedMap, app, choiceMap, pointTypeMap, tmpActivatedMap } from '../state/app.svelte';
 import { snackbarVariables } from '../state/ui.svelte';
 import { addCount, updateCount } from './activation';
-import { deleteDiscount } from './discount';
+import { deleteDiscount, expDiscount } from './discount';
 import { setScoreValue, setVariables } from './points';
 import { checkRequirements } from './requirements';
 import { deselectObject, deselectQue, selectedOneLess } from './select';
@@ -106,12 +106,12 @@ export function setCharged(at: At, charge: boolean, value: (use: number) => numb
 }
 
 /** The value of a charged score went down by `diff`: gives that back for the first `uses` uses. */
-export function shiftUses({ choice, score, point, isLoad }: At, diff: number, uses: number) {
+export function shiftUses({ choice, score, point, isLoad }: At, diff: number | ((use: number) => number), uses: number) {
     let hit = false, total = 0, last = 0;
     for (let use = uses - 1; use >= 0; use--) {
         if (!score.isActiveMul?.[use]) continue;
 
-        const val = forUse(score, use, diff);
+        const val = forUse(score, use, typeof diff === 'number' ? diff : diff(use));
         hit = true;
         if (!isLoad && point.belowZeroNotAllowed && point.startingSum + val < 0) return { hit, total, last, below: true };
         point.startingSum += val;
@@ -122,16 +122,28 @@ export function shiftUses({ choice, score, point, isLoad }: At, diff: number, us
     return { hit, total, last, below: false };
 }
 
+/** How much less the formula asks now, without a discount and with it; undefined: as much as before. */
+export interface Change { bare: number; lessened: number }
+export function recount({ choice, score, point }: At, use: number): Change | undefined {
+    const value = score.value, price = score.discountScore;
+    setScoreValue(point, score, isCounted(choice), use);
+    if (value === score.value) return;
+    if (price !== undefined) expDiscount(point, score);
+    return { bare: rounded(point, value) - rounded(point, score.value), lessened: price === undefined ? 0 : price - score.discountScore! };
+}
 /** A formula gives another value now: moves the points of the uses already charged. */
-export function shiftValue(at: At, diff: number, moved: TempScore) {
+export function shiftValue(at: At, { bare, lessened }: Change, moved: TempScore) {
     const { choice, score, point, isLoad } = at;
+    const isLess = !!score.appliedDiscount && score.discountScore !== undefined;
     if (hasUses(choice)) {
-        const { hit, last, below } = shiftUses(at, diff, choice.multipleUseVariable);
+        const covered = isLess ? Infinity : discountedUses(choice, score);
+        const { hit, last, below } = shiftUses(at, (use) => use < covered ? lessened : bare, choice.multipleUseVariable);
         if (last) moved.set(score.id, last);
         return { hit, below };
     }
     if (choice.isSelectableMultiple || !score.isActive) return { hit: false, below: false };
 
+    const diff = score.paid?.[0] === undefined ? isLess ? lessened : bare : score.paid[0] - rounded(point, isLess ? score.discountScore! : score.value);
     if (!isLoad && point.belowZeroNotAllowed && point.startingSum + diff < 0) return { hit: true, below: true };
     point.startingSum += diff;
     payMore(score, -diff);
@@ -293,10 +305,9 @@ export async function deselectUpdateScore(localChoice: AnyChoice, localRow: Row,
             }
 
             if (!isChanged && aScore.useExpression) {
-                const oldVal = aScore.value;
-                setScoreValue(point, aScore, isCounted(aChoice), aChoice.multipleUseVariable - 1);
-                if (oldVal !== aScore.value) {
-                    const { hit, below } = shiftValue(at, oldVal - aScore.value, moved);
+                const change = recount(at, aChoice.multipleUseVariable - 1);
+                if (change) {
+                    const { hit, below } = shiftValue(at, change, moved);
                     if (below) await stepBack(at, newOptions);
                     if (hit) {
                         isChanged = true;
@@ -394,13 +405,9 @@ export async function selectUpdateScore(localChoice: AnyChoice | null, localRow:
 
             if (!aChoice.isActive) break;
 
-            let diff = 0;
+            let change: Change | undefined;
             if (!changedScores.has(aScore.idx)) {
-                if (aScore.useExpression) {
-                    const oldVal = aScore.value;
-                    setScoreValue(point, aScore, isCounted(aChoice), aChoice.multipleUseVariable - 1);
-                    if (oldVal !== aScore.value) diff = oldVal - aScore.value;
-                }
+                if (aScore.useExpression) change = recount(at, aChoice.multipleUseVariable - 1);
 
                 for (const lScore of localChoice && localChoice.scores.length > 0 ? localChoice.scores : [undefined]) {
                     if (!aChoice.isActive) break;
@@ -438,8 +445,8 @@ export async function selectUpdateScore(localChoice: AnyChoice | null, localRow:
                     changedScores.add(aScore.idx);
                 }
             }
-            if (diff !== 0 && !isChanged) {
-                const { hit, below } = shiftValue(at, diff, moved);
+            if (change && !isChanged) {
+                const { hit, below } = shiftValue(at, change, moved);
                 if (below) await stepBack(at, newOptions);
                 if (hit) {
                     isChanged = true;

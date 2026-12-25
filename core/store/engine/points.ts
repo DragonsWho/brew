@@ -128,7 +128,10 @@ export function checkPoints(localChoice: AnyChoice, isSel: boolean) {
         const point = pointTypeMap.get(score.id);
         if (!point) continue;
 
-        if (isSel && (score.useExpression || score.isRandom)) setScoreValue(point, score, counted, uses, scoreMap);
+        if (isSel && (score.useExpression || score.isRandom)) {
+            setScoreValue(point, score, counted, uses, scoreMap);
+            expDiscount(point, score);
+        }
 
         let scoreVal = score.discountIsOn && typeof score.discountScore !== 'undefined' && score.appliedDiscount ? score.discountScore : score.value;
         if (!isSel && counted && typeof score.discountScore !== 'undefined' && !score.appliedDiscount && score.discounts) {
@@ -288,7 +291,7 @@ export async function selectCalculateScore(localChoice: AnyChoice, tmpScores: Ma
         const point = pointTypeMap.get(score.id);
         if (!point) continue;
 
-        if (score.useExpression && score.setValue) expDiscount(point, score);
+        if ((score.useExpression || score.isRandom) && score.setValue) expDiscount(point, score);
 
         let val = score.value;
         if (score.discountIsOn && score.appliedDiscount && typeof score.discountScore !== 'undefined' && score.discounts) {

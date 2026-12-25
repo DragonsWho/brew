@@ -11,8 +11,8 @@ const choice = (id: string, more = {}) => ({ id, title: id, addons: [], scores: 
 const price = (value: number, more = {}) => ({ id: 'p', idx: 'i', value, type: '', requireds: [], ...more });
 const TIMES = { isSelectableMultiple: true, isMultipleUseVariable: true, numMultipleTimesPluss: 5, numMultipleTimesMinus: 0, initMultipleTimesMinus: 0 };
 const sale = (value: number, more = {}) => ({ discountOther: true, isDisChoices: true, discountChoices: ['x'], discountRows: [], discountGroups: [], discountPointTypes: [], discountOperator: '1', discountValue: value, ...more });
-const load = (objects: any[], rows: any[] = []) => initializeApp({ ...JSON.parse(JSON.stringify(defaultApp)), version: '2.11.4',
-    pointTypes: [{ id: 'p', name: 'p', startingSum: 100, initValue: 100 }],
+const load = (objects: any[], rows: any[] = [], points: any[] = []) => initializeApp({ ...JSON.parse(JSON.stringify(defaultApp)), version: '2.11.4',
+    pointTypes: [{ id: 'p', name: 'p', startingSum: 100, initValue: 100 }, ...points],
     rows: [{ id: 'r', title: '', requireds: [], allowedChoices: 0, currentChoices: 0, objects }, ...rows] } as any);
 const of = (id: string) => [choiceMap.get(id)!.choice, choiceMap.get(id)!.row, { linkedObjects: [] } as any] as const;
 /** "a -b +c": a is taken, b given back, c taken once more, "_c" once less. Returns the points after each. */
@@ -73,4 +73,19 @@ it('"clear" takes back the places of every use', async () => {
     expect(app.rows[1].allowedChoices).toBe(4);
     await cleanActivated();
     expect(app.rows[1].allowedChoices).toBe(1);
+});
+// The card costs what is left of q; "more" raises that by 20.
+const half = sale(0.5, { discountOperator: '3' }), more20 = [{ id: 'q', idx: 'm', value: -20, type: '', requireds: [] }];
+const byFormula = async (more = {}, discount: object = half) => {
+    await load([choice('d', discount), choice('more', { scores: more20 }), choice('x', { ...more, scores: [price(0, { useExpression: true, expValue: '{q}' })] })], [], [{ id: 'q', name: 'q', startingSum: 20, initValue: 20 }]);
+};
+it('a discount by half on a price by formula that changes later (known-issues #49)', async () => {
+    await byFormula();
+    expect(await play('d x more -more -x')).toEqual([100, 90, 80, 90, 100]);
+    await byFormula(TIMES);
+    expect(await play('d +x +x more -more _x _x')).toEqual([100, 90, 80, 60, 80, 90, 100]);
+});
+it('a formula as it is now, though the discount came or went in between', async () => {
+    await byFormula();
+    expect(await play('x d more -d -x')).toEqual([80, 90, 80, 60, 100]);
 });

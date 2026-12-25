@@ -345,10 +345,12 @@ function newDiscount(by: AnyChoice, operator: string, value: number): Discount {
     };
 }
 
-/** The discounted value of a score whose formula gives another value now. */
+/** The discounted value of a score that has another value now: by its formula or a new roll. */
 export function expDiscount(point: PointType, score: Score) {
     if (!score.discounts) return;
-    const value = score.discounts.reduce((val, dc) => dc.state === ACTIVE ? discounted(val, dc) : val, score.value);
+    // With no discount at work the price may still belong to the uses that a full one covers.
+    const state = score.appliedDiscount || !score.discounts.some((dc) => dc.state === FULL) ? ACTIVE : FULL;
+    const value = score.discounts.reduce((val, dc) => dc.state === state ? discounted(val, dc, dc.stackable ? dc.stack : 1) : val, score.value);
     score.discountScore = rounded(point, value);
 }
 

@@ -8,7 +8,7 @@ import { checkRequirements } from './requirements';
 import { selectDiscountOther } from './discount';
 import { setVariables, selectCalculateScore, selectModifyPoint, setScoreValue } from './points';
 import { cleanActivated } from './activation';
-import { type At, applyDiscountSets, discounters, hasUses, payMore, rounded, setCharged, shiftUses, shiftValue } from './recalculate';
+import { type At, applyDiscountSets, type Change, discounters, hasUses, payMore, recount, rounded, setCharged, shiftUses, shiftValue } from './recalculate';
 import { activateTempChoices } from './selection-queue';
 import { deselectMissingReq, selectEffectProc, selectHideContent } from './effects';
 import { countsInRow } from './select';
@@ -355,12 +355,8 @@ async function updateScores(localChoice: AnyChoice, localRow: Row, tmpScores: Te
 
             if (!aChoice.isActive) break;
 
-            let diff = 0;
-            if (aScore.useExpression) {
-                const oldVal = aScore.value;
-                setScoreValue(point, aScore, isCounted(aChoice), aChoice.multipleUseVariable);
-                if (oldVal !== aScore.value) diff = oldVal - aScore.value;
-            }
+            let change: Change | undefined;
+            if (aScore.useExpression) change = recount(at, aChoice.multipleUseVariable);
             if (!changedScores.has(aScore.idx)) {
                 for (const lScore of localChoice.scores.length > 0 ? localChoice.scores : [undefined]) {
                     if (!aChoice.isActive) break;
@@ -384,7 +380,7 @@ async function updateScores(localChoice: AnyChoice, localRow: Row, tmpScores: Te
                     changedScores.add(aScore.idx);
                 }
             }
-            if (diff !== 0 && !isChanged && shiftValue(at, diff, moved).hit) isChanged = true;
+            if (change && !isChanged && shiftValue(at, change, moved).hit) isChanged = true;
         }
 
         await applyDiscountSets(aChoice, added, removed, (by) =>
