@@ -306,3 +306,9 @@ The test uses a fresh browser context and a generated example. It needs no catal
 63. The cover (`cover.ts`, `CoverPanel.svelte`): `app.editorCover`, outside undo, not in the game of the players. The same format as all tools of the site: 3:4 of a page 1920 wide, WebP 960 x 1280, quality 80.
     `CoverPage.svelte` takes the photo: the player's rows in a frame of their own, 1920 wide and in the light theme; `setPageWidth` tells the cards that width instead of that of the window.
     Publishing sends it along (`cyoa-publish-game`), the site puts it into the form of a new card; a card that is there already keeps its own.
+
+## The start of a game
+What is taken in the editor when the game is saved is taken when it begins (`app.activated`, as in ICC Plus), and "Start over" clears it. A card with "Taken at the start of the game"
+(`isTakenAtStart`, our own field, All settings → Taking it) is taken when the game opens and again after everything is cleared, as far as its needs, the row and the points allow
+(`takeAtStart` in `core/store/engine/activation.ts`). A build or the last visit comes back as it was, without it if the player gave it back. Other viewers do not know the field: there the
+card is only part of `activated`. Not the same as "Stays taken when everything is cleared": that one keeps what is taken, and does not take anything again.

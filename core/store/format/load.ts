@@ -8,7 +8,7 @@ import { buildSlots } from '../persist/saves.svelte';
 import { rt } from '../state/runtime';
 import { applyCustomCSS } from '../styling/styling';
 import { audioBuffers, loadSfx } from '../media/sfx';
-import { cleanActivated } from '../engine/activation';
+import { cleanActivated, takeAtStart } from '../engine/activation';
 import { loadActivated } from '../engine/load-build';
 import { rememberRest } from '../engine/exact-build';
 import { normaliseProject } from './normalise';
@@ -183,6 +183,7 @@ async function finishLoad() {
     if (app.activated.length > 0) {
         await loadActivated(app.activated.join(','));
     }
+    await takeAtStart();
 }
 
 // Loads a parsed project.json into app. Steps run in this order; each is a function above or in

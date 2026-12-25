@@ -494,6 +494,8 @@ export type ChoiceFunc = {
     selectOnce?: boolean,
     notDeselectedByReq?: boolean,
     notDeselectedByClean?: boolean,
+    /** Taken when the game begins, and again after everything is cleared. */
+    isTakenAtStart?: boolean,
     isNotResult?: boolean,
     isNotBuild?: boolean,
     isImageUpload?: boolean,

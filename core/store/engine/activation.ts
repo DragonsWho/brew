@@ -189,8 +189,29 @@ export async function cleanActivated(isReset: boolean = true) {
         if (reactivateCode.length > 0) {
             await activateProc(reactivateCode.join(','));
         }
+        await takeAtStart();
     }
 }
+/** Takes the cards that are taken when the game begins, as far as they can be; one may open the way for another. */
+export async function takeAtStart() {
+    const waiting = new Set([...choiceMap.values()].filter(({ choice }) => choice.isTakenAtStart && !choice.isAutoActive));
+    for (let left = -1; waiting.size && waiting.size !== left;) {
+        left = waiting.size;
+        for (const at of waiting) {
+            const { choice, row } = at;
+            // Nothing is asked and nobody waits before the first click: such cards come as they do with a build.
+            if (choice.isActive) waiting.delete(at);
+            else if (!checkRequirements(choice.requireds)) continue;
+            else if (choice.customTextfieldIsOn || choice.confirmIsOn || choice.isImageUpload || choice.isSelectDelayed || choice.isFadeTransition) await activateProc(startEntry(choice));
+            else if (choice.isSelectableMultiple) await selectedOneMore(choice, row, { linkedObjects: [] });
+            else await selectObject(choice, row, { linkedObjects: [] });
+            if (choice.isActive) waiting.delete(at);
+        }
+    }
+}
+const inCode = (text: string) => text.replace(/,/g, '/CHAR#');
+const startEntry = (choice: AnyChoice) => choice.id + (choice.isSelectableMultiple ? '/ON#1' : '') + (choice.customTextfieldIsOn ? `/WORD#${inCode(choice.wordChangeSelect ?? '')}` : '')
+    + (choice.isImageUpload ? `/IMG#${inCode(choice.image ?? '')}` : '');
 const activates = (by: AnyChoice, choice: AnyChoice) => by.activateOtherChoice && by.activateThisChoice?.split(',').some((item) => item.split('/ON#')[0] === choice.id);
 
 // "/ON#-1" (a number below zero) selects and takes back nothing, as in upstream.

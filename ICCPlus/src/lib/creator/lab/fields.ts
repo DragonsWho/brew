@@ -4,7 +4,7 @@ import { app, objectWidths } from '$core/store/state/app.svelte';
 import { PER_ROW_LIMITS } from '$core/store/constants';
 import { toggleMusicBar } from '$core/store/media/bgm.svelte';
 import type { Choice } from '$core/store/types';
-import { followAutoActive } from '$lib/store/editor/auto-active';
+import { followAutoActive, followStart } from '$lib/store/editor/auto-active';
 import { choiceName, rowName } from '$lib/store/editor/labels';
 import { addonWidths, choiceTemplates, rowJustifies, rowTemplates } from '../options';
 
@@ -74,6 +74,7 @@ export const CARD: Field[] = [
         { key: 'isNotSelectable', name: 'The player cannot take it', clear: true, when: (it) => !it.isAutoActive },
         { key: 'selectOnce', name: 'The player cannot give it back', clear: true, when: (it) => !it.isAutoActive },
         { key: 'isAutoActive', name: 'Taken by itself as soon as it can be', when: (it) => isCard(it) && !it.isSelectableMultiple, after: (it) => followAutoActive(it as Choice) },
+        { key: 'isTakenAtStart', name: 'Taken at the start of the game', clear: true, when: (it) => !it.isAutoActive, after: (it) => followStart(it as Choice), help: 'Also after “Start over” and after a card that clears everything. The player may give it back, unless you say otherwise above.' },
         { key: 'notDeselectedByReq', name: 'Stays taken when it is not allowed any more', clear: true, when: isCard },
         { key: 'notDeselectedByClean', name: 'Stays taken when everything is cleared', clear: ['activateAfterReset'], when: (it) => !it.isAutoActive },
         { key: 'isCountDisabled', name: 'Does not count in the limit of the row', clear: true, when: isCard },
