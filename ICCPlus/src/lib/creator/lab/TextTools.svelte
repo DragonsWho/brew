@@ -27,9 +27,9 @@
                 {/if}
                 <button onpointerdown={hold} aria-expanded={open === 'style'} onclick={() => toggle('style')}>Style{styled ? `: ${styled.name}` : ''}</button>
                 {#if isMarked && !part}<button onpointerdown={hold} title="These words are there only with some card, points and so on. Typed: {'{if Card: words | other words}'}" onclick={onlyIf}>Show if…</button>{/if}
-                <button onpointerdown={hold} aria-expanded={open === 'hint'} title="An explanation under the mouse. Typed: {'{hint word: explanation}'}" onclick={() => toggle('hint')}>{tip ? 'Hint ✎' : 'Hint'}</button>
+                <button onpointerdown={hold} aria-expanded={open === 'hint'} title="An explanation under the mouse. Typed: {'{hint word: explanation}'}" onclick={() => toggle('hint')}>Hint{#if tip} <Icon name="pencil" size={15} />{/if}</button>
                 {#if isMarked}<button onpointerdown={hold} title="Common words again" onclick={plain}>Plain</button>{/if}
-                {#if isByFinger}<button class="away" aria-label="Close" onpointerdown={hold} onclick={() => { isAsked = false; open = ''; editing = undefined; }}>×</button>{/if}
+                {#if isByFinger}<button class="away" aria-label="Close" onpointerdown={hold} onclick={() => { isAsked = false; open = ''; editing = undefined; }}><Icon name="x" /></button>{/if}
             </div>
         {/if}
         {#if open === 'color'}
@@ -42,7 +42,7 @@
         {:else if open === 'style'}
             <div class="styles" style:--card={palette.card} style:--text={palette.text}>
                 {#each allStyles() as style, i (style.id)}
-                    <span class="one"><button class="name" aria-label={style.name} aria-pressed={styled?.id === style.id} onpointerdown={hold} onclick={() => dress(style)}><span class="look-{style.id}">{style.name}</span></button><code title="Type it like this">{style.mark ? `${style.mark}words${style.mark}` : `${i + 1}##words##`}</code><button class="edit" aria-label="Change {style.name}" title="Change it everywhere" onclick={() => editing = structuredClone($state.snapshot(style)) as TextStyle}>✎</button></span>
+                    <span class="one"><button class="name" aria-label={style.name} aria-pressed={styled?.id === style.id} onpointerdown={hold} onclick={() => dress(style)}><span class="look-{style.id}">{style.name}</span></button><code title="Type it like this">{style.mark ? `${style.mark}words${style.mark}` : `${i + 1}##words##`}</code><button class="edit" aria-label="Change {style.name}" title="Change it everywhere" onclick={() => editing = structuredClone($state.snapshot(style)) as TextStyle}><Icon name="pencil" /></button></span>
                 {/each}
                 <button class="new" onclick={() => editing = newStyle()}>+ New style</button>
             </div>
@@ -74,6 +74,7 @@
 {/snippet}
 
 <script lang="ts">
+    import Icon from './Icon.svelte';
     import { t } from '$lib/store/editor/words.svelte';
     import { app } from '$core/store/state/app.svelte';
     import { RULE, ruleOf } from '$core/store/text/living';

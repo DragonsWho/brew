@@ -15,10 +15,12 @@ import { rowName } from './labels';
 import { treeAtStart, treeNow } from './history.svelte';
 import type { Tree } from './tree';
 import { beginVisit, dropVersions, keepVersion, oldState } from './versions';
+import { firstPicture, small } from './small-picture';
 import { isKey } from '$lib/creator/lab/keys.svelte';
 import { showSnack } from './ui-misc';
 
-export type Draft = { id: string; name: string; time: number; bytes: number; rows: number; cards: number; colors: string[] };
+/** `note`: what the author says about this one, to tell it from others of the same name. `thumb`: the first picture, small; '' if there is none. */
+export type Draft = { id: string; name: string; note?: string; time: number; bytes: number; rows: number; cards: number; colors: string[]; thumb?: string };
 type Content = { project: Blob; compat?: unknown };
 
 const DB = 'cafeiccDrafts';
@@ -36,7 +38,7 @@ const place = {
     },
 };
 
-export const drafts = $state<{ list: Draft[]; /** When the open game was last kept. */ saved: number; isBusy: boolean; failed: boolean }>({ list: [], saved: 0, isBusy: false, failed: false });
+export const drafts = $state<{ list: Draft[]; /** When the open game was last kept. */ saved: number; isBusy: boolean; failed: boolean; /** An earlier state of the game `from`, opened as a copy: it becomes a draft only when something is changed in it. */ passing?: { id: string; from: string } }>({ list: [], saved: 0, isBusy: false, failed: false });
 const BEFORE = '/before';
 export const readDrafts = async () => { drafts.list = (await place.list()).filter(({ id }) => !id.endsWith(BEFORE)).sort((a, b) => b.time - a.time); };
 /** Until there were versions the state before the last visit was a draft of its own: it becomes a version. */
@@ -49,7 +51,16 @@ async function takeOldStates() {
 }
 
 /** What the author would call this game. */
-export const gameName = () => hasOwnTitle(app.viewerConfig?.title) ? app.viewerConfig.title : app.rows.length ? rowName(app.rows[0]) : t('Untitled');
+export const gameName = () => hasOwnTitle(app.viewerConfig?.title) ? app.viewerConfig.title.trim() : app.rows.length && rowName(app.rows[0]) !== t('Untitled row') ? rowName(app.rows[0]) : t('Untitled');
+/** Nothing typed: the first heading names the game again. */
+export const nameGame = (name: string) => { app.viewerConfig.title = name.trim() ? name : STOCK_TITLE; };
+export const gameNote = () => app.editorGameNote ?? '';
+export function noteGame(note: string) {
+    if (note.trim()) app.editorGameNote = note;
+    else delete app.editorGameNote;
+}
+/** With its note, where there is one line for both. */
+export const fullName = ({ name, note }: Pick<Draft, 'name' | 'note'>) => note?.trim() ? `${name} – ${note.trim()}` : name;
 /** The name on the tab of the browser: the author's own, else the first heading of the game. */
 export const tabTitle = () => hasOwnTitle(app.viewerConfig?.title) ? app.viewerConfig.title.trim() : plainText(app.rows[0]?.title ?? '').trim() || STOCK_TITLE;
 
@@ -73,40 +84,79 @@ export const gameId = () => compatSource.value ? `at ${compatSource.value.base}`
 let visited = ''; // the game that has been kept since it was opened
 /** The next save begins another visit: what is kept of the game now stays among its versions. */
 export const newVisit = () => { visited = ''; };
+/** `from`: the game whose earlier state is open now. */
+export const lookOnly = (from: string) => { drafts.passing = { id: gameId(), from }; };
+const isPassing = () => drafts.passing?.id === gameId() && !isChanged();
 export const draftHooks: { onKept?: (draft: Draft, project: Blob, isAsked: boolean) => void } = {};
 let queue: Promise<unknown> = Promise.resolve();
+/** One after another; what fails does not stop the next. */
+function inTurn<T>(work: () => Promise<T>): Promise<T> {
+    const turn = queue.then(work);
+    queue = turn.catch(() => {});
+    return turn;
+}
 let seen: { game: string; tree: Tree } | undefined; // the open game as it was last kept, or as it began
 /** Has the author changed something that is not kept yet? Playing changes nothing. */
 function isChanged() {
     const tree = treeNow();
     return !!tree && app.rows.length > 0 && gameId() !== DEMO && tree !== (seen?.game === gameId() ? seen.tree : treeAtStart());
 }
-const about = (id: string, time: number, bytes: number): Draft => ({ id, name: gameName(), time, bytes, rows: app.rows.length, cards: app.rows.reduce((n, row) => n + row.objects.length, 0), colors: colorsOf() });
+let pictured: { src: string; thumb: string } | undefined;
+const thumbNow = () => { const src = firstPicture(app); return !src ? '' : pictured?.src === src ? pictured.thumb : undefined; };
+/** A save does not wait for the small picture: it comes after it. */
+async function takeThumb() {
+    const src = firstPicture(app), id = gameId();
+    if (!src || pictured?.src === src) return;
+    const thumb = await small(src);
+    if (gameId() !== id) return;
+    pictured = { src, thumb };
+    await setThumb(id, thumb);
+}
+const setThumb = (id: string, thumb: string) => inTurn(async () => {
+    const draft = drafts.list.find((one) => one.id === id);
+    if (!draft || draft.thumb === thumb) return;
+    await write(await db(), 'about', (to) => to.put({ ...$state.snapshot(draft), thumb }, id));
+    draft.thumb = thumb;
+}).catch(console.error);
+/** Those kept before there were small pictures get theirs, one after another. */
+async function takeThumbs() {
+    for (const { id, bytes } of drafts.list.filter(({ thumb }) => thumb === undefined)) {
+        if (bytes > 3e7) continue;
+        const project = await readDraft(id), src = project && firstPicture(JSON.parse(await project.text()));
+        await setThumb(id, src ? await small(src) : '');
+    }
+}
+/** What the lists show of the open game. */
+export const openGameLook = (): Pick<Draft, 'name' | 'note' | 'colors' | 'thumb'> => ({ name: gameName(), note: gameNote(), colors: colorsOf(), thumb: thumbNow() ?? drafts.list.find(({ id }) => id === gameId())?.thumb });
+const about = (id: string, time: number, bytes: number): Draft => ({ id, ...openGameLook(), time, bytes, rows: app.rows.length, cards: app.rows.reduce((n, row) => n + row.objects.length, 0) });
 const newId = () => crypto.randomUUID?.() ?? `${Date.now()}`;
 /** Keeps the open game. The demo becomes a game of its own only when asked. `isAsked`: by the author, not by the clock. `isQuick`: only the
  *  draft itself, a moment after a change; its version and the account wait for the clock. */
 export const keepDraft = (isAsked = false, isQuick = false) => queue = queue.then(async () => {
-    if (!app.rows.length) return;
+    if (!app.rows.length || !isAsked && isPassing()) return;
     drafts.isBusy = !isQuick;
     try {
         if (!gameId() || gameId() === DEMO) app.editorGameId = newId();
-        const id = gameId(), tree = treeNow();
+        const id = gameId(), tree = treeNow(), isNew = isChanged();
         app.activated = getSelectedObjectId().split(',');
         const now = projectForSlot(), compat = compatSlot(), project = new Blob([JSON.stringify(now)], { type: 'application/json' });
         const old = visited === id ? undefined : drafts.list.find((draft) => draft.id === id);
         if (old) await beginVisit(id, old.time, () => place.get(id));
         visited = id;
-        const time = Date.now();
+        // Who only plays has changed nothing: the game keeps its time and its place in the list.
+        const kept = drafts.list.find((draft) => draft.id === id), time = !isAsked && kept && !isNew ? kept.time : Date.now();
         const draft = about(id, time, project.size);
         await place.put(draft, { project, compat });
-        drafts.saved = time;
+        drafts.saved = Date.now();
         drafts.failed = false;
+        if (drafts.passing?.id === id) drafts.passing = undefined;
         seen = { game: id, tree };
         dropRescue(id);
         await readDrafts();
+        void takeThumb();
         if (isQuick) return;
         draftHooks.onKept?.(draft, project, isAsked);
-        await keepVersion(id, now, compat, time, isAsked);
+        await keepVersion(id, now, compat, Date.now(), isAsked);
     } catch (error) {
         drafts.failed = true;
         console.error(error);
@@ -117,17 +167,34 @@ export const keepDraft = (isAsked = false, isQuick = false) => queue = queue.the
 /** Before another game takes its place. The demo is not worth it. False: it could not be kept. */
 export async function keepOpenGame() {
     if (!app.rows.length || gameId() === DEMO) return true;
+    await queue;
+    if (!isChanged() && !drafts.failed && (isPassing() || drafts.list.some(({ id }) => id === gameId()))) return true; // it is there as it is
     await keepDraft();
     return !drafts.failed;
 }
 /** An empty project in the place of the open one, which stays among the drafts. */
 export async function beginAnew() {
     if (!await keepOpenGame()) return false;
+    await closeGame();
+    return true;
+}
+/** What is open is not kept first. */
+export async function closeGame() {
     await initializeApp(AppSchema.parse(JSON.parse(JSON.stringify(defaultApp))));
     drafts.saved = 0;
     newVisit();
-    return true;
 }
+/** The open game as it is now, once more among the drafts under its own note. The work goes on in the open one: that is the published one. */
+export const putAside = (note: string) => inTurn(async () => {
+    app.activated = getSelectedObjectId().split(',');
+    const id = newId(), project = projectForSlot();
+    project.editorGameId = id;
+    if (note.trim()) project.editorGameNote = note.trim();
+    else delete project.editorGameNote;
+    const blob = new Blob([JSON.stringify(project)], { type: 'application/json' });
+    await place.put({ ...about(id, Date.now(), blob.size), note: note.trim() }, { project: blob });
+    await readDrafts();
+});
 export async function openDraft(id: string): Promise<true> {
     const content = await place.get(id);
     if (!content) throw new Error(t('This draft is gone.'));
@@ -138,11 +205,12 @@ export async function openDraft(id: string): Promise<true> {
     newVisit();
     return true;
 }
-export async function removeDraft(id: string) {
+export const removeDraft = (id: string) => inTurn(async () => {
+    dropRescue(id);
     await place.remove([id]);
     await dropVersions(id);
     await readDrafts();
-}
+});
 /** Its versions stay. */
 export async function forgetDraft(id: string) {
     await place.remove([id]);
@@ -185,7 +253,7 @@ const MINUTE = 60000;
 /** Keeps the game while the author works on it: the draft a moment after a change, with a version of its own each minute (a very large one
  *  more seldom), and when the page is left. Returns how to stop. */
 export function watchDrafts() {
-    void takeRescued().catch(console.error).then(readDrafts).then(takeOldStates).catch((error) => { drafts.failed = true; console.error(error); });
+    void takeRescued().catch(console.error).then(readDrafts).then(takeOldStates).catch((error) => { drafts.failed = true; console.error(error); }).then(takeThumbs).catch(console.error);
     let isTouched = false, last = Date.now();
     let quick = 0, since = 0;
     const soon = () => {
@@ -203,7 +271,7 @@ export function watchDrafts() {
         soon();
     };
     const keep = () => {
-        if (!isTouched || !app.rows.length || gameId() === DEMO || drafts.isBusy) return;
+        if (!isTouched || !app.rows.length || gameId() === DEMO || drafts.isBusy || isPassing()) return;
         isTouched = false;
         last = Date.now();
         void keepDraft();

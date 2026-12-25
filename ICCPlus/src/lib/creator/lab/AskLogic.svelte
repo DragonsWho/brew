@@ -10,26 +10,27 @@
     </li>
     <li>
         <textarea rows="4" aria-label="Its answer" bind:value={answer} oninput={take} spellcheck="false" placeholder="Paste its answer here"></textarea>
-        {#if error}<p class="error" role="alert">{error}</p><button onclick={() => copy('error', `The editor could not take your answer: ${error}\nSend the whole JSON again, corrected.`)}>{copied === 'error' ? '✓ Copied' : 'Copy this for the AI'}</button>{/if}
+        {#if error}<p class="error" role="alert">{error}</p><button onclick={() => copy('error', `The editor could not take your answer: ${error}\nSend the whole JSON again, corrected.`)}>{#if copied === 'error'}<Icon name="check" /> Copied{:else}Copy this for the AI{/if}</button>{/if}
         {#if notes}<p class="notes">{notes}</p>{/if}
         {#if changes.length}
             <ul>
                 {#each changes as change, i (i)}
                     <li class:off={!!change.problem}>
                         <label><input type="checkbox" disabled={!!change.problem || made.has(i)} checked={chosen.has(i)} onchange={(e) => { if (e.currentTarget.checked) chosen.add(i); else chosen.delete(i); }} />
-                            <span><b>{change.where}</b> {change.what}<br />{#if change.before}<s>{change.before}</s>{' → '}{/if}{change.after}
+                            <span><b>{change.where}</b> {change.what}<br />{#if change.before}<s>{change.before}</s> <Icon name="right" size={14} /> {/if}{change.after}
                             {#if change.problem}<em class="error">{change.problem}</em>{:else if change.why}<em>{change.why}</em>{/if}</span></label>
-                        {#if change.id}<button class="see" title="Show the card" aria-label="Show {change.where}" onclick={() => showCard(change.id!)}>↗</button>{/if}
+                        {#if change.id}<button class="see" title="Show the card" aria-label="Show {change.where}" onclick={() => showCard(change.id!)}><Icon name="out" /></button>{/if}
                     </li>
                 {/each}
             </ul>
-            <button class="go wide" disabled={!chosen.size} onclick={make}>{made.size && !chosen.size ? '✓ Done – Ctrl+Z takes it back' : `Make ${chosen.size} ${chosen.size === 1 ? 'change' : 'changes'}`}</button>
-            {#if lost.length}<button class="wide" onclick={() => copy('lost', `The editor could not take these of your changes:\n${lost.map(({ where, what, after, problem }) => `- ${where} ${what} ${after}: ${problem}`).join('\n')}\nSend them again, corrected, as one JSON object of the same form.`)}>{copied === 'lost' ? '✓ Copied' : `Copy what failed for the AI (${lost.length})`}</button>{/if}
+            <button class="go wide" disabled={!chosen.size} onclick={make}>{#if made.size && !chosen.size}<Icon name="check" /> Done – Ctrl+Z takes it back{:else}{`Make ${chosen.size} ${chosen.size === 1 ? 'change' : 'changes'}`}{/if}</button>
+            {#if lost.length}<button class="wide" onclick={() => copy('lost', `The editor could not take these of your changes:\n${lost.map(({ where, what, after, problem }) => `- ${where} ${what} ${after}: ${problem}`).join('\n')}\nSend them again, corrected, as one JSON object of the same form.`)}>{#if copied === 'lost'}<Icon name="check" /> Copied{:else}{`Copy what failed for the AI (${lost.length})`}{/if}</button>{/if}
         {/if}
     </li>
 </ol>
 
 <script lang="ts">
+    import Icon from './Icon.svelte';
     import { SvelteSet } from 'svelte/reactivity';
     import { app } from '$core/store/state/app.svelte';
     import { BALANCE, logicTask, readAnswer, type Change, type Shown } from '$lib/store/editor/agent-logic';

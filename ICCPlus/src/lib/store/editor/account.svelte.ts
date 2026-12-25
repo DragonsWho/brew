@@ -7,7 +7,7 @@ import { readProject } from '$core/store/format/read';
 import { initializeApp } from '$core/store/format/load';
 import { isStudio } from '$lib/creator/lab/studio';
 import { compatSource } from '$lib/compat/session.svelte';
-import { draftHooks, drafts, forgetDraft, gameId, keepDraft, newVisit, readDraft, readDrafts, type Draft, openDraft } from './drafts.svelte';
+import { draftHooks, drafts, forgetDraft, fullName, gameId, keepDraft, lookOnly, newVisit, readDraft, readDrafts, type Draft, openDraft } from './drafts.svelte';
 import { lighten } from './lighten';
 import { allCommon, mergeCommon, readCommon, shelf, shelfHooks } from './shelf.svelte';
 import { toldThisHour } from './versions';
@@ -162,7 +162,7 @@ function checkOpen() {
     account.isBehind = !!draft && isNewer(draft);
 }
 /** What the account does not have yet: all drafts at first, later those of a page that was closed too early. */
-async function sendAll() {
+export async function sendAll() {
     for (const draft of drafts.list) {
         const there = inAccount(draft.id);
         if (!canGo(draft.id) || isOthers(draft.id) || waiting.has(draft.id) || kept?.bases[draft.id]?.time === draft.time || there && isNewer(there)) continue;
@@ -232,7 +232,7 @@ async function put({ draft, project: blob, what, isMine }: Turn) {
     account.step = t('Saving…');
     await sendFiles(packed);
     const form = new FormData();
-    form.set('meta', JSON.stringify({ base: kept?.bases[id]?.rev ?? 0, name: draft.name, rows: draft.rows, cards: draft.cards, colors: draft.colors, pics: [...packed.files.keys()], ...hasHistory && { what, mine: isMine } }));
+    form.set('meta', JSON.stringify({ base: kept?.bases[id]?.rev ?? 0, name: fullName(draft), rows: draft.rows, cards: draft.cards, colors: draft.colors, pics: [...packed.files.keys()], ...hasHistory && { what, mine: isMine } }));
     form.set('project', await zip(packed.doc), 'project.gz');
     const { rev, time } = await (await ask(`/game/${id}`, { body: form })).json();
     setBase(id, rev, draft.time);
@@ -292,7 +292,7 @@ export async function openFromAccount(id: string, rev = inAccount(id)?.rev ?? 0,
         app.editorGameId = isCopy ? crypto.randomUUID() : id;
         account.isBehind = false;
         account.error = lost ? t('{} pictures of this draft are missing in the account.', lost) : '';
-        if (isCopy) return true;
+        if (isCopy) { lookOnly(id); return true; }
         waiting.delete(id);
         newVisit();
         await keepDraft();
@@ -308,7 +308,7 @@ export async function openFromAccount(id: string, rev = inAccount(id)?.rev ?? 0,
 }
 /** The games of this browser and of the account, the last touched first. */
 export const allGames = (): Draft[] => [...drafts.list, ...account.list.filter(({ id }) => !drafts.list.some((draft) => draft.id === id))]
-    .map((draft) => { const there = inAccount(draft.id); return there && isNewer(there) && there.time > draft.time ? there : draft; }).sort((a, b) => b.time - a.time);
+    .map((draft) => { const there = inAccount(draft.id); return there && isNewer(there) && there.time > draft.time ? { ...there, thumb: draft.thumb } : draft; }).sort((a, b) => b.time - a.time);
 /** The newer of the two states; that of the account if this browser has none (any more). */
 export const openGame = (id: string) => { const there = inAccount(id); return there && (isNewer(there) || !drafts.list.some((draft) => draft.id === id)) ? openFromAccount(id) : openDraft(id); };
 /** The open game goes on as a game of its own; the account keeps the newer state of the other one. */

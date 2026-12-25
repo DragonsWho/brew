@@ -5,10 +5,10 @@
             <!-- svelte-ignore a11y_no_static_element_interactions -->
             <div class="head" onpointerenter={(e) => { if (e.pointerType === 'mouse') madeOf.seen = i; }} onpointerleave={() => madeOf.seen = -1}>
                 <button class="name" aria-expanded={madeOf.open === i} onclick={() => madeOf.open = madeOf.open === i ? -1 : i}><img alt="" src={picture(piece)} />{nameOf(piece)}{#if piece.on}<small>{[piece.on].flat().map((size) => t(size)).join(', ')}</small>{/if}</button>
-                <button class="small" aria-label="Lower" title="Lower" disabled={!i} onclick={() => move(i, -1)}>↑</button>
-                <button class="small" aria-label="Higher" title="Higher" disabled={i === pieces.length - 1} onclick={() => move(i, 1)}>↓</button>
+                <button class="small" aria-label="Lower" title="Lower" disabled={!i} onclick={() => move(i, -1)}><Icon name="up" /></button>
+                <button class="small" aria-label="Higher" title="Higher" disabled={i === pieces.length - 1} onclick={() => move(i, 1)}><Icon name="down" /></button>
                 <button class="small" aria-label="One more like it" title="One more like it" onclick={() => { put(pieces.toSpliced(i + 1, 0, structuredClone($state.snapshot(piece)) as Piece)); madeOf.open = i + 1; }}>⧉</button>
-                <button class="small" aria-label="Take it off" title="Take it off" onclick={() => { put(pieces.toSpliced(i, 1)); madeOf.open = madeOf.seen = -1; }}>✕</button>
+                <button class="small" aria-label="Take it off" title="Take it off" onclick={() => { put(pieces.toSpliced(i, 1)); madeOf.open = madeOf.seen = -1; }}><Icon name="x" /></button>
             </div>
             {#if madeOf.open === i}
                 <div class="knobs">
@@ -84,6 +84,7 @@
 {/snippet}
 
 <script lang="ts">
+    import Icon from './Icon.svelte';
     import { t } from '$lib/store/editor/words.svelte';
     import { app } from '$core/store/state/app.svelte';
     import { readPalette } from '$lib/store/editor/palette';

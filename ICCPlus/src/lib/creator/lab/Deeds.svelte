@@ -11,13 +11,13 @@
                     <span>{kind === 'takes' ? 'Takes' : 'Drops'}</span>
                     {#if kind === 'takes' && choice.isActivateRandom}<input type="number" min="1" aria-label="How many at random" bind:value={choice.numActivateRandom} /><span>at random of</span>{/if}
                     {#each cardsOf(choice, key) as card (card.id)}
-                        <span class="chip">{card.name}{#if card.isMany}&nbsp;×<input type="number" min="1" aria-label="How many times" value={card.uses ?? 1} oninput={(e) => { const n = Math.trunc(e.currentTarget.valueAsNumber); if (n > 0) setUses(choice, key, card.id, n); }} />{/if}<button aria-label="Remove {card.name}" onclick={() => toggleCard(choice, key, card.id)}>×</button></span>
+                        <span class="chip">{card.name}{#if card.isMany}&nbsp;×<input type="number" min="1" aria-label="How many times" value={card.uses ?? 1} oninput={(e) => { const n = Math.trunc(e.currentTarget.valueAsNumber); if (n > 0) setUses(choice, key, card.id, n); }} />{/if}<button aria-label="Remove {card.name}" onclick={() => toggleCard(choice, key, card.id)}><Icon name="x" /></button></span>
                     {/each}
                     <button class="pick" onclick={() => pickFor(key)}>{choice[key] ? '+' : 'Choose cards'}</button>
                     {#if kind === 'takes' && cardsOf(choice, key).length > 1}<label><input type="checkbox" checked={!!choice.isActivateRandom} onchange={(e) => { if (e.currentTarget.checked) Object.assign(choice, { isActivateRandom: true, numActivateRandom: 1 }); else { delete choice.isActivateRandom; delete choice.numActivateRandom; } }} /> at random</label>{/if}
                 {:else if kind === 'more'}
                     <span>Allows</span><input type="number" aria-label="How many more" bind:value={choice.numbAddToAllowChoice} /><span>more in</span>
-                    {#each choice.idOfAllowChoice ?? [] as id (id)}<span class="chip">{rowTitle(id)}<button aria-label="Remove {rowTitle(id)}" onclick={() => choice.idOfAllowChoice = choice.idOfAllowChoice!.filter((one) => one !== id)}>×</button></span>{/each}
+                    {#each choice.idOfAllowChoice ?? [] as id (id)}<span class="chip">{rowTitle(id)}<button aria-label="Remove {rowTitle(id)}" onclick={() => choice.idOfAllowChoice = choice.idOfAllowChoice!.filter((one) => one !== id)}><Icon name="x" /></button></span>{/each}
                     {@render rows('+ Row', '', (id) => { if (!choice.idOfAllowChoice?.includes(id)) choice.idOfAllowChoice = [...choice.idOfAllowChoice ?? [], id]; })}
                 {:else if kind === 'ask'}
                     <span>Asks</span><input class="wide" placeholder="Your name?" aria-label="Question" bind:value={choice.wordPromptText} /><span>for the word</span>{@render words()}
@@ -35,7 +35,7 @@
                         onpick={(color) => { choice.changedBgColorCode = color; delete choice.changeBgImage; delete choice.bgImage; }} /></div>{/if}
                 {:else}<span>Clears all choices</span>{/if}
             </div>
-            <button class="off" aria-label="Remove this" title="Remove" onclick={() => dropDeed(choice, kind)}>×</button>
+            <button class="off" aria-label="Remove this" title="Remove" onclick={() => dropDeed(choice, kind)}><Icon name="x" /></button>
         </div>
     {/each}
     {#each remembered(choice) as score (score.idx)}
@@ -44,7 +44,7 @@
                 <span>{score.value > 0 ? 'Forgets' : 'Remembers'}</span><span class="chip name">{pointTypeMap.get(score.id)?.name}</span>
                 {#if Math.abs(score.value) !== 1}<span>×{Math.abs(score.value)}</span>{/if}
             </div>
-            <button class="off" aria-label="Remove this" title="Remove" onclick={() => forgetMemory(choice, score)}>×</button>
+            <button class="off" aria-label="Remove this" title="Remove" onclick={() => forgetMemory(choice, score)}><Icon name="x" /></button>
         </div>
     {/each}
     {#each othersOf(choice) as text (text)}<button class="deed other" onclick={openAll}>{t(text[0].toUpperCase() + text.slice(1))}<span>…</span></button>{/each}
@@ -53,7 +53,7 @@
     {:else if isNaming}
         <form class="deed" onsubmit={(e) => { e.preventDefault(); if (memory.trim()) remember(choice, memory.trim()); memory = ''; isNaming = false; }}>
             <div class="what"><span>Remembers</span><input class="wide" list="memories" aria-label="What to remember" placeholder="met the witch" bind:value={memory} {@attach (input) => input.focus()} /><button>OK</button></div>
-            <button type="button" class="off" aria-label="Cancel" onclick={() => { isNaming = false; memory = ''; }}>×</button>
+            <button type="button" class="off" aria-label="Cancel" onclick={() => { isNaming = false; memory = ''; }}><Icon name="x" /></button>
             <datalist id="memories">{#each memories() as point (point.id)}<option value={point.name}></option>{/each}</datalist>
         </form>
     {:else}<button class="add" onclick={() => isAdding = true}>+ Something happens</button>{/if}
@@ -73,6 +73,7 @@
 {/snippet}
 
 <script lang="ts">
+    import Icon from './Icon.svelte';
     import { t } from '$lib/store/editor/words.svelte';
     import { app, choiceMap, pointTypeMap } from '$core/store/state/app.svelte';
     import { plainText } from '$core/store/text/html';

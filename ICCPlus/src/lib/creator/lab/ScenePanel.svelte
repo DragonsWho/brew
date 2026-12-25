@@ -22,9 +22,9 @@
                                 <img src={imageOf(layer.pictures[Math.max(0, shownIn(layer))]?.picture ?? '')} alt="" />
                                 <span>{layer.name || 'Layer'}</span>{#if shownIn(layer) < 0}<small>not there now</small>{/if}
                             </button>
-                            <button class="icon" title="Nearer to the front" aria-label="Nearer to the front" disabled={i === scene.layers.length - 1} onclick={() => shift(i, 1)}>↑</button>
-                            <button class="icon" title="Further to the back" aria-label="Further to the back" disabled={!i} onclick={() => shift(i, -1)}>↓</button>
-                            <button class="icon" title="Remove" aria-label="Remove the layer" onclick={() => remove(i)}>×</button>
+                            <button class="icon" title="Nearer to the front" aria-label="Nearer to the front" disabled={i === scene.layers.length - 1} onclick={() => shift(i, 1)}><Icon name="up" /></button>
+                            <button class="icon" title="Further to the back" aria-label="Further to the back" disabled={!i} onclick={() => shift(i, -1)}><Icon name="down" /></button>
+                            <button class="icon" title="Remove" aria-label="Remove the layer" onclick={() => remove(i)}><Icon name="x" /></button>
                         </div>
                         {#if i === at}{@render settings(layer)}{/if}
                     </li>
@@ -54,10 +54,10 @@
                 <li class:now={n === shownIn(layer)} class:peeked={peek.layer === layer && peek.n === n}>
                     <button class="thumb" title={peek.layer === layer && peek.n === n ? 'Back to what the choices say' : 'Look at it on the page'} aria-label="Look at picture {n + 1}" aria-pressed={peek.layer === layer && peek.n === n} onclick={() => look(layer, n)}><img src={imageOf(one.picture)} alt="" /></button>
                     <button class="when" title="When it is there" onclick={() => { peek.layer = undefined; rule.data = one as never; }}>{one.requireds.length ? one.requireds.map((req) => reqSentence(req)).join(', ') : n ? 'When…' : layer.pictures.length > 1 ? 'Otherwise' : 'Always'}</button>
-                    {#if layer.pictures.length > 1}<span class="order"><button title="Earlier" aria-label="Earlier" disabled={!n} onclick={() => order(layer, n, -1)}>▴</button><button title="Later: it hides those above it" aria-label="Later" disabled={n === layer.pictures.length - 1} onclick={() => order(layer, n, 1)}>▾</button></span>{/if}
-                    {#if isDrawingOf(imageOf(one.picture))}<button class="icon" title="Change the drawing" aria-label="Change the drawing" aria-expanded={redrawn === one} onclick={() => redrawn = redrawn === one ? undefined : one}>✎</button>{/if}
-                    <label class="icon" title="Replace the picture">⟳<input type="file" accept="image/*" onchange={(e) => replace(e, one)} /></label>
-                    <button class="icon" title="Remove" aria-label="Remove the picture" onclick={() => drop(layer, n)}>×</button>
+                    {#if layer.pictures.length > 1}<span class="order"><button title="Earlier" aria-label="Earlier" disabled={!n} onclick={() => order(layer, n, -1)}><Icon name="less" size={14} /></button><button title="Later: it hides those above it" aria-label="Later" disabled={n === layer.pictures.length - 1} onclick={() => order(layer, n, 1)}><Icon name="more" size={14} /></button></span>{/if}
+                    {#if isDrawingOf(imageOf(one.picture))}<button class="icon" title="Change the drawing" aria-label="Change the drawing" aria-expanded={redrawn === one} onclick={() => redrawn = redrawn === one ? undefined : one}><Icon name="pencil" /></button>{/if}
+                    <label class="icon" title="Replace the picture"><Icon name="again" /><input type="file" accept="image/*" onchange={(e) => replace(e, one)} /></label>
+                    <button class="icon" title="Remove" aria-label="Remove the picture" onclick={() => drop(layer, n)}><Icon name="x" /></button>
                 </li>
                 {#if redrawn === one}{#key one.picture}<SceneDraw old={codeOf(imageOf(one.picture))} ontake={(image, _, name) => one.picture = keepPicture(image, name || nameOfPicture(one.picture))} />{/key}{/if}
             {/each}
@@ -74,7 +74,7 @@
             <select aria-label="How it comes" value={layer.time === 0 ? 'cut' : layer.enter ?? 'fade'} onchange={(e) => comes(layer, e.currentTarget.value)}>
                 {#each COMES as [value, name] (value)}<option {value}>{t(name)}</option>{/each}
             </select>
-            <button title="Show it again" onclick={() => replay(layer)}>▶ Try</button>
+            <button title="Show it again" onclick={() => replay(layer)}><Icon name="play" size={15} /> Try</button>
         </div>
         {#if layer.time !== 0}<label class="field">Seconds<input type="range" aria-label="Seconds" min=".1" max="4" step=".1" value={layer.time ?? TIME} oninput={(e) => layer.time = e.currentTarget.valueAsNumber} /><output>{(layer.time ?? TIME).toFixed(1)}</output></label>{/if}
         <p>{layer.enter === 'flash' ? 'Seen for a moment each time another picture is on.' : 'The pictures of one layer change into each other in the same time.'}</p>
@@ -85,7 +85,7 @@
             <label class="field">Speed<input type="range" min="-2" max="2" step=".1" value={Math.log2(layer.pace ?? 1)} oninput={(e) => { layer.pace = +(2 ** e.currentTarget.valueAsNumber).toFixed(2); }} /><output>×{+(layer.pace ?? 1).toFixed(1)}</output></label>
             {#if layer.sway === 'own'}
                 <label class="own">What should it do?<textarea rows="2" bind:value={wish} placeholder="It bows, then looks up"></textarea></label>
-                <button class="wide" onclick={copyMove}>{isCopied ? '✓ Copied' : 'Copy the task for an AI'}</button>
+                <button class="wide" onclick={copyMove}>{#if isCopied}<Icon name="check" /> Copied{:else}Copy the task for an AI{/if}</button>
                 <label class="own">Paste its answer here, or write CSS steps<textarea rows="4" spellcheck="false" value={layer.motion ?? ''} oninput={(e) => { const text = e.currentTarget.value, steps = readMotion(text); isStill = !!text.trim() && !steps; if (steps) layer.motion = steps; else delete layer.motion; }} placeholder={'50% { transform: translateY(-2%) rotate(2deg) }'}></textarea></label>
                 {#if isStill}<p class="warn">There is no step in it that moves anything.</p>{/if}
             {:else if layer.sway !== 'spin'}<label class="field">Strength<input type="range" min=".2" max="4" step=".1" value={layer.reach ?? 1} oninput={(e) => layer.reach = e.currentTarget.valueAsNumber} /><output>×{+(layer.reach ?? 1).toFixed(1)}</output></label>{/if}
@@ -110,6 +110,7 @@
 {/snippet}
 
 <script lang="ts">
+    import Icon from './Icon.svelte';
     import { t } from '$lib/store/editor/words.svelte';
     import { onDestroy } from 'svelte';
     import { app } from '$core/store/state/app.svelte';

@@ -3,6 +3,8 @@
     {#if !compatSource.value}<div class="tabs" role="tablist">{#each TABS as [id, name] (id)}<button role="tab" aria-selected={tab === id} onclick={() => tab = id}>{t(name)}</button>{/each}</div>{/if}
     {#if tab === 'loader' && !compatSource.value}<LoaderSettings />
     {:else}<div class="settings">
+        <GameName />
+        <p class="about">On the loading screen, the tab of the browser and the card on cyoa.cafe. Left empty, it is the first heading of the game.</p>
         <input type="search" placeholder="Find a setting…" aria-label="Find a setting" bind:value={query} />
         <Fields of={app} fields={query.trim() ? [...GAME, ...GAME_MORE] : GAME} {query} isAllOpen />
         {#if !query.trim()}
@@ -51,6 +53,7 @@
     import { GAME, GAME_MORE } from './fields';
     import Language from './Language.svelte';
     import Fields from './Fields.svelte';
+    import GameName from './GameName.svelte';
     import LoaderSettings from './LoaderSettings.svelte';
     import { paint } from './paint.svelte';
     import SideDrawer from './SideDrawer.svelte';
@@ -85,6 +88,7 @@
     summary { list-style:none; } summary::-webkit-details-marker { display:none; }
     .settings > details > :global(:not(summary)) { margin-left:12px; }
     .inner { border-top:1px solid #8883; }
+    .about { margin-bottom:16px; }
     p { margin:4px 0 8px; font-size:12.5px; opacity:.75; }
     .wide { width:100%; min-height:38px; margin-top:8px; border:0; border-radius:9px; background:#85889430; color:inherit; font:inherit; }
     .wide:hover { background:#85889450; }

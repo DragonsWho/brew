@@ -169,6 +169,11 @@ The test uses a fresh browser context and a generated example. It needs no catal
     (`app.editorGameId`; a game with its own engine by its address, so its file gets nothing new); its earlier states are versions
     ([history.md](history.md)). Written a minute after a change, five for games over 8 MB, on leaving the page and by Ctrl+S; the open game is kept before
     another one takes its place; the demo only when asked. `Place` is the interface a server would implement.
+    The name of a game is `viewerConfig.title`, one field in three places (`GameName.svelte`: settings, saves, loading screen); without it the first heading. The note beside it
+    (`app.editorGameNote`) tells saves of one game apart; players do not get it, the account gets both as one name (`fullName`). "Save a separate copy" (`putAside`) makes another draft and the work goes
+    on in the open one, which is the published one. A game opened from the list leaves the panel there; one that was only looked at is not saved again, so the list does not move.
+    An earlier state opens as a copy with the note "as of …" and becomes a draft only when it is changed (`drafts.passing`). The open game can be deleted, then nothing is open.
+    Each draft has a small first picture (`small-picture.ts`), made after the save, never waited for.
 38. Lighter pictures (`store/editor/lighten.ts`, `lighten.worker.ts`): only the copy given to players. Width = 1.5 × the place on a 1920
     page, at least 640; patterns keep their size; GIF, animated WebP / PNG, SVG and AVIF stay; so does a picture that would not get 10 %
     lighter. AVIF is made by libavif as wasm (`@jsquash/avif`, Apache-2.0, 3.5 MB, loaded on use): no browser writes it.
@@ -290,4 +295,6 @@ The test uses a fresh browser context and a generated example. It needs no catal
       `style`, or `own` as soon as a color is chosen by hand. The fields hold what was seen last.
     - `own`: a picture (`loadingArtImage`, a file of the packed game), or SVG / HTML (`loadingArt`); `loadingCss` goes after the CSS of every style. Take a loader for a page from `core/loader/art.ts`, it cleans that code.
     - `LoaderStage.svelte` shows what `writeLoader()` writes, in a frame without scripts: the preview is the page of the player, and the author's CSS cannot reach the editor.
+    - `loadingWords` is written only when chosen. Without it the style decides, but a game with a name shows it also over a drawing that says nothing (the dots).
     - The tab of the browser: `tabTitle()`, the author's title or the first heading. Test: `tools/difftest/loader.mjs`.
+61. Signs in the interface are drawings (`Icon.svelte`, `icons.ts`), never letters like arrows and crosses: those look different with every font. × stays only where it means "times".

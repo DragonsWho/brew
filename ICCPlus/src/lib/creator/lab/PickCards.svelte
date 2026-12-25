@@ -3,12 +3,13 @@
 <svelte:element this={'style'}>{marks}</svelte:element>
 <div bind:this={node} class="pick-cards" role="dialog" aria-label="Choose cards">
     <span><b>{choiceName(choice)}</b> {key === 'activateThisChoice' ? 'takes' : 'drops'}</span>
-    {#each cards as { id, name } (id)}<span class="chip">{name}<button aria-label="Remove {t(name)}" onclick={() => toggleCard(choice, key, id)}>×</button></span>{:else}<span class="ask">click cards on the page</span>{/each}
+    {#each cards as { id, name } (id)}<span class="chip">{name}<button aria-label="Remove {t(name)}" onclick={() => toggleCard(choice, key, id)}><Icon name="x" /></button></span>{:else}<span class="ask">click cards on the page</span>{/each}
     {#if groups.length}<select aria-label="Group" value="" onchange={(e) => { toggleCard(choice, key, e.currentTarget.value); e.currentTarget.value = ''; }}><option value="" hidden>+ Group</option>{#each groups as { id, name } (id)}<option value={id}>{name || id}</option>{/each}</select>{/if}
     <button class="done" onclick={done}>Done</button>
 </div>
 
 <script lang="ts">
+    import Icon from './Icon.svelte';
     import { t } from '$lib/store/editor/words.svelte';
     import { app } from '$core/store/state/app.svelte';
     import type { Choice } from '$core/store/types';

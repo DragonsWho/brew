@@ -4,7 +4,7 @@ import { appVersion } from '$core/store/constants';
 import { snackbarVariables } from '$core/store/state/ui.svelte';
 import { getTimestamp, getSelectedObjectId } from '$core/store/text/labels';
 import { writeLoader } from '$core/loader/config';
-import { tabTitle } from './drafts.svelte';
+import { fullName, gameName, gameNote, tabTitle } from './drafts.svelte';
 import { loaderOfGame } from './loader-colors';
 import { nameIds } from './readable-ids';
 import { nameGroups } from './requirements';
@@ -30,14 +30,18 @@ async function tidy() {
 function forPlayers() {
     const project = projectToSave();
     delete project.editorShelf;
+    delete project.editorGameNote;
     return project;
 }
+
+/** Of the project itself: the name of the game and its note. */
+const fileName = () => fullName({ name: gameName(), note: gameNote() }).replace(/[\\/:*?"<>|\n]+/g, ' ').trim().slice(0, 90) || 'project';
 
 export async function saveToDisk() {
     try {
         await tidy();
         app.activated = getSelectedObjectId().split(',');
-        saveFile(JSON.stringify(projectToSave()), `project_${getTimestamp()}.json`);
+        saveFile(JSON.stringify(projectToSave()), `${fileName()}_${getTimestamp()}.json`);
         const src = compatSource.value;
         snackbarVariables.labelText = src ? t('Saved for its own engine: {}.', engineName(src)) : t('The latest viewer version is {}.', appVersion);
         snackbarVariables.isOpen = true;
@@ -59,7 +63,7 @@ export async function exportZip() {
         const project: App = isOwn ? forPlayers() : removeNulls(forPlayers());
         imagesToZip(zip, project, isOwn ? { folder: NEW_IMAGES } : {});
         zip.file('project.json', JSON.stringify(project));
-        saveFile(await zip.generateAsync({ type: 'blob' }), `${tabTitle()}_${getTimestamp()}.zip`);
+        saveFile(await zip.generateAsync({ type: 'blob' }), `${fileName()}_${getTimestamp()}.zip`);
         snackbarVariables.labelText = t('The latest viewer version is {}.', appVersion);
         snackbarVariables.isOpen = true;
     } catch (error) {

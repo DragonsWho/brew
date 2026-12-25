@@ -1,8 +1,9 @@
 <!-- A task for the author's AI: copy it or save it as a file. -->
-<div><button class="go" onclick={copy}>{isCopied ? '✓ Copied' : 'Copy for your AI'}</button><button onclick={save}>Save as .md</button></div>
+<div><button class="go" onclick={copy}>{#if isCopied}<Icon name="check" /> Copied{:else}Copy for your AI{/if}</button><button onclick={save}>Save as .md</button></div>
 <small>{error || size}</small>
 
 <script lang="ts">
+    import Icon from './Icon.svelte';
     import { gameName } from '$lib/store/editor/drafts.svelte';
     import { saveFile } from '$core/store/util/save-file';
 

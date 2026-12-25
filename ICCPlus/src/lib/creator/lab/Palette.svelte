@@ -54,7 +54,7 @@
 {#each problems(now) as { text, fix } (text)}
     <div class="problem"><span>{text}</span><button onclick={() => keep(fix)}>Fix</button></div>
 {:else}
-    <div class="fine">✓ Everything can be read</div>
+    <div class="fine"><Icon name="check" /> Everything can be read</div>
 {/each}
 
 <h4>Cards</h4>
@@ -66,6 +66,7 @@
 <Fonts />
 
 <script lang="ts">
+    import Icon from './Icon.svelte';
     import { t } from '$lib/store/editor/words.svelte';
     import { app } from '$core/store/state/app.svelte';
     import { hexFrom, lchOf } from '$lib/store/editor/color';

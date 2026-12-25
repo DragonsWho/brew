@@ -2,12 +2,12 @@
 <div class="group-settings">
     <h5>Its cards</h5>
     <div class="chips">
-        {#each cards as { id, name } (id)}<span class="chip"><button class="name" title="Show it" onclick={() => showCard(id)}>{name}</button><button class="off" aria-label="Take {name} out" onclick={() => toggle({ kind: 'group', id: group.id }, choiceMap.get(id)!.choice as Choice)}>×</button></span>{/each}
+        {#each cards as { id, name } (id)}<span class="chip"><button class="name" title="Show it" onclick={() => showCard(id)}>{name}</button><button class="off" aria-label="Take {name} out" onclick={() => toggle({ kind: 'group', id: group.id }, choiceMap.get(id)!.choice as Choice)}><Icon name="x" /></button></span>{/each}
         <button class="more" onclick={() => { stampOn.ask = { kind: 'group', id: group.id }; onleave(); }}>+ Click cards</button>
     </div>
     <h5>What to do with it</h5>
     <p>A group does nothing until you choose something here. Players never see it.</p>
-    <button class="deed" aria-pressed={!!group.editorOnlyOne} aria-label="Only one of {group.name || group.id}" onclick={() => setOnlyOne(group.id, !group.editorOnlyOne)}><b>{group.editorOnlyOne ? '✓ ' : ''}Only one of them</b><small>The player can take one of these cards, wherever they stand. Like races: an elf is no orc.</small></button>
+    <button class="deed" aria-pressed={!!group.editorOnlyOne} aria-label="Only one of {group.name || group.id}" onclick={() => setOnlyOne(group.id, !group.editorOnlyOne)}><b>{#if group.editorOnlyOne}<Icon name="check" /> {/if}Only one of them</b><small>The player can take one of these cards, wherever they stand. Like races: an elf is no orc.</small></button>
     <button class="deed" onclick={() => { stampOn.need = group.id; onleave(); }}><b>Something needs some of them…</b><small>Then click a card or a section. It opens when enough of the group is taken, like 2 of Magic.</small></button>
     {#if !uses.some(({ how }) => how === 'shows')}<button class="deed" onclick={() => { const row = addResultRow(group.id); onleave(); void tick().then(() => goTo(row.id)); }}><b>Show what was taken</b><small>A new section at the end of the game with the cards the player took from the group.</small></button>{/if}
     <p>A card can also take or drop the whole group: its window, “When it is taken”.</p>
@@ -18,6 +18,7 @@
 </div>
 
 <script lang="ts">
+    import Icon from './Icon.svelte';
     import { tick } from 'svelte';
     import { choiceMap } from '$core/store/state/app.svelte';
     import type { Choice, Group, Row } from '$core/store/types';

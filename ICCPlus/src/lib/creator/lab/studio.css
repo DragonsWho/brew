@@ -25,7 +25,7 @@ body.studio-dark {
 body .s-main.studio-main { margin-left:0 !important; }
 .studio-main :is(.pointBar,.music-player) { max-width:100% !important; }
 .studio-return { position:fixed; left:0; top:50%; z-index:50; background:var(--panel); color:var(--ink); border:0; padding:10px; border-radius:0 8px 8px 0; font:500 14px system-ui; }
-@media (max-width:700px) { .studio-return { width:30px; height:44px; padding:0; overflow:hidden; font-size:0; } .studio-return::before { content:'‹'; font-size:26px; } }
+@media (max-width:700px) { .studio-return { width:30px; height:44px; padding:0; overflow:hidden; font-size:0; } .studio-return::before { content:''; display:block; width:11px; height:11px; margin-left:12px; border:solid currentColor; border-width:0 0 2px 2px; transform:rotate(45deg); } }
 .studio-main .mdc-card, body.studio .mdc-dialog .mdc-dialog__surface {
     background:var(--panel); color:var(--ink); --mdc-theme-surface:var(--panel);
     --mdc-theme-primary:var(--ink);
@@ -36,6 +36,12 @@ body.studio .s-main .mdc-button--raised { background:var(--action); color:#f3f3f
 body.studio .mdc-dialog .mdc-button { text-transform:none; letter-spacing:normal; border-radius:7px; }
 body.studio .mdc-dialog .mdc-button--raised:not(:disabled) { background:var(--action); color:#f3f3f5; box-shadow:none; }
 body.studio .mdc-dialog .mdc-dialog__surface { border-radius:14px; }
+
+/* What folds has a chevron, not the triangle of the browser. */
+:where(.drawer, .paint, .side-panel) summary:where(:not(.bare)) { list-style:none; }
+:where(.drawer, .paint, .side-panel) summary:where(:not(.bare))::-webkit-details-marker { display:none; }
+:where(.drawer, .paint, .side-panel) summary:where(:not(.bare))::before { content:''; display:inline-block; width:7px; height:7px; margin:0 11px 2px 2px; border:solid currentColor; border-width:0 2px 2px 0; transform:rotate(-45deg); opacity:.7; }
+:where(.drawer, .paint, .side-panel) details[open] > summary:where(:not(.bare))::before { transform:rotate(45deg); }
 
 /* A dialog that is taken off the page while it is open leaves its lock on the body, and the page would not scroll any more. */
 body.mdc-dialog-scroll-lock:not(:has(.mdc-dialog--open, .mdc-dialog--opening)) { overflow:visible; }

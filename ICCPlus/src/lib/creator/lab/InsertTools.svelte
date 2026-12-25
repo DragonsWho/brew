@@ -1,4 +1,5 @@
 <script lang="ts">
+    import Icon from './Icon.svelte';
     import { many, t } from '$lib/store/editor/words.svelte';
     import { removeGroup } from '$lib/store/editor/lists';
     import { addCount, askFor, countIn } from '$lib/store/editor/requirements';
@@ -510,7 +511,7 @@
     <div class="hint">
         {isOnShelf ? 'Onto the shelf' : target?.label ?? (mode === 'thing' && carried?.thing ? `${nameIt(carried.thing)}: click cards` : mode === 'tag' ? 'Another card, or the shelf' : mode === 'stamp' && stamp ? `${nameOf(stamp)}: click cards` : mode === 'price' ? 'Choose a card' : mode === 'pocket' ? 'Drop it on its card or into the pocket there' : 'Choose a row or card')}
         {#if mode === 'stamp' && stamp?.kind === 'group'}{@const { id } = stamp}<button onclick={() => openGroup(id)}>What the group does…</button>{/if}
-        <button aria-label="Cancel placement" onclick={() => select()}><kbd>Esc</kbd> ×</button>
+        <button aria-label="Cancel placement" onclick={() => select()}><kbd>Esc</kbd> <Icon name="x" /></button>
     </div>
 {/if}
 {#if wish}
@@ -555,7 +556,7 @@
 {/snippet}
 {#snippet head(title: string, back?: () => void)}
     <div class="head">
-        {#if back}<button class="small" aria-label="Back to the marks" onclick={back}>←</button>{/if}
+        {#if back}<button class="small" aria-label="Back to the marks" onclick={back}><Icon name="back" /></button>{/if}
         <strong>{title}</strong>
         <button class="small" aria-label="Close the list" title="Close" onclick={() => select()}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke-linecap="round"/></svg></button>
     </div>

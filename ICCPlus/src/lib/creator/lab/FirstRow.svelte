@@ -1,16 +1,19 @@
 <script lang="ts">
+    import Icon from './Icon.svelte';
     import { app, currentComponent, currentTheme } from '$core/store/state/app.svelte';
     import { appVersion } from '$core/store/constants';
     import { t } from '$lib/store/editor/words.svelte';
     import Language from './Language.svelte';
+    import GameLook from './GameLook.svelte';
+    import { isTouch } from './phone.svelte';
     import Looks from './Looks.svelte';
     import type { Look } from './looks';
     import { toggleTheme } from '$core/store/styling/styling';
     import { account, allGames, connect, hasAccounts, openGame } from '$lib/store/editor/account.svelte';
-    import { ago, beginAnew, gameId, gameName, keepOpenGame } from '$lib/store/editor/drafts.svelte';
+    import { ago, beginAnew, gameId, keepOpenGame, openGameLook } from '$lib/store/editor/drafts.svelte';
 
-    const { start, load }: { start: (example: boolean, look?: Look) => void; load: () => void } = $props();
-    let isChoosing = $state(false);
+    const { start, load }: { start: (example: boolean, look?: Look, name?: string) => void; load: () => void } = $props();
+    let isChoosing = $state(false), name = $state('');
     const resume = $derived(app.rows.length > 0);
     // After a reload (a phone does it by itself) nothing is open: the last game is one tap away.
     const games = $derived(allGames().filter(({ id }) => !resume || id !== gameId()));
@@ -40,9 +43,9 @@
         if (resume && !await beginAnew()) {
             isChoosing = false;
             error = t('There is no room to keep the open game. Save it as a file first.');
-        } else start(isDemo, look);
+        } else start(isDemo, look, name.trim());
     }
-    const demo = () => begin(undefined, true);
+    const demo = () => { name = ''; void begin(undefined, true); };
 </script>
 
 <main class="studio-home" class:night={currentTheme.value === 'dark'}>
@@ -65,15 +68,18 @@
         </header>
         {#if isChoosing}
             <div class="choosing">
-                <div class="lead"><button class="back" aria-label="Back" onclick={() => isChoosing = false}>←</button><b>Pick a look</b><span>Everything can be changed later.</span></div>
+                <div class="lead"><button class="back" aria-label="Back" onclick={() => isChoosing = false}><Icon name="back" /></button><b>New project</b><span>Everything can be changed later.</span></div>
+                <label class="called">Name of your CYOA<input {@attach (el) => { if (!isTouch()) el.focus(); }} maxlength="150" placeholder="You can name it later" bind:value={name} /></label>
+                <div class="called">Pick a look</div>
                 <Looks onpick={(look) => void begin(look)} blank={() => void begin()} />
             </div>
         {:else}
             <div class="actions">
                 {#if resume || last}
-                    <button disabled={isLoading} onclick={goOn}>
-                        <i class="mdi mdi-pencil"></i>
-                        <span>Continue editing<small class="name">{last ? last.name : gameName()}</small></span>
+                    {@const game = last ?? openGameLook()}
+                    <button class="last" disabled={isLoading} onclick={goOn}>
+                        <GameLook {game} isLarge />
+                        <span><small>Continue editing</small><b>{game.name}</b>{#if game.note}<small>{game.note}</small>{/if}</span>
                         <i class="mdi mdi-chevron-right"></i>
                     </button>
                 {/if}
@@ -81,8 +87,8 @@
                     <div class="others" role="group" aria-label="Other projects">
                         {#each others.slice(0, SHOWN) as game (game.id)}
                             <button disabled={isLoading} title="Open “{game.name}”" onclick={() => open(game.id)}>
-                                <span class="look" style:background={game.colors[0]} style:color={game.colors[2]}><span style:background={game.colors[1]}>Aa</span></span>
-                                <b>{game.name}</b><time>{ago(game.time)}</time>
+                                <GameLook {game} />
+                                <b>{game.name}{#if game.note}<em>{game.note}</em>{/if}</b><time>{ago(game.time)}</time>
                             </button>
                         {/each}
                         {#if others.length > SHOWN}<button class="link" onclick={load}>All {games.length + (resume ? 1 : 0)} projects</button>{/if}
@@ -115,7 +121,7 @@
         {/if}
         <footer>
             <span>Made by <a href="https://www.patreon.com/c/DragonsWhore" target="_blank" rel="noreferrer">DragonsWhore</a>, with Claude<br />Based on ICC+ {appVersion} · MeanDelay &amp; Wahaha303</span>
-            <a href="https://github.com/DragonsWho/brew" target="_blank" rel="noreferrer">GitHub ↗</a>
+            <a href="https://github.com/DragonsWho/brew" target="_blank" rel="noreferrer">GitHub <Icon name="out" size={15} /></a>
         </footer>
     </section>
 </main>
@@ -148,18 +154,23 @@
     time { flex:none; font-size:13px; font-weight:400; color:var(--muted); }
     .others .link { padding:5px 8px; background:transparent; border-color:transparent; font-size:14px; text-decoration:underline; }
     .where { margin:0; padding:5px 8px; font-size:14px; }
-    .look, .look span { display:grid; place-items:center; }
-    .look { flex:none; width:44px; height:34px; border-radius:7px; box-shadow:inset 0 0 0 1px #8886; font:600 12px system-ui; }
-    .look span { width:29px; height:21px; border-radius:4px; }
+    em { margin-left:9px; font-style:normal; font-weight:400; color:var(--muted); }
+    .actions .last { padding:12px 20px 12px 12px; }
+    .last > span:not(:first-child) { flex:1; min-width:0; }
+    .last b { display:block; overflow:hidden; font-size:19px; font-weight:700; text-overflow:ellipsis; white-space:nowrap; }
+    .last small { margin:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .called { display:block; margin:18px 0 8px; font-weight:600; }
+    .called input { display:block; box-sizing:border-box; width:100%; max-width:520px; height:46px; margin-top:6px; padding:0 14px; border:1px solid #83838960; border-radius:10px; background:var(--tile); color:inherit; font:500 18px system-ui; }
+    .called input::placeholder { color:var(--muted); font-weight:400; opacity:1; }
     .corner { position:absolute; top:18px; right:22px; display:flex; align-items:center; gap:6px; }
     .theme { font-size:14px; padding:8px 13px; gap:8px; background:transparent; border-color:transparent; box-shadow:none; }
     footer { margin-top:22px; justify-content:space-between; gap:15px; font-size:13px; }
     .night footer, .night p { color:var(--muted); }
     a { color:inherit; text-decoration:none; }
     footer span a { font-weight:600; text-decoration:underline; }
-    .name { max-width:min(560px, 60vw); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     a:hover { text-decoration:underline; }
     @media(max-width:680px) {
+        em { display:block; margin:0; overflow:hidden; font-size:13px; text-overflow:ellipsis; }
         section { max-width:420px; }
         .lead { flex-wrap:wrap; gap:4px 12px; }
         .lead span { flex-basis:100%; }

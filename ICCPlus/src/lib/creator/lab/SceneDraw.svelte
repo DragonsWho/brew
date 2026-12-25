@@ -8,7 +8,7 @@
     {/if}
     <label>{old === undefined ? 'What should be drawn?' : 'What should change?'}
         <textarea rows="2" bind:value={wish} placeholder={old === undefined ? 'A candle whose flame trembles' : 'The hair moves in the wind'}></textarea></label>
-    <button class="wide" onclick={copy}>{copied ? '✓ Copied' : 'Copy the task for an AI'}</button>
+    <button class="wide" onclick={copy}>{#if copied}<Icon name="check" /> Copied{:else}Copy the task for an AI{/if}</button>
     <label>Paste its answer here
         <textarea rows="4" spellcheck="false" value={old ?? ''} oninput={take} placeholder={'<svg …>'}></textarea></label>
     {#if isBroken}<p class="error" role="alert">There is no whole SVG in it. It begins with {'<svg'} and ends with {'</svg>'}.</p>{/if}
@@ -16,6 +16,7 @@
 </div>
 
 <script lang="ts">
+    import Icon from './Icon.svelte';
     import { drawTask, readDrawing } from '$lib/store/editor/scene-draw';
 
     let { old, height, ontake }: { /** The code of the drawing that is changed. */ old?: string; height?: number; ontake: (image: string, isCover: boolean, name: string) => void } = $props();

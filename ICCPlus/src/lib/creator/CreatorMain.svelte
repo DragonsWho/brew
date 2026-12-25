@@ -177,7 +177,7 @@
 {:else if currentDialog === 'appDesign'}
     <AppDesign open={currentDialog === 'appDesign'} onclose={() => (currentDialog = 'none')} />
 {:else if currentDialog === 'appSaveLoad' && studio}
-    {#if !paint.on && !form.open}<SaveWindow onclose={saveClosed} />{/if}
+    {#if !paint.on && !form.open}<SaveWindow onclose={saveClosed} onopen={() => currentComponent.value = 'appCyoaCreator'} />{/if}
 {:else if currentDialog === 'appSaveLoad'}
     <AppSaveLoad open={currentDialog === 'appSaveLoad'} onclose={() => (currentDialog = 'none')} />
 {:else if currentDialog === 'appIdSearch'}
@@ -294,7 +294,7 @@
     import SaveWindow from './lab/SaveWindow.svelte';
     import { watchAccount } from '$lib/store/editor/account.svelte';
     import { forgetSteps, watchHistory } from '$lib/store/editor/history.svelte';
-    import { watchDrafts } from '$lib/store/editor/drafts.svelte';
+    import { keepDraft, nameGame, watchDrafts } from '$lib/store/editor/drafts.svelte';
     import { cardEdit, cardPick, closeGone, form, rowEdit } from './lab/price.svelte';
     import { SvelteSet } from 'svelte/reactivity';
 
@@ -325,7 +325,7 @@
     const welcome = $derived(isStudio && (currentComponent.value === 'appMain' || !app.rows.length));
 
     // From the welcome page, which ?classic does not have.
-    function startProject(example: boolean, look?: Look) {
+    function startProject(example: boolean, look?: Look, name = '') {
         currentComponent.value = 'appCyoaCreator';
         if (app.rows.length) return;
         app.defaultUseShowReq = true; // the player reads why a card is closed
@@ -336,8 +336,10 @@
         Object.assign(app.styling, styleOf(look));
         useFonts(look.fonts);
         app.defaultRowWidth = 'col-lg-2';
-        void insertRow(-1);
+        if (name) nameGame(name);
+        void insertRow(-1, name);
         forgetSteps(); // the game as it starts
+        if (name) void keepDraft(false, true);
     }
 
     // A blank game nobody has colored yet follows the theme of the editor.
@@ -391,15 +393,17 @@
         if (welcome) shell.isMenu = false; // its arrow leads back to the welcome page
         if (isOpened) currentComponent.value = 'appCyoaCreator';
     }
-    async function insertRow(index: number) {
+    /** `heading`: it is written already. */
+    async function insertRow(index: number, heading = '') {
         createNewRow(index);
         if (!isStudio) return;
         const position = index < 0 ? app.rows.length - 1 : index;
         const row = app.rows[position];
+        if (heading) row.title = heading.replace(/&/g, '&amp;').replace(/</g, '&lt;');
         // Not a form but the page as it will be, with room to write; the first row has a few cards to start with.
         if (app.rows.length === 1) for (let i = 0; i < 6; i++) addChoice(row);
         await tick();
-        if (!isTouch()) document.querySelector(`[data-place-row="${position}"] h2 > .in-place`)?.dispatchEvent(new Event('write'));
+        if (!heading && !isTouch()) document.querySelector(`[data-place-row="${position}"] h2 > .in-place`)?.dispatchEvent(new Event('write'));
         if (index === -1 && app.rows.length > 1) showPlacement(position);
     }
 

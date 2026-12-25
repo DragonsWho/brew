@@ -4,7 +4,7 @@
     {#if item.image}
         <button class="picture" style:flex="1.5" style:margin="0" title="Fit it in its frame" onclick={() => send()}><img src={item.image} alt="" />Fit</button>
         <button title={t(HOW)} onclick={() => file.click()}>Replace</button>
-        <button style:flex="0 0 34px" title="Remove the picture" aria-label="Remove the picture" onclick={remove}>×</button>
+        <button style:flex="0 0 34px" title="Remove the picture" aria-label="Remove the picture" onclick={remove}><Icon name="x" /></button>
     {:else}
         <button title={t(HOW)} onclick={() => file.click()}>Add a picture</button>
     {/if}
@@ -14,6 +14,7 @@
 <input type="file" accept="image/*" hidden bind:this={file} onchange={() => { if (file.files?.[0]) send(file.files[0]); }} />
 
 <script lang="ts">
+    import Icon from './Icon.svelte';
     import { t } from '$lib/store/editor/words.svelte';
     import type { Choice, Row } from '$core/store/types';
     import { isTouch } from './phone.svelte';

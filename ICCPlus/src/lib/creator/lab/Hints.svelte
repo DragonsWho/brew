@@ -1,6 +1,6 @@
 <!-- What is broken in the rules: found by reading them, nothing is guessed. Goes along with every change. -->
 <p class="lead">Cards nobody can take, sections nobody can see, effects that point nowhere. What players may like is not judged.</p>
-{#if !parts[0][1].length}<p>✓ No broken rules.</p>{/if}
+{#if !parts[0][1].length}<p><Icon name="check" /> No broken rules.</p>{/if}
 {#if away.length || told}
     <h4>Pictures on other sites</h4>
     <p class="lead">{told || `${away.length} ${away.length === 1 ? 'picture is' : 'pictures are'} only linked. When the other site loses one, the game loses it too.`}</p>
@@ -13,7 +13,7 @@
         {#if list.length < 4}
             {#each list as problem, i (i)}<div class="hint" class:bad={title === BROKEN}><button onclick={() => go(problem.id)}><b>{problem.name}</b><small>{text}</small></button></div>{/each}
         {:else}
-            <details class:bad={title === BROKEN}><summary><b>{list[0].name} and {list.length - 1} more</b><small>{text}.{title === BROKEN ? ' If you have locked them on purpose, all is well.' : ''}</small></summary>
+            <details class:bad={title === BROKEN}><summary class="bare"><b>{list[0].name} and {list.length - 1} more</b><small>{text}.{title === BROKEN ? ' If you have locked them on purpose, all is well.' : ''}</small></summary>
                 {#each list as problem, i (i)}<button onclick={() => go(problem.id)}>{problem.name}</button>{/each}
             </details>
         {/if}
@@ -21,6 +21,7 @@
 {/each}
 
 <script lang="ts">
+    import Icon from './Icon.svelte';
     import { t } from '$lib/store/editor/words.svelte';
     import { app, choiceMap, rowMap } from '$core/store/state/app.svelte';
     import { checkGame, type Problem } from '$lib/store/editor/check-game';

@@ -5,7 +5,7 @@
         <label class="check"><input type="checkbox" checked={!!one} onchange={(e) => put(place, e.currentTarget.checked ? first(place) : undefined)} /> {t(label)}</label>
         {#if one}
             <button class="look" aria-label="{t(label)}: how it looks" onclick={() => open = open === place ? '' : place} style:background="{svgUrl(paintSvg(stripSvg({ ...one, size: 24 }), palette, lines))} center / 100% 24px no-repeat"></button>
-            <button class="small" aria-expanded={open === place} aria-label="Change: {t(label)}" onclick={() => open = open === place ? '' : place}>{open === place ? '▴' : '▾'}</button>
+            <button class="small" aria-expanded={open === place} aria-label="Change: {t(label)}" onclick={() => open = open === place ? '' : place}><Icon name={open === place ? 'less' : 'more'} /></button>
         {/if}
     </div>
     {#if one && open === place}
@@ -23,6 +23,7 @@
 {/each}
 
 <script lang="ts">
+    import Icon from './Icon.svelte';
     import { t } from '$lib/store/editor/words.svelte';
     import { app } from '$core/store/state/app.svelte';
     import { readPalette } from '$lib/store/editor/palette';

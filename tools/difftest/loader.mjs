@@ -155,7 +155,7 @@ try {
     assert.deepEqual(Object.keys(pictures.zip.files).filter((file) => /images\/Loading/.test(file)).sort(), ['images/Loading.webp', 'images/LoadingArt.webp']);
     await look('pictures', pictures);
     await open();
-    await panel.getByLabel('Title', { exact: true }).first().fill('Keeper of the light');
+    await panel.getByLabel('Name', { exact: true }).first().fill('Keeper of the light');
     if (shots) { await page.waitForTimeout(400); await page.screenshot({ path: path.join(shots, 'panel-tab.png') }); }
     await press('On the whole page', panel);
     await page.getByRole('button', { name: 'Close', exact: true }).waitFor();

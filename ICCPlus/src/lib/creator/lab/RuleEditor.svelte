@@ -14,7 +14,7 @@
     {:else if isText}
         <RuleText bind:this={textField} {data} />
         <footer>
-            <button onclick={() => isText = false}>← Simple</button>
+            <button onclick={() => isText = false}><Icon name="back" /> Simple</button>
             {@render written()}
             <button class="more" title="The classic form: every setting and every word of each requirement" onclick={classic}>Classic form</button>
         </footer>
@@ -60,7 +60,7 @@
                     </div>
                 {/if}
             </div>
-            <button aria-expanded={shell.isMenu} title="All sections and their cards: click them there, too" onclick={() => shell.isMenu = !shell.isMenu}>☰ List of cards</button>
+            <button aria-expanded={shell.isMenu} title="All sections and their cards: click them there, too" onclick={() => shell.isMenu = !shell.isMenu}><Icon name="list" /> List of cards</button>
             {#if app.pointTypes.length}<button onclick={() => addPoints(data, app.pointTypes[0].id)}>+ Points</button>{/if}
             <button onclick={() => addCount(data)} title="At least so many choices taken from a row or a group">+ How many taken</button>
             {#if sharedOnes.length}<select aria-label="Shared requirement" title="A requirement with a name, from Features" value="" onchange={(e) => { addShared(data, e.currentTarget.value); e.currentTarget.value = ''; }}><option value="" hidden>+ Shared</option>{#each sharedOnes as it (it.id)}<option value={it.id}>{it.name || it.id}</option>{/each}</select>{/if}
@@ -86,8 +86,8 @@
 {#snippet chip(req: Requireds, kind = req.required ? 'needs' : 'not')}
     <span class="chip {kind}" class:met={checkReq(req)} class:lifted={dragged === req} {@attach drop(req)}>
         <button class="name" title="Show it; drag it onto another: one of the two is enough" onpointerdown={(e) => lift(e, req)} onclick={() => { if (!wasDragged) showCard(idOf(req)); }}>{nameOf(req)}</button>
-        {#if kind === 'not' && data.requireds.includes(req) && !isMutual(data, idOf(req)) && isTakeable(data) && choiceMap.has(idOf(req))}<button title="Only this side: the other one can still be taken after this. Click to forbid both ways." onclick={() => { toggleChoice(data, 'not', idOf(req), false); toggleChoice(data, 'not', idOf(req)); }}>→</button>{/if}
-        <button aria-label={`Remove ${nameOf(req)}`} onclick={() => leave(req)}>×</button>
+        {#if kind === 'not' && data.requireds.includes(req) && !isMutual(data, idOf(req)) && isTakeable(data) && choiceMap.has(idOf(req))}<button title="Only this side: the other one can still be taken after this. Click to forbid both ways." onclick={() => { toggleChoice(data, 'not', idOf(req), false); toggleChoice(data, 'not', idOf(req)); }}><Icon name="right" /></button>{/if}
+        <button aria-label={`Remove ${nameOf(req)}`} onclick={() => leave(req)}><Icon name="x" /></button>
     </span>
 {/snippet}
 {#snippet group(req: Requireds)}
@@ -112,15 +112,15 @@
             <span title="Counts only while this is so">only if</span>
             {#each req.requireds as when (when)}
                 {#if kindOf(when) === 'needs'}
-                    <span class="chip any" class:met={checkReq(when)}><button class="name" onclick={() => showCard(idOf(when))}>{nameOf(when)}</button><button aria-label={`Remove ${nameOf(when)}`} onclick={() => req.requireds.splice(req.requireds.indexOf(when), 1)}>×</button></span>
-                {:else}<span class="chip any" class:met={checkReq(when)}>{@render sentence(when)}<button aria-label="Remove" onclick={() => req.requireds.splice(req.requireds.indexOf(when), 1)}>×</button></span>{/if}
+                    <span class="chip any" class:met={checkReq(when)}><button class="name" onclick={() => showCard(idOf(when))}>{nameOf(when)}</button><button aria-label={`Remove ${nameOf(when)}`} onclick={() => req.requireds.splice(req.requireds.indexOf(when), 1)}><Icon name="x" /></button></span>
+                {:else}<span class="chip any" class:met={checkReq(when)}>{@render sentence(when)}<button aria-label="Remove" onclick={() => req.requireds.splice(req.requireds.indexOf(when), 1)}><Icon name="x" /></button></span>{/if}
             {/each}
             {@render more({ when: req }, 'Only if', req.requireds.length)}
         </span>
     {:else}<button class="another" title="This counts only while another choice is taken" onclick={() => slot = { when: req }}>only if…</button>{/if}
 {/snippet}
 {#snippet sentence(req: Requireds)}<button class="sentence" title="Change it as text" onclick={() => isText = true}>{spell(req)}</button>{/snippet}
-{#snippet cross(req: Requireds)}<button class="drop" aria-label="Remove" onclick={() => leave(req)}>×</button>{/snippet}
+{#snippet cross(req: Requireds)}<button class="drop" aria-label="Remove" onclick={() => leave(req)}><Icon name="x" /></button>{/snippet}
 {#snippet written()}
     {#if !isScore(data) && !isRow(data) && !isShared(data) && data.requireds.length}
         <label title="The player reads the requirements on the card"><input type="checkbox" checked={data.requireds.some((req) => req.showRequired)} onchange={(e) => { for (const req of data.requireds) req.showRequired = e.currentTarget.checked; }} /> Written on the card</label>
@@ -135,6 +135,7 @@
 {/snippet}
 
 <script lang="ts">
+    import Icon from './Icon.svelte';
     import { t } from '$lib/store/editor/words.svelte';
     import type { Attachment } from 'svelte/attachments';
     import { app, choiceMap, variableMap } from '$core/store/state/app.svelte';
@@ -356,7 +357,7 @@
     .line { display:flex; flex-wrap:wrap; align-items:center; gap:6px; padding:4px 6px; border-radius:9px; min-height:40px; }
     .line.active { background:#85889430; }
     .label { min-width:66px; font-weight:600; }
-    .label.met::before, .met > .label::before { content:'✓ '; color:#1f8a4c; }
+    .label.met::before, .met > .label::before { content:''; display:inline-block; width:.95em; height:.8em; margin-right:.3em; background:currentColor; clip-path:polygon(0 52%, 14% 38%, 38% 62%, 86% 6%, 100% 20%, 38% 92%); color:#1f8a4c; }
     .label select { font-weight:600; field-sizing:content; }
     .chips { opacity:.75; border:1px dashed currentColor; }
     .another { opacity:0; transition:opacity .15s; }
@@ -372,7 +373,7 @@
     .ghost .name { padding:4px 11px !important; }
     .chip { display:inline-flex; align-items:center; border-radius:15px; color:#fff; max-width:260px; }
     .chip button { padding:4px 9px; border-radius:15px; }
-    .chip.met .name::before { content:'✓ '; }
+    .chip.met .name::before { content:''; display:inline-block; width:.95em; height:.8em; margin-right:.3em; background:currentColor; clip-path:polygon(0 52%, 14% 38%, 38% 62%, 86% 6%, 100% 20%, 38% 92%); }
     .chip .name { touch-action:none; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; padding-right:2px; }
     .needs { background:#1f8a4c; }
     .any { background:#2f6fd0; }

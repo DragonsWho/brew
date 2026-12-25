@@ -8,14 +8,36 @@
         <label class="main" class:second={!isEmpty}>Open a file…<input type="file" accept=".json, .zip" onchange={async (e) => { const { files } = e.currentTarget; if (files?.length) await open(() => loadFromDisk(files)); (e.target as HTMLInputElement).value = ''; }} /></label>
         {#if error}<p class="error" role="alert">{error}{#if anyway} <button class="link" onclick={() => { const go = anyway!; anyway = undefined; error = ''; void go(); }}>Open the other game anyway</button>{/if}</p>{/if}
 
-        <h4>Drafts</h4>
         {#if !isEmpty}
+            <h4>This game</h4>
+            <GameName hasNote={!compatSource.value} />
             <div class="now">
-                <span>{drafts.isBusy ? 'Keeping…' : isKept ? `Kept ${ago(drafts.saved, now)}` : gameId() === DEMO ? 'The demo is not kept by itself' : 'Not kept yet'}</span>
+                <span>{drafts.isBusy ? 'Keeping…' : isPassing ? 'An earlier state, opened as a copy. It is kept once you change it' : isKept ? `Kept ${ago(drafts.saved, now)}` : gameId() === DEMO ? 'The demo is not kept by itself' : 'Not kept yet'}</span>
                 <button class="small" disabled={drafts.isBusy} onclick={() => { error = ''; void keepDraft(true); }}>Keep now</button>
             </div>
             {#if drafts.failed}<p class="error" role="alert">There is no room for this game in the browser. Save the project file.</p>{/if}
+            {#if !compatSource.value}
+                {#if isAside}
+                    <form class="aside" onsubmit={(e) => { e.preventDefault(); void copy(); }}>
+                        <input {@attach (el) => el.focus()} aria-label="What is this copy?" placeholder="What is this copy? “Before the new ending”" maxlength="80" bind:value={aside} onkeydown={(e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); isAside = false; } }} />
+                        <button class="small go">Save</button><button type="button" class="x" aria-label="Cancel" onclick={() => isAside = false}><Icon name="x" /></button>
+                    </form>
+                    <p>The copy goes to the list below as a game of its own. You go on in this one.</p>
+                {:else}<button class="wide" onclick={() => { aside = ''; isAside = true; }}><Icon name="copy" /> Save a separate copy…</button>{/if}
+            {/if}
+            {#if earlier.length}
+                <details class="versions">
+                    <summary>Versions of this game</summary>
+                    <ul>
+                        {#each earlier as { time, what, isVisit, isMine, open: go } (time)}
+                            <li class:mine={isMine}><span><b>{when(time)}</b><small>{[isMine && 'Saved by you', isVisit && 'Before this visit', what].filter(Boolean).join(' · ')}</small></span><button class="small" title={compatSource.value ? undefined : 'Opens as a copy'} disabled={isOpening} onclick={() => open(go, true)}>Open</button></li>
+                        {/each}
+                    </ul>
+                </details>
+            {/if}
         {/if}
+
+        <h4>All games</h4>
         {#if hasAccounts}
             {#if account.isOn}
                 <div class="now"><span>{account.step || (compatSource.value ? 'This game keeps its own engine and stays in this browser' : account.time ? `In your account ${ago(account.time, now)}` : `Connected to ${account.name}`)}</span><button class="link" onclick={disconnect}>Disconnect</button></div>
@@ -27,34 +49,25 @@
             {#if account.isBehind && !isEmpty}
                 <div class="error" role="alert">
                     Your account has a newer state of this game, from another device.
-                    <div class="two"><button class="small" onclick={() => open(() => openFromAccount(gameId()))}>Open the newer one</button><button class="small" onclick={keepAsCopy}>Keep mine as a copy</button></div>
+                    <div class="two"><button class="small" onclick={() => open(() => openFromAccount(gameId()), true)}>Open the newer one</button><button class="small" onclick={keepAsCopy}>Keep mine as a copy</button></div>
                 </div>
             {/if}
         {/if}
-        <ul>
-            {#each shown as draft (draft.id)}
+        {#if shown.length > MANY}<input class="search" type="search" placeholder="Find a game…" aria-label="Find a game" bind:value={query} />{/if}
+        <ul class="games">
+            {#each listed as draft (draft.id)}
                 {@const there = account.list.find(({ id }) => id === draft.id)}
                 {@const isHere = draft.id === gameId() && !isEmpty}
+                {@const game = isHere ? { ...draft, ...openGameLook() } : draft}
                 <li class:here={isHere}>
-                    <i class="look" style:background={draft.colors[0]} style:color={draft.colors[2]}><i style:background={draft.colors[1]}>Aa</i></i>
-                    <span><b>{draft.name}</b><small>{#if there}<svg class="cloud" viewBox="0 0 24 24" role="img" aria-label="in your account"><path d="M7 18h10a4 4 0 0 0 .6-8A6 6 0 0 0 6 9.2 4.5 4.5 0 0 0 7 18z"/></svg> {/if}{isHere ? 'open now' : ago(draft.time, now)} · {draft.cards} {draft.cards === 1 ? 'card' : 'cards'} · {mega(draft.bytes)}</small></span>
-                    {#if !isHere}
-                        <button class="small" onclick={() => open(() => openGame(draft.id))}>Open</button>
-                        <button class="x" class:sure={sure === draft.id} aria-label="Delete {draft.name}" title="Delete" onblur={() => sure = ''} onclick={() => { if (sure !== draft.id) sure = draft.id; else { sure = ''; void removeDraft(draft.id); if (there) void removeFromAccount(draft.id); } }}>{#if sure === draft.id}{there ? 'Delete everywhere?' : 'Delete?'}{:else}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>{/if}</button>
-                    {/if}
+                    <button class="game" aria-label="Open {fullName(game)}" aria-current={isHere} disabled={isOpening} onclick={() => { if (!isHere) void open(() => openGame(draft.id), true); }}>
+                        <GameLook {game} />
+                        <span><b>{game.name}</b>{#if game.note}<em>{game.note}</em>{/if}<small>{#if there}<svg class="cloud" viewBox="0 0 24 24" role="img" aria-label="in your account"><path d="M7 18h10a4 4 0 0 0 .6-8A6 6 0 0 0 6 9.2 4.5 4.5 0 0 0 7 18z"/></svg> {/if}{isHere ? 'open now' : ago(draft.time, now)} · {draft.cards} {draft.cards === 1 ? 'card' : 'cards'} · {mega(draft.bytes)}</small></span>
+                    </button>
+                    <button class="x" class:sure={sure === draft.id} aria-label="Delete {fullName(game)}" title="Delete" onblur={() => sure = ''} onclick={() => { if (sure !== draft.id) sure = draft.id; else { sure = ''; void remove(draft.id, !!there); } }}>{#if sure === draft.id}{there ? 'Delete everywhere?' : 'Delete?'}{:else}<Icon name="x" />{/if}</button>
                 </li>
-            {/each}
+            {:else}{#if query.trim()}<li><p>Nothing with “{query.trim()}”.</p></li>{/if}{/each}
         </ul>
-        {#if earlier.length}
-            <details class="versions">
-                <summary>Versions of this game</summary>
-                <ul>
-                    {#each earlier as { time, what, isVisit, isMine, open: go } (time)}
-                        <li class:mine={isMine}><span><b>{when(time)}</b><small>{[isMine && 'Saved by you', isVisit && 'Before this visit', what].filter(Boolean).join(' · ')}</small></span><button class="small" title={compatSource.value ? undefined : 'Opens as a copy'} onclick={() => open(go)}>Open</button></li>
-                    {/each}
-                </ul>
-            </details>
-        {/if}
         <p>{shown.length || !isEmpty ? `Kept by themselves while you work.${account.isOn ? '' : ' Clearing the data of the browser deletes them.'}` : 'Nothing yet. What you make is kept here by itself.'}</p>
 
         {#if !isEmpty}
@@ -101,19 +114,22 @@
     import { compatSource } from '$lib/compat/session.svelte';
     import { checkGame, type Problem } from '$lib/store/editor/check-game';
     import { exportWithViewer, exportZip, saveToDisk } from '$lib/store/editor/download';
-    import { ago, DEMO, drafts, gameId, keepDraft, keepOpenGame, newVisit, removeDraft } from '$lib/store/editor/drafts.svelte';
+    import { ago, closeGame, DEMO, drafts, fullName, gameId, keepDraft, keepOpenGame, lookOnly, newVisit, noteGame, openGameLook, putAside, removeDraft } from '$lib/store/editor/drafts.svelte';
     import { openVersion, versionsOf, type Version } from '$lib/store/editor/versions';
-    import { account, allGames, connect, disconnect, hasAccounts, openGame, keepAsCopy, openFromAccount, removeFromAccount } from '$lib/store/editor/account.svelte';
+    import { account, allGames, connect, disconnect, hasAccounts, openGame, keepAsCopy, openFromAccount, removeFromAccount, sendAll } from '$lib/store/editor/account.svelte';
     import { loadFromDisk } from '$lib/store/editor/import-export';
     import { publishedAs, publishing, publishOnCafe } from '$lib/store/editor/publish.svelte';
     import { pictureBytes } from '$lib/store/editor/lighten';
     import AppSaveLoad from '../AppSaveLoad.svelte';
+    import GameLook from './GameLook.svelte';
+    import GameName from './GameName.svelte';
+    import Icon from './Icon.svelte';
     import LoaderPanel from './LoaderPanel.svelte';
     import OpenFromCafe from './OpenFromCafe.svelte';
     import { showCard } from './rule.svelte';
     import SideDrawer from './SideDrawer.svelte';
 
-    let { onclose }: { /** `isOpened`: with another game. */ onclose: (isOpened: boolean) => void } = $props();
+    let { onclose, onopen }: { /** `isOpened`: with another game. */ onclose: (isOpened: boolean) => void; /** Another game is on the page, the panel stays. */ onopen: () => void } = $props();
     const was = untrack(() => app.rows);
     const close = () => onclose(app.rows !== was);
     let dialog = $state<'' | 'page' | 'slots'>('');
@@ -132,20 +148,49 @@
     const isKept = $derived(drafts.saved > 0 && drafts.list.some(({ id }) => id === gameId()));
     const isBad = $derived(problems.some(({ kind }) => kind === 'never' || kind === 'gone'));
     const shown = $derived(allGames());
+    const MANY = 8;
+    let query = $state('');
+    const listed = $derived(shown.length > MANY && query.trim() ? shown.filter((game) => fullName(game).toLowerCase().includes(query.trim().toLowerCase())) : shown);
+    /** An earlier state is open: its list is that of the game it is from. */
+    const isPassing = $derived(!isEmpty && drafts.passing?.id === gameId());
+    const listOf = $derived(isEmpty ? '' : isPassing ? drafts.passing!.from : gameId());
+    let isAside = $state(false), aside = $state(''), isOpening = $state(false);
+    async function copy() {
+        error = '';
+        isAside = false;
+        try {
+            await putAside(aside);
+            void sendAll();
+        } catch (e) { console.error(e); error = t('There is no room for this game in the browser. Save the project file.'); }
+    }
+    /** The open one, too: then nothing is open. */
+    async function remove(id: string, isThere: boolean) {
+        if (id === gameId() && !isEmpty) {
+            await closeGame();
+            look();
+        }
+        await removeDraft(id);
+        if (isThere) await removeFromAccount(id);
+    }
     let versions = $state.raw<Version[]>([]);
     $effect(() => {
         void drafts.isBusy;
-        const id = isEmpty ? '' : gameId();
+        const id = listOf;
         if (id) void versionsOf(id).then((list) => { versions = list; }, () => {});
         else versions = [];
     });
     // Those of the browser, and what only the account has: from another device, or cleared here. The newest is the game as it is.
     const earlier = $derived.by(() => {
         if (isEmpty) return [];
-        const id = gameId(), older = account.list.find((draft) => draft.id === id)?.older ?? [];
-        return [...versions.slice(1).map((version) => ({ time: version.time, what: version.what, isVisit: version.isVisit, isMine: version.isMine, open: async () => { newVisit(); await openVersion(id, version); if (!compatSource.value) account.isBehind = false; return true; } })),
-            ...older.filter(({ time }) => !versions.some((version) => Math.abs(version.time - time) < 90000)).map(({ rev, time, what, mine }) => ({ time, what: what ?? '', isVisit: false, isMine: mine, open: () => openFromAccount(id, rev, true) }))].sort((a, b) => b.time - a.time);
+        const id = listOf, older = account.list.find((draft) => draft.id === id)?.older ?? [];
+        return [...versions.slice(isPassing ? 0 : 1).map((version) => ({ time: version.time, what: version.what, isVisit: version.isVisit, isMine: version.isMine, open: async () => { newVisit(); await openVersion(id, version); if (!compatSource.value) { account.isBehind = false; asOf(version.time, id); } return true; } })),
+            ...older.filter(({ time }) => !versions.some((version) => Math.abs(version.time - time) < 90000)).map(({ rev, time, what, mine }) => ({ time, what: what ?? '', isVisit: false, isMine: mine, open: async () => { await openFromAccount(id, rev, true); asOf(time, id); return true; } }))].sort((a, b) => b.time - a.time);
     });
+    /** The copy says what it is, or two games of one name would stand in the list. */
+    function asOf(time: number, from: string) {
+        noteGame(t('as of {}', new Date(time).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })));
+        lookOnly(from);
+    }
     function when(time: number) {
         const date = new Date(time), clock = date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
         return date.toDateString() === new Date(now).toDateString() ? clock : `${date.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}, ${clock}`;
@@ -169,15 +214,25 @@
     const mega = (n: number) => n < 1e5 ? `${Math.max(1, Math.round(n / 1000))} KB` : `${(n / 1e6).toFixed(n < 1e7 ? 1 : 0)} MB`;
 
     /** The open game is kept first. */
-    async function open(load: () => Promise<boolean>) {
+    async function open(load: () => Promise<boolean>, isStaying = false) {
         error = '';
         const go = async () => {
-            try { if (await load()) return close(); } catch (e) { error = (e as Error).message; }
+            try {
+                if (await load()) {
+                    if (!isStaying) return close();
+                    isAside = false;
+                    onopen();
+                    scrollTo(0, 0);
+                }
+            } catch (e) { error = (e as Error).message; }
             look();
         };
-        if (await keepOpenGame()) return go();
-        error = t('The game that is open could not be kept: save its file first.');
-        anyway = go;
+        isOpening = true;
+        try {
+            if (await keepOpenGame()) return await go();
+            error = t('The game that is open could not be kept: save its file first.');
+            anyway = go;
+        } finally { isOpening = false; }
     }
     const onCafe = async () => { published = await publishOnCafe(isLight && !compatSource.value) ?? published; };
     async function publish() {
@@ -207,12 +262,23 @@
     ul { margin:6px 0 0; padding:0; list-style:none; }
     li { padding:8px 0; border-top:1px solid #8883; }
     li b { display:block; overflow:hidden; font-weight:600; text-overflow:ellipsis; white-space:nowrap; }
-    .look { display:grid; place-items:center; width:46px; height:36px; border-radius:7px; box-shadow:inset 0 0 0 1px #8886; font:600 12px system-ui; }
-    .look i { display:grid; place-items:center; width:30px; height:22px; border-radius:4px; font-style:normal; }
+    .games { margin:6px -8px 0; }
+    .games li { gap:2px; padding:2px 0; border:0; border-radius:9px; }
+    .games li:hover { background:#85889426; }
+    .games .here { background:#85889440; }
+    .game { flex:1; min-width:0; display:flex; align-items:center; gap:11px; padding:6px 8px; border-radius:9px; background:transparent; text-align:left; }
+    .game:disabled { opacity:1; }
+    .game[aria-current=true] { cursor:default; }
+    em { display:block; overflow:hidden; font-style:normal; font-size:13px; text-overflow:ellipsis; white-space:nowrap; }
+    .aside { display:flex; align-items:center; gap:6px; margin-top:8px; }
+    .aside input, .search { flex:1; min-width:0; box-sizing:border-box; height:36px; padding:0 10px; border:0; border-radius:8px; background:var(--input); color:inherit; font:inherit; }
+    .search { width:100%; }
+    .go { background:var(--action); color:#fff !important; }
     .small { height:32px; padding:0 13px; border-radius:7px; background:#85889430; }
     .x { display:grid; place-items:center; min-width:30px; height:32px; padding:0 6px; border-radius:7px; background:transparent; font-size:13px; opacity:.7; }
     .x:hover, .x:focus-visible { background:#85889438; opacity:1; }
     .sure { background:#a3263a !important; color:#fff; opacity:1; }
+    @media (max-width:650px) { .aside input, .search { height:42px; font-size:16px; } }
     a { color:inherit; }
     svg { width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; }
     .error { padding:8px 11px; border-radius:8px; background:#a3263a28; opacity:1; }
@@ -229,6 +295,7 @@
     .cloud { width:14px; height:14px; margin:0 2px -2px 0; }
     .two { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
     .more { margin-top:22px; }
+    .versions { margin-top:12px; }
     .versions ul { max-height:330px; overflow:auto; }
     .versions small { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     .versions .mine { padding-left:10px; box-shadow:inset 3px 0 var(--action); }

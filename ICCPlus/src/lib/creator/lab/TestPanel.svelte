@@ -8,7 +8,7 @@
         <div class="now">
             <span>{count ? `${count} taken` : 'Nothing is taken'}</span>
             {#if count}<button disabled={play.isBusy} onclick={clearPlay}>Clear</button>{:else if play.last}<button disabled={play.isBusy} onclick={bringBack}>Bring back</button>{/if}
-            <button class="main" onclick={onpreview}>▶ {count ? 'Play from here' : 'Play'}</button>
+            <button class="main" onclick={onpreview}><Icon name="play" size={15} /> {count ? 'Play from here' : 'Play'}</button>
         </div>
 
         <h4>Saved builds</h4>
@@ -17,7 +17,7 @@
             <div class="build" class:here={isPlayed(build)}>
                 <input aria-label="Name of the test build" value={build.name} onchange={(e) => { const name = e.currentTarget.value.trim(); if (name) build.name = name; else e.currentTarget.value = build.name; }} />
                 <button disabled={play.isBusy} onclick={() => load(build)}>Load</button>
-                <button class="x" aria-label="Delete {build.name}" title="Delete" onclick={() => dropBuild(build.id)}>×</button>
+                <button class="x" aria-label="Delete {build.name}" title="Delete" onclick={() => dropBuild(build.id)}><Icon name="x" /></button>
             </div>
         {/each}
         <div class="two">
@@ -52,6 +52,7 @@
     export const view = $state({ tab: 'check' });
 </script>
 <script lang="ts">
+    import Icon from './Icon.svelte';
     import { many, t } from '$lib/store/editor/words.svelte';
     import { app } from '$core/store/state/app.svelte';
     import { rowName } from '$lib/store/editor/labels';

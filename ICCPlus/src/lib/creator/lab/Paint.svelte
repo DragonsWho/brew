@@ -9,13 +9,13 @@
 <aside bind:this={node} class="paint" class:left={panelSide() === 'left'} class:top={panelSide() === 'top'} style:--width="{WIDTH}px" aria-label="Paint">
     <header>
         {#if part}
-            <button aria-label="Back to the palette" title="Look of the game" onclick={() => at = undefined}>←</button>
+            <button aria-label="Back to the palette" title="Look of the game" onclick={() => at = undefined}><Icon name="back" /></button>
             <b>{t(NAME[part])}</b>
         {:else if room !== 'palette'}
-            <button aria-label="Back to the palette" title="Look of the game" onclick={() => room = 'palette'}>←</button>
+            <button aria-label="Back to the palette" title="Look of the game" onclick={() => room = 'palette'}><Icon name="back" /></button>
             <b>{room === 'looks' ? 'Ready looks' : room === 'agent' ? 'Ask your AI' : room === 'frames' ? 'Frames and effects' : 'Every detail'}</b>
         {:else}
-            <button aria-label="Back to the menu" onclick={() => { paint.on = false; shell.isMenu = true; }}>←</button>
+            <button aria-label="Back to the menu" onclick={() => { paint.on = false; shell.isMenu = true; }}><Icon name="back" /></button>
             <b>Look of the game</b>
         {/if}
         <button class="undo" class:twice={bar.tools.includes('undo')} disabled={!history.canUndo} title="Undo (Ctrl+Z)" aria-label="Undo" onclick={undo}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6L4 11L9 16M4 11H14a6 6 0 0 1 0 12" transform="translate(0 -3)"/></svg></button>
@@ -52,7 +52,7 @@
                         <span class="color">
                             <button class="chip" class:unset={!isOn} style:background={hex} aria-label={t(c.label)} aria-expanded={picking === c.field} onclick={() => picking = picking === c.field ? '' : c.field}></button>
                             <output class="code">{isOn ? hex : 'none'}</output>
-                            {#if c.on && isOn}<button aria-label="None: {t(c.label)}" title="None" onclick={() => set({ [c.on!]: false })}>×</button>{/if}
+                            {#if c.on && isOn}<button aria-label="None: {t(c.label)}" title="None" onclick={() => set({ [c.on!]: false })}><Icon name="x" /></button>{/if}
                         </span>
                         <span class="swatches">{#each swatches as color (color)}<button style="background:{color}" aria-label={color} title={color} aria-pressed={isOn && hex.toLowerCase() === color} onclick={() => setColor(c, color)}></button>{/each}</span>
                         {#if picking === c.field}<div class="wide-line"><ColorPick value={hex} label={t(c.label)} {hues} against={c.behind ? [hexOf(c.behind)[0]] : part === 'card' && c.label === 'Fill' ? [lookValue(look, 'title'), lookValue(look, 'text')].map((x) => hexOf(x)[0]) : undefined} onpick={(color) => setColor(c, color + (isOn ? alpha : ''))} /></div>
@@ -72,7 +72,7 @@
                     {:else if c.kind === 'fit'}
                         <span class="color">
                             <button class="wide" onclick={() => { set({ [c.field]: value ?? '' }); picture = c.field; }}>{value ? 'Change' : 'Choose'}</button>
-                            {#if value}<button aria-label="No picture" title="None" onclick={() => set({ [c.field]: '' })}>×</button>{/if}
+                            {#if value}<button aria-label="No picture" title="None" onclick={() => set({ [c.field]: '' })}><Icon name="x" /></button>{/if}
                         </span>
                     {:else}
                         {@const shown = c.show ? c.show(value) : Number(value)}
@@ -128,6 +128,7 @@
 {/if}
 
 <script lang="ts">
+    import Icon from './Icon.svelte';
     import { t } from '$lib/store/editor/words.svelte';
     import { tick } from 'svelte';
     import ImageUpload from '$core/store/ImageUpload.svelte';

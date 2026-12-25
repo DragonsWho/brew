@@ -1,4 +1,5 @@
 <script lang="ts">
+    import Icon from './Icon.svelte';
     import { t } from '$lib/store/editor/words.svelte';
     import { onMount } from 'svelte';
     import { app } from '$core/store/state/app.svelte';
@@ -289,7 +290,7 @@
 <div class="hint">
     <span>{active && unchanged(active) ? 'Already here' : active ? (placeRow || active.onto ? active.label : `Row ${active.row + 1} · ${active.label}`) :
         slots.length || placeRow ? instruction : available ? 'Scroll to the cards' : 'Open a row first'}</span>
-    <button aria-label="Cancel placement" onclick={close}><kbd>Esc</kbd> ×</button>
+    <button aria-label="Cancel placement" onclick={close}><kbd>Esc</kbd> <Icon name="x" /></button>
 </div>
 
 <style>

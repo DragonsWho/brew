@@ -19,7 +19,7 @@
             </form>
             {#if isAsking}
                 <ol>
-                    <li>Open <a href="https://fonts.google.com/" target="_blank" rel="noreferrer">Google Fonts ↗</a>: free fonts, also for games you sell.</li>
+                    <li>Open <a href="https://fonts.google.com/" target="_blank" rel="noreferrer">Google Fonts <Icon name="out" size={15} /></a>: free fonts, also for games you sell.</li>
                     <li>Find one you like. To see your own language, choose it there under Language.</li>
                     <li>Click it, copy the address of that page and paste it here. Its name works too: <i>Playfair Display</i>.</li>
                 </ol>
@@ -31,6 +31,7 @@
 {/each}
 
 <script lang="ts">
+    import Icon from './Icon.svelte';
     import { t } from '$lib/store/editor/words.svelte';
     import { app } from '$core/store/state/app.svelte';
     import { FONTS, fontNameIn, useFonts } from '$lib/store/editor/fonts';

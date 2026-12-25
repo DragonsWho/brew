@@ -16,7 +16,7 @@
                         <button class="add" class:is={choice.requireds.length} onclick={() => ask(choice)}>{choice.requireds.map(reqSentence).join(', ') || '+ Requirement'}</button>
                         <h4>Groups</h4>
                         <div class="chips">
-                            {#each choice.groups ?? [] as id, i (id + i)}<span class="chip">{app.groups.find((group) => group.id === id)?.name || id}<button disabled={isTaken} aria-label="Leave the group" onclick={() => leaveGroup(choice, 'groups', i)}>×</button></span>{/each}
+                            {#each choice.groups ?? [] as id, i (id + i)}<span class="chip">{app.groups.find((group) => group.id === id)?.name || id}<button disabled={isTaken} aria-label="Leave the group" onclick={() => leaveGroup(choice, 'groups', i)}><Icon name="x" /></button></span>{/each}
                             <select aria-label="Add to a group" disabled={isTaken} value="" onchange={(e) => { joinGroup(choice, 'groups', e.currentTarget.value); e.currentTarget.value = ''; }}>
                                 <option value="" hidden>+ Group</option>
                                 {#each app.groups.filter(({ id }) => !choice.groups?.includes(id)) as group (group.id)}<option value={group.id}>{group.name || group.id}</option>{/each}
@@ -89,6 +89,7 @@
 {/snippet}
 
 <script lang="ts">
+    import Icon from './Icon.svelte';
     import { tick } from 'svelte';
     import { isPicture } from '$lib/store/editor/free';
     import { cardOn, letLoose } from './loose.svelte';

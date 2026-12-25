@@ -49,7 +49,7 @@
 {/snippet}
 {#snippet word(it: Word)}
     <input aria-label="Write in a text" value={it.id} onchange={(e) => { renameWord(it, e.currentTarget.value); e.currentTarget.value = it.id; count(); }} />
-    <span class="arrow">→</span>
+    <span class="arrow"><Icon name="right" /></span>
     <input aria-label="The player reads" placeholder="empty at first" bind:value={it.replaceText} />
     {@render gone(it, it.id, uses.get(it.id) ?? 0, () => removeWord(it))}
     <small>{uses.get(it.id) ? `in ${uses.get(it.id)} ${uses.get(it.id) === 1 ? 'text' : 'texts'}` : `not used yet: write ${it.id} in a title or a text`}</small>
@@ -88,6 +88,7 @@
 {:else if old}<AppCategories open={true} onclose={() => old = ''} type={old} />{/if}
 
 <script lang="ts">
+    import Icon from './Icon.svelte';
     import { t } from '$lib/store/editor/words.svelte';
     import { tick, untrack } from 'svelte';
     import { app, choiceMap, variableMap } from '$core/store/state/app.svelte';

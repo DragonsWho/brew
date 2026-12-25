@@ -59,7 +59,7 @@ for (const game of real) {
 { // one of their own, closed without a word
   const page = await start();
   await page.getByRole('button', { name: /New project/ }).click();
-  await page.getByRole('button', { name: 'Grimoire', exact: true }).click();
+  await page.getByRole('button', { name: 'Blank', exact: true }).click();
   await page.locator('[aria-label="Heading title"][contenteditable=true]').waitFor();
   await page.keyboard.type('The old lighthouse');
   await page.keyboard.press('Escape');
@@ -89,7 +89,7 @@ await page.close();
 for (const { name, id, project: was } of kept) {
   page = await start();
   const save = await saveWindow(page), at = kept.length - 1 - kept.findIndex((one) => one.id === id); // the last one kept is the first of the list
-  await save.locator('li').nth(at).getByRole('button', { name: 'Open', exact: true }).click();
+  await save.locator('.games .game').nth(at).click();
   await page.waitForFunction((id) => window.debugApp?.editorGameId === id, id).catch(() => problems.push(`${name}: another game is open`));
   await page.locator('.studio-main').first().waitFor();
   const diffs = leaves(was, await project(page)).filter((one) => !/: undefined -> /.test(one)); // a game that is opened gets its missing defaults

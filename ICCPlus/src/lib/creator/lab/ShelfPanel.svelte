@@ -7,7 +7,7 @@
             {#if isPlain(data[textKey])}<label>Text <textarea rows="3" value={plainText(data[textKey] ?? '')} oninput={(e) => data[textKey] = plain(e.currentTarget.value)}></textarea></label>
             {:else}<small>Its text is formatted: put the card into the game to change it.</small>{/if}
             <div class="line picture-line">
-                {#if data.image}<img src={data.image} alt="" /><button onclick={() => file.click()}>Replace</button><button style:flex="0 0 34px" aria-label="Remove the picture" title="Remove the picture" onclick={() => data.image = ''}>×</button>
+                {#if data.image}<img src={data.image} alt="" /><button onclick={() => file.click()}>Replace</button><button style:flex="0 0 34px" aria-label="Remove the picture" title="Remove the picture" onclick={() => data.image = ''}><Icon name="x" /></button>
                 {:else}<button onclick={() => file.click()}>Add a picture</button>{/if}
             </div>
             <input type="file" accept="image/*" hidden bind:this={file} onchange={picture} />
@@ -19,7 +19,7 @@
             {#each prices as score, i (score.idx)}
                 <div class="line"><span>{score.beforeText}</span>
                     {#if isSimple(score)}<input class="number" type="number" min="0" aria-label="Amount" value={Math.abs(score.value)} oninput={(e) => { const n = Math.abs(e.currentTarget.valueAsNumber); if (!Number.isNaN(n)) score.value = score.value < 0 ? -n : n; }} />{:else}…{/if}
-                    <span>{score.afterText}</span>{#if it.kind === 'card'}<button class="drop" aria-label="Remove" title="Remove" onclick={() => prices.splice(i, 1)}>×</button>{/if}</div>
+                    <span>{score.afterText}</span>{#if it.kind === 'card'}<button class="drop" aria-label="Remove" title="Remove" onclick={() => prices.splice(i, 1)}><Icon name="x" /></button>{/if}</div>
             {/each}
             {#if it.kind === 'card' && free}<button class="all" onclick={() => addPrice(data, free, 5)}>+ Price</button>{/if}
         </section>
@@ -28,13 +28,14 @@
         {@const list = (it.kind === 'rules' ? data : data.requireds ?? []) as Requireds[]}
         <section>
             <h4>Needs</h4>
-            {#each list as req (req)}<div class="line"><span class="rule">{reqSentence(req)}</span><button class="drop" aria-label="Remove" title="Remove" onclick={() => list.splice(list.indexOf(req), 1)}>×</button></div>{/each}
+            {#each list as req (req)}<div class="line"><span class="rule">{reqSentence(req)}</span><button class="drop" aria-label="Remove" title="Remove" onclick={() => list.splice(list.indexOf(req), 1)}><Icon name="x" /></button></div>{/each}
             {#if !isForeign(it)}<button class="all" onclick={rules}>{list.length ? 'Change' : '+ Requirement'}</button>{/if}
         </section>
     {/if}
 </SidePanel>
 
 <script lang="ts">
+    import Icon from './Icon.svelte';
     import { app } from '$core/store/state/app.svelte';
     import { plainText } from '$core/store/text/html';
     import type { Requireds, Score } from '$core/store/types';

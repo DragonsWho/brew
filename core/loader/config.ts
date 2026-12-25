@@ -53,7 +53,8 @@ export function loaderOf(given: ViewerConfig, title: string, fit?: (loader: Load
     const config = { ...STOCK_RING, ...given }; // a file made by hand may have only some of them
     const isStock = !config.loadingStyle && Object.entries(STOCK_RING).every(([key, value]) => config[key as keyof typeof STOCK_RING] === value);
     const loader = isStock || config.loadingStyle ? styleOf(config) : undefined;
-    const words = config.loadingWords ?? (loader && config.loadingText === STOCK_RING.loadingText ? loader.words : 'own');
+    // A game its author has given a name shows it, also over a drawing that says nothing by itself.
+    const words = config.loadingWords ?? (loader && config.loadingText === STOCK_RING.loadingText ? loader.words === 'none' && hasOwnTitle(config.title) ? 'title' : loader.words : 'own');
     const chosen = Object.fromEntries(ROLES.map((role) => [role, config[FIELD[role]]])) as LoaderColors;
     // Without a word about it the colors are the author's own if they are not those of the style.
     const of = loader && (config.loadingColors ?? (isStock || ROLES.every((role) => chosen[role] === loader.colors[role]) ? 'game' : 'own'));

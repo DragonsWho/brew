@@ -54,13 +54,13 @@
         <textarea rows="7" spellcheck="false" aria-label="CSS" placeholder={PLACEHOLDER} value={config.loadingCss ?? ''} oninput={(e) => later('loadingCss', e.currentTarget.value)}></textarea>
         <p>It counts over every style. Colors: <code>--circle --track --color --shadow --bg --bg2</code>, what is loaded: <code>--part</code>.</p>
         {#if now.loader?.art && !isOwn}<button class="wide" onclick={asCode}>Change this drawing as code</button>{/if}
-        <button class="wide" onclick={copyTask}>{isCopied ? '✓ Copied' : 'Copy a task for your AI'}</button>
+        <button class="wide" onclick={copyTask}>{#if isCopied}<Icon name="check" /> Copied{:else}Copy a task for your AI{/if}</button>
         <p>It explains the rules; add what you want to see and paste the answer here.</p>
     </details>
 
     <h4>Tab of the browser</h4>
-    <label class="name">Title<input value={hasOwnTitle(config.title) ? config.title : ''} placeholder={tabTitle()} oninput={(e) => config.title = e.currentTarget.value.trim() ? e.currentTarget.value : STOCK_TITLE} /></label>
-    <p>Search engines show it, too. Left empty, it is the first heading of the game.</p>
+    <GameName />
+    <p>The name of the game; search engines show it, too. Left empty, it is the first heading of the game.</p>
     <Fields of={config} fields={ICON} flat />
 
     <details>
@@ -71,15 +71,17 @@
 {#if isWhole}<div class="whole veil"><LoaderStage loader={now} {part} /><button aria-label="Close" onclick={() => isWhole = false}></button></div>{/if}
 
 <script lang="ts">
+    import Icon from './Icon.svelte';
     import { onDestroy } from 'svelte';
     import { app } from '$core/store/state/app.svelte';
-        import { colorFields, fieldsOf, hasOwnTitle, STOCK_TITLE, wheelIn } from '$core/loader/config';
+        import { colorFields, fieldsOf, wheelIn } from '$core/loader/config';
     import { BACKS, LIMITS, LOADER_BASE, loaderClass, loaderHtml, LOADERS, loaderVars, OWN, PICTURE, type Loader } from '$core/loader/styles';
     import { tabTitle } from '$lib/store/editor/drafts.svelte';
     import { fitTo, loaderOfGame } from '$lib/store/editor/loader-colors';
     import { textFonts } from '$lib/store/editor/state.svelte';
     import { t } from '$lib/store/editor/words.svelte';
     import Fields from './Fields.svelte';
+    import GameName from './GameName.svelte';
     import type { Field, Item } from './fields';
     import LoaderStage from './LoaderStage.svelte';
     import { shrink } from './shrink';
@@ -89,11 +91,11 @@
     const isOwn = $derived(now.loader?.id === OWN.id);
     /** The fields as they count: a game nobody has touched holds those of ICC and shows ours. */
     const filled = $derived<Item>({
-        loadingStyle: now.loader?.id, loadingColors: now.of, loadingType: now.type, loadingWords: now.words, loadingBgImage: now.image, loadingBgColor: now.colors.bg, loadingTrackColor: now.colors.track,
+        loadingStyle: now.loader?.id, loadingColors: now.of, loadingType: now.type, loadingBgImage: now.image, loadingBgColor: now.colors.bg, loadingTrackColor: now.colors.track,
         loadingCircleColor: now.colors.circle, loadingTextColor: now.colors.color, loadingTextShadow: now.colors.shadow, loadingTextFont: now.font,
     });
     const shown = $derived<Item>({
-        ...filled, loadingText: config.loadingText, loadingBack: now.back, loadingBgColor2: now.second, loadingBgDim: now.dim, loadingBgBlur: now.blur,
+        ...filled, loadingWords: now.words, loadingText: config.loadingText, loadingBack: now.back, loadingBgColor2: now.second, loadingBgDim: now.dim, loadingBgBlur: now.blur,
         loadingPlace: config.loadingPlace ?? 'middle', loadingSize: config.loadingSize ?? 100,
     });
     function write(values: Item) {
@@ -157,7 +159,7 @@
     function take(loader: Loader) {
         flush();
         const before: Item = now.loader ? fieldsOf(now.loader) : {}, next: Item = fieldsOf(loader);
-        write({ ...Object.fromEntries(['loadingTextFont', 'loadingWords', 'loadingType'].filter((key) => !now.loader || filled[key] === before[key]).map((key) => [key, next[key]])), loadingStyle: loader.id });
+        write({ ...Object.fromEntries(['loadingTextFont', 'loadingType'].filter((key) => !now.loader || filled[key] === before[key]).map((key) => [key, next[key]])), loadingStyle: loader.id });
         play();
     }
 
@@ -177,7 +179,7 @@
     function asCode() {
         flush();
         const { id, art, css } = now.loader!, rename = (code: string) => code.split(`.loader-${id}`).join('.loader-own');
-        write({ loadingStyle: OWN.id, loadingArtImage: undefined, loadingArt: art.replace(/></g, '>\n<'), loadingCss: [rename(css), config.loadingCss].filter(Boolean).join('\n') });
+        write({ loadingWords: now.words, loadingStyle: OWN.id, loadingArtImage: undefined, loadingArt: art.replace(/></g, '>\n<'), loadingCss: [rename(css), config.loadingCss].filter(Boolean).join('\n') });
     }
     const PLACEHOLDER = '.loader-text { letter-spacing:.1em; }\n.loader-count { display:none; }';
     const TASK = `Make a loading screen for my interactive story. Answer with one code block: an <svg viewBox="0 0 200 200"> followed by a <style>. Nothing else.
@@ -249,12 +251,9 @@ What I want to see: `;
     p { margin:6px 0 10px; font-size:12.5px; opacity:.75; }
     code { font-size:12px; color:inherit; }
     textarea { width:100%; padding:9px; border:0; border-radius:8px; background:var(--input); color:inherit; font:12.5px/1.5 ui-monospace, monospace; tab-size:2; }
-    .name { display:grid; grid-template-columns:128px minmax(0, 1fr); align-items:center; gap:10px; }
-    .name input { width:100%; min-height:34px; padding:0 9px; border:0; border-radius:8px; background:var(--input); color:inherit; font:inherit; }
-    .name input::placeholder { color:inherit; opacity:.6; }
     summary { padding:12px 0; font-weight:600; cursor:pointer; }
     summary b { margin-left:8px; padding:0 8px; border-radius:10px; background:var(--action); color:#fff; font-size:12px; }
     details { margin-top:14px; border-top:1px solid #8883; }
     @media (min-width:651px) and (min-height:700px) { .stage { position:sticky; z-index:1; top:0; box-shadow:0 6px 14px -6px #0006; } }
-    @media (max-width:650px) { .name input { min-height:42px; font-size:16px; } textarea { font-size:16px; } .under > * { min-height:42px; } }
+    @media (max-width:650px) { textarea { font-size:16px; } .under > * { min-height:42px; } }
 </style>

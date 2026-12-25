@@ -663,16 +663,16 @@ async function drafts(base) {
     await page.getByText('Kept in this browser.').waitFor();
 
     await visit();
-    await drawer.getByRole('listitem').getByRole('button', { name: 'Open', exact: true }).click();
-    await drawer.waitFor({ state: 'detached' });
-    assert.equal(await title(), 'First');
+    await drawer.locator('.games .game').click();
+    await page.waitForFunction(() => window.debugApp.rows[0]?.title === 'First');
+    await drawer.getByRole('button', { name: 'Done' }).click();
     await page.evaluate(() => { window.debugApp.rows[0].title = 'Second'; });
     await window_();
     await drawer.getByRole('button', { name: 'Keep now' }).click();
     await drawer.getByText('Versions of this game').click();
     await drawer.getByText('Before this visit').waitFor();
     assert.match(await drawer.locator('.versions li', { hasText: 'Before this visit' }).textContent(), /Saved by you/);
-    assert.deepEqual(await drawer.locator('li b').first().textContent(), 'Second');
+    assert.deepEqual(await drawer.locator('.games li b').first().textContent(), 'Second');
 
     // A large picture on a card, and a card that needs itself.
     await page.evaluate(() => {
@@ -698,12 +698,30 @@ async function drafts(base) {
     // What the visit before has left opens as a game of its own; the one it is from stays as it is.
     await drawer.getByText('Versions of this game').click();
     await drawer.locator('.versions li', { hasText: 'Before this visit' }).getByRole('button', { name: 'Open' }).click();
-    await drawer.waitFor({ state: 'detached' });
-    assert.equal(await title(), 'First');
-    await window_();
+    await page.waitForFunction(() => window.debugApp.rows[0]?.title === 'First');
+    assert.match(await page.evaluate(() => window.debugApp.editorGameNote), /^as of /);
+    assert.equal(await drawer.locator('.games li').count(), 1); // only looked at: no draft yet
     await drawer.getByRole('button', { name: 'Keep now' }).click();
-    await page.waitForFunction(() => document.querySelectorAll('.drawer ul:not(.versions ul) li').length === 2);
-    assert.deepEqual(await drawer.locator('ul:not(.versions ul) li b').allTextContents(), ['First', 'Second']);
+    await page.waitForFunction(() => document.querySelectorAll('.drawer .games li').length === 2);
+    assert.deepEqual(await drawer.locator('.games li b').allTextContents(), ['First', 'Second']);
+    // The panel stays while one game after another is looked at, and the list does not move. Also the open one can go.
+    const order = () => drawer.locator('.games li b').allTextContents();
+    for (const [at, name] of [[1, 'Second'], [0, 'First'], [1, 'Second']]) {
+        await drawer.locator('.games .game').nth(at).click();
+        await page.waitForFunction((name) => window.debugApp.rows[0]?.title === name, name);
+        assert.deepEqual(await order(), ['First', 'Second']);
+    }
+    await drawer.getByLabel('Name', { exact: true }).fill('A name');
+    await drawer.getByRole('button', { name: /Save a separate copy/ }).click();
+    await page.keyboard.type('put aside');
+    await page.keyboard.press('Enter');
+    await drawer.getByRole('button', { name: 'Open A name – put aside', exact: true }).waitFor();
+    assert.equal(await drawer.locator('.games .here em').count(), 0); // the work goes on in the one that was open
+    const here = drawer.locator('.games .here').getByRole('button', { name: /^Delete/ });
+    await here.click();
+    await here.click();
+    await page.locator('.studio-home').waitFor();
+    assert.equal(await drawer.locator('.games li').count(), 2);
     await visit();
     const remove = drawer.getByRole('button', { name: /^Delete/ }).first(); // with its versions
     for (const left of [1, 0]) {
@@ -830,7 +848,11 @@ async function accounts(base) {
         return {
             page, drawer, go, title: () => page.evaluate(() => window.debugApp.rows[0].title),
             start: (name) => page.getByRole('button', { name }).click(),
-            open: () => drawer.locator('li').first().getByRole('button', { name: 'Open', exact: true }).click().then(() => drawer.waitFor({ state: 'detached' })),
+            open: async () => {
+                await drawer.locator('.games .game').first().click();
+                await drawer.locator('.games li').first().and(drawer.locator('.here')).waitFor();
+                await drawer.getByRole('button', { name: 'Done' }).click();
+            },
             keep: async (title) => {
                 await page.evaluate((title) => { window.debugApp.rows[0].title = title; }, title);
                 if (!await drawer.count()) await choose(page, /^Save and open/);
@@ -900,10 +922,11 @@ async function accounts(base) {
     await b.drawer.getByText('Versions of this game').click();
     assert.match(await b.drawer.locator('.versions').textContent(), /Saved by you/);
     await b.drawer.locator('.versions li', { hasText: 'text of row “Second”' }).last().getByRole('button', { name: 'Open' }).click();
-    await b.drawer.waitFor({ state: 'detached' });
-    assert.equal(await b.title(), 'Second');
+    await b.page.waitForFunction(() => window.debugApp.rows[0]?.title === 'Second');
     await b.keep('Sixth');
-    await inAccount(['Fifth', 'Third', 'Sixth']);
+    for (let i = 0; i < 100 && games.size < 3; i++) await new Promise((done) => setTimeout(done, 100));
+    assert.deepEqual([...games.values()].slice(0, 2).map(({ name }) => name), ['Fifth', 'Third']);
+    assert.match([...games.values()][2].name, /^Sixth – as of /);
 
     // The shelf for all games goes along, and is no game among the others.
     const shelf = async ({ page, go, start, open }) => {

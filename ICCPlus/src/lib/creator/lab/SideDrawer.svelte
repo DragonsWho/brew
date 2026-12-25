@@ -4,14 +4,15 @@
 <aside bind:this={node} class="drawer studio-main" class:tall={shell.isTall} class:left={side === 'left'} class:top={side === 'top'} class:over={isOver} aria-label={label ?? title} style:--width="{WIDTH}px">
     <button class="pull" aria-label={shell.isTall ? 'Lower' : 'Higher'} aria-expanded={shell.isTall} onpointerdown={(e) => from = e.clientY} onpointerup={(e) => { if (Math.abs(e.clientY - from) > 20) { shell.isTall = e.clientY < from; isPulled = true; } }} onclick={() => { if (!isPulled) shell.isTall = !shell.isTall; isPulled = false; }}><i></i></button>
     <header>
-        {#if onback}<button class="back" aria-label="Back" onclick={onback}>←</button>
-        {:else}<button class="back" aria-label="Back to the menu" onclick={() => { shell.isMenu = true; onclose(); }}>←</button>{/if}
+        {#if onback}<button class="back" aria-label="Back" onclick={onback}><Icon name="back" /></button>
+        {:else}<button class="back" aria-label="Back to the menu" onclick={() => { shell.isMenu = true; onclose(); }}><Icon name="back" /></button>{/if}
         <b>{title}</b><PanelSide /><button class="done" onclick={onclose}>Done</button>
     </header>
     <div class="body">{@render children()}</div>
 </aside>
 
 <script lang="ts">
+    import Icon from './Icon.svelte';
     import { onMount, untrack, type Snippet } from 'svelte';
     import PanelSide from './PanelSide.svelte';
     import { bar } from './bar.svelte';
@@ -42,7 +43,7 @@
     b { flex:1; min-width:0; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-clamp:2; overflow:hidden; font-weight:600; line-height:1.2; }
     button { height:34px; padding:0 16px; border:0; border-radius:8px; font:14px system-ui; }
     .done { background:var(--action); color:#fff; }
-    .back { padding:0 10px; margin-left:-8px; background:transparent; color:inherit; font-size:18px; }
+    .back { display:grid; place-items:center; padding:0 9px; margin-left:-8px; background:transparent; color:inherit; }
     .back:hover { background:#85889438; }
     .body { flex:1; overflow:auto; }
     .over { z-index:60; }

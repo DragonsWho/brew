@@ -19,7 +19,7 @@
                 <div class="line case" class:now={checkRequirements(score.requireds)}>
                     {@render sum(score)}
                     <button class="when" title="Change when" disabled={!canCases} onclick={() => askCase(score, when)}>when {sayCondition({ id: '', requireds: when }) ?? when.map(reqSentence).join(', ')}</button>
-                    <button aria-label="Delete this case" title="Delete" disabled={!canCases} onclick={() => { dropCase(open.choice, set, score); if (open.score === score) open.score = base; }}>×</button>
+                    <button aria-label="Delete this case" title="Delete" disabled={!canCases} onclick={() => { dropCase(open.choice, set, score); if (open.score === score) open.score = base; }}><Icon name="x" /></button>
                 </div>
             {/each}
             {#if set.cases.length || !base.requireds.length}
@@ -38,6 +38,7 @@
 {/snippet}
 
 <script lang="ts">
+    import Icon from './Icon.svelte';
     import { untrack } from 'svelte';
     import { checkRequirements } from '$core/store/engine/requirements';
     import { app } from '$core/store/state/app.svelte';

@@ -3,7 +3,7 @@
     <li>
         <label>What should it look like?
             <textarea rows="2" bind:value={wish} placeholder="A rainy detective story, old paper, one red accent"></textarea></label>
-        <button class="go" onclick={() => copy('task', lookTask(wish))}>{copied === 'task' ? '✓ Copied' : 'Copy the task'}</button>
+        <button class="go" onclick={() => copy('task', lookTask(wish))}>{#if copied === 'task'}<Icon name="check" /> Copied{:else}Copy the task{/if}</button>
     </li>
     <li>Paste it into the chat with your AI – ChatGPT, Claude, any other.</li>
     <li>
@@ -11,18 +11,18 @@
             <textarea rows="4" bind:value={answer} oninput={take} spellcheck="false" placeholder={'{"palette": …, "skin": …}'}></textarea></label>
         {#if error}
             <p class="error" role="alert">{error}</p>
-            <button onclick={() => copy('error', `The editor could not take your answer: ${error}\nSend the whole JSON again, corrected.`)}>{copied === 'error' ? '✓ Copied' : 'Copy this for the AI'}</button>
+            <button onclick={() => copy('error', `The editor could not take your answer: ${error}\nSend the whole JSON again, corrected.`)}>{#if copied === 'error'}<Icon name="check" /> Copied{:else}Copy this for the AI{/if}</button>
         {:else if done}<p role="status">{done}</p>{/if}
     </li>
     <li>
         Show it what came out: it sees only this picture.
         <button class="sheet" disabled={isDrawing} aria-label="Draw the picture" title="Draw it anew" onclick={draw}>{#if sheet}<img src={sheet} alt="The look on cards in every state" />{:else}{isDrawing ? 'Drawing…' : 'Draw the picture'}{/if}</button>
         {#if sheet}
-            <div class="two"><button onclick={copyPicture}>{copied === 'picture' ? '✓ Copied' : 'Copy the picture'}</button><a href={sheet} download="look.png">Save it</a></div>
+            <div class="two"><button onclick={copyPicture}>{#if copied === 'picture'}<Icon name="check" /> Copied{:else}Copy the picture{/if}</button><a href={sheet} download="look.png">Save it</a></div>
             {#if broken.length}<p class="error">The lines of the frame do not meet at some corners. The message below tells the AI where.</p>{/if}
             <label>What should it change?
                 <textarea rows="2" bind:value={change} placeholder="Nothing written: it finds out itself"></textarea></label>
-            <button class="go" onclick={() => copy('again', againTask(change, broken))}>{copied === 'again' ? '✓ Copied' : 'Copy the message'}</button>
+            <button class="go" onclick={() => copy('again', againTask(change, broken))}>{#if copied === 'again'}<Icon name="check" /> Copied{:else}Copy the message{/if}</button>
             <p>Send both, then paste the new answer above.</p>
         {/if}
     </li>
@@ -34,6 +34,7 @@
 </details>
 
 <script lang="ts">
+    import Icon from './Icon.svelte';
     import { t } from '$lib/store/editor/words.svelte';
     import { app } from '$core/store/state/app.svelte';
     import { againTask, lookTask, readLook, skinProblems } from '$lib/store/editor/agent';

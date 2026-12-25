@@ -7,7 +7,7 @@
         <h4>Placed freely</h4>
         <div class="line" role="group" aria-label="Layer" title="Which card lies over which, where they overlap">
             <span class="layer">Layer <b>{at + 1} of {pile.length}</b></span>
-            {#each LAYERS as [name, sign, isDown, isWhole] (name)}<button aria-label={t(name)} title={t(name)} disabled={isDown ? at < 1 : at >= pile.length - 1} onclick={() => { moveLayer(row, choice, isDown, isWhole); void look(); }}>{sign}</button>{/each}
+            {#each LAYERS as [name, sign, isDown, isWhole] (name)}<button aria-label={t(name)} title={t(name)} disabled={isDown ? at < 1 : at >= pile.length - 1} onclick={() => { moveLayer(row, choice, isDown, isWhole); void look(); }}><Icon name={sign} /></button>{/each}
         </div>
         <small>{pile.length < 2 ? 'It overlaps nothing now.' : [at && `Over ${names(pile.slice(0, at))}`, at < pile.length - 1 && `${at ? 'under' : 'Under'} ${names(pile.slice(at + 1))}`].filter(Boolean).join(', ') + '.'}</small>
         {#if !isPicture(choice)}<label class="line"><input class="check" type="checkbox" checked={!!free.isBare} onchange={(e) => set({ isBare: e.currentTarget.checked })} /> No frame, no background</label>{/if}
@@ -38,13 +38,14 @@
     import { readMotion } from '$core/store/layout/motion';
     import { BLENDS, FORMS, freeOf, isForm, isPicture, MOVES, type Free } from '$lib/store/editor/free';
     import { tick } from 'svelte';
+    import Icon from './Icon.svelte';
     import { choiceName } from '$lib/store/editor/labels';
     import { moveLayer, pileOf, type Thing } from './layers';
     import { fieldOf, fitHeight, letLoose, putBack } from './loose.svelte';
 
     let { row, choice }: { row: Row; choice: Choice } = $props();
     const free = $derived(freeOf(choice)), isOwn = $derived(!!free?.form && !(free.form in FORMS));
-    const LAYERS = [['Under all it overlaps', '⤓', true, true], ['One lower', '↓', true, false], ['One higher', '↑', false, false], ['Over all it overlaps', '⤒', false, true]] as const;
+    const LAYERS = [['Under all it overlaps', 'bottom', true, true], ['One lower', 'down', true, false], ['One higher', 'up', false, false], ['Over all it overlaps', 'top', false, true]] as const;
     let pile = $state.raw<Thing[]>([]);
     const at = $derived(Math.max(0, pile.findIndex((one) => one.choice === choice)));
     const names = (list: Thing[]) => list.slice(0, 3).map(({ row: of, choice }) => (!choice ? (of === row ? t('the heading') : t('another heading')) : isPicture(choice) ? t('a picture') : `“${choiceName(choice)}”`)).join(', ') + (list.length > 3 ? ' ' + t('and {} more', list.length - 3) : '');

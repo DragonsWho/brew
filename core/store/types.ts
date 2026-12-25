@@ -1108,6 +1108,8 @@ export type App = {
     editorReadableIds?: boolean,
     /** Names the game among the drafts of its author. */
     editorGameId?: string,
+    /** Editor only: what its author says about this save of the game, beside its name. */
+    editorGameNote?: string,
     /** Editor only: what the author keeps at hand (shelf.svelte.ts). Not in the game of the players. */
     editorShelf?: { id: string, kind: 'card' | 'row' | 'rules' | 'price', time: number, name?: string, data: any, of?: string, home?: string, with?: any, gone?: boolean }[],
     /** Behind the whole page. */

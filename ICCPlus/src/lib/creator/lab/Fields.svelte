@@ -39,7 +39,7 @@
                 {@const options = field.options!()}
                 {@const chosen = (value ?? []) as string[]}
                 <span class="many">
-                    {#each chosen as item (item)}<span class="chip">{options.find((option) => option.value === item)?.text ?? item}<button disabled={isShut} aria-label="Remove" onclick={() => put(field, chosen.filter((other) => other !== item))}>×</button></span>{/each}
+                    {#each chosen as item (item)}<span class="chip">{options.find((option) => option.value === item)?.text ?? item}<button disabled={isShut} aria-label="Remove" onclick={() => put(field, chosen.filter((other) => other !== item))}><Icon name="x" /></button></span>{/each}
                     <select {id} disabled={isShut} value="" onchange={(e) => { put(field, [...chosen, e.currentTarget.value]); e.currentTarget.value = ''; }}>
                         <option value="" hidden>+ Add</option>
                         {#each options.filter((option) => !chosen.includes(option.value)) as option (option.value)}<option value={option.value}>{t(option.text)}</option>{/each}
@@ -51,7 +51,7 @@
             {:else if field.kind === 'picture'}
                 <span class="number">
                     <label class="file">{#if value}<img src={value} alt="" />Change{:else}Choose{/if}<input {id} type="file" accept="image/*" disabled={isShut} onchange={(e) => { void take(field, e.currentTarget.files?.[0]); e.currentTarget.value = ''; }} /></label>
-                    {#if value}<button class="no" disabled={isShut} aria-label="No picture" title="No picture" onclick={() => put(field, '')}>×</button>{/if}
+                    {#if value}<button class="no" disabled={isShut} aria-label="No picture" title="No picture" onclick={() => put(field, '')}><Icon name="x" /></button>{/if}
                 </span>
             {/if}
         {/if}
@@ -60,6 +60,7 @@
 {/snippet}
 
 <script lang="ts">
+    import Icon from './Icon.svelte';
     import { t } from '$lib/store/editor/words.svelte';
     import { untrack } from 'svelte';
     import { SvelteSet } from 'svelte/reactivity';
