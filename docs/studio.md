@@ -298,3 +298,11 @@ The test uses a fresh browser context and a generated example. It needs no catal
     - `loadingWords` is written only when chosen. Without it the style decides, but a game with a name shows it also over a drawing that says nothing (the dots).
     - The tab of the browser: `tabTitle()`, the author's title or the first heading. Test: `tools/difftest/loader.mjs`.
 61. Signs in the interface are drawings (`Icon.svelte`, `icons.ts`), never letters like arrows and crosses: those look different with every font. × stays only where it means "times".
+62. The list of games in Save (`SaveWindow.svelte`):
+    - A game and its copies are one line (`families.ts`). A copy knows the first game it is from (`app.editorGameOf`); the account keeps only names, there it is known by `fullName`.
+    - Deleted (`letGo`, `finishLeaving` in `drafts.svelte.ts`): out of the lists at once, really deleted after 10 seconds, until then "Bring back" stands in its place. Written down in `brew-deleted`, so a page closed
+      meanwhile finishes it the next time. The account is told last (`finishDeleted`), and keeps a state another device has sent since.
+    - `ComparePanel.svelte`: the open game against a copy, `differences()` in `what-changed.ts` on two `treeOf()` trees. What is taken in play is no difference; against one that only the account has, pictures are left out (it has them lighter).
+63. The cover (`cover.ts`, `CoverPanel.svelte`): `app.editorCover`, outside undo, not in the game of the players. The same format as all tools of the site: 3:4 of a page 1920 wide, WebP 960 x 1280, quality 80.
+    `CoverPage.svelte` takes the photo: the player's rows in a frame of their own, 1920 wide and in the light theme; `setPageWidth` tells the cards that width instead of that of the window.
+    Publishing sends it along (`cyoa-publish-game`), the site puts it into the form of a new card; a card that is there already keeps its own.

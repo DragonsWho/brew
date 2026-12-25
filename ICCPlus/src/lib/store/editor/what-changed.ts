@@ -1,6 +1,7 @@
 // What differs between two states of the project (tree.ts), in a few words, and where on the page it is.
 import { many, t } from './words.svelte';
 import { choiceName, rowName } from './labels';
+import { plainText } from '$core/store/text/html';
 import { equal, type Tree } from './tree';
 
 type Kind = 'added' | 'deleted' | 'moved' | string;
@@ -76,6 +77,29 @@ export function tell(a: Tree, b: Tree, most = 1): string {
     });
     if (words.length > most) return most === 1 ? words[0] : t('{} and more', words.slice(0, most).join(', '));
     return words.join(', ') || t('a small thing');
+}
+
+/** One card, row or part of the settings that is not the same in two games. `id`: of the card or the row; `what`: the kinds of changes. */
+export type Difference = { id?: string; isRow: boolean; name: string; kind: 'added' | 'deleted' | 'changed'; what: string[]; /** Its texts, before and after. */ texts: [string, string][] };
+const TEXTS = ['title', 'titleText', 'text'];
+/** From `a` to `b`. `isLighter`: the pictures of one of them were packed anew, so that they differ says nothing. */
+export function differences(a: Tree, b: Tree, isLighter = false): Difference[] {
+    const out = new Map<unknown, Difference>(), cardsA = cardsOf(a), rowsA = new Map([...a.rows, ...a.backpack].map((row: Tree) => [row.id, row]));
+    const all = changes(a, b).filter(({ kind }) => !isLighter || kind !== 'picture');
+    for (const { kind, card, row } of all.sort((x, y) => orderOf(x) - orderOf(y))) {
+        const it = card ?? row, isWhole = kind === 'added' || kind === 'deleted', key = it?.id ?? 'game';
+        const known: Difference = out.get(key) ?? { id: it?.id, isRow: !card, name: !it ? '' : card ? choiceName(card) : rowName(row), kind: isWhole ? kind : 'changed', what: [], texts: [] };
+        out.set(key, known);
+        if (!isWhole && !known.what.includes(kind)) known.what.push(kind);
+        if (kind === 'text' && !known.texts.length) {
+            const was = card ? cardsA.get(card.id)?.card : rowsA.get(row.id);
+            for (const field of TEXTS) {
+                const [from, to] = [plainText(was?.[field] ?? '').trim(), plainText(it[field] ?? '').trim()];
+                if (from !== to) known.texts.push([from, to]);
+            }
+        }
+    }
+    return [...out.values()];
 }
 
 /** Scrolls to the first thing that differs and is there in `now`. */

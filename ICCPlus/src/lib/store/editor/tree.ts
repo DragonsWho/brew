@@ -10,7 +10,7 @@ type Obj = Record<string, any>;
 
 // Play and the editor's own doings on app itself. The same name on a card may be the author's (showAllAddons).
 const NOT_THE_GAME = new Set(['tmpRow', 'tmpChoice', 'tmpRequired', 'tmpScore', 'tmpAddon', 'tmpGroup', 'tmpDesignGroup', 'curVolume', 'isMute',
-    'showMusicPlayer', 'fadeTransitionColor', 'fadeTransitionTime', 'fadeTransitionIsOn', 'isEditModeOnAll', 'btnBackpackIsOn', 'showAllAddons', 'mdObjects', 'printThis', 'importedChoicesIsOpen', 'editorGameId', 'editorGameNote', 'editorShelf', 'cafeicc']);
+    'showMusicPlayer', 'fadeTransitionColor', 'fadeTransitionTime', 'fadeTransitionIsOn', 'isEditModeOnAll', 'btnBackpackIsOn', 'showAllAddons', 'mdObjects', 'printThis', 'importedChoicesIsOpen', 'editorGameId', 'editorGameNote', 'editorGameOf', 'editorCover', 'editorShelf', 'cafeicc']);
 /** What a card or a row that comes back has of play: nothing. Kept in the tree, or it would come back without these fields. */
 const AT_REST: Obj = { isActive: false, multipleUseVariable: 0, selectedThisManyTimesProp: 0, currentChoices: 0, isEditModeOn: false, isRequirementOpen: false, index: 0 };
 
@@ -87,6 +87,18 @@ export function readTop(app: Obj, key: string, was: Tree): Tree {
     });
 }
 export const isOfGame = (key: string) => !NOT_THE_GAME.has(key) && !PLAY.has(key);
+/** Without what play leaves, also where one file has the field and the other has not. */
+const atRest = (node: Tree): Tree => isList(node) ? node.map(atRest) : isObj(node) ? Object.fromEntries(Object.entries(node).filter(([key]) => !(key in AT_REST)).map(([key, value]) => [key, atRest(value)])) : node;
+/** A project that is not open, read from its file, as such a tree. */
+export function treeOf(project: Obj): Obj {
+    const rows = (list: Obj[] = []) => list.map((row) => ({ ...atRest(readRow(row)), objects: (row.objects ?? []).map((card: Obj) => atRest(read(card, undefined))) }));
+    const out: Obj = { rows: rows(project.rows), backpack: rows(project.backpack) };
+    for (const key of Object.keys(project)) if (!(key in out) && isOfGame(key)) {
+        const value = readTop(project, key, undefined);
+        if (value !== undefined) out[key] = value;
+    }
+    return out;
+}
 
 /** How much text came that was not there before: pictures above all. */
 export function weight(next: Tree, was: Tree): number {

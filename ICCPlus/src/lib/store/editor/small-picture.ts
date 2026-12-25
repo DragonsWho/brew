@@ -1,8 +1,9 @@
 // The first picture of a game, small enough for a list of games.
 import type { App } from '$core/store/types';
 
-/** Of the rows and cards as they stand on the page. */
-export const firstPicture = (project: Pick<App, 'rows'>): string => {
+/** The cover, else the first one of the rows and cards as they stand on the page. */
+export const firstPicture = (project: Pick<App, 'rows' | 'editorCover'>): string => {
+    if (project.editorCover) return project.editorCover;
     for (const row of project.rows ?? []) {
         const src = row.image || row.objects.find(({ image }) => image)?.image;
         if (src) return src;

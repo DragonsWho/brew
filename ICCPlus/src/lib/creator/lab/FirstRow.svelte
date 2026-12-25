@@ -10,6 +10,7 @@
     import type { Look } from './looks';
     import { toggleTheme } from '$core/store/styling/styling';
     import { account, allGames, connect, hasAccounts, openGame } from '$lib/store/editor/account.svelte';
+    import { families } from '$lib/store/editor/families';
     import { ago, beginAnew, gameId, keepOpenGame, openGameLook } from '$lib/store/editor/drafts.svelte';
 
     const { start, load }: { start: (example: boolean, look?: Look, name?: string) => void; load: () => void } = $props();
@@ -18,7 +19,10 @@
     // After a reload (a phone does it by itself) nothing is open: the last game is one tap away.
     const games = $derived(allGames().filter(({ id }) => !resume || id !== gameId()));
     const last = $derived(resume ? undefined : games[0]);
-    const others = $derived(resume ? games : games.slice(1));
+    // A game and its copies are one line, opened by the last touched of them; those of the game above are among all projects.
+    const here = $derived(resume ? gameId() : last?.id);
+    const others = $derived(families(allGames()).filter((family) => !family.games.some(({ id }) => id === here)).map(({ games }) => ({ ...games.reduce((a, b) => b.time > a.time ? b : a), copies: games.length - 1 })).sort((a, b) => b.time - a.time));
+    const count = $derived(games.length + (resume ? 1 : 0));
     const SHOWN = 4;
     let isLoading = $state(false);
     let error = $state('');
@@ -83,15 +87,15 @@
                         <i class="mdi mdi-chevron-right"></i>
                     </button>
                 {/if}
-                {#if others.length || hasAccounts && !account.isLooking}
+                {#if others.length || count > 1 || hasAccounts && !account.isLooking}
                     <div class="others" role="group" aria-label="Other projects">
                         {#each others.slice(0, SHOWN) as game (game.id)}
                             <button disabled={isLoading} title="Open “{game.name}”" onclick={() => open(game.id)}>
                                 <GameLook {game} />
-                                <b>{game.name}{#if game.note}<em>{game.note}</em>{/if}</b><time>{ago(game.time)}</time>
+                                <b>{game.name}{#if game.note}<em>{game.note}</em>{/if}</b><time>{#if game.copies}+{game.copies} {game.copies === 1 ? 'copy' : 'copies'} · {/if}{ago(game.time)}</time>
                             </button>
                         {/each}
-                        {#if others.length > SHOWN}<button class="link" onclick={load}>All {games.length + (resume ? 1 : 0)} projects</button>{/if}
+                        {#if count > Math.min(others.length, SHOWN) + 1}<button class="link" onclick={load}>All {count} projects</button>{/if}
                         {#if account.isOn}<p class="where">Kept in your cyoa.cafe account: {account.name}</p>
                         {:else if hasAccounts && !account.isLooking}<button class="link" onclick={connect}>From your other devices: connect your cyoa.cafe account</button>{/if}
                     </div>

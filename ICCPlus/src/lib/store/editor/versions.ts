@@ -163,6 +163,7 @@ export async function openVersion(game: string, { head, rows, compat }: Version)
     if (compat) await resumeCompat(project, JSON.parse(others.at(-1)!));
     else {
         await initializeApp(readProject(project).project);
+        app.editorGameOf ??= game;
         app.editorGameId = crypto.randomUUID();
     }
     return true;

@@ -1,5 +1,6 @@
 import { appVersion } from '../constants';
-import { readable } from 'svelte/store';
+import { getContext, setContext } from 'svelte';
+import { readable, type Readable } from 'svelte/store';
 import { type App, type ActivatedMap, type PointType, type Row, type ChoiceMap, type Group, type GlobalRequirement, type Word, type Variable, type RowDesignGroup, type ObjectDesignGroup, type SoundEffect, type MDObject, type LastPages } from '../types';
 import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 import { filterStyling, textStyling, objectImageStyling, rowImageStyling, addonImageStyling, backgroundStyling, objectStyling, rowStyling, addonStyling, multiChoiceStyling, pointBarStyling, backpackStyling } from './styling-defaults';
@@ -244,6 +245,10 @@ export const winWidth = readable(window.innerWidth, (set) => {
     window.addEventListener('resize', update);
     return () => window.removeEventListener('resize', update);
 });
+// A page drawn at another width than that of the window (the photo for the cover) says so to what is in it.
+const PAGE_WIDTH = 'page-width';
+export const setPageWidth = (width: number) => setContext(PAGE_WIDTH, readable(width));
+export const pageWidth = () => getContext<Readable<number> | undefined>(PAGE_WIDTH) ?? winWidth;
 export const lastPages = $state<LastPages>({
     point: 1,
     variable: 1,

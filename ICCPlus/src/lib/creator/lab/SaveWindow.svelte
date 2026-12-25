@@ -55,18 +55,14 @@
         {/if}
         {#if shown.length > MANY}<input class="search" type="search" placeholder="Find a game…" aria-label="Find a game" bind:value={query} />{/if}
         <ul class="games">
-            {#each listed as draft (draft.id)}
-                {@const there = account.list.find(({ id }) => id === draft.id)}
-                {@const isHere = draft.id === gameId() && !isEmpty}
-                {@const game = isHere ? { ...draft, ...openGameLook() } : draft}
-                <li class:here={isHere}>
-                    <button class="game" aria-label="Open {fullName(game)}" aria-current={isHere} disabled={isOpening} onclick={() => { if (!isHere) void open(() => openGame(draft.id), true); }}>
-                        <GameLook {game} />
-                        <span><b>{game.name}</b>{#if game.note}<em>{game.note}</em>{/if}<small>{#if there}<svg class="cloud" viewBox="0 0 24 24" role="img" aria-label="in your account"><path d="M7 18h10a4 4 0 0 0 .6-8A6 6 0 0 0 6 9.2 4.5 4.5 0 0 0 7 18z"/></svg> {/if}{isHere ? 'open now' : ago(draft.time, now)} · {draft.cards} {draft.cards === 1 ? 'card' : 'cards'} · {mega(draft.bytes)}</small></span>
-                    </button>
-                    <button class="x" class:sure={sure === draft.id} aria-label="Delete {fullName(game)}" title="Delete" onblur={() => sure = ''} onclick={() => { if (sure !== draft.id) sure = draft.id; else { sure = ''; void remove(draft.id, !!there); } }}>{#if sure === draft.id}{there ? 'Delete everywhere?' : 'Delete?'}{:else}<Icon name="x" />{/if}</button>
-                </li>
-            {:else}{#if query.trim()}<li><p>Nothing with “{query.trim()}”.</p></li>{/if}{/each}
+            {#if query.trim() && shown.length > MANY}
+                {#each found as draft (draft.id)}{@render line(draft)}{:else}<li><p>Nothing with “{query.trim()}”.</p></li>{/each}
+            {:else}
+                {#each groups as { key, games: [first, ...copies] } (key)}
+                    {@render line(first, undefined, copies.length ? key : undefined, copies.length)}
+                    {#if copies.length && unfolded.has(key)}{#each copies as draft (draft.id)}{@render line(draft, first)}{/each}{/if}
+                {/each}
+            {/if}
         </ul>
         <p>{shown.length || !isEmpty ? `Kept by themselves while you work.${account.isOn ? '' : ' Clearing the data of the browser deletes them.'}` : 'Nothing yet. What you make is kept here by itself.'}</p>
 
@@ -83,6 +79,13 @@
             {/if}
             {#if sizes?.pictures && !compatSource.value}
                 <label class="check"><input type="checkbox" bind:checked={isLight} /><span>Lighter pictures<small>Not larger than the game shows them, as AVIF. Your project keeps its own.</small></span></label>
+            {/if}
+            {#if !compatSource.value}
+                <button class="cover" onclick={() => dialog = 'cover'}>
+                    <span class="card">{#if app.editorCover}<img src={app.editorCover} alt="" />{/if}</span>
+                    <span><b>Cover</b><small>{app.editorCover ? 'For the card of your game on cyoa.cafe' : 'None yet. The card of your game on cyoa.cafe needs one'}</small></span>
+                    <Icon name="right" />
+                </button>
             {/if}
             {#if hasAccounts}
                 <button class="main" disabled={!!step || !!publishing.step} onclick={onCafe}>{publishing.step || (published ? 'Publish the changes' : 'Publish on cyoa.cafe')}</button>
@@ -104,23 +107,50 @@
         </details>
     </div>
 </SideDrawer>
+{#snippet line(draft: Draft, first?: Draft, family?: string, count = 0)}
+    {@const there = account.list.find(({ id }) => id === draft.id)}
+    {@const isHere = draft.id === gameId() && !isEmpty}
+    {@const game = isHere ? { ...draft, ...openGameLook() } : draft}
+    {@const left = drafts.leaving.find((one) => one.draft.id === draft.id)}
+    <li class:here={isHere} class:copy={first} class:left>
+        {#if left}
+            <span role="status">“{first ? copyName(draft, first) : fullName(draft)}” is deleted</span>
+            <button class="small" disabled={isOpening} onclick={() => restore(draft.id)}>Bring back</button>
+            <i class="time" style:animation-duration="{LEAVE}ms" style:animation-delay="{left.until - LEAVE - Date.now()}ms"></i>
+        {:else}
+            <button class="game" aria-label="Open {fullName(game)}" aria-current={isHere} disabled={isOpening} onclick={() => { if (!isHere) void open(() => openGame(draft.id), true); }}>
+                <GameLook {game} />
+                <span><b>{first ? copyName(game, first) : game.name}</b>{#if game.note && game.name !== first?.name}<em>{first ? game.name : game.note}</em>{/if}<small>{#if there}<svg class="cloud" viewBox="0 0 24 24" role="img" aria-label="in your account"><path d="M7 18h10a4 4 0 0 0 .6-8A6 6 0 0 0 6 9.2 4.5 4.5 0 0 0 7 18z"/></svg> {/if}{isHere ? 'open now' : ago(draft.time, now)} · {draft.cards} {draft.cards === 1 ? 'card' : 'cards'} · {mega(draft.bytes)}</small></span>
+            </button>
+            {#if !isHere && isOfOpen(draft)}<button class="x" aria-label="Compare the open game with {fullName(game)}" title="What is different from the open one" onclick={() => compared = draft}><Icon name="compare" /></button>{/if}
+            {#if family}<button class="x many" aria-expanded={unfolded.has(family)} title="Copies of this game" onclick={() => { if (!unfolded.delete(family)) unfolded.add(family); }}>{count} {count === 1 ? 'copy' : 'copies'} <Icon name={unfolded.has(family) ? 'less' : 'more'} size={15} /></button>{/if}
+            <button class="x" class:sure={sure === draft.id} aria-label="Delete {fullName(game)}" title="Delete" onblur={() => sure = ''} onclick={() => { if (sure !== draft.id) sure = draft.id; else { sure = ''; void remove(draft, family); } }}>{#if sure === draft.id}{there ? 'Delete everywhere?' : 'Delete?'}{:else}<Icon name="x" />{/if}</button>
+        {/if}
+    </li>
+{/snippet}
 {#if dialog === 'page'}<LoaderPanel onclose={() => dialog = ''} />
+{:else if dialog === 'cover'}<CoverPanel onclose={() => dialog = ''} />
 {:else if dialog === 'slots'}<AppSaveLoad open={true} onclose={() => { dialog = ''; if (app.rows !== was) close(); }} />{/if}
+{#if compared}<ComparePanel id={compared.id} openName={nameHere()} otherName={fullName(compared)} onclose={() => compared = undefined} />{/if}
 
 <script lang="ts">
     import { t } from '$lib/store/editor/words.svelte';
     import { onMount, untrack } from 'svelte';
+    import { SvelteSet } from 'svelte/reactivity';
     import { app } from '$core/store/state/app.svelte';
     import { compatSource } from '$lib/compat/session.svelte';
     import { checkGame, type Problem } from '$lib/store/editor/check-game';
     import { exportWithViewer, exportZip, saveToDisk } from '$lib/store/editor/download';
-    import { ago, closeGame, DEMO, drafts, fullName, gameId, keepDraft, keepOpenGame, lookOnly, newVisit, noteGame, openGameLook, putAside, removeDraft } from '$lib/store/editor/drafts.svelte';
+    import { ago, bringBack, closeGame, DEMO, drafts, fullName, gameId, keepDraft, keepOpenGame, LEAVE, letGo, lookOnly, newVisit, noteGame, openGameLook, putAside, type Draft } from '$lib/store/editor/drafts.svelte';
     import { openVersion, versionsOf, type Version } from '$lib/store/editor/versions';
-    import { account, allGames, connect, disconnect, hasAccounts, openGame, keepAsCopy, openFromAccount, removeFromAccount, sendAll } from '$lib/store/editor/account.svelte';
+    import { copyName, families } from '$lib/store/editor/families';
+    import { account, allGames, connect, disconnect, hasAccounts, holdBack, openGame, keepAsCopy, openFromAccount, sendAll } from '$lib/store/editor/account.svelte';
     import { loadFromDisk } from '$lib/store/editor/import-export';
     import { publishedAs, publishing, publishOnCafe } from '$lib/store/editor/publish.svelte';
     import { pictureBytes } from '$lib/store/editor/lighten';
     import AppSaveLoad from '../AppSaveLoad.svelte';
+    import ComparePanel from './ComparePanel.svelte';
+    import CoverPanel from './CoverPanel.svelte';
     import GameLook from './GameLook.svelte';
     import GameName from './GameName.svelte';
     import Icon from './Icon.svelte';
@@ -132,7 +162,7 @@
     let { onclose, onopen }: { /** `isOpened`: with another game. */ onclose: (isOpened: boolean) => void; /** Another game is on the page, the panel stays. */ onopen: () => void } = $props();
     const was = untrack(() => app.rows);
     const close = () => onclose(app.rows !== was);
-    let dialog = $state<'' | 'page' | 'slots'>('');
+    let dialog = $state<'' | 'page' | 'slots' | 'cover'>('');
     let isLight = $state(true);
     let isLong = $state(false);
     let sure = $state(''); // asked once more before it goes
@@ -147,10 +177,22 @@
     const isEmpty = $derived(!app.rows.length);
     const isKept = $derived(drafts.saved > 0 && drafts.list.some(({ id }) => id === gameId()));
     const isBad = $derived(problems.some(({ kind }) => kind === 'never' || kind === 'gone'));
-    const shown = $derived(allGames());
+    // What was deleted keeps its place until it can no longer be brought back: nothing moves under the mouse.
+    const shown = $derived([...allGames(), ...drafts.leaving.filter(({ isGone }) => !isGone).map(({ draft }) => draft)].sort((a, b) => b.time - a.time));
+    const groups = $derived(families(shown));
+    const unfolded = new SvelteSet<string>();
+    const familyOf = (id: string) => groups.find(({ games }) => games.some((game) => game.id === id));
+    const isOfOpen = (draft: Draft) => !isEmpty && !compatSource.value && !!familyOf(draft.id)?.games.some(({ id }) => id === gameId());
+    let compared = $state.raw<Draft>();
+    const nameHere = () => fullName(openGameLook());
+    // The open one is always to be seen, also as a copy; unfolded it stays so.
+    $effect(() => {
+        const family = isEmpty ? undefined : familyOf(gameId());
+        if (family && family.games[0].id !== gameId()) unfolded.add(family.key);
+    });
     const MANY = 8;
     let query = $state('');
-    const listed = $derived(shown.length > MANY && query.trim() ? shown.filter((game) => fullName(game).toLowerCase().includes(query.trim().toLowerCase())) : shown);
+    const found = $derived(shown.filter((game) => fullName(game).toLowerCase().includes(query.trim().toLowerCase())));
     /** An earlier state is open: its list is that of the game it is from. */
     const isPassing = $derived(!isEmpty && drafts.passing?.id === gameId());
     const listOf = $derived(isEmpty ? '' : isPassing ? drafts.passing!.from : gameId());
@@ -160,17 +202,27 @@
         isAside = false;
         try {
             await putAside(aside);
+            unfolded.add(app.editorGameOf ?? gameId());
             void sendAll();
         } catch (e) { console.error(e); error = t('There is no room for this game in the browser. Save the project file.'); }
     }
+    let wasOpen = ''; // when it was deleted
     /** The open one, too: then nothing is open. */
-    async function remove(id: string, isThere: boolean) {
-        if (id === gameId() && !isEmpty) {
+    async function remove(draft: Draft, family?: string) {
+        const isOpen = draft.id === gameId() && !isEmpty;
+        if (isOpen) {
+            await keepOpenGame(); // to be brought back as it was
             await closeGame();
+            wasOpen = draft.id;
             look();
         }
-        await removeDraft(id);
-        if (isThere) await removeFromAccount(id);
+        if (family) unfolded.add(family); // its copies do not go with it
+        await letGo(isOpen ? drafts.list.find(({ id }) => id === draft.id) ?? draft : draft, holdBack(draft.id));
+    }
+    async function restore(id: string) {
+        await bringBack(id);
+        void sendAll();
+        if (id === wasOpen && isEmpty) await open(() => openGame(id), true);
     }
     let versions = $state.raw<Version[]>([]);
     $effect(() => {
@@ -277,6 +329,18 @@
     .small { height:32px; padding:0 13px; border-radius:7px; background:#85889430; }
     .x { display:grid; place-items:center; min-width:30px; height:32px; padding:0 6px; border-radius:7px; background:transparent; font-size:13px; opacity:.7; }
     .x:hover, .x:focus-visible { background:#85889438; opacity:1; }
+    .many { display:flex; align-items:center; gap:3px; font-size:12.5px; white-space:nowrap; }
+    .games .copy { margin-left:22px; }
+    .games .left { position:relative; min-height:48px; padding:0 8px; overflow:hidden; background:#85889420; }
+    .left span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; opacity:.8; }
+    .time { position:absolute; left:0; bottom:0; width:100%; height:2px; background:var(--action); transform-origin:0 0; animation:go linear forwards; }
+    @keyframes go { to { transform:scaleX(0); } }
+    .cover { display:flex; align-items:center; gap:12px; width:100%; margin:4px 0 12px; padding:8px 12px 8px 8px; border-radius:9px; background:#85889430; text-align:left; }
+    .cover:hover { background:#85889450; }
+    .cover b { font-weight:600; }
+    .cover > span { flex:1; min-width:0; }
+    .cover .card { flex:none; width:39px; height:52px; overflow:hidden; border-radius:5px; background:#85889440; }
+    .card img { display:block; width:100%; height:100%; object-fit:cover; }
     .sure { background:#a3263a !important; color:#fff; opacity:1; }
     @media (max-width:650px) { .aside input, .search { height:42px; font-size:16px; } }
     a { color:inherit; }

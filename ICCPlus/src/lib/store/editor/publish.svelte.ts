@@ -3,6 +3,7 @@
 // somebody else's script, so nothing in the editor can publish without that click.
 import { t } from './words.svelte';
 import { site } from './account.svelte';
+import { coverFile } from './cover';
 import { packWithViewer } from './download';
 import { gameId, gameName } from './drafts.svelte';
 
@@ -45,7 +46,7 @@ export async function publishOnCafe(isLight: boolean): Promise<Published | undef
         } });
         publishing.step = t('Go on in the window of cyoa.cafe');
         publishing.part = 1;
-        game = { type: 'cyoa-publish-game', title, hosted: publishedAs(id)?.hosted ?? '', file };
+        game = { type: 'cyoa-publish-game', title, hosted: publishedAs(id)?.hosted ?? '', file, cover: await coverFile() };
         if (isReady) tell(game);
         const published = await answer;
         if (published) try { localStorage.setItem(KEY, JSON.stringify({ ...readAll(), [id]: published })); } catch { /* the site lists the games */ }

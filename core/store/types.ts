@@ -1110,6 +1110,10 @@ export type App = {
     editorGameId?: string,
     /** Editor only: what its author says about this save of the game, beside its name. */
     editorGameNote?: string,
+    /** Editor only: the first of the games this one is a copy of, also when that one is gone. */
+    editorGameOf?: string,
+    /** Editor only: the picture of its card on cyoa.cafe (cover.ts). */
+    editorCover?: string,
     /** Editor only: what the author keeps at hand (shelf.svelte.ts). Not in the game of the players. */
     editorShelf?: { id: string, kind: 'card' | 'row' | 'rules' | 'price', time: number, name?: string, data: any, of?: string, home?: string, with?: any, gone?: boolean }[],
     /** Behind the whole page. */

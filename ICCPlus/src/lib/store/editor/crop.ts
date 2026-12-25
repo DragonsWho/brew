@@ -30,11 +30,10 @@ export function moveView(shape: Shape, view: View, dx: number, dy: number, frame
     return clampView(shape, { ...view, x: view.x - (dx * Math.cos(a) - dy * Math.sin(a)) * scale / shape.picture.width, y: view.y - (dx * Math.sin(a) + dy * Math.cos(a)) * scale / shape.picture.height });
 }
 
-const LARGEST = 1600;
-export function cut(image: HTMLImageElement, shape: Shape, view: View): string {
+export function cut(image: HTMLImageElement, shape: Shape, view: View, { largest = 1600, quality = .9 } = {}): string {
     const { width, height } = frameIn(shape, view);
     const canvas = document.createElement('canvas');
-    canvas.width = Math.max(1, Math.round(Math.min(width, LARGEST)));
+    canvas.width = Math.max(1, Math.round(Math.min(width, largest)));
     canvas.height = Math.max(1, Math.round(canvas.width * height / width));
     const ctx = canvas.getContext('2d')!;
     const scale = canvas.width / width;
@@ -43,7 +42,8 @@ export function cut(image: HTMLImageElement, shape: Shape, view: View): string {
     ctx.scale(scale, scale);
     ctx.rotate(view.angle * Math.PI / 180);
     ctx.drawImage(image, -view.x * shape.picture.width, -view.y * shape.picture.height);
-    return canvas.toDataURL('image/webp', .9);
+    const made = canvas.toDataURL('image/webp', quality);
+    return made.startsWith('data:image/webp') ? made : canvas.toDataURL('image/png'); // Safari makes no WebP
 }
 
 /** Loaded for cutting; an error if it moves, or if its site does not give it away. */

@@ -131,7 +131,7 @@
     import ViewMultiChoice from './ViewMultiChoice.svelte';
     import ViewRequired from './ViewRequired.svelte';
     import ViewScore from './ViewScore.svelte';
-    import { app, winWidth } from '../store/state/app.svelte';
+    import { app, pageWidth } from '../store/state/app.svelte';
     import { checkRequirements } from '../store/engine/requirements';
     import { getStyling, hexToRgba, closestByClassPrefix } from '../store/styling/styling';
     import { replaceText } from '../store/text/words';
@@ -141,6 +141,7 @@
     import { tooltip } from '../custom/tooltip/store.svelte';
 
     let { addon, row, choice, bCreatorMode, isEnabled, windowWidth = 0, preloadImages = false, index, isFirst, isBackpack = false, mainDiv, list }: { isEditModeOn?: boolean; addon: Addon | SelectableAddon; row: Row; choice: Choice; bCreatorMode?: boolean; isEnabled?: boolean; windowWidth?: number; preloadImages?: boolean; index?: number; isFirst?: boolean; isBackpack?: boolean; mainDiv?: HTMLDivElement; list?: SelectableAddon[]; } = $props();
+    const winWidth = pageWidth();
 
     const linkedObjects: string[] = [];
     // svelte-ignore state_referenced_locally

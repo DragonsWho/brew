@@ -20,8 +20,12 @@ import { isKey } from '$lib/creator/lab/keys.svelte';
 import { showSnack } from './ui-misc';
 
 /** `note`: what the author says about this one, to tell it from others of the same name. `thumb`: the first picture, small; '' if there is none. */
-export type Draft = { id: string; name: string; note?: string; time: number; bytes: number; rows: number; cards: number; colors: string[]; thumb?: string };
+/** `of`: the game it is a copy of (families.ts). */
+export type Draft = { id: string; name: string; note?: string; of?: string; time: number; bytes: number; rows: number; cards: number; colors: string[]; thumb?: string };
 type Content = { project: Blob; compat?: unknown };
+/** A game its author has deleted: it is out of the lists at once, but can be brought back until `until`. `rev`: its state in the account, to be
+ *  deleted there, too. `isGone`: nothing is left of it here, only the account does not know yet. */
+export type Leaving = { draft: Draft; until: number; rev?: number; isGone?: boolean };
 
 const DB = 'cafeiccDrafts';
 let opened: Promise<IDBDatabase> | undefined;
@@ -38,9 +42,9 @@ const place = {
     },
 };
 
-export const drafts = $state<{ list: Draft[]; /** When the open game was last kept. */ saved: number; isBusy: boolean; failed: boolean; /** An earlier state of the game `from`, opened as a copy: it becomes a draft only when something is changed in it. */ passing?: { id: string; from: string } }>({ list: [], saved: 0, isBusy: false, failed: false });
+export const drafts = $state<{ list: Draft[]; /** When the open game was last kept. */ saved: number; isBusy: boolean; failed: boolean; /** An earlier state of the game `from`, opened as a copy: it becomes a draft only when something is changed in it. */ passing?: { id: string; from: string }; /** Deleted a moment ago, see below. */ leaving: Leaving[] }>({ list: [], saved: 0, isBusy: false, failed: false, leaving: [] });
 const BEFORE = '/before';
-export const readDrafts = async () => { drafts.list = (await place.list()).filter(({ id }) => !id.endsWith(BEFORE)).sort((a, b) => b.time - a.time); };
+export const readDrafts = async () => { drafts.list = (await place.list()).filter(({ id }) => !id.endsWith(BEFORE) && !isLeaving(id)).sort((a, b) => b.time - a.time); };
 /** Until there were versions the state before the last visit was a draft of its own: it becomes a version. */
 async function takeOldStates() {
     for (const { id, time } of (await place.list()).filter(({ id }) => id.endsWith(BEFORE))) {
@@ -87,7 +91,7 @@ export const newVisit = () => { visited = ''; };
 /** `from`: the game whose earlier state is open now. */
 export const lookOnly = (from: string) => { drafts.passing = { id: gameId(), from }; };
 const isPassing = () => drafts.passing?.id === gameId() && !isChanged();
-export const draftHooks: { onKept?: (draft: Draft, project: Blob, isAsked: boolean) => void } = {};
+export const draftHooks: { onKept?: (draft: Draft, project: Blob, isAsked: boolean) => void; /** Some of `drafts.leaving` are gone here. */ onGone?: () => void } = {};
 let queue: Promise<unknown> = Promise.resolve();
 /** One after another; what fails does not stop the next. */
 function inTurn<T>(work: () => Promise<T>): Promise<T> {
@@ -128,7 +132,7 @@ async function takeThumbs() {
     }
 }
 /** What the lists show of the open game. */
-export const openGameLook = (): Pick<Draft, 'name' | 'note' | 'colors' | 'thumb'> => ({ name: gameName(), note: gameNote(), colors: colorsOf(), thumb: thumbNow() ?? drafts.list.find(({ id }) => id === gameId())?.thumb });
+export const openGameLook = (): Pick<Draft, 'name' | 'note' | 'of' | 'colors' | 'thumb'> => ({ name: gameName(), note: gameNote(), of: app.editorGameOf, colors: colorsOf(), thumb: thumbNow() ?? drafts.list.find(({ id }) => id === gameId())?.thumb });
 const about = (id: string, time: number, bytes: number): Draft => ({ id, ...openGameLook(), time, bytes, rows: app.rows.length, cards: app.rows.reduce((n, row) => n + row.objects.length, 0) });
 const newId = () => crypto.randomUUID?.() ?? `${Date.now()}`;
 /** Keeps the open game. The demo becomes a game of its own only when asked. `isAsked`: by the author, not by the clock. `isQuick`: only the
@@ -191,10 +195,11 @@ export const putAside = (note: string) => inTurn(async () => {
     app.activated = getSelectedObjectId().split(',');
     const id = newId(), project = projectForSlot();
     project.editorGameId = id;
+    project.editorGameOf = app.editorGameOf ?? gameId();
     if (note.trim()) project.editorGameNote = note.trim();
     else delete project.editorGameNote;
     const blob = new Blob([JSON.stringify(project)], { type: 'application/json' });
-    await place.put({ ...about(id, Date.now(), blob.size), note: note.trim() }, { project: blob });
+    await place.put({ ...about(id, Date.now(), blob.size), note: note.trim(), of: project.editorGameOf }, { project: blob });
     await readDrafts();
 });
 export async function openDraft(id: string): Promise<true> {
@@ -213,6 +218,43 @@ export const removeDraft = (id: string) => inTurn(async () => {
     await dropVersions(id);
     await readDrafts();
 });
+
+// ---- deleted, and brought back: written down, so that a page closed meanwhile finishes it the next time ----
+const LEAVING = 'brew-deleted';
+export const LEAVE = 10000;
+const readLeaving = (): Leaving[] => { try { return JSON.parse(localStorage.getItem(LEAVING) ?? '[]'); } catch { return []; } };
+function writeLeaving(list: Leaving[]) {
+    drafts.leaving = list;
+    try { localStorage.setItem(LEAVING, JSON.stringify(list)); } catch { /* then only this page knows */ }
+}
+const isLeaving = (id: string) => drafts.leaving.some(({ draft }) => draft.id === id);
+/** `rev`: also from the account. */
+export async function letGo(draft: Draft, rev?: number) {
+    await queue; // a save that is on its way
+    writeLeaving([...drafts.leaving.filter((one) => one.draft.id !== draft.id), { draft: $state.snapshot(draft), until: Date.now() + LEAVE, rev }]);
+    await readDrafts();
+    setTimeout(finishLeaving, LEAVE);
+}
+export async function bringBack(id: string) {
+    writeLeaving(drafts.leaving.filter(({ draft }) => draft.id !== id));
+    await readDrafts();
+}
+/** The account does not have it any more. */
+export const forgetLeaving = (id: string) => writeLeaving(readLeaving().filter(({ draft }) => draft.id !== id));
+async function finishLeaving() {
+    drafts.leaving = readLeaving(); // another tab may have brought it back
+    for (const { draft, until, isGone } of [...drafts.leaving]) {
+        if (isGone || until > Date.now()) continue;
+        await removeDraft(draft.id);
+        writeLeaving(readLeaving().flatMap((one) => one.draft.id !== draft.id ? [one] : one.rev === undefined ? [] : [{ ...one, isGone: true }]));
+    }
+    if (drafts.leaving.some(({ isGone }) => isGone)) draftHooks.onGone?.();
+}
+/** What was deleted on a page that is closed by now. */
+async function takeLeaving() {
+    await finishLeaving();
+    for (const { until, isGone } of drafts.leaving) if (!isGone) setTimeout(finishLeaving, Math.max(0, until - Date.now()));
+}
 /** Its versions stay. */
 export async function forgetDraft(id: string) {
     await place.remove([id]);
@@ -255,7 +297,8 @@ const MINUTE = 60000;
 /** Keeps the game while the author works on it: the draft a moment after a change, with a version of its own each minute (a very large one
  *  more seldom), and when the page is left. Returns how to stop. */
 export function watchDrafts() {
-    void takeRescued().catch(console.error).then(readDrafts).then(takeOldStates).catch((error) => { drafts.failed = true; console.error(error); }).then(takeThumbs).catch(console.error);
+    drafts.leaving = readLeaving();
+    void takeRescued().catch(console.error).then(takeLeaving).catch(console.error).then(readDrafts).then(takeOldStates).catch((error) => { drafts.failed = true; console.error(error); }).then(takeThumbs).catch(console.error);
     let isTouched = false, last = Date.now();
     let quick = 0, since = 0;
     const soon = () => {

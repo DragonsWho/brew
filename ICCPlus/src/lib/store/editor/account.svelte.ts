@@ -7,7 +7,7 @@ import { readProject } from '$core/store/format/read';
 import { initializeApp } from '$core/store/format/load';
 import { isStudio } from '$lib/creator/lab/studio';
 import { compatSource } from '$lib/compat/session.svelte';
-import { draftHooks, drafts, forgetDraft, fullName, gameId, keepDraft, lookOnly, newVisit, readDraft, readDrafts, type Draft, openDraft } from './drafts.svelte';
+import { draftHooks, drafts, forgetDraft, forgetLeaving, fullName, gameId, keepDraft, lookOnly, newVisit, readDraft, readDrafts, type Draft, openDraft } from './drafts.svelte';
 import { lighten } from './lighten';
 import { allCommon, mergeCommon, readCommon, shelf, shelfHooks } from './shelf.svelte';
 import { toldThisHour } from './versions';
@@ -152,9 +152,29 @@ export async function refresh() {
         account.list = projects.filter((one: any) => one !== there).map(({ game, ...rest }: any) => ({ id: game, ...rest, colors: rest.colors ?? [] }));
         account.name = name;
         checkOpen();
+        void finishDeleted();
     } catch (error) {
         account.error = explain(error);
     }
+}
+let isFinishing = false;
+/** What was deleted here and can no longer be brought back. A state another device has sent since then stays. */
+async function finishDeleted() {
+    if (isFinishing) return;
+    isFinishing = true;
+    try {
+        for (const { draft: { id }, rev, isGone } of [...drafts.leaving]) {
+            if (!isGone) continue;
+            const there = inAccount(id);
+            if (there && (there.rev === rev || !isNewer(there)) && !await removeFromAccount(id)) return;
+            forgetLeaving(id);
+        }
+    } finally { isFinishing = false; }
+}
+/** For the list: a game that is going to be deleted is not sent any more. Its state in the account, if it is there. */
+export function holdBack(id: string): number | undefined {
+    waiting.delete(id);
+    return inAccount(id)?.rev;
 }
 const inAccount = (id: string) => account.list.find((draft) => draft.id === id);
 function checkOpen() {
@@ -281,6 +301,12 @@ async function loadFiles(hashes: string[]) {
     return files;
 }
 
+/** What the account has of a game, without opening it. */
+export async function readFromAccount(id: string) {
+    try { return (await unpack(await unzip(await (await ask(`/game/${id}?rev=${inAccount(id)?.rev ?? 0}`)).blob()), loadFiles)).project; }
+    catch (error) { throw error instanceof Refused || error instanceof TypeError ? new Error(explain(error)) : error; }
+    finally { account.step = ''; }
+}
 /** Opens a game from the account; what this browser had of it stays among its versions. `isCopy`: an earlier state, as a game of its own. */
 export async function openFromAccount(id: string, rev = inAccount(id)?.rev ?? 0, isCopy = false): Promise<true> {
     account.step = t('Opening…');
@@ -289,6 +315,7 @@ export async function openFromAccount(id: string, rev = inAccount(id)?.rev ?? 0,
         const doc = await unzip(await (await ask(`/game/${id}?rev=${rev}`)).blob());
         const { project, lost } = await unpack(doc, loadFiles);
         await initializeApp(readProject(project).project);
+        if (isCopy) app.editorGameOf ??= id;
         app.editorGameId = isCopy ? crypto.randomUUID() : id;
         account.isBehind = false;
         account.error = lost ? t('{} pictures of this draft are missing in the account.', lost) : '';
@@ -308,13 +335,15 @@ export async function openFromAccount(id: string, rev = inAccount(id)?.rev ?? 0,
 }
 /** The games of this browser and of the account, the last touched first. */
 export const allGames = (): Draft[] => [...drafts.list, ...account.list.filter(({ id }) => !drafts.list.some((draft) => draft.id === id))]
-    .map((draft) => { const there = inAccount(draft.id); return there && isNewer(there) && there.time > draft.time ? { ...there, thumb: draft.thumb } : draft; }).sort((a, b) => b.time - a.time);
+    .filter(({ id }) => !drafts.leaving.some(({ draft }) => draft.id === id))
+    .map((draft) => { const there = inAccount(draft.id); return there && isNewer(there) && there.time > draft.time ? { ...there, thumb: draft.thumb, of: draft.of } : draft; }).sort((a, b) => b.time - a.time);
 /** The newer of the two states; that of the account if this browser has none (any more). */
 export const openGame = (id: string) => { const there = inAccount(id); return there && (isNewer(there) || !drafts.list.some((draft) => draft.id === id)) ? openFromAccount(id) : openDraft(id); };
 /** The open game goes on as a game of its own; the account keeps the newer state of the other one. */
 export async function keepAsCopy() {
     const old = gameId();
     app.editorGameId = crypto.randomUUID();
+    app.editorGameOf ??= old;
     account.isBehind = false;
     newVisit();
     await keepDraft();
@@ -322,13 +351,16 @@ export async function keepAsCopy() {
 }
 export async function removeFromAccount(id: string) {
     waiting.delete(id);
+    let isDone = false;
     try {
         await ask(`/game/${id}`, { method: 'DELETE' });
         if (kept) { delete kept.bases[id]; store(); }
+        isDone = true;
     } catch (error) {
         account.error = explain(error);
     }
     await refresh();
+    return isDone;
 }
 
 // ---- the shelf for all games (shelf.svelte.ts): kept there as one more game, never shown among them ----
@@ -384,6 +416,7 @@ export function watchAccount() {
     if (!hasAccounts) return;
     load();
     void Promise.all([readDrafts(), follow()]).then(refresh).then(sendAll).catch(console.error);
+    draftHooks.onGone = () => void refresh();
     draftHooks.onKept = (draft, project, isAsked) => {
         const what = toldThisHour(draft.id, draft.time);
         if (!isOpening && !account.isBehind && !compatSource.value) send(draft, project, isAsked || document.hidden, what);
@@ -402,7 +435,7 @@ export function watchAccount() {
     };
     document.addEventListener('visibilitychange', back);
     return () => {
-        draftHooks.onKept = shelfHooks.onChanged = undefined;
+        draftHooks.onKept = draftHooks.onGone = shelfHooks.onChanged = undefined;
         clearTimeout(shelfTimer);
         document.removeEventListener('visibilitychange', back);
     };

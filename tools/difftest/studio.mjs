@@ -686,10 +686,13 @@ async function drafts(base) {
     await drawer.getByRole('button', { name: 'Done' }).click();
     await window_();
     await drawer.getByText('It needs itself').waitFor();
+    await page.evaluate(() => { window.debugApp.editorCover = 'data:image/webp;base64,AAAA'; });
     const page_ = page.waitForEvent('download');
     await drawer.getByRole('button', { name: /web page/ }).click();
     const zip = await JSZip.loadAsync(await readFile(await (await page_).path()));
-    const given = JSON.parse(await zip.file('project.json').async('string')).rows[0].objects[0].image;
+    const packed = JSON.parse(await zip.file('project.json').async('string')), given = packed.rows[0].objects[0].image;
+    assert.deepEqual(Object.keys(packed).filter((key) => /^editor(Cover|Game(Note|Of))$/.test(key)), []); // not for the players
+    await page.evaluate(() => { delete window.debugApp.editorCover; });
     assert.ok(given.startsWith('data:image/avif'), given.slice(0, 40));
     const size = await page.evaluate(async (src) => { const image = new Image(); image.src = src; await image.decode(); return [image.naturalWidth, image.naturalHeight]; }, given);
     assert.deepEqual(size, [640, 320]);
@@ -703,32 +706,57 @@ async function drafts(base) {
     assert.equal(await drawer.locator('.games li').count(), 1); // only looked at: no draft yet
     await drawer.getByRole('button', { name: 'Keep now' }).click();
     await page.waitForFunction(() => document.querySelectorAll('.drawer .games li').length === 2);
-    assert.deepEqual(await drawer.locator('.games li b').allTextContents(), ['First', 'Second']);
+    const order = () => drawer.locator('.games li b').allTextContents(), now = await order(); // the earlier state below the game it is from
+    assert.equal(now[0], 'Second');
+    assert.match(now[1], /^as of /);
     // The panel stays while one game after another is looked at, and the list does not move. Also the open one can go.
-    const order = () => drawer.locator('.games li b').allTextContents();
-    for (const [at, name] of [[1, 'Second'], [0, 'First'], [1, 'Second']]) {
+    for (const [at, name] of [[0, 'Second'], [1, 'First'], [0, 'Second']]) {
         await drawer.locator('.games .game').nth(at).click();
         await page.waitForFunction((name) => window.debugApp.rows[0]?.title === name, name);
-        assert.deepEqual(await order(), ['First', 'Second']);
+        assert.deepEqual(await order(), now);
     }
     await drawer.getByLabel('Name', { exact: true }).fill('A name');
     await drawer.getByRole('button', { name: /Save a separate copy/ }).click();
     await page.keyboard.type('put aside');
     await page.keyboard.press('Enter');
     await drawer.getByRole('button', { name: 'Open A name – put aside', exact: true }).waitFor();
-    assert.equal(await drawer.locator('.games .here em').count(), 0); // the work goes on in the one that was open
+    assert.equal(await page.evaluate(() => window.debugApp.editorGameNote), undefined); // the work goes on in the one that was open
+    assert.equal(await drawer.locator('.games .copy').count(), 2); // one game with two copies: the earlier state and the one put aside
+    // What is different, from the open one.
+    await page.evaluate(() => { window.debugApp.rows[0].objects[1].title = 'Only here'; });
+    await drawer.getByRole('button', { name: 'Compare the open game with A name – put aside' }).click();
+    const compared = page.locator('.drawer.over');
+    assert.match(await compared.getByRole('listitem').filter({ hasText: 'Only here' }).textContent(), /Here\s*Only here/);
+    assert.equal(await compared.getByRole('listitem').count(), 1);
+    await compared.getByRole('button', { name: 'Done' }).click();
     const here = drawer.locator('.games .here').getByRole('button', { name: /^Delete/ });
     await here.click();
     await here.click();
     await page.locator('.studio-home').waitFor();
-    assert.equal(await drawer.locator('.games li').count(), 2);
+    // Until it is too late it can be brought back as it was, also after a reload.
+    await drawer.getByText('is deleted').waitFor();
+    await drawer.getByRole('button', { name: 'Bring back' }).click();
+    await page.waitForFunction(() => window.debugApp.rows[0]?.objects[1].title === 'Only here');
+    await here.click();
+    await here.click();
+    await page.locator('.studio-home').waitFor();
     await visit();
+    await drawer.getByRole('button', { name: 'Bring back' }).waitFor();
+    /** The time to bring it back is over; the page was closed meanwhile. */
+    const tooLate = async () => { await page.evaluate(() => { localStorage['brew-deleted'] = JSON.stringify(JSON.parse(localStorage['brew-deleted']).map((one) => ({ ...one, until: 0 }))); }); await visit(); };
+    await tooLate();
+    await page.waitForFunction(() => document.querySelectorAll('.drawer .games .game').length && !document.querySelector('.drawer .left'));
+    if (await drawer.getByRole('button', { name: '1 copy' }).getAttribute('aria-expanded') !== 'true') await drawer.getByRole('button', { name: '1 copy' }).click();
+    assert.equal(await drawer.locator('.games .game').count(), 2);
     const remove = drawer.getByRole('button', { name: /^Delete/ }).first(); // with its versions
     for (const left of [1, 0]) {
         await remove.click();
         await remove.click();
-        await page.waitForFunction((n) => document.querySelectorAll('.drawer li').length === n, left);
+        await page.waitForFunction((n) => document.querySelectorAll('.drawer .games .game').length === n, left);
     }
+    await tooLate();
+    await drawer.getByText('Nothing yet.').waitFor();
+    assert.equal(await page.evaluate(() => localStorage['brew-deleted']), '[]');
     assert.deepEqual(await page.evaluate(() => new Promise((done) => { indexedDB.open('cafeiccVersions').onsuccess = (e) => { const all = e.target.result.transaction('parts').objectStore('parts').count(); all.onsuccess = () => done(all.result); }; })), 0);
     await drawer.getByText('Nothing yet.').waitFor();
     assert.deepEqual(errors, []);
@@ -811,7 +839,7 @@ async function accounts(base) {
             onmessage = async ({ data }) => {
                 if (data.type !== 'cyoa-publish-game') return;
                 const head = new Uint8Array(await data.file.arrayBuffer()).slice(0, 2);
-                document.title = [data.title, data.hosted, String.fromCharCode(...head)].join('|');
+                document.title = [data.title, data.hosted, String.fromCharCode(...head), data.cover?.type].join('|');
                 document.querySelector('button').onclick = () => tell({ type: 'cyoa-published', id: 'hosted1', url: 'https://ann.cyoa.cafe/first/' });
             };
             tell({ type: 'cyoa-publish-ready' });
@@ -828,6 +856,7 @@ async function accounts(base) {
             size.writeUInt32BE(pics.get(hash).length);
             return [Buffer.from(hash), size, pics.get(hash)];
         })) });
+        if (request.method() === 'DELETE') { games.delete(game); return json({}); }
         if (request.method() === 'GET') return route.fulfill({ headers, body: docs.get(`${game} ${new URL(request.url()).searchParams.get('rev')}`) });
         const data = await form(), meta = JSON.parse(data.get('meta')), rev = games.get(game)?.rev ?? 0;
         if (meta.base !== rev) return json({ code: 'newer', rev }, 409);
@@ -879,12 +908,23 @@ async function accounts(base) {
     await inAccount(['First']);
     assert.equal(pics.size, 2);
 
+    // The cover: one of the pictures of the game, cut as the cards of the site are.
+    await a.drawer.getByRole('button', { name: /^Cover/ }).click();
+    const cover = a.page.locator('.drawer.over');
+    await cover.getByRole('button', { name: 'This picture' }).first().click();
+    await cover.getByRole('button', { name: 'Use as the cover' }).click();
+    await a.page.waitForFunction(() => window.debugApp.editorCover);
+    assert.deepEqual(await a.page.evaluate(async () => { const image = new Image(); image.src = window.debugApp.editorCover; await image.decode(); return [image.naturalWidth, image.naturalHeight]; }), [600, 800]); // of 1200 x 800, not made larger
+    await cover.getByRole('button', { name: 'Done' }).click();
+    for (let i = 0; i < 100 && pics.size < 3; i++) await new Promise((done) => setTimeout(done, 100));
+    assert.equal(pics.size, 3); // it is kept with the game
+
     // Publishing: a window of the site gets the packed game; the next time it hears which game it was.
     for (const [name, hosted] of [['Publish on cyoa.cafe', ''], ['Publish the changes', 'hosted1']]) {
         const opened = a.page.waitForEvent('popup');
         await a.drawer.getByRole('button', { name, exact: true }).click();
         const site = await opened;
-        await site.waitForFunction((title) => document.title === title, `First|${hosted}|PK`);
+        await site.waitForFunction((title) => document.title === title, `First|${hosted}|PK|image/webp`);
         await (hosted ? site.close() : site.getByRole('button').click());
         await a.drawer.getByRole('button', { name: 'Publish the changes', exact: true }).waitFor();
         await a.drawer.getByRole('link', { name: 'ann.cyoa.cafe/first' }).waitFor();
@@ -897,7 +937,8 @@ async function accounts(base) {
     assert.equal(await b.title(), 'First');
     const images = await b.page.evaluate(() => window.debugApp.rows[0].objects.slice(0, 3).map(({ image }) => image));
     assert.ok(images[0].startsWith('data:image/avif;base64,') && images[1] !== images[0] && images[2] === images[0]);
-    assert.equal([...games.values()][0].rev, 1);
+    assert.equal([...games.values()][0].rev, 2);
+    assert.match(await b.page.evaluate(() => window.debugApp.editorCover), /^data:image\/webp/);
     await b.keep('Second');
     await inAccount(['Second']);
 
@@ -1009,9 +1050,13 @@ async function accounts(base) {
         const draft = drafts.getByRole('listitem').filter({ hasText: title });
         await draft.getByRole('button', { name: /^Delete/ }).click();
         await draft.getByRole('button', { name: /^Delete/ }).click();
-        await draft.waitFor({ state: 'detached' });
+        await draft.getByText('is deleted').waitFor();
     }
-    await page.evaluate(() => localStorage.removeItem('brew-account-off'));
+    await page.evaluate(() => {
+        // Not from the account: it is not connected now, and what it has was not to be deleted.
+        localStorage['brew-deleted'] = JSON.stringify(JSON.parse(localStorage['brew-deleted']).map((one) => ({ ...one, until: 0 })));
+        localStorage.removeItem('brew-account-off');
+    });
     await go();
     await home.getByText('account: Ann').waitFor();
     await home.getByRole('button', { name: /Of Ann/ }).click();
@@ -1037,6 +1082,16 @@ async function accounts(base) {
         await page.getByRole('button', { name: /New project/ }).click();
         await page.getByRole('button', { name: 'Blank', exact: true }).click();
         await inAccount(['Quick']);
+        // Deleted: nothing leaves the account as long as it can be brought back.
+        await choose(page, /^Save and open/);
+        const drawer = page.locator('.drawer'), quick = drawer.getByRole('listitem').filter({ hasText: 'Quick' });
+        for (let i = 0; i < 2; i++) await quick.getByRole('button', { name: /^Delete/ }).click();
+        await quick.getByText('is deleted').waitFor();
+        await page.waitForTimeout(500);
+        assert.ok(games.size);
+        for (let i = 0; i < 120 && [...games.values()].some(({ name }) => name === 'Quick'); i++) await new Promise((done) => setTimeout(done, 100));
+        assert.ok(![...games.values()].some(({ name }) => name === 'Quick'));
+        await quick.waitFor({ state: 'detached' });
         await context.close();
     }
     assert.deepEqual(errors, []);

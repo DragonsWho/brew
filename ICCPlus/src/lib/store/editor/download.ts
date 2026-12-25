@@ -31,6 +31,8 @@ function forPlayers() {
     const project = projectToSave();
     delete project.editorShelf;
     delete project.editorGameNote;
+    delete project.editorGameOf;
+    delete project.editorCover;
     return project;
 }
 
