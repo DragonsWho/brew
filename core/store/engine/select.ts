@@ -7,7 +7,7 @@ import { imgDialog } from '../state/ui.svelte';
 import { checkRequirements } from './requirements';
 import { playSfxOnDeselect, playSfxOnSelect } from '../media/sfx';
 import { expDiscount, deselectDiscountOther, selectDiscountOther } from './discount';
-import { checkPoints, checkAddons, setVariables, deselectCalculateScore, deselectModifyPoint, selectCalculateScore, selectModifyPoint } from './points';
+import { checkPoints, checkAddons, giveBackLate, setVariables, deselectCalculateScore, deselectModifyPoint, selectCalculateScore, selectModifyPoint } from './points';
 import { cleanActivated } from './activation';
 import { deselectUpdateScore, selectUpdateScore } from './recalculate';
 import { cancelPendingDeselect, beginSelectionMutation, isEndless, registerPendingDeselect, activateTempChoices, waitForSelectionDelay, releasePendingDeselect, endSelectionMutation, addTempActivationRequest, applyForcedActivation } from './selection-queue';
@@ -389,6 +389,7 @@ async function applyDeselect(localChoice: AnyChoice, localRow: Row, options: Cho
     localChoice.isActive = false;
     if (countsInRow(localChoice)) localRow.currentChoices -= 1;
     activatedMap.delete(localChoice.id);
+    await giveBackLate(localChoice, tmpScores);
 
     await deselectMissingReq(localChoice.id, options);
     deselectModifyPoint(localChoice);
@@ -700,6 +701,7 @@ async function applyOneLess(localChoice: AnyChoice, localRow: Row, options: Choi
         }
         activatedMap.set(localChoice.id, {multiple: localChoice.multipleUseVariable});
     }
+    if (isPos) await giveBackLate(localChoice, tmpScores, selNum);
 
     await deselectMissingReq(localChoice.id, options);
     addAllowedChoice(localChoice, options, SUBTRACT);

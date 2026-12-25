@@ -8,7 +8,7 @@ import { checkRequirements } from './requirements';
 import { selectDiscountOther } from './discount';
 import { setVariables, selectCalculateScore, selectModifyPoint, setScoreValue } from './points';
 import { cleanActivated } from './activation';
-import { type At, applyDiscountSets, discounters, hasUses, rounded, setCharged, shiftUses, shiftValue } from './recalculate';
+import { type At, applyDiscountSets, discounters, hasUses, payMore, rounded, setCharged, shiftUses, shiftValue } from './recalculate';
 import { activateTempChoices } from './selection-queue';
 import { deselectMissingReq, selectEffectProc, selectHideContent } from './effects';
 import { countsInRow } from './select';
@@ -344,6 +344,7 @@ async function updateScores(localChoice: AnyChoice, localRow: Row, tmpScores: Te
                     moved.set(aScore.id, total);
                 } else if (!aChoice.isSelectableMultiple) {
                     point.startingSum += aScore.tmpDisScore;
+                    payMore(aScore, -aScore.tmpDisScore);
                     moved.set(aScore.id, aScore.tmpDisScore);
                     isChanged = true;
                 }

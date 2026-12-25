@@ -51,7 +51,8 @@ function strip(v: any) {
   }
 }
 // The author's template and width, kept while a choice has changed them: before #28 "clear" left them in the project.
-const OWN_LOOK = /,"default(?:Template|Width)":(?:"[^"]*"|\d+)/g;
+// `paid` is only the engine's note of what a score has cost (#47).
+const OWN_LOOK = /,"default(?:Template|Width)":(?:"[^"]*"|\d+)|,"paid":\[[^\]]*\]/g;
 const light = () => JSON.stringify([a.pointTypes, a.words, a.variables, [...activatedMap], [...tmpActivatedMap]]);
 // The order of the fields does not matter; sorting them is too slow for the projects of the corpus, so only a game played alone (bench.mjs) has them sorted.
 const sorted = (_: string, v: any) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, v[k]])) : v);

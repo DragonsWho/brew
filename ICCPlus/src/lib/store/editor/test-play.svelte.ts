@@ -82,6 +82,7 @@ function paid(choice: Choice): [PointType, number][] {
         const point = app.pointTypes.find(({ id }) => id === score.id);
         if (!point) return [];
         const value = score.appliedDiscount && score.discountScore !== undefined ? score.discountScore : score.value;
+        if (score.paid) return [[point, score.paid.reduce((sum, value) => sum + (value ?? 0), 0)]];
         if (!isCounted(choice)) return score.isActive ? [[point, rounded(point, value)]] : [];
         return [[point, (score.isActiveMul ?? []).reduce((sum, isOn, use) => sum + (isOn ? rounded(point, score.mulValue?.[use] ?? value) * (score.multiplyByTimes ? use + 1 : 1) : 0), 0)]];
     });

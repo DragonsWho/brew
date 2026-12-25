@@ -20,6 +20,15 @@ export const hasUses = (c: AnyChoice) => isCounted(c) && typeof c.numMultipleTim
 const forUse = (score: Score, use: number, value: number) => score.multiplyByTimes ? value * (use + 1) : value;
 export const rounded = (point: PointType, value: number) => point.allowFloat ? value : Math.floor(value);
 
+/** A score has paid `value` for this use, or that much more. The price may change later: what is given back is what was paid (known-issues #47). */
+export function pay(score: Score, value: number, use = 0) {
+    if (!score.paid) score.paid = []; // read back below: the stored array is a proxy
+    score.paid[use] = value;
+}
+export function payMore(score: Score, value: number, use = 0) {
+    if (score.paid?.[use] !== undefined) score.paid[use] += value;
+}
+
 /** Choices behind the discounts of this score that count the discounted choices. */
 export function discounters(score: Score, isIn: (state: number) => boolean = (state) => state === ACTIVE): AnyChoice[] {
     if (!score.appliedDiscount || !score.discounts) return [];
@@ -65,11 +74,12 @@ function chargeUses({ choice, score, point, isLoad }: At, charge: boolean, value
     for (let use = last; use >= 0 && !(own && use < last); use--) {
         if (!!score.isActiveMul[use] === charge) continue;
 
-        const val = forUse(score, use, value(use));
+        const val = charge ? forUse(score, use, value(use)) : score.paid?.[use] ?? forUse(score, use, value(use));
         // Also with `charge`, where the points go down: upstream's sign.
         if (!isLoad && point.belowZeroNotAllowed && point.startingSum + val < 0) return true;
         point.startingSum += charge ? -val : val;
         moved.set(score.id, val);
+        pay(score, charge ? val : 0, use);
         score.isActiveMul[use] = charge;
     }
     return false;
@@ -81,12 +91,17 @@ export function setCharged(at: At, charge: boolean, value: (use: number) => numb
     if (hasUses(choice)) return chargeUses(at, charge, value, own, moved);
     if (choice.isSelectableMultiple || !!score.isActive === charge) return false;
 
-    const val = value(0);
+    const val = charge ? value(0) : score.paid?.[0] ?? value(0);
     if (!isLoad && point.belowZeroNotAllowed && point.startingSum + (charge ? -val : val) < 0) return true;
     point.startingSum += charge ? -val : val;
     moved.set(score.id, val);
-    if (charge) score.isActive = true;
-    else delete score.isActive;
+    if (charge) {
+        score.isActive = true;
+        pay(score, val);
+    } else {
+        delete score.isActive;
+        delete score.paid;
+    }
     return false;
 }
 
@@ -100,6 +115,7 @@ export function shiftUses({ choice, score, point, isLoad }: At, diff: number, us
         hit = true;
         if (!isLoad && point.belowZeroNotAllowed && point.startingSum + val < 0) return { hit, total, last, below: true };
         point.startingSum += val;
+        payMore(score, -val, use);
         total += val;
         last = val;
     }
@@ -118,6 +134,7 @@ export function shiftValue(at: At, diff: number, moved: TempScore) {
 
     if (!isLoad && point.belowZeroNotAllowed && point.startingSum + diff < 0) return { hit: true, below: true };
     point.startingSum += diff;
+    payMore(score, -diff);
     moved.set(score.id, diff);
     return { hit: true, below: false };
 }
@@ -229,6 +246,7 @@ export async function deselectUpdateScore(localChoice: AnyChoice, localRow: Row,
                         await deselectForced(aChoice, aRow, newOptions);
                     } else {
                         point.startingSum += aScore.tmpDisScore;
+                        payMore(aScore, -aScore.tmpDisScore);
                         moved.set(aScore.id, aScore.tmpDisScore);
                         delete aScore.isChangeDiscount;
                         delete aScore.tmpDisScore;
@@ -363,6 +381,7 @@ export async function selectUpdateScore(localChoice: AnyChoice | null, localRow:
                         await deselectForced(aChoice, aRow, options);
                     } else {
                         point.startingSum += aScore.tmpDisScore;
+                        payMore(aScore, -aScore.tmpDisScore);
                         moved.set(aScore.id, aScore.tmpDisScore);
                     }
                     isChanged = true;

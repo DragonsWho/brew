@@ -43,7 +43,7 @@ const atRest = (card: Choice) => {
     return card;
 };
 const still = (score: Score) => {
-    for (const key of ['isActive', 'isActiveMul', 'isActiveMulMinus', 'setValue'] as const) delete score[key];
+    for (const key of ['isActive', 'isActiveMul', 'isActiveMulMinus', 'setValue', 'paid'] as const) delete score[key];
     deleteDiscount(score);
     return score;
 };

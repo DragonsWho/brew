@@ -66,6 +66,7 @@ export function onlyPrices(cur: Tree, next: Tree): (() => void) | undefined {
         paid.push(() => {
             if (isLess) expDiscount(point, score);
             point.startingSum += times * (before - amount());
+            delete score.paid; // it is the new price now
         });
     }
     return () => paid.forEach((pay) => pay());

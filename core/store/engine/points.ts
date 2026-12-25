@@ -6,7 +6,7 @@ import { SvelteMap } from 'svelte/reactivity';
 import { activatedMap, pointTypeMap, choiceMap, mdObjects, variableMap } from '../state/app.svelte';
 import { checkRequirements } from './requirements';
 import { covered, expDiscount } from './discount';
-import { discounters, rounded } from './recalculate';
+import { discounters, pay, rounded } from './recalculate';
 import { type AnyChoice, isCounted } from './targets';
 import { removeCount, addCount } from './activation';
 import { selectedOneLess, selectedOneMore, deselectObject } from './select';
@@ -139,6 +139,7 @@ export function checkPoints(localChoice: AnyChoice, isSel: boolean) {
             if (coversAll) scoreVal = score.discountScore;
         }
         if (score.multiplyByTimes) scoreVal *= Math.abs(uses) + 1;
+        if (!isSel && (!counted || uses > 0)) scoreVal = score.paid?.[counted ? uses - 1 : 0] ?? scoreVal;
 
         scoreMap.set(score.id, (scoreMap.get(score.id) ?? point.startingSum) + (isSel ? -scoreVal : scoreVal));
     }
@@ -229,14 +230,17 @@ export async function deselectCalculateScore(localChoice: AnyChoice, tmpScores: 
 
             val = rounded(point, val);
             if (isMultiple && score.multiplyByTimes) val *= selNum + 1;
+            if (isPos || !isMultiple) val = score.paid?.[isMultiple ? selNum : 0] ?? val;
             point.startingSum += val;
             tmpScores.set(score.id, (tmpScores.get(score.id) ?? 0) - val);
 
             if (!isMultiple) {
                 delete score.isActive;
                 delete score.setValue;
+                delete score.paid;
             } else if (isPos) {
                 uses.splice(selNum, 1);
+                score.paid?.splice(selNum, 1);
                 score.mulValue?.splice(selNum, 1);
                 if (selNum === 0) delete score.setValue;
             } else {
@@ -247,6 +251,28 @@ export async function deselectCalculateScore(localChoice: AnyChoice, tmpScores: 
         delete score.tmpDisScore;
     }
     for (const by of counters) await removeCount(localChoice, by);
+}
+
+/** The cards that go together with this one may have opened a price of it once more while it was going: that comes back, too (known-issues #47). */
+export async function giveBackLate(localChoice: AnyChoice, tmpScores: Map<string, number>, use?: number) {
+    for (const score of localChoice.scores) {
+        const point = pointTypeMap.get(score.id);
+        if (!point || !(use === undefined ? score.isActive : score.isActiveMul?.[use])) continue;
+
+        const val = score.paid?.[use ?? 0] ?? 0;
+        point.startingSum += val;
+        tmpScores.set(score.id, (tmpScores.get(score.id) ?? 0) - val);
+        if (use === undefined) {
+            delete score.isActive;
+            delete score.paid;
+        } else {
+            score.isActiveMul!.splice(use, 1);
+            score.paid?.splice(use, 1);
+        }
+        if (use) continue;
+        delete score.setValue;
+        for (const by of discounters(score)) await removeCount(localChoice, by);
+    }
 }
 
 /** Takes the points of a choice, or of its use `selNum`; tmpScores gets what has changed. */
@@ -272,10 +298,15 @@ export async function selectCalculateScore(localChoice: AnyChoice, tmpScores: Ma
         val = rounded(point, val);
         if (isMultiple) {
             if (score.multiplyByTimes) val *= selNum + 1;
-            if (isPos) uses[selNum] = true;
-            else uses.splice(selNum, 1);
+            if (isPos) {
+                uses[selNum] = true;
+                pay(score, val, selNum);
+            } else {
+                uses.splice(selNum, 1);
+            }
         } else {
             score.isActive = true;
+            pay(score, val);
         }
         point.startingSum -= val;
         tmpScores.set(score.id, (tmpScores.get(score.id) ?? 0) + val);

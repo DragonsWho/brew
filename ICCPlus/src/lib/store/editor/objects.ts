@@ -167,6 +167,7 @@ function chargeAgain(obj: Priced, score: Score, change: () => void) {
     move(1);
     change();
     move(-1);
+    delete score.paid; // it is the new price now
 }
 export const repriceScore = (obj: Priced, score: Score, value: number, pointId?: string) => chargeAgain(obj, score, () => changePrice(score, value, pointId));
 export const dropPrice = (obj: Priced, score: Score) => {
@@ -186,7 +187,8 @@ export function putPrice(obj: Priced, pointId: string | undefined, value: number
 /** A price from the shelf or from another card, as it was there. */
 export function addCopiedPrice(obj: Priced, source: Score) {
     const score = putPrice(obj, source.id, 0), { idx, isActive, isActiveMul } = score, { value } = source;
-    Object.assign(score, copyOf(source), { idx, isActive, isActiveMul, value: 0 });
+    Object.assign(score, copyOf(source), { idx, isActive, isActiveMul, paid: undefined, value: 0 });
+    delete score.paid;
     for (const key of ['isActive', 'isActiveMul'] as const) if (score[key] === undefined) delete score[key];
     // What is drawn or calculated comes when the card is taken the next time.
     if (score.isRandom || score.useExpression) { delete score.isActive; delete score.isActiveMul; score.value = value; }
@@ -228,6 +230,7 @@ export function resetScores(scores: Score[] | undefined) {
         delete score.isActiveMul;
         delete score.isActiveMulMinus;
         delete score.setValue;
+        delete score.paid;
         deleteDiscount(score);
     }
 }

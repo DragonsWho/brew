@@ -56,6 +56,7 @@ export function duplicateRow(localChoice: Choice | SelectableAddon) {
                 delete score.isActive;
             }
             delete score.setValue;
+            delete score.paid;
             deleteDiscount(score);
         }
 

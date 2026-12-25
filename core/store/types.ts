@@ -475,6 +475,8 @@ export type Score = {
     expMinValue?: string,
     expMaxValue?: string,
     mulValue?: number[],
+    /** What each use has really paid; the first entry for a card without uses. */
+    paid?: number[],
     removeSpace?: boolean,
 };
 export type ChoiceFunc = {

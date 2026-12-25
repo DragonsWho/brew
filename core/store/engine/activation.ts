@@ -12,7 +12,7 @@ import { deleteDiscount, emptyDiscount, fillDiscount } from './discount';
 import { forgetModifiers, setVariables } from './points';
 import { cancelDelayProc, activateTempChoices, cancelPendingForcedDeselect, cancelPendingDeselect } from './selection-queue';
 import { clearStyles, deselectHideContent, deactivateSelf } from './effects';
-import { type AnyChoice, discountedBy, inGroup, named } from './targets';
+import { type AnyChoice, discountedBy, inGroup, isCounted, named } from './targets';
 import { deselectQue, selectedOneMore, selectedOneLess, selectObject, deselectObject } from './select';
 import { activateProc } from './load-build';
 import { talks } from './talk';
@@ -67,6 +67,7 @@ export async function cleanActivated(isReset: boolean = true) {
             } else {
                 delete score.isActive;
             }
+            delete score.paid;
             if (!choice.notDeselectedByClean) delete score.setValue;
             deleteDiscount(score);
         }
@@ -158,7 +159,8 @@ export async function cleanActivated(isReset: boolean = true) {
             for (let i = 0; i < aChoice.idOfAllowChoice.length; i++) {
                 const aRow = rowMap.get(aChoice.idOfAllowChoice[i]);
                 if (typeof aRow !== 'undefined') {
-                    playSet('rows', aRow, 'allowedChoices', aRow.allowedChoices - aChoice.numbAddToAllowChoice);
+                    const uses = isCounted(aChoice) ? aChoice.multipleUseVariable : 1; // each of them has added (known-issues #48)
+                    playSet('rows', aRow, 'allowedChoices', aRow.allowedChoices - aChoice.numbAddToAllowChoice * uses);
                 }
             }
         }

@@ -9,7 +9,7 @@ export const PLAY = new Set(['isActive', 'activated', 'activatedFrom', 'forcedAc
 
 // Fields whose name alone does not tell: what a discount leaves on a price is the author's own on a card; and more that play leaves on a card.
 const OF_SCORE = new Set(['discountShow', 'tmpDiscount', 'tmpDisScore', 'dupTextA', 'dupTextB', 'discountedFrom', 'discountScoreCal', 'notStackableDiscount', 'discountBeforeText', 'discountAfterText', 'isChangeDiscount',
-    'hideDisValue', 'hideDisIcon', 'discountNum', 'replaceText']);
+    'hideDisValue', 'hideDisIcon', 'discountNum', 'replaceText', 'paid']);
 const OF_CHOICE = new Set(['multiplyPointtypeIsOnCheck', 'dividePointtypeIsOnCheck', 'setPointtypeIsOnCheck', 'startingSumAtMultiply', 'startingSumAtDivide', 'startingSumAtSet', 'selectDelayTimer', 'deselectDelayTimer']);
 export const isScore = (o: object): boolean => 'idx' in o;
 export const PLAYED = { score: new Set([...PLAY, ...OF_SCORE]), choice: new Set([...PLAY, ...OF_CHOICE]) };

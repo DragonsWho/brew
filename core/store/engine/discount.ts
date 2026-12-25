@@ -97,7 +97,7 @@ export async function emptyDiscount(localChoice: AnyChoice, targetChoice: AnyCho
         const point = pointTypeMap.get(score.id);
         if (!point || !score.discounts) continue;
 
-        let oldVal = score.discountIsOn && score.appliedDiscount && typeof score.discountScore !== 'undefined' ? score.discountScore : score.value;
+        let oldVal = score.discountIsOn && score.appliedDiscount && typeof score.discountScore !== 'undefined' ? score.discountScore : rounded(point, score.value);
         const wasActive: Discount[] = [];
         const rivals = noRivals(score);
 
@@ -172,7 +172,7 @@ export async function fillDiscount(localChoice: AnyChoice, targetChoice: AnyChoi
         if (score.discountScore === newVal) continue;
         if (targetChoice.isActive) {
             score.isChangeDiscount = true;
-            score.tmpDisScore = (score.discountScore ?? score.value) - newVal;
+            score.tmpDisScore = (score.discountScore ?? rounded(point, score.value)) - newVal;
         }
         score.discountScore = newVal;
         score.appliedDiscount = true;
@@ -191,7 +191,7 @@ export function deselectDiscount(localChoice: AnyChoice, targetChoice: AnyChoice
         const discount = score.discounts[idx];
         const places = covered(localChoice, targetChoice);
         const inCount = discount.state === FULL && targetChoice.isSelectableMultiple && localChoice.useDiscountCount && localChoice.countPerSelection && places > 0;
-        const oldVal = (score.appliedDiscount || discount.state === ACTIVE || inCount) && typeof score.discountScore !== 'undefined' ? score.discountScore : score.value;
+        const oldVal = (score.appliedDiscount || discount.state === ACTIVE || inCount) && typeof score.discountScore !== 'undefined' ? score.discountScore : rounded(point, score.value);
 
         if (discount.stack > 1) {
             discount.stack -= 1;
@@ -240,8 +240,10 @@ export function deselectDiscount(localChoice: AnyChoice, targetChoice: AnyChoice
             newVal = keepOrSwitch(score.discounts, active, activeVal, rivals);
         }
 
+        newVal = rounded(point, newVal);
+        // Also for a card that is not taken: it would be sold for the price with the discount that is gone (known-issues #46).
+        if (score.appliedDiscount) score.discountScore = newVal;
         if (targetChoice.isActive && oldVal !== newVal) {
-            newVal = rounded(point, newVal);
             score.discountScore = newVal;
             score.tmpDisScore = oldVal - newVal;
             score.isChangeDiscount = true;
@@ -264,7 +266,7 @@ export function selectDiscount(localChoice: AnyChoice, targetChoice: AnyChoice) 
         }
         score.discountIsOn = true;
 
-        const oldVal = score.appliedDiscount && typeof score.discountScore !== 'undefined' ? score.discountScore : score.value;
+        const oldVal = score.appliedDiscount && typeof score.discountScore !== 'undefined' ? score.discountScore : rounded(point, score.value);
         let activeVal = score.value;
         const active: number[] = [];
         const rivals = noRivals(score);

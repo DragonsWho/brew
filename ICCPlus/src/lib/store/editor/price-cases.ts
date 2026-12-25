@@ -57,6 +57,7 @@ function payAgain(choice: Choice, id: string, change: () => void) {
     const move = (score: Score, sign: 1 | -1) => {
         const point = pointTypeMap.get(id);
         if (point) point.startingSum += sign * rounded(point, score.value);
+        delete score.paid; // it is the price of now
         if (sign > 0) delete score.isActive;
         else score.isActive = true;
     };
@@ -78,7 +79,7 @@ export function addCase(choice: Choice, { base, cases }: PriceSet, when: Require
     payAgain(choice, base.id, () => {
         const { idx } = addPrice(choice, base.id, base.value);
         score = choice.scores.at(-1)!;
-        const { isActive, isActiveMul, isActiveMulMinus, ...same } = plain(base);
+        const { isActive, isActiveMul, isActiveMulMinus, paid, ...same } = plain(base);
         Object.assign(score, same, { idx });
         // Beside the others, in the order they are asked.
         const last = cases.at(-1)?.score ?? base;
