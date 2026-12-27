@@ -21,7 +21,7 @@
         {:else}
             <label for={id}>{t(field.name)}</label>
             {#if field.kind === 'number'}
-                <span class="number"><input {id} type="number" step="any" min={field.min} disabled={isShut} value={value} oninput={(e) => { const n = e.currentTarget.valueAsNumber; if (!Number.isNaN(n)) put(field, Math.max(field.min ?? -Infinity, n)); }} />{t(field.unit ?? '')}</span>
+                <span class="number"><input {id} type="number" step="any" min={field.min} disabled={isShut} {@attach numberField(() => value, (n) => put(field, Math.max(field.min ?? -Infinity, n)))} />{t(field.unit ?? '')}</span>
             {:else if field.kind === 'range'}
                 <span class="number"><input {id} type="range" min={field.min} max={field.max} step={field.step ?? 1} disabled={isShut} value={value} oninput={(e) => put(field, e.currentTarget.valueAsNumber)} /><output for={id}>{value} {t(field.unit ?? '')}</output></span>
             {:else if field.kind === 'text'}
@@ -67,6 +67,7 @@
     import { huesOf, recipe } from '$lib/store/editor/palette';
     import ColorPick from './ColorPick.svelte';
     import type { Field, Item } from './fields';
+    import { numberField } from './number-field.svelte';
 
     let { of, fields, isTaken = false, query = '', flat = false, isAllOpen = false, isFolded = false, write }: {
         of: Item; fields: Field[]; /** The card is taken now: what the engine counts on is shut. */ isTaken?: boolean;
