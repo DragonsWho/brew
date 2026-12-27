@@ -12,7 +12,7 @@
                         {#each app.pointTypes as type (type.id)}<option value={type.id}>{type.name || type.id}</option>{/each}
                     </select>
                 {/if}
-                {#if !set.cases.length}<button class="key" class:has={base.requireds.length} aria-label="When the price counts" title={base.requireds.length ? base.requireds.map(reqSentence).join('\n') : 'Counts only when…'} onclick={() => { rule.data = base; price.open = undefined; }}><i class="mdi mdi-key"></i></button>{/if}
+                {#if !set.cases.length}<button class="key" class:has={base.requireds.length} aria-label="When the price counts" title={base.requireds.length ? base.requireds.map(reqSentence).join('\n') : 'Counts only when…'} onclick={() => { rule.data = base; price.open = undefined; }}><Icon name="key" /></button>{/if}
                 <button aria-label="Delete price" title="Delete price" onclick={remove}><i class="mdi mdi-trash-can"></i></button>
             </div>
             {#each set.cases as { score, when } (score.idx)}
