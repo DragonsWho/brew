@@ -68,7 +68,7 @@
     <details class="entry" open={open === it} ontoggle={(e) => { if (e.currentTarget.open) open = it; else if (open === it) open = undefined; }}>
         <summary><span>{name}</span></summary>
         {#if open === it}
-            <Fields of={it} {fields} {isTaken} flat />
+            <Fields of={it} {fields} {isTaken} flat write={at === undefined && choice ? (values) => writePrice(choice, it as Score, values) : undefined} />
             <button class="add" class:is={it.requireds.length} onclick={() => ask(it)}>{rules || (at === undefined ? '+ Counts only when…' : '+ Shown only when…')}</button>
             {#if at !== undefined && choice}
                 {@const part = it as Addon}
@@ -76,7 +76,7 @@
                 {#if part.isSelectable}
                     {@const own = part as SelectableAddon}
                     {#each own.scores ?? [] as score (score.idx)}
-                        <div class="price"><Fields of={score} fields={PRICE.slice(0, 5)} isTaken={own.isActive} flat /><button class="add" disabled={own.isActive} onclick={() => removeScore(own, own.scores.indexOf(score))}>Delete this price</button></div>
+                        <div class="price"><Fields of={score} fields={PRICE.slice(0, 5)} isTaken={own.isActive} flat write={(values) => writePrice(own, score, values)} /><button class="add" disabled={own.isActive} onclick={() => removeScore(own, own.scores.indexOf(score))}>Delete this price</button></div>
                     {/each}
                     <button class="add" disabled={own.isActive} onclick={() => { addScore(own); own.scores.at(-1)!.id ||= app.pointTypes[0]?.id ?? ''; }}>+ Price</button>
                     <Fields of={own} fields={CARD} isTaken={own.isActive} />
@@ -100,7 +100,7 @@
     import { plainText } from '$core/store/text/html';
     import type { Addon, Choice, Row, Score, SelectableAddon } from '$core/store/types';
     import { choiceName, rowName } from '$lib/store/editor/labels';
-    import { addAddon, addScore, commitChoiceId, commitRowId, insertChoice, joinGroup, leaveGroup, moveChoices, putPrice, removeAddon, removeScore, setSelectable } from '$lib/store/editor/objects';
+    import { addAddon, addScore, commitChoiceId, commitRowId, insertChoice, joinGroup, leaveGroup, moveChoices, putPrice, removeAddon, removeScore, setSelectable, writePrice } from '$lib/store/editor/objects';
     import type { Target } from '$lib/store/editor/requirements';
     import { sortCards } from '$lib/store/editor/rows';
     import { CARD, CARD_PLACE, PART, PARTS, PRICE, PRICE_TIMES, ROW, type Field } from './fields';

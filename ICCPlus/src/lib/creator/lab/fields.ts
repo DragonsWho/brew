@@ -252,9 +252,8 @@ function moreThanNumber(it: Item) {
     else { delete it.expMinValue; delete it.expMaxValue; }
 }
 export const PRICE: Field[] = inGroup('Price', [
-    { key: 'id', name: 'Points', kind: 'one', options: points, lock: true,
-        after: (it, id) => { const point = app.pointTypes.find((one) => one.id === id); if (point?.useScoreText) { it.beforeText = point.scoreBeforeText || ''; it.afterText = point.scoreAfterText || ''; } } },
-    { key: 'value', name: 'Costs', kind: 'number', when: (it) => !isSum(it) && !isRandom(it), lock: true, help: 'Below 0 the card gives them.', after: (it, n) => { if (!app.pointTypes.find(({ id }) => id === it.id)?.allowFloat) it.value = Math.floor(n); } },
+    { key: 'id', name: 'Points', kind: 'one', options: points, lock: true },
+    { key: 'value', name: 'Costs', kind: 'number', when: (it) => !isSum(it) && !isRandom(it), lock: true, help: 'Below 0 the card gives them.' },
     { key: 'beforeText', name: 'Text before', kind: 'text' },
     { key: 'afterText', name: 'Text after', kind: 'text' },
     { key: 'showScore', name: 'The player sees it' },
