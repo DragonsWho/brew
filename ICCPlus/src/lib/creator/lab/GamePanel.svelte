@@ -1,4 +1,6 @@
 <!-- What the whole game has: points, words, groups… Short lists that are changed where they stand, at the side of the page. -->
+<!-- On the window: the row under the pointer is moved in the page, and would lose a capture. -->
+<svelte:window onpointermove={over} onpointerup={() => held = undefined} onpointercancel={() => held = undefined} />
 <SideDrawer title={here ? t(here.title) : 'Points and lists'} onback={here && (() => open(undefined))} {onclose}>
     {#if !here}
         <div class="menu">
@@ -42,6 +44,9 @@
     <button class="x" class:sure={sure === item} aria-label="Delete {what}" title="Delete" onclick={() => { if (uses && sure !== item) sure = item; else { sure = undefined; remove(); } }} onblur={() => sure = undefined}>{#if sure === item}Used {uses}×, delete?{:else}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>{/if}</button>
 {/snippet}
 {#snippet point(it: PointType)}
+    <button class="hold" data-point-order={it.id} aria-label="Move {it.name}" title="Drag, or use the arrow keys"
+        onkeydown={(e) => { const step = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0; if (step) { e.preventDefault(); movePoint(it, app.pointTypes.indexOf(it) + step); const handle = e.currentTarget; void tick().then(() => handle.focus()); } }}
+        onpointerdown={(e) => { if (!e.button) held = it; e.currentTarget.releasePointerCapture(e.pointerId); }}><i></i></button>
     <input aria-label="Name" value={it.name} oninput={(e) => editWords(it).rename(e.currentTarget.value)} />
     <input class="number" type="number" aria-label="Starts with" title="Starts with" {@attach numberField(() => it.initValue ?? it.startingSum, (n) => setStart(it, it.allowFloat ? n : Math.trunc(n)))} />
     <button class="x" aria-label="All settings of {it.name}" title="All settings" onclick={() => pointEdit.advanced = it}><i class="mdi mdi-cog"></i></button>
@@ -88,6 +93,14 @@
 {:else if old}<AppCategories open={true} onclose={() => old = ''} type={old} />{/if}
 
 <script lang="ts">
+    let held: PointType | undefined;
+    function over(e: PointerEvent) {
+        if (!held) return;
+        e.preventDefault();
+        const id = document.elementFromPoint(e.clientX, e.clientY)?.closest('li')?.querySelector<HTMLElement>('[data-point-order]')?.dataset.pointOrder;
+        const at = app.pointTypes.findIndex((one) => one.id === id);
+        if (at >= 0) movePoint(held, at);
+    }
     import Icon from './Icon.svelte';
     import { numberField } from './number-field.svelte';
     import { t } from '$lib/store/editor/words.svelte';
@@ -97,7 +110,7 @@
     import type { Choice, GlobalRequirement, Group, PointType, SoundEffect, Variable, Word } from '$core/store/types';
     import { choiceName } from '$lib/store/editor/labels';
     import { addShared, addSound, addVariable, addWord, removeGroup, removeShared, removeSound, removeVariable, removeWord, rename, renameWord, usesOf, wordUses } from '$lib/store/editor/lists';
-    import { addPoint, editWords, pricesIn, removePoint, setStart } from '$lib/store/editor/objects';
+    import { addPoint, editWords, pricesIn, removePoint, setStart, movePoint } from '$lib/store/editor/objects';
     import { createNewRow } from '$lib/store/editor/rows';
     import { addGroup } from '$lib/store/editor/stamps';
     import AppBackpack from '../Features/AppBackpack.svelte';
@@ -170,6 +183,8 @@
 </script>
 
 <style>
+    .hold { flex:none; display:grid; place-items:center; width:24px; height:34px; padding:0; border:0; background:transparent; color:inherit; cursor:grab; touch-action:none; }
+    .hold i { width:14px; height:6px; border:solid currentColor; border-width:2px 0; opacity:.45; }
     .menu, .section { padding:0 16px 30px; font:14px/1.4 system-ui; }
     .menu button { display:flex; align-items:center; gap:10px; width:100%; min-height:54px; padding:6px 10px; border:0; border-radius:9px; background:transparent; color:inherit; font:inherit; text-align:left; }
     .menu button:hover { background:#85889430; }
