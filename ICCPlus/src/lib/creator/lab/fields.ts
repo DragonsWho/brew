@@ -1,5 +1,7 @@
 // Every setting of a card, a part, a price, a row, a point type and the game: one table for the one form that shows them (Fields.svelte).
 // `on` and `clear` leave the project exactly as the forms of ICC do (Toggle.svelte): what is off is not in the file.
+import { t } from '$lib/store/editor/words.svelte';
+import { unpriced } from '$lib/store/editor/unpriced';
 import { app, objectWidths } from '$core/store/state/app.svelte';
 import { PER_ROW_LIMITS } from '$core/store/constants';
 import { toggleMusicBar } from '$core/store/media/bgm.svelte';
@@ -14,7 +16,9 @@ export type Option = { value: any; text: string };
 export type Field = {
     key: string; name: string; group: string;
     /** `check` if nothing is said. `many`: a list of ids, `one`: an id, `picture`: a data URL. */
-    kind?: 'number' | 'range' | 'text' | 'long' | 'code' | 'select' | 'many' | 'one' | 'color' | 'picture';
+    kind?: 'number' | 'range' | 'text' | 'long' | 'code' | 'select' | 'many' | 'one' | 'color' | 'picture' | 'note';
+    /** The text of a `note`. */
+    say?: (it: Item) => string;
     help?: string;
     unit?: string; min?: number; max?: number; step?: number;
     options?: () => Option[];
@@ -131,6 +135,8 @@ export const CARD: Field[] = [
         { key: 'isDisChoices', name: 'Name rows and cards instead of groups', under: 'discountOther', on: () => ({ discountChoices: [], discountRows: [] }), clear: ['discountChoices', 'discountRows'], after: (it, on) => { if (on) delete it.discountGroups; else it.discountGroups = []; }, lock: true },
         { key: 'discountRows', name: 'All cards of the rows', kind: 'many', options: rows, under: 'isDisChoices', lock: true },
         { key: 'discountChoices', name: 'And the cards', kind: 'many', options: takeable, under: 'isDisChoices', lock: true, help: 'Not those that stand in the rows above.' },
+        { key: 'discountOther', name: '', kind: 'note', under: 'discountOther', when: (it) => unpriced(it as never).length > 0,
+            say: (it) => t('No price to change on {}. A sale only changes prices that are there: give them a price of 0 in its points.', unpriced(it as never).join(', ')) },
         { key: 'stackableDiscount', name: 'Adds to other sales', under: 'discountOther', clear: true, lock: true },
         { key: 'discountLowLimitIsOn', name: 'Not below a price', under: 'discountOther', on: () => ({ discountLowLimit: 0 }), clear: ['discountLowLimit'], lock: true },
         { key: 'discountLowLimit', name: 'The lowest price', kind: 'number', under: 'discountLowLimitIsOn', lock: true, empty: 0 },

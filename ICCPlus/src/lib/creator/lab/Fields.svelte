@@ -16,7 +16,9 @@
     {@const id = uid + field.key + (field.under ?? '')}
     {@const isShut = !!field.lock && !!isTaken}
     <div class="field is-{field.kind ?? 'check'}" style:--deep={depthOf(field)}>
-        {#if !field.kind}
+        {#if field.kind === 'note'}
+            <p class="warn" role="status">{field.say!(of)}</p>
+        {:else if !field.kind}
             <label><input type="checkbox" disabled={isShut} checked={!!value} onchange={(e) => check(field, e.currentTarget.checked)} /><span>{t(field.name)}</span></label>
         {:else}
             <label for={id}>{t(field.name)}</label>
@@ -121,6 +123,7 @@
 </script>
 
 <style>
+    .warn { margin:4px 0; padding:7px 10px; border-radius:8px; background:#d9930030; font-size:13px; }
     * { box-sizing:border-box; }
     select { appearance:auto; }
     .fields { font:14px/1.4 system-ui; }
