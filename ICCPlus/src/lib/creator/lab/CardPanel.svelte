@@ -22,7 +22,7 @@
     <section>
         <h4>Prices</h4>
         {#each (choice.scores ?? []).filter((score) => !isMemory(score)) as score (score)}
-            <button class="item" onclick={(e) => { if (isSimple(score)) price.open = { score, choice, at: e.currentTarget }; else openAll(); }}><span>{score.beforeText} <b>{isSimple(score) ? Math.abs(score.value) : '…'}</b> {score.afterText}</span>{#if score.requireds.length}<Icon name="key" />{/if}</button>
+            <button class="item" onclick={(e) => { if (isSimple(score)) price.open = { score, choice, at: e.currentTarget }; else openAll(); }}><span>{score.beforeText} <b>{isSimple(score) ? Math.abs(score.value) : '…'}</b> {score.afterText}</span>{#if score.requireds.length}<i class="mdi mdi-key"></i>{/if}</button>
         {/each}
         <button class="item add" onclick={newPrice}>+ Price</button>
     </section>
@@ -45,7 +45,6 @@
 </SidePanel>
 
 <script lang="ts">
-    import Icon from './Icon.svelte';
     import { tick } from 'svelte';
     import { app } from '$core/store/state/app.svelte';
     import type { Choice, Row } from '$core/store/types';

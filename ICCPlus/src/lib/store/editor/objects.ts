@@ -97,17 +97,6 @@ export function addPoint(): PointType {
     pointTypeMap.set(id, point);
     return point;
 }
-/** Another place for a point type: the order of app.pointTypes is the order on the bar, in the lists and in the viewer. */
-export function movePoint(point: PointType, to: number) {
-    const from = app.pointTypes.indexOf(point);
-    to = Math.max(0, Math.min(app.pointTypes.length - 1, to));
-    if (from >= 0 && from !== to) app.pointTypes.splice(to, 0, ...app.pointTypes.splice(from, 1));
-}
-/** Dropped beside another one: before it, or after. */
-export function movePointBeside(point: PointType, other: PointType, isAfter: boolean) {
-    const from = app.pointTypes.indexOf(point), to = app.pointTypes.indexOf(other) + Number(isAfter);
-    movePoint(point, from < to ? to - 1 : to);
-}
 /** Every price in this point type: the choice or addon and the score. */
 export function pricesIn(point: PointType) {
     const result: [Choice | SelectableAddon, Score][] = [];
@@ -181,11 +170,6 @@ function chargeAgain(obj: Priced, score: Score, change: () => void) {
     delete score.paid; // it is the new price now
 }
 export const repriceScore = (obj: Priced, score: Score, value: number, pointId?: string) => chargeAgain(obj, score, () => changePrice(score, value, pointId));
-/** A form has written fields of a price: a new amount or point type goes through repriceScore, so the words and the points follow. */
-export function writePrice(obj: Priced, score: Score, { value, id, ...rest }: Partial<Score>) {
-    Object.assign(score, rest);
-    if (value !== undefined || id !== undefined) repriceScore(obj, score, Number(value ?? score.value), id);
-}
 export const dropPrice = (obj: Priced, score: Score) => {
     chargeAgain(obj, score, () => { score.value = 0; });
     removeScore(obj, obj.scores.indexOf(score));

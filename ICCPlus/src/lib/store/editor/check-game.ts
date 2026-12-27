@@ -5,7 +5,6 @@ import { countsInRow } from '$core/store/engine/select';
 import type { Choice, Requireds, Row } from '$core/store/types';
 import { choiceName, rowName } from './labels';
 import { idOf, modeOf } from './requirements';
-import { unpriced } from './unpriced';
 
 /** `id`: the card it is about, or the row. never, gone: something is broken. lost: a card does less than it says. */
 export type Problem = { kind: 'never' | 'gone' | 'lost' | 'empty' | 'away'; id: string; name: string; text: string };
@@ -185,8 +184,6 @@ export function checkGame(): Problem[] {
         }
         const lost = lostIn(choice);
         if (lost) problems.push({ kind: 'lost', ...about, text: lost });
-        const free = unpriced(choice);
-        if (free.length) problems.push({ kind: 'lost', ...about, text: t('Its sale finds no price on {}', free.join(', ')) });
         if (choice.cleanACtivatedOnSelect && !choice.notDeselectedByClean && !choice.isNotSelectable && (choice.scores?.some((score) => score.value) || cards.some((one) => needsOf(one.id).includes(choice.id)))) {
             problems.push({ kind: 'never', ...about, text: t('It never stays taken: it clears everything, itself too. What needs it stays closed, its points are put back') });
         }

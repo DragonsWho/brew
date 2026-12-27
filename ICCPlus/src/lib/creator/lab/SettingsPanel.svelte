@@ -9,12 +9,6 @@
         <Fields of={app} fields={query.trim() ? [...GAME, ...GAME_MORE] : GAME} {query} isAllOpen />
         {#if !query.trim()}
             <Language />
-            <label class="minus">A minus typed into the price window means
-                <select value={typedMinus.means} onchange={(e) => setTypedMinus(e.currentTarget.value as 'takes' | 'gives')}>
-                    <option value="takes">the card takes points</option>
-                    <option value="gives">the card gives points, as in All settings</option>
-                </select>
-            </label>
             <button class="wide" onclick={() => { onclose(); paint.on = true; }}>Colors and fonts are in the look of the game</button>
             <details bind:open={isMore}>
                 <summary>Advanced</summary>
@@ -62,7 +56,6 @@
     import GameName from './GameName.svelte';
     import LoaderSettings from './LoaderSettings.svelte';
     import { paint } from './paint.svelte';
-    import { setTypedMinus, typedMinus } from './price.svelte';
     import SideDrawer from './SideDrawer.svelte';
 
     let { onclose }: { onclose: () => void } = $props();
@@ -96,8 +89,6 @@
     .settings > details > :global(:not(summary)) { margin-left:12px; }
     .inner { border-top:1px solid #8883; }
     .about { margin-bottom:16px; }
-    .minus { display:block; margin:10px 0; }
-    .minus select { width:100%; height:36px; margin-top:4px; padding:0 8px; border:0; border-radius:8px; background:var(--input); color:inherit; font:inherit; }
     p { margin:4px 0 8px; font-size:12.5px; opacity:.75; }
     .wide { width:100%; min-height:38px; margin-top:8px; border:0; border-radius:9px; background:#85889430; color:inherit; font:inherit; }
     .wide:hover { background:#85889450; }

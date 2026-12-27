@@ -1,7 +1,5 @@
 // Every setting of a card, a part, a price, a row, a point type and the game: one table for the one form that shows them (Fields.svelte).
 // `on` and `clear` leave the project exactly as the forms of ICC do (Toggle.svelte): what is off is not in the file.
-import { t } from '$lib/store/editor/words.svelte';
-import { unpriced } from '$lib/store/editor/unpriced';
 import { app, objectWidths } from '$core/store/state/app.svelte';
 import { PER_ROW_LIMITS } from '$core/store/constants';
 import { toggleMusicBar } from '$core/store/media/bgm.svelte';
@@ -16,9 +14,7 @@ export type Option = { value: any; text: string };
 export type Field = {
     key: string; name: string; group: string;
     /** `check` if nothing is said. `many`: a list of ids, `one`: an id, `picture`: a data URL. */
-    kind?: 'number' | 'range' | 'text' | 'long' | 'code' | 'select' | 'many' | 'one' | 'color' | 'picture' | 'note';
-    /** The text of a `note`. */
-    say?: (it: Item) => string;
+    kind?: 'number' | 'range' | 'text' | 'long' | 'code' | 'select' | 'many' | 'one' | 'color' | 'picture';
     help?: string;
     unit?: string; min?: number; max?: number; step?: number;
     options?: () => Option[];
@@ -128,15 +124,13 @@ export const CARD: Field[] = [
         { key: 'discountOther', name: 'Changes the prices of other cards', lock: true,
             on: () => ({ discountGroups: [], discountPointTypes: [], discountValue: 0 }), after: (it, on) => { if (on && isCard(it)) it.discountShow = it.discountTextDuplicated = true; },
             clear: ['discountLowLimitIsOn', 'discountLowLimit', 'discountShow', 'discountBeforeText', 'discountAfterText', 'isDisChoices', 'discountGroups', 'discountChoices', 'discountRows', 'discountPointTypes', 'discountOperator', 'discountValue', 'discountTextDuplicated', 'replaceScoreText', 'hideScoreValue', 'hideScoreIcon', 'useDiscountCount', 'discountCount', 'countPerSelection', 'showOrigScore'] },
-        { key: 'discountOperator', name: 'How', kind: 'select', options: () => list('Cheaper by', 'Dearer by', 'Multiply by', 'Divide by', 'Set to'), under: 'discountOther', lock: true },
+        { key: 'discountOperator', name: 'How', kind: 'select', options: () => list('Add', 'Take off', 'Multiply by', 'Divide by', 'Set to'), under: 'discountOther', lock: true },
         { key: 'discountValue', name: 'By how much', kind: 'number', under: 'discountOther', lock: true, empty: 0 },
         { key: 'discountPointTypes', name: 'Which points', kind: 'many', options: points, under: 'discountOther', lock: true },
         { key: 'discountGroups', name: 'Cards of the groups', kind: 'many', options: groups, under: 'discountOther', when: (it) => !it.isDisChoices, lock: true },
         { key: 'isDisChoices', name: 'Name rows and cards instead of groups', under: 'discountOther', on: () => ({ discountChoices: [], discountRows: [] }), clear: ['discountChoices', 'discountRows'], after: (it, on) => { if (on) delete it.discountGroups; else it.discountGroups = []; }, lock: true },
         { key: 'discountRows', name: 'All cards of the rows', kind: 'many', options: rows, under: 'isDisChoices', lock: true },
         { key: 'discountChoices', name: 'And the cards', kind: 'many', options: takeable, under: 'isDisChoices', lock: true, help: 'Not those that stand in the rows above.' },
-        { key: 'discountOther', name: '', kind: 'note', under: 'discountOther', when: (it) => unpriced(it as never).length > 0,
-            say: (it) => t('No price to change on {}. A sale only changes prices that are there: give them a price of 0 in its points.', unpriced(it as never).join(', ')) },
         { key: 'stackableDiscount', name: 'Adds to other sales', under: 'discountOther', clear: true, lock: true },
         { key: 'discountLowLimitIsOn', name: 'Not below a price', under: 'discountOther', on: () => ({ discountLowLimit: 0 }), clear: ['discountLowLimit'], lock: true },
         { key: 'discountLowLimit', name: 'The lowest price', kind: 'number', under: 'discountLowLimitIsOn', lock: true, empty: 0 },
@@ -258,8 +252,9 @@ function moreThanNumber(it: Item) {
     else { delete it.expMinValue; delete it.expMaxValue; }
 }
 export const PRICE: Field[] = inGroup('Price', [
-    { key: 'id', name: 'Points', kind: 'one', options: points, lock: true },
-    { key: 'value', name: 'Costs', kind: 'number', when: (it) => !isSum(it) && !isRandom(it), lock: true, help: 'Below 0 the card gives them.' },
+    { key: 'id', name: 'Points', kind: 'one', options: points, lock: true,
+        after: (it, id) => { const point = app.pointTypes.find((one) => one.id === id); if (point?.useScoreText) { it.beforeText = point.scoreBeforeText || ''; it.afterText = point.scoreAfterText || ''; } } },
+    { key: 'value', name: 'Costs', kind: 'number', when: (it) => !isSum(it) && !isRandom(it), lock: true, help: 'Below 0 the card gives them.', after: (it, n) => { if (!app.pointTypes.find(({ id }) => id === it.id)?.allowFloat) it.value = Math.floor(n); } },
     { key: 'beforeText', name: 'Text before', kind: 'text' },
     { key: 'afterText', name: 'Text after', kind: 'text' },
     { key: 'showScore', name: 'The player sees it' },

@@ -14,13 +14,6 @@ export const PRICE_RULE = 'price';
 
 export const price = $state<{ open: Open | undefined; fresh: Score | undefined; /** A hidden price on its way to or from the pocket of this card. */ moving: Choice | undefined; lastPoint: string | undefined; /** It is there already: look at it, and change it if `isOpen`. */ look?: { score: Score; isOpen?: boolean } }>({ open: undefined, fresh: undefined, moving: undefined, lastPoint: undefined });
 
-/** What a minus typed into the price window means. A habit of the author, kept in this browser. */
-export const typedMinus = $state<{ means: 'takes' | 'gives' }>({ means: (() => { try { return localStorage.getItem('brew-minus') === 'gives' ? 'gives' : 'takes'; } catch { return 'takes'; } })() });
-export function setTypedMinus(means: 'takes' | 'gives') {
-    typedMinus.means = means;
-    try { localStorage.setItem('brew-minus', means); } catch { /* storage off: until the page is closed */ }
-}
-
 /** Random and calculated scores have more to them than a number: they are changed in the form. */
 export const isSimple = (score: Score) => !score.isRandom && !score.useExpression;
 

@@ -14,7 +14,7 @@
     import { hexToRgba } from '$core/store/styling/styling';
     import { app, choiceMap, pointTypeMap } from '$core/store/state/app.svelte';
     import type { Choice, Row, Score } from '$core/store/types';
-    import { addPoint, canReprice, movePointBeside, putPrice } from '$lib/store/editor/objects';
+    import { addPoint, canReprice, putPrice } from '$lib/store/editor/objects';
     import { history, redo, undo } from '$lib/store/editor/history.svelte';
     import { paint } from './paint.svelte';
     import { pointEdit, price, putInPocket, stampOn } from './price.svelte';
@@ -29,7 +29,7 @@
 
     let { canvas, insertRow, panel, show, onplay }: { canvas: HTMLDivElement; insertRow: (index: number) => void; panel?: Panel; show: (panel: Panel) => void; onplay: () => void } = $props();
     type Mode = 'row' | 'choice' | 'price' | 'pocket' | 'stamp' | 'scene' | 'need' | /** Requirements or prices from the shelf. */ 'thing' | /** A price that is seen, from one card to another. */ 'tag';
-    type Target = { row: number; choice?: number; card?: Choice; any?: Choice; label: string; rect: DOMRect; isPocket?: boolean; /** Between points of the bar. */ beside?: { id: string; isAfter: boolean } };
+    type Target = { row: number; choice?: number; card?: Choice; any?: Choice; label: string; rect: DOMRect; isPocket?: boolean };
     let mode = $state<Mode>();
     type Origin = { row: number; index?: number };
     let moving = $state<Origin>();
@@ -38,7 +38,6 @@
     let press: { id:number; x:number; y:number; tool:Mode; origin?:Origin } | undefined;
     // Which points a dragged price is in; the tag of the palette takes those used last.
     let pointId: string | undefined;
-    let isFromBar = $state(false); // the points are dragged off the bar: between others they move there
     // A price the player does not see, taken to the pocket of its card or back.
     let hidden: { choice: Choice; score: Score } | undefined;
     let hiddenText = $state('');
@@ -290,11 +289,7 @@
                 hidden = { choice, score };
                 hiddenText = el.textContent!.trim();
             }
-            if (tool === 'price') {
-                const from = (e.target as Element).closest<HTMLElement>('[data-price-point]');
-                pointId = from?.dataset.pricePoint ?? price.lastPoint;
-                isFromBar = !!from && !from.closest('.pocket-list');
-            }
+            if (tool === 'price') pointId = (e.target as Element).closest<HTMLElement>('[data-price-point]')?.dataset.pricePoint ?? price.lastPoint;
             press = { id:e.pointerId, x:e.clientX, y:e.clientY, tool, origin };
         }
     }
@@ -367,8 +362,6 @@
 
     function locate(x: number, y: number): Target | undefined {
         const elements = document.elementsFromPoint(x, y);
-        const spot = mode === 'price' && drag && isFromBar ? locateOnBar(elements, x) : undefined;
-        if (spot) return spot;
         if (mode === 'price' || mode === 'tag' || mode === 'thing' && carried?.kind === 'price') {
             const hit = locateCard(elements);
             if (!hit?.card) return hit;
@@ -405,14 +398,6 @@
         return { row, any: card, card: canReprice(card) ? card : undefined, label: canReprice(card) ? t('Drop the price here') : t('Deselect this choice first'), rect: el.getBoundingClientRect() };
     }
 
-    function locateOnBar(elements: Element[], x: number): Target | undefined {
-        const el = elements.find((el) => el.matches('[data-price-point]') && !el.closest('.pocket-list')) as HTMLElement | undefined;
-        const id = el?.dataset.pricePoint;
-        if (!el || !id) return;
-        const rect = el.getBoundingClientRect(), isAfter = x > rect.left + rect.width / 2;
-        return { row: 0, beside: { id, isAfter }, label: id === pointId ? t('Drop it between other points to move it') : t('Move the points here'), rect: new DOMRect(isAfter ? rect.right + 3 : rect.left - 7, rect.top, 4, rect.height) };
-    }
-
     // Only on its own card: into the pocket or out of it.
     function locatePocket(elements: Element[]): Target | undefined {
         const card = elements.find((el) => el.matches('[data-card]')) as HTMLElement | undefined;
@@ -445,12 +430,6 @@
     function putDown(e: MouseEvent) {
         const hit = locate(e.clientX, e.clientY);
         if (!hit) return;
-        if (hit.beside) {
-            const of = (id?: string) => app.pointTypes.find((one) => one.id === id);
-            const point = of(pointId), other = of(hit.beside.id);
-            if (point && other && point !== other) movePointBeside(point, other, hit.beside.isAfter);
-            return select();
-        }
         const action = mode;
         if ((action === 'price' || action === 'stamp') && !hit.card) return;
         if (action === 'stamp') {
@@ -526,11 +505,11 @@
     {/if}
     {#if target}
         {@const r = target.rect}
-        <div class="marker {target.beside ? '' : 'paste'}" style:left={r.x+'px'} style:top={r.y+'px'}
+        <div class="marker paste" style:left={r.x+'px'} style:top={r.y+'px'}
             style:width={r.width+'px'} style:height={r.height+'px'}></div>
     {/if}
     <div class="hint">
-        {isOnShelf ? 'Onto the shelf' : target?.label ?? (mode === 'thing' && carried?.thing ? `${nameIt(carried.thing)}: click cards` : mode === 'tag' ? 'Another card, or the shelf' : mode === 'stamp' && stamp ? `${nameOf(stamp)}: click cards` : mode === 'price' ? (drag && isFromBar ? 'A card: a price. Between points: move them.' : 'Choose a card') : mode === 'pocket' ? 'Drop it on its card or into the pocket there' : 'Choose a row or card')}
+        {isOnShelf ? 'Onto the shelf' : target?.label ?? (mode === 'thing' && carried?.thing ? `${nameIt(carried.thing)}: click cards` : mode === 'tag' ? 'Another card, or the shelf' : mode === 'stamp' && stamp ? `${nameOf(stamp)}: click cards` : mode === 'price' ? 'Choose a card' : mode === 'pocket' ? 'Drop it on its card or into the pocket there' : 'Choose a row or card')}
         {#if mode === 'stamp' && stamp?.kind === 'group'}{@const { id } = stamp}<button onclick={() => openGroup(id)}>What the group does…</button>{/if}
         <button aria-label="Cancel placement" onclick={() => select()}><kbd>Esc</kbd> <Icon name="x" /></button>
     </div>
