@@ -4,6 +4,7 @@ export const GEAR = 'M10.1 5.3L10.4 2.6L13.6 2.6L13.9 5.3L15.5 5.9L17.5 4.2L19.8
 
 /** `Icon.svelte` draws them: a sign typed as a letter looks different with every font. */
 export const ICONS = {
+    key: KEY,
     back: 'M20 12H4.500M11 5l-7 7 7 7', right: 'M4 12h15.500M13 5l7 7-7 7', up: 'M12 20V4.500M5 11l7-7 7 7', down: 'M12 4v15.500M5 13l7 7 7-7',
     top: 'M5 3.500h14M12 21V8.500M6 14l6-6 6 6', bottom: 'M5 20.500h14M12 3v12.500M6 10l6 6 6-6',
     less: 'M6 15l6-6 6 6', more: 'M6 9l6 6 6-6', x: 'M7 7l10 10M17 7L7 17', check: 'M5 12.500l4.500 4.500L19 7.500', out: 'M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5',

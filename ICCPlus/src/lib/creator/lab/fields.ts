@@ -124,7 +124,7 @@ export const CARD: Field[] = [
         { key: 'discountOther', name: 'Changes the prices of other cards', lock: true,
             on: () => ({ discountGroups: [], discountPointTypes: [], discountValue: 0 }), after: (it, on) => { if (on && isCard(it)) it.discountShow = it.discountTextDuplicated = true; },
             clear: ['discountLowLimitIsOn', 'discountLowLimit', 'discountShow', 'discountBeforeText', 'discountAfterText', 'isDisChoices', 'discountGroups', 'discountChoices', 'discountRows', 'discountPointTypes', 'discountOperator', 'discountValue', 'discountTextDuplicated', 'replaceScoreText', 'hideScoreValue', 'hideScoreIcon', 'useDiscountCount', 'discountCount', 'countPerSelection', 'showOrigScore'] },
-        { key: 'discountOperator', name: 'How', kind: 'select', options: () => list('Add', 'Take off', 'Multiply by', 'Divide by', 'Set to'), under: 'discountOther', lock: true },
+        { key: 'discountOperator', name: 'How', kind: 'select', options: () => list('Cheaper by', 'Dearer by', 'Multiply by', 'Divide by', 'Set to'), under: 'discountOther', lock: true },
         { key: 'discountValue', name: 'By how much', kind: 'number', under: 'discountOther', lock: true, empty: 0 },
         { key: 'discountPointTypes', name: 'Which points', kind: 'many', options: points, under: 'discountOther', lock: true },
         { key: 'discountGroups', name: 'Cards of the groups', kind: 'many', options: groups, under: 'discountOther', when: (it) => !it.isDisChoices, lock: true },
