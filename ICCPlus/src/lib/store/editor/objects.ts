@@ -170,6 +170,11 @@ function chargeAgain(obj: Priced, score: Score, change: () => void) {
     delete score.paid; // it is the new price now
 }
 export const repriceScore = (obj: Priced, score: Score, value: number, pointId?: string) => chargeAgain(obj, score, () => changePrice(score, value, pointId));
+/** A form has written fields of a price: a new amount or point type goes through repriceScore, so the words and the points follow. */
+export function writePrice(obj: Priced, score: Score, { value, id, ...rest }: Partial<Score>) {
+    Object.assign(score, rest);
+    if (value !== undefined || id !== undefined) repriceScore(obj, score, Number(value ?? score.value), id);
+}
 export const dropPrice = (obj: Priced, score: Score) => {
     chargeAgain(obj, score, () => { score.value = 0; });
     removeScore(obj, obj.scores.indexOf(score));
