@@ -43,7 +43,7 @@
 {/snippet}
 {#snippet point(it: PointType)}
     <input aria-label="Name" value={it.name} oninput={(e) => editWords(it).rename(e.currentTarget.value)} />
-    <input class="number" type="number" aria-label="Starts with" title="Starts with" value={it.initValue ?? it.startingSum} oninput={(e) => { const n = e.currentTarget.valueAsNumber; if (!Number.isNaN(n)) setStart(it, it.allowFloat ? n : Math.trunc(n)); }} />
+    <input class="number" type="number" aria-label="Starts with" title="Starts with" {@attach numberField(() => it.initValue ?? it.startingSum, (n) => setStart(it, it.allowFloat ? n : Math.trunc(n)))} />
     <button class="x" aria-label="All settings of {it.name}" title="All settings" onclick={() => pointEdit.advanced = it}><i class="mdi mdi-cog"></i></button>
     {@render gone(it, it.name, sure === it ? pricesIn(it).length : pricesIn(it).length, () => removePoint(it))}
 {/snippet}
@@ -89,6 +89,7 @@
 
 <script lang="ts">
     import Icon from './Icon.svelte';
+    import { numberField } from './number-field.svelte';
     import { t } from '$lib/store/editor/words.svelte';
     import { tick, untrack } from 'svelte';
     import { app, choiceMap, variableMap } from '$core/store/state/app.svelte';

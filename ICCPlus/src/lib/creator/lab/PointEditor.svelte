@@ -5,8 +5,8 @@
     {#key point}
         <div bind:this={node} class="point-editor" role="dialog" aria-label="Points" style:left={x + 'px'} style:bottom={y + 'px'}>
             <label class="name">Name <input value={point.name} oninput={(e) => words!.rename(e.currentTarget.value)} use:focus={!!open.isNew} /></label>
-            <label class="start">Starts with <input type="number" step={point.allowFloat ? 'any' : 1} value={point.initValue ?? point.startingSum}
-                oninput={(e) => { const n = e.currentTarget.valueAsNumber; if (!Number.isNaN(n)) setStart(point, point.allowFloat ? n : Math.trunc(n)); }} /></label>
+            <label class="start">Starts with <input type="number" step={point.allowFloat ? 'any' : 1} 
+                {@attach numberField(() => point.initValue ?? point.startingSum, (n) => setStart(point, point.allowFloat ? n : Math.trunc(n)))} /></label>
             {#if words && !words.barHasName}
                 <p class="note">The bar has its own text, not the name: see All settings.</p>
             {/if}
@@ -61,6 +61,7 @@
     import { POINT } from './fields';
     import Fields from './Fields.svelte';
     import SideDrawer from './SideDrawer.svelte';
+    import { numberField } from './number-field.svelte';
     import { pricesIn, editWords, removePoint, setStart, wordsOf } from '$lib/store/editor/objects';
     import { untrack } from 'svelte';
     import { isTouch } from './phone.svelte';
