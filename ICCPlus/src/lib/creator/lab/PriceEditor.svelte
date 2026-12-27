@@ -30,7 +30,12 @@
 {/if}
 {#snippet sum(score: Score)}
     {@const isGain = gives(score)}
-    <button class="kind" title="Takes or gives; type - or + before the amount to change it" onclick={() => turn(score, !isGain)}>{isGain ? 'Gives' : 'Takes'}</button>
+    {#key flashes[score.idx]}
+        <span class="kind" class:flash={flashes[score.idx]} role="radiogroup" aria-label="Takes or gives" title={typedMinus.means === 'takes' ? 'Typed before the amount: - takes, + gives' : 'Typed before the amount: - gives, + takes'}>
+            <button role="radio" aria-checked={!isGain} onclick={() => turn(score, false)}>Takes</button>
+            <button role="radio" aria-checked={isGain} onclick={() => turn(score, true)}>Gives</button>
+        </span>
+    {/key}
     <button class="step" aria-label="Less" onclick={() => put(score, Math.max(0, Math.abs(score.value) - 1))}>−</button>
     <input inputmode="decimal" autocomplete="off" aria-label="Amount" value={Math.abs(score.value)} {@attach (input) => { if (score === untrack(() => open?.score)) focus(input); }} oninput={(e) => type(score, e)}
         onkeydown={(e) => { if (e.key === 'Enter' || e.key === 'Escape') { e.stopPropagation(); price.open = undefined; } }} />
@@ -48,7 +53,7 @@
     import { sayCondition } from '$lib/store/editor/text-marks';
     import { endEditingWithClick } from './card-click';
     import { isNarrow, isTouch, showAbove } from './phone.svelte';
-    import { price, priceWhen, PRICE_RULE } from './price.svelte';
+    import { price, priceWhen, PRICE_RULE, typedMinus } from './price.svelte';
     import { reqSentence } from './req-sentence';
     import { rule } from './rule.svelte';
 
@@ -68,10 +73,12 @@
         repriceScore(open.choice, score, isGain ? -amount : amount);
     }
     const turn = (score: Score, toGain: boolean) => put(score, Math.abs(score.value), toGain);
+    let flashes = $state<Record<string, number>>({});
     function type(score: Score, e: Event & { currentTarget: HTMLInputElement }) {
         const [, sign, digits] = e.currentTarget.value.replace(',', '.').match(/^\s*([-−+]?)\s*(.*)$/)!;
         if (sign) {
-            turn(score, sign === '+');
+            turn(score, (sign === '+') === (typedMinus.means === 'takes'));
+            flashes[score.idx] = (flashes[score.idx] ?? 0) + 1; // the switch shows what the sign did
             e.currentTarget.value = digits;
         }
         const value = parseFloat(digits);
@@ -140,7 +147,7 @@
         position:fixed; z-index:62; display:flex; flex-direction:column; align-items:stretch; gap:2px; padding:4px; border-radius:10px;
         color:var(--ink, #202127); background:var(--panel, #d5d6da); border:1px solid #80838b66; box-shadow:0 4px 16px #0004; font:14px/1.4 system-ui;
     }
-    .line { display:flex; align-items:center; gap:2px; }
+    .line { display:flex; flex-wrap:wrap; align-items:center; gap:2px; }
     .case { border-radius:6px; }
     .case.now { background:#85889426; }
     .line button:last-child { margin-left:auto; }
@@ -152,7 +159,11 @@
     .key { opacity:.6; }
     .key.has { opacity:1; background:#85889430; }
     button:hover { background:#85889438; }
-    .kind { padding:0 10px; font-weight:600; }
+    .kind { display:flex; padding:2px; border-radius:8px; background:#85889430; }
+    .kind button { height:30px; padding:0 8px; font-weight:600; opacity:.55; }
+    .kind [aria-checked=true] { background:var(--input, #fff); opacity:1; }
+    .flash { animation:flash .9s ease-out; }
+    @keyframes flash { 0%, 45% { box-shadow:0 0 0 3px var(--accent, #2f6fd0); } 100% { box-shadow:0 0 0 3px transparent; } }
     input, select { height:34px; border:0; border-radius:6px; background:var(--input, #fff); color:inherit; }
     input { width:64px; text-align:center; font-size:17px; font-weight:600; }
     select { max-width:130px; padding:0 6px; }
