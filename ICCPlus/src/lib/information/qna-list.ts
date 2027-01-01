@@ -71,7 +71,7 @@ export function qnaList() {
         More than one of these requirements can be added to each row, choice, addon, score and requirement.`
     }, {
         title: 'What is a Point-type and how do I create one?',
-        text: `A point-type is a system where you can create some type of valuta, be it gold points, XP or just points, that the player can spend and earn trough their choices. These can be created in the dialog that pops up when you press the 'Feature' button in the top menu and can be added to choices by pressing the 'Score' button on a choice.
+        text: `A point-type is a system where you can create some type of value, be it gold points, XP or just points, that the player can spend and earn trough their choices. These can be created in the dialog that pops up when you press the 'Feature' button in the top menu and can be added to choices by pressing the 'Score' button on a choice.
 
         In the 'Point Type' select you choose the point-type you have created, the value which needs to be in the negative if you want it to give the player points, and the text that will be shown before and after.
 
