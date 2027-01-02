@@ -190,6 +190,8 @@
 <style>
     .in-place-text { display:block; }
     .tight:not(:empty) { display:inline-block; max-width:100%; overflow-wrap:anywhere; vertical-align:top; }
+    /* The line this box stands in is moved by the indent, and so is the first line in the box: once is enough. */
+    :global(p) > .tight:not(:empty) { margin-left:calc(-1 * var(--indent, 0em)); }
     .in-place { border-radius:4px; min-height:1em; outline:1px solid transparent; outline-offset:-1px; transition:outline-color .12s, background-color .15s, box-shadow .15s; }
     .in-place:hover { outline-color:#8886; }
     .in-place[contenteditable=true] { cursor:text; }

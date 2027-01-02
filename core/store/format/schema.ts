@@ -48,6 +48,9 @@ const textStylingSchema = z.looseObject({
     addonTitleTextSize: z.coerce.number().optional(),
     addonTextTextSize: z.coerce.number().optional(),
     scoreTextSize: z.coerce.number().optional(),
+    rowTextIndent: z.coerce.number().optional(),
+    objectTextIndent: z.coerce.number().optional(),
+    addonTextIndent: z.coerce.number().optional(),
 });
 const objectImageStylingSchema = z.looseObject({
     objectImgBorderWidth: z.coerce.number().optional(),

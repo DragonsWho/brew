@@ -20,8 +20,8 @@ const EXPECTED: Record<string, string> = {
   template5: 'dbdf272c570791384924ceb8c15dd4b4710c7f2b9d156f0165fba34aae2f54f7',
   template6: 'dc202feec0570e1141d48ad36283ddf55541701ded6631624e4df47ad815d3a0',
   template7: 'f0a3cb146a6fcef83620f50dd45ec24287edc65dc81259e944f8c0c5bc945600',
-  app: 'b3c34156219787711f9090580ba4156bd818d75cfd041061f1a51741e23448c3',
-  defaultApp: 'b3c34156219787711f9090580ba4156bd818d75cfd041061f1a51741e23448c3',
+  app: '1346e7c50e6aaccfa32a4e27eccbf280da0f3c6fa91e587859660a1ff7d9def6',
+  defaultApp: '1346e7c50e6aaccfa32a4e27eccbf280da0f3c6fa91e587859660a1ff7d9def6',
 };
 
 describe('defaults snapshot', () => {

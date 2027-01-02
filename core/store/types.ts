@@ -127,7 +127,10 @@ export type textStyling = {
     objectTextAlign?: string,
     addonTitleAlign?: string,
     addonTextAlign?: string,
-    scoreTextAlign?: string
+    scoreTextAlign?: string,
+    rowTextIndent?: number,
+    objectTextIndent?: number,
+    addonTextIndent?: number
 };
 export type objectImageStyling = {
     objectImgBorderStyle?: string,

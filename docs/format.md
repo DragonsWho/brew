@@ -933,6 +933,9 @@ from styling-defaults.ts.
 | `addonTitleAlign` | `string` | "center" | v2.0.0 | 13 | Design/AppText › Text Alignment | UI: Text Alignment |
 | `addonTextAlign` | `string` | "center" | v2.0.0 | 19 | Design/AppText › Text Alignment | UI: Text Alignment |
 | `scoreTextAlign` | `string` | "center" | v2.0.0 | 6 | Design/AppText › Text Alignment | UI: Text Alignment |
+| `rowTextIndent` | `number` | 0 | Brew | – | Look of the game › Row text › Indent | in em: every paragraph begins further in; only with alignment left or justify |
+| `objectTextIndent` | `number` | 0 | Brew | – | Look of the game › Card text › Indent | in em: every paragraph begins further in; only with alignment left or justify |
+| `addonTextIndent` | `number` | 0 | Brew | – | Look of the game › Addon text › Indent | in em: every paragraph begins further in; only with alignment left or justify |
 
 #### objectImageStyling
 

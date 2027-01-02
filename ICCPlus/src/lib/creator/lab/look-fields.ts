@@ -3,7 +3,8 @@ import { borderImageRepeat, borderStyles } from '../options';
 import { FONTS, useFonts } from '$lib/store/editor/fonts';
 import { textFonts } from '$lib/store/editor/state.svelte';
 import { LOOKS } from './looks';
-import type { Field, Option } from './fields';
+import { canIndent } from '$core/shared/item-style';
+import type { Field, Item, Option } from './fields';
 
 type Bare = Omit<Field, 'group'>;
 const group = (name: string, fields: Bare[]): Field[] => fields.map((field) => ({ ...field, group: name }));
@@ -20,6 +21,7 @@ function font(field: string, custom = `custom${field[0].toUpperCase()}${field.sl
 }
 const text = (field: string, name: string, size = `${field}TextSize`) => group(name, [
     font(field), px(size, 'Size', undefined, '%'), { key: `${field}Align`, name: 'Stands', kind: 'select', options: () => plain(['left', 'center', 'right', 'justify']) }, color(`${field}Color`, 'Color'),
+    ...(field.endsWith('Text') && field !== 'scoreText' ? [{ ...px(`${field}Indent`, 'Indent', undefined, 'em'), min: 0, when: (it: Item) => canIndent(it[`${field}Align`]), help: 'Every paragraph begins further in, as in a book.' }] : []),
 ]);
 const border = (prefix: string): Bare[] => [
     { key: `${prefix}BorderIsOn`, name: 'Border' }, { key: `${prefix}BorderStyle`, name: 'Line', kind: 'select', options: () => plain(borderStyles), under: `${prefix}BorderIsOn` },

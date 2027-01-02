@@ -64,12 +64,21 @@ export function lookColor(filter: Styling, look: Look, what: 'Bg' | 'Border' | '
     return hexToRgba(filter[`${look}Filter${what}Color`]);
 }
 
+/** Can a text that stands so begin its paragraphs further in? In the middle or at the right it would only look crooked. */
+export const canIndent = (align: unknown) => align === 'left' || align === 'justify';
+// `each-line`: after every line break too, as in a book; a browser that does not know it keeps the first line. `--indent` is for the editor (InPlaceText).
+function indentCss(em: unknown, align: unknown) {
+    const size = Number(em);
+    return size > 0 && canIndent(align) ? `--indent: ${size}em; text-indent: ${size}em; text-indent: ${size}em each-line;` : '';
+}
+
 export function textCss(text: Styling, of: 'rowTitle' | 'rowText' | 'objectTitle' | 'objectText' | 'addonTitle' | 'addonText' | 'scoreText', color?: string): Css {
     const wrap = of === 'scoreText' ? '' : `white-space: ${of.endsWith('Title') ? 'pre-line' : 'pre-wrap'}; `;
     const size = text[of === 'scoreText' ? 'scoreTextSize' : `${of}TextSize`];
     return {
         font: `${wrap}font-family: '${text[of]}'; font-size: ${size}%; text-align: ${text[`${of}Align`]};`,
         color: `color: ${color ?? hexToRgba(text[`${of}Color`])};`,
+        indent: indentCss(text[`${of}Indent`], text[`${of}Align`]),
     };
 }
 

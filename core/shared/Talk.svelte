@@ -26,7 +26,7 @@
 
 <style>
     /* The text around it keeps line breaks: here only those of the author count. */
-    .talk { white-space:normal; width:100%; padding:4px 10px 10px; text-align:left; }
+    .talk { text-indent:0; white-space:normal; width:100%; padding:4px 10px 10px; text-align:left; }
     .is-row { max-width:46em; margin:0 auto; }
     .talk-you, .talk-reply { margin:0 0 8px; white-space:pre-line; }
     .talk-you { width:fit-content; max-width:88%; margin-left:auto; padding:4px 11px; border-radius:12px 12px 2px 12px; background:color-mix(in srgb, currentColor 14%, transparent); }

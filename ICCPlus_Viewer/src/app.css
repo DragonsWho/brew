@@ -103,6 +103,10 @@ img {
 .dialog-title {
     font-size: 1.5rem;
 }
+/* Only paragraphs begin further in (item-style.ts), not what stands in a list or a table. */
+p :is(li, td, th) {
+    text-indent: 0;
+}
 .d-column {
     display: flex;
     flex-direction: column;

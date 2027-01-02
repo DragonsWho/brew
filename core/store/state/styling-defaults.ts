@@ -126,7 +126,11 @@ export const textStyling = {
     objectTextAlign: 'center',
     addonTitleAlign: 'center',
     addonTextAlign: 'center',
-    scoreTextAlign: 'center'
+    scoreTextAlign: 'center',
+    // In em: where a paragraph begins. Of Brew.
+    rowTextIndent: 0,
+    objectTextIndent: 0,
+    addonTextIndent: 0
 }
 export const objectImageStyling = {
     objectImgBorderStyle: 'solid',

@@ -112,6 +112,10 @@ img {
     line-height: var(--mdc-typography-headline6-line-height, 2rem);
     font-weight: var(--mdc-typography-headline6-font-weight, 500);
 }
+/* Only paragraphs begin further in (item-style.ts), not what stands in a list or a table. */
+p :is(li, td, th) {
+    text-indent: 0;
+}
 .d-column {
     display: flex;
     flex-direction: column;

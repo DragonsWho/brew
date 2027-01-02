@@ -77,7 +77,7 @@
                     {:else}
                         {@const shown = c.show ? c.show(value) : Number(value)}
                         <span class="amount">
-                            <input type="range" aria-label={t(c.label)} min={c.min ?? 0} max={Math.max(c.max!, shown)} value={shown} oninput={(e) => set(c.values!(e.currentTarget.valueAsNumber))} />
+                            <input type="range" aria-label={t(c.label)} min={c.min ?? 0} max={Math.max(c.max!, shown)} step={c.step ?? 1} value={shown} oninput={(e) => set(c.values!(e.currentTarget.valueAsNumber))} />
                             <output>{shown}{t(c.unit ?? '')}</output>
                         </span>
                     {/if}
@@ -158,12 +158,16 @@
     import Palette from './Palette.svelte';
     import Looks, { LOOK } from './Looks.svelte';
     import { paint } from './paint.svelte';
+    import { canIndent } from '$core/shared/item-style';
 
     type Part = 'page' | 'head' | 'rowTitle' | 'rowText' | 'rowImage' | 'card' | 'title' | 'text' | 'price' | 'image' | 'addonTitle' | 'addonText' | 'bar';
     type At = { part: Part; row?: Row; choice?: Choice };
-    type Control = { kind: 'color' | 'font' | 'align' | 'fit' | 'range' | 'switch'; field: string; label: string; on?: string; with?: Values; behind?: string; min?: number; max?: number; unit?: string; show?: (value: unknown) => number; values?: (n: number) => Values };
+    type Control = { kind: 'color' | 'font' | 'align' | 'fit' | 'range' | 'switch'; field: string; label: string; on?: string; with?: Values; behind?: string; min?: number; max?: number; step?: number; unit?: string; show?: (value: unknown) => number; values?: (n: number) => Values };
     const NAME: Record<Part, string> = { page: 'Page', head: 'Row heading', rowTitle: 'Row title', rowText: 'Row text', rowImage: 'Row picture', card: 'Card', title: 'Card title', text: 'Card text', price: 'Price', image: 'Card picture', addonTitle: 'Addon title', addonText: 'Addon text', bar: 'Point bar' };
     const TEXT: Partial<Record<Part, [field: string, looks: string]>> = { rowTitle: ['rowTitle', ''], rowText: ['rowText', ''], title: ['objectTitle', 'CTitle'], text: ['objectText', 'CText'], price: ['scoreText', 'SText'], addonTitle: ['addonTitle', 'ATitle'], addonText: ['addonText', 'AText'] };
+
+    /** Texts of paragraphs: these can begin further in. */
+    const inText: Part[] = ['rowText', 'text', 'addonText'];
 
     let node: HTMLElement;
     let at = $state<At>();
@@ -204,7 +208,8 @@
         if (text) {
             const [field, inLook] = text;
             return [look ? color(`${look}Filter${inLook}Color`, 'Color', { on: `${look}${inLook === 'SText' ? 'ScoreText' : inLook}ColorIsOn`, behind: lookValue(look, 'bg') }) : color(`${field}Color`, 'Color', { behind: isCard ? lookValue('', 'bg') : read('rowBgColorIsOn') ? read('rowBgColor') as string : app.styling.backgroundImage ? undefined : app.styling.backgroundColor }),
-                { kind: 'font', field, label: 'Font' }, range(field === 'scoreText' ? 'scoreTextSize' : `${field}TextSize`, 'Size', 300, { min: 30, unit: '%' }), { kind: 'align', field: `${field}Align`, label: 'Align' }];
+                { kind: 'font', field, label: 'Font' }, range(field === 'scoreText' ? 'scoreTextSize' : `${field}TextSize`, 'Size', 300, { min: 30, unit: '%' }), { kind: 'align', field: `${field}Align`, label: 'Align' },
+                ...(inText.includes(part) && canIndent(read(`${field}Align`)) ? [range(`${field}Indent`, 'Indent', 4, { step: .1, unit: 'em', show: (v) => Number(v) || 0 })] : [])];
         }
         if (part === 'card' && look) {
             return [color(`${look}FilterBgColor`, 'Fill', { on: `${look}BgColorIsOn` }), color(`${look}FilterBorderColor`, 'Border', { on: `${look}BorderColorIsOn` }),
